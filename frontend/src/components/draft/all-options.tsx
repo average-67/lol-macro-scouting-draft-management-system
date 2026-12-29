@@ -1,18 +1,20 @@
 import type { ActionIn, Board, Option, Role } from '@/api/generated'
-import { ChampionIcon } from '@/components/shared/champion-icon'
-import { Share } from '@/components/shared/share'
+import { WideArt } from '@/components/shared/champion-icon'
+import { PhotoTile } from '@/components/shared/photo-tile'
 import { LaneLeaders } from '@/components/shared/lane-leaders'
-import { WhyText } from '@/components/shared/why-text'
+import { type Teams, WhyText } from '@/components/shared/why-text'
 import { RoleSplit } from './role-split'
+import { SubHead } from '@/components/shared/layout'
 import { ROLES } from '@/lib/draft/series'
+import { capitalise } from '@/lib/text/format'
 
-export function AllOptions({
-  b,
-  onAdd,
-}: {
+type AllOptionsProps = {
   b: Board
+  teams: Teams
   onAdd: (a: ActionIn, role?: Role | null) => void
-}) {
+}
+
+export function AllOptions({ b, teams, onAdd }: AllOptionsProps) {
   const { next, next_team: team } = b.state
   if (!next || !team || !b.options) return null
   const o = b.options
@@ -29,47 +31,39 @@ export function AllOptions({
     <div>
       {groups.map((g) => (
         <div key={g.title} className="mb-4">
-          {o.kind === 'pick' && (
-            <h3 className="mb-1 text-label text-muted-foreground">{g.title}</h3>
-          )}
-          <ul className="border-t border-border">
+          {o.kind === 'pick' && <SubHead>{g.title}</SubHead>}
+          <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,12rem),1fr))] gap-3">
             {g.items.map((x) => (
               <li
                 key={`${x.champion}${x.role}`}
-                className="flex items-start gap-2 border-b border-border row-live"
+                className="flex min-w-0 flex-col rounded-lg bg-raised"
               >
-                <button
-                  type="button"
-                  className="flex min-w-0 flex-1 items-start gap-3 py-2 text-left max-sm:flex-wrap"
-                  onClick={() => add(x.champion, x.role)}
-                >
-                  <ChampionIcon name={x.champion} size={32} />
-                  <span className="w-40 shrink-0">
-                    <span className="block font-medium">{x.champion}</span>
-                    <span className="block text-label text-faint">
-                      {[
-                        o.kind === 'ban' && x.role ? `Wanted by their ${x.role}` : '',
-                        x.in_pool_of ? `In ${x.in_pool_of}'s pool` : '',
-                      ]
-                        .filter(Boolean)
-                        .join(', ')}
-                    </span>
-                    <Share share={x.rate} className="block text-label" unit="games" percent />
-                    <RoleSplit x={x} />
-                  </span>
-                  <ul className="min-w-0 flex-1 text-label text-muted-foreground max-sm:basis-full">
+                <PhotoTile
+                  onPick={() => add(x.champion, x.role)}
+                  art={<WideArt name={x.champion} />}
+                  above={capitalise(
+                    [
+                      o.kind === 'ban' && x.role ? `wanted by their ${x.role}` : '',
+                      x.in_pool_of ? `in ${x.in_pool_of}'s pool` : '',
+                    ]
+                      .filter(Boolean)
+                      .join(', '),
+                  )}
+                  name={x.champion}
+                  share={x.rate}
+                  className="h-32"
+                />
+                <div className="grid gap-2 p-3 text-label text-muted-foreground">
+                  <ul className="grid gap-1">
                     {x.why.map((w, i) => (
                       <li key={i}>
-                        <WhyText w={w} />
+                        <WhyText w={w} teams={teams} />
                       </li>
                     ))}
                   </ul>
-                </button>
-                {o.kind === 'pick' && (
-                  <span className="py-2">
-                    <LaneLeaders champion={x.champion} role={x.role} />
-                  </span>
-                )}
+                  <RoleSplit x={x} />
+                  {o.kind === 'pick' && <LaneLeaders champion={x.champion} role={x.role} />}
+                </div>
               </li>
             ))}
           </ul>

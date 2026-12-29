@@ -1,13 +1,16 @@
 import { render, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import type { BucketRow, ChampionStat } from '@/api/generated'
-import { BanEffect } from '@/components/draft/ban-effect'
+import { BanImpact } from '@/components/shared/ban-impact'
 import { fearlessSentence } from '@/components/draft/draft-calls'
-import { entries, GameGrid, markFresh } from '@/components/draft/game-grid'
+import { entries, GameCards, markFresh } from '@/components/draft/game-grid'
 import { banRows } from '@/lib/draft/ban-impact'
 
 vi.mock('@/api/generated', () => ({ useChampions: () => ({ data: undefined }) }))
 vi.mock('@/components/shared/holds', () => ({ Holds: () => null }))
+vi.mock('@/hooks/use-links', async () => (await import('../links-mock')).links)
+vi.mock('@tanstack/react-router', async () => (await import('../links-mock')).router)
+vi.mock('@/hooks/use-teams', async () => (await import('../links-mock')).teams)
 
 const rate = (count: number, total: number) => ({ count, total })
 const stat = (champion: string, banned: [number, number] | null) =>
@@ -28,16 +31,34 @@ describe('game grid', () => {
     ])
   })
 
-  it('shows the count behind every champion and a dash for a missing answer', () => {
+  it('leads each card with its first pick, the others and a dash for a missing answer below', () => {
     render(
-      <GameGrid
+      <GameCards
         label="By game"
+        of="them"
         columns={[{ title: 'Game 1', note: '9 games' }, { title: 'Game 2' }]}
-        rows={[{ name: 'Picks', cells: [[{ champion: 'Azir', share: rate(5, 9) }], undefined] }]}
+        rows={[
+          {
+            name: 'Other picks',
+            cells: [
+              [
+                { champion: 'Azir', share: rate(5, 9) },
+                { champion: 'Vi', share: rate(1, 9) },
+              ],
+              undefined,
+            ],
+          },
+        ]}
       />,
     )
-    const cells = within(screen.getByRole('table', { name: 'By game' })).getAllByRole('cell')
-    expect(cells.map((c) => c.textContent)).toEqual(['', '5/9', '–'])
+    const [one, two] = [...screen.getByRole('list', { name: 'By game' }).children]
+    expect(one.textContent).toBe('Game 1 9 gamesAzir\u00a056%5/9Other picks1/9')
+    expect(two.textContent).toBe('Game 2 Other picks—')
+    expect(
+      within(one as HTMLElement)
+        .getByRole('link', { name: /Azir/ })
+        .getAttribute('href'),
+    ).toBe('/them/champions/Azir')
   })
 })
 
@@ -53,12 +74,13 @@ describe('what if we ban it', () => {
   it('shows both records and bans on click', () => {
     const onBan = vi.fn()
     render(
-      <BanEffect champions={[stat('Jinx', [2, 8])]} gone={new Set()} name="T1" onBan={onBan} />,
+      <BanImpact champions={[stat('Jinx', [2, 8])]} gone={new Set()} name="T1" onBan={onBan} />,
     )
-    const row = screen.getByRole('button', { name: /Jinx/ })
+    const ban = screen.getByRole('button', { name: /Jinx/ })
+    const row = ban.closest('li')!
     expect(row.textContent).toContain('2/8')
     expect(row.textContent).toContain('6/10')
-    row.click()
+    ban.click()
     expect(onBan).toHaveBeenCalledWith('Jinx')
   })
 })

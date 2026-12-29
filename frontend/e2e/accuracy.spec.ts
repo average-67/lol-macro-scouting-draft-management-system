@@ -10,7 +10,8 @@ test('loads', async ({ page }) => {
   for (const name of [
     'How do we check a call?',
     'Which games did we use?',
-    'Draft',
+    /^Draft/,
+    'Where do our draft lists miss?',
     'Head to head',
     'What did we not test?',
   ])

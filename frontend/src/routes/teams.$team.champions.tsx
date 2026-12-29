@@ -22,11 +22,11 @@ function Champions() {
       <PageHead
         answer={c}
         filters={['window']}
-        sub="Pick a champion to see how they play it: who, when, with whom and with which items."
+        sub="Choose a champion to see how they play it: who, when, with whom and with which items."
       />
       <Status pending={q.isPending} res={q.data} />
       {c && c.champions.length === 0 && <EmptyState what="No champion on record in this window" />}
-      {c && c.champions.length > 0 && <ChampionsBody c={c} />}
+      {c && c.champions.length > 0 && <ChampionsBody c={c} team={team} />}
     </>
   )
 }

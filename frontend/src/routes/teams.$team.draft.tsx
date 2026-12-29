@@ -32,7 +32,7 @@ function DraftHelper() {
     them: them ?? '',
     teams: teams.options,
     name: teams.name,
-    onUs: (v) => navigate(pickTarget(v, 'draft', search)),
+    onUs: (v) => navigate(pickTarget(v, 'draft', { vs: search.vs })),
     onThem: (vs) => {
       rememberMyTeam(vs)
       navigate({ to: '.', search: { ...search, vs } })
@@ -46,7 +46,7 @@ function DraftHelper() {
       <>
         <PageHead
           answer={habits}
-          sub={`Pick the opponent to plan the series of ${teams.name(us)}: what is locked, and what to ban and pick next.`}
+          sub={`Choose the opponent to plan the series of ${teams.name(us)}: what is locked, and what to ban and pick next.`}
         />
         {!pending && <NeedOpponent />}
       </>
@@ -75,7 +75,6 @@ function DraftSeries({ sides, habits, window = 'all' }: DraftSeriesProps) {
         habits={ok(q.data)}
         ours={habits}
         waiting={<Status pending={q.isPending} res={q.data} />}
-        window={window}
       />
     </>
   )

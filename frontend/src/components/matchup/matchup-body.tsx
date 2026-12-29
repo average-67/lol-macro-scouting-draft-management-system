@@ -1,20 +1,18 @@
-import type { MatchupOut, Share as ShareValue } from '@/api/generated'
-import { useForecastRoute } from '@/api/generated'
-import { Block, Grid2, type Line } from '@/components/shared/layout'
-import { Share } from '@/components/shared/share'
+import type { MatchupOut } from '@/api/generated'
+import { useForecastRoute, useHabits, useLines } from '@/api/generated'
+import { FailedNote } from '@/components/errors/failed-note'
+import { HistoryList } from '@/components/history/history-list'
+import { BanImpact } from '@/components/shared/ban-impact'
+import { Bento, Tile } from '@/components/shared/bento'
+import { Block } from '@/components/shared/layout'
 import { Holds } from '@/components/shared/holds'
-import { PickChip } from '@/components/shared/pick-chip'
-import { Kpi, KpiStrip } from '@/components/shared/viz'
-import { VerdictLines } from '@/components/shared/verdict-lines'
-import { WhyText } from '@/components/shared/why-text'
-import { Card } from '@/components/ui/card'
+import { usePlan } from '@/components/start/answer'
+import { Skeleton } from '@/components/ui/skeleton'
+import { BANS_FIRST } from '@/lib/nav/nav'
 import { ok } from '@/lib/query/api'
-import { GonePicker } from './gone-picker'
-import { BanImpact } from './ban-impact'
 import { LinesBlock } from './lines-block'
+import { BanTile, MatchupHero, ReadyTile, type Slugs } from './matchup-answer'
 import { ComfortPools, Meetings, Options, SideByGame } from './matchup-blocks'
-
-type Slugs = { team: string; opponent: string }
 
 type BodyProps = {
   m: MatchupOut
@@ -25,131 +23,123 @@ type BodyProps = {
   gone: string[]
 }
 
-const REASONS = {
-  too_few_games: 'one of them has under 10 games this season',
-  no_shared_league: 'they have not played in the same league this season',
-} as const
-
-function Rec({ r }: { r?: ShareValue }) {
-  return r ? <Share share={r} unit="games" percent /> : null
-}
-
-const EVEN = 5 // percentage points either side of half
-
-const favouriteOf = (chance: number, team: string, opponent: string) =>
-  Math.abs(chance - 50) < EVEN ? undefined : chance > 50 ? team : opponent
-
-function strengthLine({ m, team, opponent, slugs }: Omit<BodyProps, 'window' | 'gone'>): Line {
-  const s = m.strength
-  const better = s.favourite === slugs.team ? team : opponent
-  const won = (slug: string) =>
-    s.records[slug] && `${s.records[slug]!.count} of ${s.records[slug]!.total}`
-  const recordLine = `In ${s.season}, ${team} won ${won(slugs.team) ?? 'no games'} and ${opponent} ${won(slugs.opponent) ?? 'no games'}`
-  const played = (slug: string) => m.win?.records[slug]?.total ?? 0
-  const record =
-    s.word === 'edge'
-      ? `${better} has the edge on season record`
-      : s.word === 'close'
-        ? 'The two season records are close'
-        : recordLine
-  const favourite = m.win && favouriteOf(m.win.chance, team, opponent)
-  const agrees = !favourite || (s.word === 'edge' && favourite === better)
-  return {
-    lead: agrees ? `${record}.` : `${record}, but ${favourite} is the favourite.`,
-    rest: (
-      <>
-        {s.word === 'none' && s.reason ? (
-          `Side by side only: ${REASONS[s.reason]}. `
-        ) : (
-          <>
-            {team} <Rec r={s.records[slugs.team]} />, {opponent}{' '}
-            <Rec r={s.records[slugs.opponent]} /> in {s.season}. A gap of 15+ points in win share
-            counts as an edge.{' '}
-          </>
-        )}
-        {m.win && (
-          <>
-            Counting who they played ({played(slugs.team)} and {played(slugs.opponent)} games),{' '}
-            {team} wins a game between them about {m.win.chance}% of the time: {m.win.blue}% on
-            blue, {m.win.red}% on red. <Holds kind={m.win.kind ?? 'win_estimate'} />
-          </>
-        )}
-      </>
-    ),
-  }
-}
-
-function MatchupKpis({ m, team }: Pick<BodyProps, 'm' | 'team'>) {
-  const h = m.head_to_head
-  return (
-    <KpiStrip>
-      {h ? (
-        <>
-          <Kpi label={`${team} won their meetings`} rate={h.games} />
-          <Kpi label={`${team} won a series`} rate={h.series_won} unit="series" />
-          <Kpi label={`${team} picked first`} rate={h.first_pick} />
-        </>
-      ) : (
-        <Card className="col-span-3 shadow-1 p-4 text-muted-foreground">
-          Under 2 meetings in this window: no head-to-head.
-        </Card>
-      )}
-    </KpiStrip>
-  )
-}
-
-export function MatchupBody(props: BodyProps) {
-  const { m, team, opponent, slugs, window, gone } = props
+export function MatchupBody({ m, team, opponent, slugs, window, gone }: BodyProps) {
   const preview = useForecastRoute(
     slugs.team,
     { opponent: slugs.opponent, gone: gone.length ? gone : undefined },
     undefined,
   )
   const pv = ok(preview.data)
-  const first = pv?.bans[0]
-  const lines: Line[] = [strengthLine(props)]
-  if (first)
-    lines.push({
-      lead: `Expect a first ban on ${first.champion} from ${team}.`,
-      rest: <>{first.why[0] && <WhyText w={first.why[0]} />} From their latest drafts.</>,
-    })
+  const habits = useHabits(slugs.opponent, { window })
+  const theirs = ok(habits.data)
+  const against = ok(
+    useLines(slugs.team, {
+      opponent: slugs.opponent,
+      window,
+      gone: gone.length ? gone : undefined,
+    }).data,
+  )
+  const plan = usePlan(slugs.opponent, slugs.team, window, gone.length ? gone : undefined)
+  const beside = plan && [plan.ban, plan.ready ?? plan.next].filter(Boolean).length
+  const met = !against || against.protect.length + against.target.length > 0
+  const acting = { of: slugs.team, vs: slugs.opponent }
   return (
-    <>
-      <VerdictLines lines={lines}>
-        {m.strength.word === 'edge' && <Holds kind="win_gate" />}
-      </VerdictLines>
-      <MatchupKpis m={m} team={team} />
-      <GonePicker gone={gone} />
-      <div className="mt-3 empty:hidden">
-        <PickChip />
-      </div>
-      <Grid2>
+    <Bento page="matchup">
+      <Tile id="answer" span={beside === 0 ? 12 : 8} tall narrow="row">
+        <MatchupHero m={m} team={team} opponent={opponent} slugs={slugs} theirs={theirs} />
+      </Tile>
+      {!plan && (
+        <Tile id="ban" span={4} tall>
+          <Skeleton role="status" aria-label="Loading" className="min-h-40" />
+        </Tile>
+      )}
+      {plan?.ban && (
+        <Tile id="ban" span={4} tall={beside === 1}>
+          <BanTile plan={plan} slugs={slugs} />
+        </Tile>
+      )}
+      {plan && (plan.ready || plan.next) && (
+        <Tile id="ready" span={4} tall={beside === 1}>
+          <ReadyTile plan={plan} slugs={slugs} />
+        </Tile>
+      )}
+      <Tile id="bans" span={6}>
         <Block
           mark="ban"
           title={`What will ${team} ban first?`}
-          aside={<Holds kind="ban_in_list" />}
+          test={<Holds kind="ban_in_list" />}
           lead="Likeliest first, each with its reasons."
           sub="Bans at the first step, from their latest drafts, not the chosen window."
         >
-          <Options options={pv?.bans} pending={preview.isPending} res={preview.data} />
+          <div id={BANS_FIRST} className="scroll-mt-52" />
+          <Options
+            options={pv?.bans}
+            pending={preview.isPending}
+            res={preview.data}
+            teams={acting}
+          />
         </Block>
+      </Tile>
+      <Tile id="picks" span={6}>
         <Block
           mark="crown"
           title={`What will ${team} pick first?`}
-          aside={<Holds kind="pick_first" />}
+          test={<Holds kind="pick_first" />}
           lead="Likeliest first, each with its reasons."
           sub="First picks over all five roles, from their latest drafts, not the chosen window."
         >
-          <Options options={pv?.first_picks} pending={preview.isPending} res={preview.data} />
+          <Options
+            options={pv?.first_picks}
+            pending={preview.isPending}
+            res={preview.data}
+            teams={acting}
+          />
         </Block>
-        <LinesBlock slugs={slugs} names={{ team, opponent }} window={window} gone={gone} />
-      </Grid2>
-      <Grid2>
-        <BanImpact opponent={slugs.opponent} name={opponent} window={window} />
+      </Tile>
+      {(met ? (['protect', 'target'] as const) : []).map((side) => (
+        <Tile key={side} id={side} span={6}>
+          <LinesBlock
+            side={side}
+            slugs={slugs}
+            names={{ team, opponent }}
+            window={window}
+            gone={gone}
+          />
+        </Tile>
+      ))}
+      <Tile id="impact" span={8}>
+        <BanImpact
+          champions={theirs?.champions}
+          of={slugs.opponent}
+          name={opponent}
+          waiting={
+            habits.isPending ? (
+              <Skeleton role="status" className="h-24" aria-label="Loading" />
+            ) : (
+              <FailedNote res={habits.data} />
+            )
+          }
+        />
+      </Tile>
+      <Tile id="sides" span={4}>
         <SideByGame m={m} opponent={opponent} />
-        <ComfortPools m={m} team={team} opponent={opponent} />
-      </Grid2>
-      {m.head_to_head && <Meetings h={m.head_to_head} team={team} opponent={opponent} />}
-    </>
+      </Tile>
+      <Tile id="pools" span={12}>
+        <ComfortPools m={m} team={team} opponent={opponent} slugs={slugs} />
+      </Tile>
+      {m.head_to_head && (
+        <Tile id="meetings" span={12}>
+          <Meetings h={m.head_to_head} team={team} opponent={opponent} slugs={slugs} />
+        </Tile>
+      )}
+      <Tile id="history" span={12}>
+        <HistoryList
+          team={slugs.team}
+          window={window}
+          opponent={slugs.opponent}
+          title="Past meetings"
+        />
+      </Tile>
+    </Bento>
   )
 }

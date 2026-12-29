@@ -5,8 +5,15 @@ import pytest
 from lol_draft.core.evidence import Evidence, Share
 from lol_draft.core.rules import ACCURACY_OF, SERVED, SERVED_WITH_OPEN_ACCESS
 from lol_draft.dao.build_reads.sources import Sources
-from lol_draft.schemas.enums import AccuracyKind, AccuracyResult, CheckKey, EvalKind
-from lol_draft.schemas.evaluation import EvalRow, Evaluation, TestNote
+from lol_draft.schemas.enums import (
+    AccuracyKind,
+    AccuracyResult,
+    CheckKey,
+    EvalKind,
+    MissReason,
+    StepKind,
+)
+from lol_draft.schemas.evaluation import EvalRow, Evaluation, ReplayRecord, TestNote
 from lol_draft.services import accuracy
 
 
@@ -138,3 +145,34 @@ def test_a_rate_test_row_carries_how_many_it_scored() -> None:
     }
     assert {k: (rows[k].sample, rows[k].sample_unit) for k in want} == want
     assert all(rows[k].ours is None for k in want)  # a counted row keeps its own count
+
+
+def _step(season: int, *, hit: bool | None, miss: MissReason | None = None) -> ReplayRecord:
+    return ReplayRecord(
+        series="s",
+        number=1,
+        team="t",
+        season=season,
+        seq=1,
+        kind=StepKind.ban,
+        phase=1,
+        champion="Ahri",
+        shown=[],
+        hit=hit,
+        miss=miss,
+    )
+
+
+def test_the_steps_of_the_latest_season_are_split_by_why_they_were_missed() -> None:
+    replay = [
+        _step(2025, hit=True),
+        _step(2026, hit=True),
+        _step(2026, hit=False, miss=MissReason.close),
+        _step(2026, hit=False, miss=MissReason.close),
+        _step(2026, hit=None),
+    ]
+    found = accuracy.step_outcomes(Evaluation(rows=[], by_step=[], tests=[], replay=replay))
+    assert [(x.miss, x.steps.count, x.steps.total) for x in found] == [
+        (None, 1, 3),
+        (MissReason.close, 2, 3),
+    ]

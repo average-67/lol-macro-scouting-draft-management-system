@@ -21,7 +21,7 @@ export function ChampionTile({ name, icon, chosen, gone, note, ...button }: Cham
       disabled={!!gone}
       data-tip={gone ? `${name}\n${gone}` : name}
       {...button}
-      className="group grid w-full justify-items-center gap-1 rounded-md p-1 text-center focus-visible:outline-2 focus-visible:outline-ring"
+      className="group grid w-full justify-items-center gap-1 rounded-md py-1 text-center focus-visible:outline-2 focus-visible:outline-ring"
     >
       <span
         className={cn(
@@ -42,9 +42,9 @@ export function ChampionTile({ name, icon, chosen, gone, note, ...button }: Cham
       </span>
       <span
         className={cn(
-          'w-full truncate text-caption leading-4',
+          'w-full text-mark',
           chosen ? 'font-semibold text-foreground' : 'text-muted-foreground',
-          gone && 'opacity-60',
+          gone && 'line-through',
         )}
       >
         {name}

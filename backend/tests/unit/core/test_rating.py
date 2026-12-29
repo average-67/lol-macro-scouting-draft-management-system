@@ -7,6 +7,7 @@ from lol_draft.core.rating import (
     FIT_FROM,
     READY,
     START,
+    Fit,
     Ratings,
     band_of,
     walk,
@@ -21,9 +22,11 @@ def _game(
     blue_won: bool,
     season: int = 2026,
     started_at: datetime | None = None,
+    source: str = "grid",
 ) -> dict:
     return {
         "game": f"g{i}",
+        "source": source,
         "series": f"s{i}",
         "season": season,
         "started_at": started_at or datetime(2026, 1, 1, tzinfo=UTC) + timedelta(days=i),
@@ -57,7 +60,7 @@ def test_games_with_the_same_start_time_share_pre_game_predictions() -> None:
 def test_the_winner_gains_what_the_loser_gives_up() -> None:
     ratings = Ratings()
     ratings.enter(2026)
-    ratings.add("a", "b", blue_won=True)
+    ratings.add(_game(0, "a", "b", blue_won=True))
     assert ratings.rating["a"] - START == START - ratings.rating["b"] > 0
     assert (ratings.wins["a"], ratings.games["a"], ratings.wins["b"]) == (1, 1, 0)
     assert ratings.p_blue("a", "b") > 0.5
@@ -66,7 +69,7 @@ def test_the_winner_gains_what_the_loser_gives_up() -> None:
 def test_ratings_fall_toward_the_start_when_a_season_begins() -> None:
     ratings = Ratings()
     ratings.enter(2025)
-    ratings.add("a", "b", blue_won=True)
+    ratings.add(_game(0, "a", "b", blue_won=True))
     before = ratings.rating["a"]
     ratings.enter(2026)
     assert START < ratings.rating["a"] < before
@@ -115,7 +118,31 @@ def test_a_game_without_a_season_starts_no_new_season() -> None:
     plain, mixed = Ratings(), Ratings()
     for ratings, seasons in ((plain, (2026, 2026)), (mixed, (2026, 0, 2026))):
         ratings.enter(seasons[0])
-        ratings.add("a", "b", blue_won=True)
+        ratings.add(_game(0, "a", "b", blue_won=True))
         for season in seasons[1:]:
             ratings.enter(season)
     assert mixed.rating["a"] == plain.rating["a"] > START
+
+
+def test_a_team_is_worth_its_own_record_and_that_of_its_five() -> None:
+    ratings = Ratings()
+    ratings.enter(2026)
+    five = {"a": ["p1", "p2"], "b": ["p3", "p4"]}
+    ratings.add({**_game(0, "a", "b", blue_won=True), "five": five})
+    assert ratings.strength("a") > ratings.rating["a"] > START
+    ratings.five["c"] = ["p1", "p2"]  # the same two in a new team
+    assert ratings.strength("c") > START  # bring what they won with `a`
+
+
+def test_the_scale_is_fitted_on_starter_games_only() -> None:
+    def after(source: str) -> Ratings:
+        ratings = Ratings()
+        for i in range(FIT_FROM + 20):
+            ratings.add(_game(i, "a", "b", blue_won=i % 3 > 0, source=source))
+        return ratings
+
+    ours, theirs = after("grid"), after("open_access")
+    assert theirs.fit == Fit()
+    assert ours.fit != Fit()
+    assert ours.rating == theirs.rating
+    assert ours.side_only() == theirs.side_only()

@@ -10,8 +10,9 @@ import type {
 } from '@/api/generated'
 import type { BlockRow } from '@/lib/report/csv'
 import { solid, rankOf, xOfN } from '@/lib/stats/shapes'
-import { flagLabel, flagMeasure, heldFlags } from '@/lib/text/flags'
+import { flagLabel, flagMeasure, flagValue, heldFlags } from '@/lib/text/flags'
 import { capitalise } from '@/lib/text/format'
+import { signedText } from '@/lib/text/units'
 
 /**
  * The one place the planner reads the API. Blocks take `PlanData` only, so a change in the API's fields changes only this file.
@@ -93,7 +94,6 @@ function calls(s: SheetOut, aimed: Counted, opponent: string): Entry[] {
 }
 
 const live = (r?: Share | null): r is Share => !!r && r.total > 0
-const gold = (v: number) => `${v > 0 ? '+' : ''}${Math.round(v)} gold`
 
 function seriesEntries(st: SeriesState | undefined, team: string, opponent: string): Entry[] {
   if (!st || (st.locked.length === 0 && !Object.values(st.wins).some(Boolean))) return []
@@ -132,7 +132,7 @@ function objectiveEntries(o?: ObjectivesOut): Entry[] {
       ? [
           {
             key: 'obj:dragons',
-            name: 'Dragons taken',
+            name: 'Dragon share',
             unit: 'dragons',
             ...asShare(o.dragon_share.dragons),
           },
@@ -148,9 +148,10 @@ function economyEntries(e?: EconomyOut): Entry[] {
       ? [
           {
             key: 'eco:gd15',
-            name: 'Gold at 15:00',
-            detail:
-              e.gd15.gold_at_15 === null ? 'ahead in' : `${gold(e.gd15.gold_at_15)}, ahead in`,
+            name: 'Ahead in gold at 15:00',
+            ...(e.gd15.gold_at_15 !== null && {
+              detail: `Gold lead at 15:00: ${signedText(e.gd15.gold_at_15)}`,
+            }),
             ...asShare(e.gd15.ahead_in),
           },
         ]
@@ -181,15 +182,14 @@ function heldEntries(
   const held = heldFlags(f?.flags, accuracy).filter((x) => x.total > 0)
   return [...new Map(held.map((x) => [x.subject || x.kind, x])).values()].map((x) => {
     const m = flagMeasure(x)
-    const unit = m?.unit && (m.unit === '%' ? '%' : ` ${m.unit}`)
     const label = flagLabel({ ...x, subject: null })
     return {
       key: `held:${x.kind}:${x.subject || ''}`,
       name: x.subject || label,
       ...(x.subject && { detail: label, champion: mainOf(x.subject) }),
       ...(m && {
-        value: `${m.value.toFixed(m.digits)}${unit}`,
-        ...(Number(m.league) && !x.subject && { detail: `league ${m.league}` }),
+        value: flagValue(x),
+        ...(Number(m.league) && !x.subject && { detail: `League ${m.league}` }),
       }),
       share: { count: x.count, total: x.total },
     }

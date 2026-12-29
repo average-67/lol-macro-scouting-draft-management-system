@@ -1,0 +1,167 @@
+import type { FirstClear, Jungle, ObjectivesOut } from '@/api/generated'
+import { Bento, Tile } from '@/components/shared/bento'
+import { TileArt, WideArt } from '@/components/shared/champion-icon'
+import { Hero, PictureTile } from '@/components/shared/hero'
+import { Block, Note } from '@/components/shared/layout'
+import { PhotoTile } from '@/components/shared/photo-tile'
+import { useTop } from '@/components/shared/use-top'
+import { useLinks } from '@/hooks/use-links'
+import { GREY_UNDER, numberOf, percentOf, percentText, solid } from '@/lib/stats/shapes'
+import { fewNote, gamesLine, tip } from '@/lib/stats/tip'
+import { clock } from '@/lib/text/format'
+import { unitCount } from '@/lib/text/units'
+import { StartArt } from './start-art'
+
+const EVEN = 10 // percentage points either side of half
+const SHOWN = 10
+
+type Timed = FirstClear & { median_s: number }
+
+export function JungleBody({ o }: { o: ObjectivesOut }) {
+  const timed = o.first_clears.filter((c): c is Timed => c.median_s !== null)
+  const [most] = timed
+  const quickest = timed
+    .filter((c) => c.games >= GREY_UNDER && c !== most)
+    .toSorted((a, b) => a.median_s - b.median_s)[0]
+  const beside = [most, quickest].filter(Boolean).length
+  return (
+    <Bento page="jungle">
+      <Tile id="answer" span={beside ? 8 : 12} tall={beside > 0} narrow="row">
+        <StartHero j={o.jungle ?? undefined} />
+      </Tile>
+      {most && (
+        <Tile id="most" span={4} tall={beside === 1}>
+          <ClearPicture name="Most played" c={most} />
+        </Tile>
+      )}
+      {quickest && (
+        <Tile id="quickest" span={4} tall={beside === 1}>
+          <ClearPicture name="Quickest first camp" c={quickest} />
+        </Tile>
+      )}
+      <Tile id="clears" span={12}>
+        <FirstClears list={timed.filter((c) => c !== most && c !== quickest)} others={beside > 0} />
+      </Tile>
+    </Bento>
+  )
+}
+
+const unknownLine = (j?: Jungle) =>
+  j?.team.total
+    ? `Their jungler has a known start in ${unitCount(j.team.total)}: too few to say which half.`
+    : 'No game of theirs has a known jungler start.'
+
+const SIDES = ['blue', 'red'] as const
+
+function StartHero({ j }: { j?: Jungle }) {
+  const known = j && solid(j.team) ? j.team : undefined
+  const top = known ? percentOf(known) : 50
+  const half = top >= 50 ? 'Top half' : 'Bottom half'
+  const there = (s: { count: number; total: number }) =>
+    top >= 50 ? s : { count: s.total - s.count, total: s.total }
+  const league = SIDES.flatMap((side) => {
+    const share = j && there(j.league[side])
+    return solid(share) ? [{ side, share }] : []
+  })
+  return (
+    <Hero
+      mark="camp"
+      title="Where does the jungler start?"
+      lead="Brighter: they start there more often."
+      sub={`Where the jungler was at 1:35, out of games with a known start${j ? `, against ${j.split}` : ''}. Past games did not reliably predict later ones in our test: treat it as history.`}
+      name={!known ? 'Too few games' : Math.abs(top - 50) < EVEN ? 'Either half' : half}
+      note={known && 'A record of past games, not a forecast'}
+      art={known && <StartArt top={known} />}
+      stats={
+        known && [
+          {
+            label: half,
+            ...numberOf(there(known)),
+            league: league.length
+              ? `league ${league.map((l) => `${percentText(l.share)}\u00a0${l.side}`).join(', ')}`
+              : undefined,
+            tip: tip(
+              `${half}: ${gamesLine(there(known))}`,
+              ...league.map((l) => `League on ${l.side} side: ${gamesLine(l.share)}`),
+            ),
+          },
+          { label: 'Seen at', value: '1:35', sample: 'game clock' },
+        ]
+      }
+    >
+      {known
+        ? Math.abs(top - 50) < EVEN
+          ? 'Their jungler starts on either half of the map.'
+          : `Their jungler usually starts on the ${half.toLowerCase()} of the map.`
+        : unknownLine(j)}
+    </Hero>
+  )
+}
+
+/** One jungle champion and when it clears its first camp. */
+function ClearPicture({ name, c }: { name: string; c: Timed }) {
+  const links = useLinks()
+  return (
+    <PictureTile
+      name={name}
+      call={{
+        page: links.champion(c.champion),
+        title: c.champion,
+        value: clock(c.median_s),
+        sample: 'first scuttle or grub',
+        few: c.games < GREY_UNDER,
+        league: `Median of ${unitCount(c.games)}`,
+        art: <TileArt name={c.champion} />,
+      }}
+    />
+  )
+}
+
+type FirstClearsProps = { list: Timed[]; others: boolean }
+
+function FirstClears({ list, others }: FirstClearsProps) {
+  const { rows, toggle } = useTop('clears', list, SHOWN)
+  const shown = rows.toSorted(
+    (a, b) =>
+      Number(a.games < GREY_UNDER) - Number(b.games < GREY_UNDER) || a.median_s - b.median_s,
+  )
+  return (
+    <Block
+      mark="jungle"
+      title={`How early is the first camp cleared${others ? ' on the others' : ''}?`}
+      lead={`The quickest first, those under ${GREY_UNDER} games last. Press one to see how they play it.`}
+      sub={`Median game clock of the first scuttle or grub kill. The first ${SHOWN} are the champions they play most in the jungle.`}
+    >
+      {shown.length === 0 ? (
+        <Note>No {others ? 'other ' : ''}jungle clears recorded in this window.</Note>
+      ) : (
+        <ul className="grid grid-cols-2 gap-2 @md:grid-cols-3 @3xl:grid-cols-5">
+          {shown.map((c) => (
+            <ClearTile key={c.champion} c={c} />
+          ))}
+        </ul>
+      )}
+      {toggle}
+    </Block>
+  )
+}
+
+function ClearTile({ c }: { c: Timed }) {
+  const links = useLinks()
+  return (
+    <li>
+      <PhotoTile
+        go={links.champion(c.champion)}
+        art={<WideArt name={c.champion} />}
+        name={c.champion}
+        value={clock(c.median_s)}
+        sample={unitCount(c.games)}
+        tip={tip(
+          `First camp on ${c.champion}: ${clock(c.median_s)}`,
+          `Median of ${unitCount(c.games)}${fewNote(c.games)}`,
+        )}
+        className="min-h-32"
+      />
+    </li>
+  )
+}

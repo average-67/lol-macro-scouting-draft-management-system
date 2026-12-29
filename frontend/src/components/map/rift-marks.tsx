@@ -19,7 +19,9 @@ export const at = ({ u, v }: { u: number; v: number }) => ({
   left: `${u * 100}%`,
   top: `${v * 100}%`,
 })
-export const PLATE = 'rounded-xs bg-card/85 px-1 text-caption leading-4 whitespace-nowrap'
+export const PLATE = 'rounded-xs bg-background/80 px-1 text-mark whitespace-nowrap'
+
+const BASE = 'absolute bg-background'
 
 export function Landmarks({ skip }: { skip?: (m: Landmark) => boolean }) {
   return (
@@ -60,8 +62,8 @@ export const RiftMap = ({ skip, className, children }: RiftMapProps) => (
       className="size-full opacity-60 saturate-50 [[data-theme=light]_&]:opacity-40"
     />
     <Landmarks skip={skip} />
-    <span className={cn(PLATE, 'absolute bottom-1.5 left-1.5', SIDES.blue)}>Their base</span>
-    <span className={cn(PLATE, 'absolute top-1.5 right-1.5', SIDES.red)}>Enemy base</span>
+    <span className={cn(PLATE, BASE, 'bottom-0 left-0', SIDES.blue)}>Their base</span>
+    <span className={cn(PLATE, BASE, 'top-0 right-0', SIDES.red)}>Enemy base</span>
     {children}
   </div>
 )

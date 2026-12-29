@@ -1,0 +1,32 @@
+import type { ReactNode } from 'react'
+import { ChampionIcon, LoadingArt, TileArt } from '@/components/shared/champion-icon'
+import type { GlyphName } from '@/lib/game/glyphs'
+import { splashOf } from '@/lib/game/head-art'
+
+/** Examples for `/design`: real champions, made-up numbers. */
+export const UNIT = 'games'
+export const MARKS = ['sword', 'crown', 'dragon', 'gold'] as const satisfies GlyphName[]
+
+export const picture = (name: string, size: number, className?: string): ReactNode => (
+  <ChampionIcon name={name} size={size} className={className} />
+)
+export const photo = (name: string): ReactNode => (
+  <LoadingArt
+    name={name}
+    className="absolute inset-0 -z-10 size-full object-cover object-[50%_18%]"
+  />
+)
+export const ROWS = [
+  { name: 'Ahri', own: [31, 48], other: [22, 51] },
+  { name: 'Jinx', own: [24, 48], other: [30, 51] },
+  { name: 'Vi', own: [19, 48], other: [12, 51] },
+  { name: 'Azir', own: [12, 48], other: [27, 51] },
+  { name: 'Rell', own: [9, 48], other: [6, 51] },
+] as const
+export const SIDES = ['Blue', 'Red'] as const
+export const HERO = {
+  name: 'Ahri',
+  ground: splashOf('Ahri'),
+  figure: undefined,
+  beside: ['Jinx', 'Azir'].map((name) => ({ title: name, art: <TileArt name={name} /> })),
+}

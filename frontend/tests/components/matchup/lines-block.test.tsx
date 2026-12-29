@@ -24,26 +24,40 @@ vi.mock('@/api/generated', async (orig) => ({
 vi.mock('@/components/shared/holds', () => ({
   Holds: ({ kind }: { kind: string }) => <span>{kind}</span>,
 }))
-vi.mock('@/hooks/use-pick', () => ({ usePick: () => ({ pick: undefined, toggle: () => {} }) }))
+vi.mock('@/hooks/use-teams', async () => ({
+  ...(await import('../links-mock')).teams,
+  usePageSearch: () => ({}),
+}))
+vi.mock('@/hooks/use-lineup', async () => (await import('../lineup-mock')).everyone)
+vi.mock('@/hooks/use-links', async () => (await import('../links-mock')).links)
+vi.mock('@tanstack/react-router', async () => (await import('../links-mock')).router)
 vi.mock('@/components/shared/champion-icon', () => ({ ChampionIcon: () => null }))
 
 afterEach(cleanup)
 
 describe('LinesBlock', () => {
-  it('shows protect with its counts and pool, badging only the likeliest instead', () => {
+  const show = (side: 'protect' | 'target') =>
     render(
       <LinesBlock
+        side={side}
         slugs={{ team: 'a', opponent: 'b' }}
         names={{ team: 'Alpha', opponent: 'Beta' }}
         window="2026"
         gone={[]}
       />,
     )
+
+  it('shows protect with its counts and pool, badging only the likeliest instead', () => {
+    show('protect')
     expect(screen.getByText('Azir')).toBeTruthy()
     expect(screen.getByText(/3\/4/)).toBeTruthy()
-    expect(screen.getByText(/In Faker's pool/)).toBeTruthy()
-    expect(screen.getByText(/Likeliest instead: Ahri, Orianna, Syndra/)).toBeTruthy()
-    expect(screen.getByText(/Under 2 meetings/)).toBeTruthy()
+    expect(document.body.textContent).toContain("In Faker's pool")
+    expect(document.body.textContent).toContain('Likeliest instead: Ahri, Orianna, Syndra')
     expect(screen.getAllByText('instead_in_list')).toHaveLength(1)
+  })
+
+  it('says why the other side has no list', () => {
+    show('target')
+    expect(screen.getByText(/Under 2 games/)).toBeTruthy()
   })
 })

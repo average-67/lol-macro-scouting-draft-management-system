@@ -2,6 +2,7 @@ import { once } from '@/lib/query/query'
 import { useChampions, useItems, usePlayers } from '@/api/generated'
 import { ok } from '@/lib/query/api'
 import { useSeriesFeed } from '@/lib/report/series-feed'
+import { useMatchPage } from './use-match-page'
 import { useScouting, useTab } from './use-teams'
 
 /** The champion the page is about: the one picked on it, the one a picked player plays most, or on Draft the last one put on the board. */
@@ -14,9 +15,11 @@ export function useHeadPick() {
     { query: { enabled: !!slug && !!player } },
   )
   const own = ok(roster.data)?.players.find((p) => p.name === player)?.champions[0]?.champion
-  const onDraft = useTab() === 'draft'
+  const tab = useTab()
+  const { game: played } = useMatchPage()
   const last = useSeriesFeed((s) => s.kept?.games.at(-1)?.actions.findLast((a) => a.champion))
-  const wanted = onDraft ? last?.champion : (search.pick ?? own)
+  const wanted =
+    tab === 'match' ? played?.picks[0] : tab === 'draft' ? last?.champion : (search.pick ?? own)
   return ok(useChampions(once).data)?.find((c) => c.name === wanted)
 }
 

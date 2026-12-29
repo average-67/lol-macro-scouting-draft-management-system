@@ -1,12 +1,10 @@
 import { once } from '@/lib/query/query'
-import { useNavigate } from '@tanstack/react-router'
 import { type Share, useChampions, useHabits, usePlayers } from '@/api/generated'
 import type { HeadPicture } from '@/lib/app/head-picture'
 import { COLLAGE, picturesOf, sliceOf } from '@/lib/game/head-art'
 import { USES } from '@/lib/nav/nav'
-import { PAGE_KEYS } from '@/lib/nav/page-search'
 import { ok } from '@/lib/query/api'
-import { shareText } from '@/lib/stats/shapes'
+import { gamesLine, tip } from '@/lib/stats/tip'
 import { useHeadPick } from './use-head-pick'
 import { useScouting, useTab, useTeamList } from './use-teams'
 
@@ -20,14 +18,11 @@ const PLAIN: HeadPicture = {
 export function useHeadArt(): HeadPicture | undefined {
   const { slug = '', window, search } = useScouting()
   const page = useTab()
-  const navigate = useNavigate()
-  const choose = (next: { pick?: string; player?: string }) =>
-    void navigate({ to: '.', replace: true, search: (s) => ({ ...s, ...next }) })
   const picked = useHeadPick()
   const byPlayer = page === 'players'
   const names = ok(useChampions(once).data)
   const { name } = useTeamList()
-  const rival = (page && USES[page]?.vs && search.vs) || ''
+  const rival = (page && USES[page]?.vs && search.vs !== slug && search.vs) || ''
   const ours = useHabits(slug, { window }, { query: { enabled: !!slug } })
   const theirs = useHabits(rival, { window }, { query: { enabled: !!rival } })
   const roster = usePlayers(
@@ -35,13 +30,8 @@ export function useHeadArt(): HeadPicture | undefined {
     { window, side: search.side, game_number: search.game },
     { query: { enabled: !!slug && byPlayer } },
   )
-  if (picked)
-    return {
-      id: picked.icon,
-      pictures: picturesOf(picked.icon),
-      onPick: page === 'draft' ? undefined : () => choose({ pick: undefined, player: undefined }),
-    }
-  if (!slug) return PLAIN
+  if (picked) return { id: picked.icon, pictures: picturesOf(picked.icon) }
+  if (!slug || page === 'match') return PLAIN
   if (!names || (byPlayer ? roster : ours).isPending || (rival && theirs.isPending))
     return undefined
 
@@ -61,15 +51,15 @@ export function useHeadArt(): HeadPicture | undefined {
   const slices = most.flatMap(({ champion, won, who }) => {
     const icon = names.find((c) => c.name === champion)?.icon
     if (!icon || !won.total) return []
-    const tip = `${who ? `${who}: ` : ''}${champion}, won ${shareText(won, 'games')}`
-    return [{ id: byPlayer && who ? who : champion, image: sliceOf(icon), tip }]
+    const line = `${who ? `${who}: won` : 'Won:'} ${gamesLine(won)}`
+    return [
+      { id: byPlayer && who ? who : champion, image: sliceOf(icon), tip: tip(champion, line) },
+    ]
   })
   if (!slices.length) return PLAIN
-  const here = !!page && (PAGE_KEYS[page] as readonly string[]).includes('pick')
   return {
     id: slices.map((s) => s.id).join(),
     // the most played stands on the right, where the picture is whole
     slices: slices.reverse(),
-    onPick: here ? (id) => choose(byPlayer ? { player: id } : { pick: id }) : undefined,
   }
 }

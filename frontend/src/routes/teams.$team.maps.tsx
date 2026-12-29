@@ -99,7 +99,7 @@ function Maps() {
       {m?.no_data && (
         <EmptyState
           what="No ward map for this window"
-          why={`All ${m.no_data_games} of their games in ${windowLabel(m.window)} are from January to June 2026, when ward placements were undercounted in the source data, so no map is drawn. Pick a window that reaches past June 2026.`}
+          why={`All ${m.no_data_games} of their games in ${windowLabel(m.window)} are from January to June 2026, when ward placements were undercounted in the source data, so no map is drawn. Choose a window that reaches past June 2026.`}
           remove={widen}
         />
       )}

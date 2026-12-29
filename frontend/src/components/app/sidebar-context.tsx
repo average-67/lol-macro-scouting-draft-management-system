@@ -1,11 +1,11 @@
-import { Link, useLocation, useMatches } from '@tanstack/react-router'
+import { Link, useLocation } from '@tanstack/react-router'
 import { ChevronsUpDown, Swords } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useFilterValues } from '@/api/generated'
 import { Flag } from '@/components/shared/player-flag'
 import { TeamBadge } from '@/components/teams/team-badge'
+import { useCarriedSearch } from '@/hooks/use-carried-search'
 import { usePageSearch, useTeamList } from '@/hooks/use-teams'
-import { useCarry } from '@/lib/nav/carry'
 import { pageOf, tabOf, USES } from '@/lib/nav/nav'
 import { ok } from '@/lib/query/api'
 import { teamPlace } from '@/lib/teams/team-info'
@@ -13,16 +13,7 @@ import { unitCount } from '@/lib/text/units'
 import { cn } from '@/lib/utils'
 import { SidebarGroup } from '@/components/ui/sidebar'
 
-export function useCarriedSearch(team?: string, shown = false) {
-  const search = usePageSearch()
-  const { vs } = useCarry()
-  const takes = useMatches({ select: (m) => Object.keys(m.at(-1)?.search ?? {}) })
-  const opponent = shown && takes.includes('vs') ? search.vs : (search.vs ?? vs)
-  return { ...search, vs: opponent === team ? undefined : opponent }
-}
-
 type RowProps = {
-  to: '/teams/$team/opponent'
   team: string
   search: Record<string, unknown>
   rail: boolean
@@ -35,22 +26,12 @@ type RowProps = {
   need?: boolean
 }
 
-function ContextRow({
-  to,
-  team,
-  search,
-  rail,
-  tip,
-  art,
-  title,
-  lines,
-  empty,
-  off,
-  need,
-}: RowProps) {
+const LONG_TITLE = 16
+
+function ContextRow({ team, search, rail, tip, art, title, lines, empty, off, need }: RowProps) {
   return (
     <Link
-      to={to}
+      to="/teams/$team/opponent"
       params={{ team }}
       search={search}
       className={cn(
@@ -73,7 +54,8 @@ function ContextRow({
       <span className="rail-fade min-w-0 flex-1 whitespace-nowrap">
         <span
           className={cn(
-            'block truncate font-semibold group-hover:text-brand-2',
+            'font-semibold group-hover:text-brand-2',
+            title.length > LONG_TITLE ? 'line-clamp-2 whitespace-normal' : 'block truncate',
             (empty || off) && 'font-medium text-muted-foreground',
           )}
         >
@@ -93,25 +75,24 @@ type ContextProps = { team: string; rail?: boolean }
 
 export function SidebarContext({ team, rail = false }: ContextProps) {
   const search = usePageSearch()
-  const carried = useCarriedSearch(team, true)
-  const links = useCarriedSearch(team)
+  const vs = useCarriedSearch(team, true).vs
+  const next = useCarriedSearch(team).vs
   const page = useLocation({ select: (l) => pageOf(l.pathname) })
   const tab = useLocation({ select: (l) => tabOf(l.pathname) })
   const use = tab && USES[tab]
   const { options } = useTeamList()
   const f = ok(useFilterValues(team, { window: search.window ?? 'all' }).data)
-  const back = { ...links, ...(page ? { from: `/${page}` } : {}) }
-  const opp = options.find((t) => t.slug === carried.vs)
-  const met = f?.opponents.find((o) => o.value === carried.vs)?.games ?? 0
+  const back = { ...search, vs: next, ...(page ? { from: `/${page}` } : {}) }
+  const opp = options.find((t) => t.slug === vs)
+  const met = f?.opponents.find((o) => o.value === vs)?.games ?? 0
   const place = opp && teamPlace(opp)
   const caption = 'block truncate text-caption text-faint'
   const need = 'block truncate text-caption font-medium text-accent-text'
   const vsState = !use && opp ? 'off' : use?.vs === 'needs' && !opp ? 'need' : undefined
   return (
     <SidebarGroup>
-      <div className="divide-y divide-border overflow-hidden rounded-lg bg-raised shadow-(--shadow-float) ring-1 ring-transparent">
+      <div className="overflow-hidden rounded-lg bg-raised shadow-(--shadow-float) ring-1 ring-transparent">
         <ContextRow
-          to="/teams/$team/opponent"
           team={team}
           search={back}
           rail={rail}
@@ -129,19 +110,18 @@ export function SidebarContext({ team, rail = false }: ContextProps) {
           title={opp ? `vs ${opp.name}` : 'No opponent set'}
           lines={
             vsState === 'need' ? (
-              <span className={need}>Pick an opponent</span>
+              <span className={need}>Choose one</span>
             ) : opp ? (
               <span className="mt-0.5 flex items-center gap-1.5 text-caption text-muted-foreground">
                 {place?.flag && <Flag src={place.flag} />}
                 <span className="truncate">
                   {met
                     ? `${unitCount(met)} met`
-                    : f &&
-                      `Not met ${(search.window ?? 'all') === 'all' ? 'yet' : 'in this window'}`}
+                    : f && ((search.window ?? 'all') === 'all' ? 'Not met yet' : 'No games met')}
                 </span>
               </span>
             ) : (
-              <span className={caption}>Choose the next opponent</span>
+              <span className={caption}>Choose one</span>
             )
           }
         />

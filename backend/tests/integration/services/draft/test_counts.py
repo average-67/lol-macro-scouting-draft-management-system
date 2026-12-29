@@ -11,11 +11,11 @@ from lol_draft.dao.build_store import write
 from lol_draft.dao.counters import CounterDao
 from lol_draft.dao.engine import connect
 from lol_draft.schemas.enums import WhyCode
-from lol_draft.services.draft.counter_rows import _pool, counter_rows
+from lol_draft.services.draft.counter_rows import _pool, counter_rows, tally_rows
 from lol_draft.services.draft.counts import Counts
 from lol_draft.services.draft.scoring import Drafter
 from lol_draft.services.draft.situation import Seat, Situation
-from support.drafts import OURS, THEIRS, THEM, US, counts, draft, lineup, situation
+from support.drafts import OURS, START, THEIRS, THEM, US, counts, draft, lineup, situation
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -25,7 +25,10 @@ HANDLES = {f"{t}-{r}": f"{t} {r}" for t in (US, THEM) for r in ROLES}
 
 def stored(c: Counts, tmp_path: Path) -> CounterDao:
     out = tmp_path / "app.duckdb"
-    write(counter_rows(c, {US: US, THEM: THEM}, HANDLES), out, app_schema.metadata)
+    teams = {US: US, THEM: THEM}
+    rows = counter_rows(c, teams, HANDLES)
+    rows["draft_tally"] = tally_rows(c.tallies(), teams, HANDLES)
+    write(rows, out, app_schema.metadata)
     return CounterDao(connect(out, read_only=True))
 
 
@@ -97,6 +100,7 @@ def test_counts_assign_same_role_picks_to_their_players() -> None:
                 "champion": "Aatrox",
                 "phase": 1,
                 "seq": 7,
+                "started_at": START,
             },
             {
                 "game": game,
@@ -106,6 +110,7 @@ def test_counts_assign_same_role_picks_to_their_players() -> None:
                 "champion": "Jax",
                 "phase": 1,
                 "seq": 8,
+                "started_at": START,
             },
         ],
         players=[
@@ -139,9 +144,10 @@ def test_ban_counts_keep_bans_against_meetings_of_the_season_and_a_decayed_share
     assert (against.total(), n) == (9, 3)  # three phase-1 bans of the other team in each game
     met, n = c.versus_bans(US, THEM, 1)
     assert (met.total(), n) == (6, 2)  # the 2026 meetings only
-    share = c.recent_bans(US, 1)
-    assert sum(share.values()) == pytest.approx(3.0)  # three bans in every game: all the weight
-    assert c.recent_bans("nobody", 1) == {}
+    recent = c.tallies().of("bans", US, 1)
+    share = sum(x.fast for x in recent.read().values()) / recent.fast_n
+    assert share == pytest.approx(3.0)  # three bans in every game: all the weight
+    assert not c.tallies().of("bans", "nobody", 1).read()
 
     rows = counter_rows(c, {US: US, THEM: THEM}, HANDLES)
     assert {(r["team"], r["opponent"], r["games"]) for r in rows["team_versus"]} == {

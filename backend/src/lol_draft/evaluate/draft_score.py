@@ -10,7 +10,7 @@ from lol_draft.core.windows import patch_version
 from lol_draft.evaluate.bootstrap import cluster_bootstrap, cluster_gain
 from lol_draft.evaluate.lane_flag import LaneHits
 from lol_draft.evaluate.notes import evidence_of
-from lol_draft.schemas.enums import CheckKey, EvalKind, Scope
+from lol_draft.schemas.enums import CheckKey, EvalKind, MissReason, Scope
 from lol_draft.schemas.evaluation import EvalRow, ReplayRecord, StepHit
 
 if TYPE_CHECKING:
@@ -61,6 +61,15 @@ class Lists:
     team: list[str]
 
 
+# our five at a step (None: not scored), where the champion taken stood on our whole list, and why
+# it was not in the five
+@dataclass(frozen=True, slots=True)
+class Ours:
+    shown: list[str] | None = None
+    place: int | None = None
+    miss: MissReason | None = None
+
+
 class Score:
     def __init__(self) -> None:
         self.events: list[tuple[Key, str, bool]] = []
@@ -91,9 +100,7 @@ class Score:
         for champion in lists.team:
             self.team.add(key, hit=champion in later, game=game)
 
-    def record(
-        self, played: Played, step: Step, team: str, actual: str | None, shown: list[str] | None
-    ) -> None:
+    def record(self, played: Played, step: Step, team: str, actual: str | None, ours: Ours) -> None:
         self.replay.append(
             ReplayRecord(
                 series=played.series,
@@ -104,8 +111,10 @@ class Score:
                 kind=step.kind,
                 phase=step.phase,
                 champion=actual,
-                shown=shown or [],
-                hit=None if shown is None else actual in shown,
+                shown=ours.shown or [],
+                hit=None if ours.shown is None else actual in ours.shown,
+                place=ours.place,
+                miss=ours.miss,
             )
         )
 

@@ -1,7 +1,10 @@
 import type { ChampionEntry, SheetOut } from '@/api/generated'
 import { ChampionIcon, MAP_IMAGE } from '@/components/shared/champion-icon'
+import type { useLinks } from '@/hooks/use-links'
 import { SlotKind } from '@/lib/report/report-store'
 import type { BoardDef, Entity, MapChoice } from './dnd'
+
+type Links = ReturnType<typeof useLinks>
 
 const side = (who: 'our' | 'their') =>
   (['bans', 'picks'] as const).map((what) => ({
@@ -12,14 +15,18 @@ const side = (who: 'our' | 'their') =>
     items: [],
   }))
 
-export const sheetBoard = (champions: ChampionEntry[]): BoardDef => ({
+export const sheetBoard = (champions: ChampionEntry[], links: Links): BoardDef => ({
   title: 'Draft plan',
   noun: 'champion',
   rows: [...side('our'), ...side('their')],
-  entity: champions.map((c) => ({ name: c.name, icon: <ChampionIcon name={c.name} size={44} /> })),
+  entity: champions.map((c) => ({
+    name: c.name,
+    icon: <ChampionIcon name={c.name} size={44} />,
+    go: links.champion(c.name),
+  })),
 })
 
-export const championPool = (s: SheetOut): Entity[] =>
+export const championPool = (s: SheetOut, links: Links): Entity[] =>
   [
     ...new Set(
       [...s.first_bans, ...s.first_picks, ...s.players.flatMap((p) => p.champions)]
@@ -28,7 +35,11 @@ export const championPool = (s: SheetOut): Entity[] =>
     ),
   ]
     .sort()
-    .map((name) => ({ name, icon: <ChampionIcon name={name} size={32} /> }))
+    .map((name) => ({
+      name,
+      icon: <ChampionIcon name={name} size={32} />,
+      go: links.champion(name),
+    }))
 
 export const MAP_CHOICES: MapChoice[] = [
   {

@@ -22,7 +22,7 @@ const Lanes = ({ lane, onLane }: LanesProps) => (
         data-tip={lane === role ? 'Show every role' : ROLES[role]}
         onClick={() => onLane(lane === role ? '' : role)}
         className={cn(
-          'grid size-9 place-items-center rounded-md border-b-2 @lg:size-10 focus-visible:outline-2 focus-visible:outline-ring',
+          'tap grid size-9 place-items-center rounded-md border-b-2 pointer-coarse:size-10 @lg:size-10 focus-visible:outline-2 focus-visible:outline-ring',
           lane === role
             ? 'border-brand bg-white/10 text-foreground'
             : 'border-transparent text-faint hover:text-foreground',
@@ -94,7 +94,7 @@ export function ChampionGrid(props: ChampionGridProps) {
               e.preventDefault()
               take(at!)
             }}
-            className="h-10 w-full rounded-md border border-white/20 bg-black/40 pr-2 pl-9 text-label"
+            className="h-10 w-full rounded-md border border-white/20 bg-black/40 pr-2 pl-9 text-label max-md:h-11"
           />
         </label>
       </div>
@@ -103,7 +103,7 @@ export function ChampionGrid(props: ChampionGridProps) {
         ref={grid}
         aria-label="Champions"
         onKeyDown={move}
-        className="grid h-80 grid-cols-[repeat(auto-fill,minmax(68px,1fr))] content-start gap-x-2 gap-y-2 overflow-y-auto overscroll-contain pb-6 [mask-image:linear-gradient(black_calc(100%-32px),transparent)] lg:h-auto lg:min-h-0 lg:flex-1"
+        className="grid h-80 grid-cols-[repeat(auto-fill,minmax(76px,1fr))] content-start gap-x-2 gap-y-2 overflow-y-auto overscroll-contain pb-6 [mask-image:linear-gradient(black_calc(100%-32px),transparent)] lg:h-auto lg:min-h-0 lg:flex-1"
       >
         {shown.map(({ name, icon }) => (
           <li key={name}>

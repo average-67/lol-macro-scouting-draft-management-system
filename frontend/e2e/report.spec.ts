@@ -20,7 +20,7 @@ test('opponent picker sets the opponent', async ({ page }) => {
   await page.getByRole('link', { name: 'Choose the next opponent' }).click()
   await page
     .getByRole('main')
-    .getByRole('button', { name: /Team Liquid/ })
+    .getByRole('link', { name: /Team Liquid/ })
     .click()
   await expect(page).toHaveURL(/vs=team-liquid/)
   await expect(page.getByRole('heading', { level: 1, name: 'Cloud9 vs Team Liquid' })).toBeVisible()
@@ -31,7 +31,7 @@ test('prints without errors', async ({ page }) => {
   const errors = watch(page)
   await open(page, `${APP.teamPath}/report?vs=team-liquid`)
   await page.emulateMedia({ media: 'print' })
-  await expect(page.getByRole('heading', { level: 1, name: 'Cloud9', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 2, name: 'Cloud9', exact: true })).toBeVisible()
   await page.emulateMedia({ media: 'screen' })
   expect(errors).toEqual([])
 })

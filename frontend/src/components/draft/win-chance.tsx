@@ -1,7 +1,10 @@
 import type { Board } from '@/api/generated'
-import { Share } from '@/components/shared/share'
-import { StepLine } from '@/components/viz/step-line'
+import { Ring } from '@/components/shared/plots'
+import { GapChart, type GapStep } from '@/components/shared/gap-chart'
+import { Note } from '@/components/shared/layout'
 import type { Side } from '@/lib/draft/series'
+import { pointsLine, tip } from '@/lib/stats/tip'
+import { signedText } from '@/lib/text/units'
 import { FILL } from './sides'
 
 /** The estimate is ours for the side we are on, so theirs is the rest. */
@@ -24,6 +27,18 @@ export function WinLine({ win }: { win?: Record<Side, number> }) {
   )
 }
 
+function winStep(step: number, value: number, base: number): GapStep {
+  const gap = value - base
+  return {
+    key: String(step),
+    label: step,
+    gap,
+    text: signedText(gap),
+    amount: `${value}%`,
+    tip: tip(`Step ${step}: ${value}%`, pointsLine(value, base, 'before the draft')),
+  }
+}
+
 type WinStepsProps = {
   win: NonNullable<Board['win']>
   side: Side
@@ -31,17 +46,24 @@ type WinStepsProps = {
 }
 
 export function WinSteps({ win, side, name }: WinStepsProps) {
-  const points = win.steps.map((s) => ({ label: String(s.step), value: s[side] }))
+  const base = win.steps[0]?.[side]
   return (
     <>
-      {points.length > 1 && <StepLine points={points} base={points[0].value} />}
-      <ul className="mt-2 text-label text-muted-foreground">
+      {win.steps.length < 2 ? (
+        <Note>The graph starts after the first ban.</Note>
+      ) : (
+        <GapChart
+          names={['Win chance', 'Before the draft']}
+          steps={win.steps.map((s) => winStep(s.step, s[side], base))}
+          least={10}
+          axis="Draft step"
+        />
+      )}
+      <div className="mt-4 grid grid-cols-2 place-items-center gap-4 only:mt-0 only:h-full">
         {Object.entries(win.records).map(([team, record]) => (
-          <li key={team}>
-            {name(team)} rating built from <Share share={record} unit="games won" percent />
-          </li>
+          <Ring key={team} label={`${name(team)} won`} share={record} unit="games" />
         ))}
-      </ul>
+      </div>
     </>
   )
 }

@@ -1,48 +1,13 @@
 import type { FirstInhibitor as Inhibitor, Share } from '@/api/generated'
-import { at, PLATE, RiftMap, SIDES } from '@/components/map/rift-marks'
-import { Glyph } from '@/components/shared/glyph'
-import { type Landmark, type RiftSide, STRUCTURES } from '@/lib/map/rift'
+import { Mirror } from '@/components/shared/plots'
+import { Note } from '@/components/shared/layout'
+import { Stat, Stats } from '@/components/shared/stat'
 import { Share as ShareText } from '@/components/shared/share'
-import { GREY_UNDER, isSmall, live, percentText, xOfN } from '@/lib/stats/shapes'
-import { shareTip, tip } from '@/lib/stats/tip'
-import { capitalise, clock, clockGap } from '@/lib/text/format'
+import { GREY_UNDER, shareText } from '@/lib/stats/shapes'
+import { fewNote, tip } from '@/lib/stats/tip'
+import { capitalise, clock, clockGap, clockLine } from '@/lib/text/format'
+import { unitCount } from '@/lib/text/units'
 import { cn } from '@/lib/utils'
-
-const inhibitor = (m: Landmark) => m.kind === 'inhibitor'
-const PLACE = {
-  above: 'bottom-full mb-0.5 -left-1',
-  below: 'top-full mt-0.5 -right-1',
-  left: 'right-full mr-0.5 top-1/2 -translate-y-1/2',
-  right: 'left-full ml-0.5 top-1/2 -translate-y-1/2',
-}
-const LABEL_AT: Record<RiftSide, Record<string, keyof typeof PLACE>> = {
-  blue: { top: 'above', mid: 'right', bot: 'right' },
-  red: { top: 'left', mid: 'left', bot: 'below' },
-}
-
-function Mark({ m, share }: { m: Landmark; share: Share }) {
-  const [side, lane] = [m.side!, m.id!]
-  const small = isSmall(share)
-  const label = `They ${side === 'red' ? 'take' : 'lose'} the ${lane} inhibitor first`
-  return (
-    <li
-      data-tip={shareTip(label, share)}
-      className={cn(
-        'absolute -translate-x-1/2 -translate-y-1/2',
-        small ? 'text-muted-foreground' : SIDES[side],
-      )}
-      style={at(m)}
-    >
-      <Glyph name="inhibitor" className="size-5 drop-shadow-[0_0_1px_var(--background)]" />
-      <span
-        className={cn(PLATE, 'absolute text-foreground tabular-nums', PLACE[LABEL_AT[side][lane]])}
-      >
-        <span className="sr-only">{label}: </span>
-        {capitalise(lane)} {small ? `${share.count}/${share.total}` : percentText(share)}
-      </span>
-    </li>
-  )
-}
 
 type FactProps = {
   name: string
@@ -54,65 +19,72 @@ type FactProps = {
 
 function Fact({ name, tone, share, seconds, league }: FactProps) {
   const small = share.count < GREY_UNDER
+  const gap = !small && clockGap(seconds, league)
   return (
-    <div
-      data-tip={tip(
-        `${name} in ${xOfN(share)}`,
-        seconds !== null &&
-          `Usually at ${clock(seconds)}${small || league === null ? '' : `, ${clockGap(seconds, league)}`}`,
-        league !== null && `League ${clock(league)}, either team`,
+    <Stat
+      label={name}
+      value={clock(seconds)}
+      art={
+        <span
+          aria-hidden
+          className={cn('size-mark shrink-0 rounded-full', tone, small && 'opacity-few')}
+        />
+      }
+      note={
+        <>
+          {gap && <span className="block">{gap}</span>}
+          {share.count === 0 ? (
+            <span className="block">None of {unitCount(share.total)}</span>
+          ) : (
+            <ShareText share={share} unit="games" percent className="block" />
+          )}
+        </>
+      }
+      tip={tip(
+        name,
+        `${shareText(share)}${fewNote(share.count)}`,
+        seconds !== null && `Usually at ${clock(seconds)}`,
+        small ? league !== null && `The league: ${clock(league)}` : clockLine(seconds, league),
       )}
-      className={cn('row-live -m-1.5 rounded-sm p-1.5', small && 'text-muted-foreground')}
-    >
-      <dt className="flex items-center gap-1.5 text-label text-muted-foreground">
-        <span aria-hidden className={cn('size-2.5 rounded-full', tone, small && 'opacity-40')} />
-        {name}
-      </dt>
-      <dd>
-        <span className="text-kpi leading-tight font-semibold tabular-nums">{clock(seconds)}</span>{' '}
-        {!small && clockGap(seconds, league)}
-        <ShareText share={share} unit="games" percent className="block" />
-      </dd>
-    </div>
+    />
   )
 }
 
 export function FirstInhibitor({ first }: { first: Inhibitor }) {
   const { took, lost, lanes } = first
-  if (took.total === 0)
-    return <p className="text-muted-foreground">No inhibitor fell in this window.</p>
+  if (took.total === 0) return <Note>No inhibitor fell in this window.</Note>
   return (
-    <div className="grid items-center gap-x-6 gap-y-4 min-[480px]:grid-cols-[minmax(0,1fr)_auto]">
-      <RiftMap skip={inhibitor}>
-        <ul aria-label="First inhibitor by lane">
-          {STRUCTURES.filter(inhibitor).map((m) => {
-            const l = lanes.find((x) => x.lane === m.id)
-            const share = m.side === 'red' ? l?.took : l?.lost
-            return share && live(share) && <Mark key={`${m.side}${m.id}`} m={m} share={share} />
-          })}
-        </ul>
-      </RiftMap>
-      <div className="grid gap-4">
-        <dl className="contents">
-          <Fact
-            name="They take it"
-            tone="bg-rift-red"
-            share={took}
-            seconds={first.clock_s}
-            league={first.league_clock_s}
-          />
-          <Fact
-            name="They lose it"
-            tone="bg-rift-blue"
-            share={lost}
-            seconds={first.lost_clock_s}
-            league={first.league_clock_s}
-          />
-        </dl>
-        <p className="text-caption text-muted-foreground">
-          League {clock(first.league_clock_s)}, either team
-        </p>
-      </div>
+    <div className="grid content-between gap-5 only:h-full">
+      <Stats label="First inhibitor">
+        <Fact
+          name="They take it"
+          tone="bg-chart-1"
+          share={took}
+          seconds={first.clock_s}
+          league={first.league_clock_s}
+        />
+        <Fact
+          name="They lose it"
+          tone="bg-chart-2"
+          share={lost}
+          seconds={first.lost_clock_s}
+          league={first.league_clock_s}
+        />
+      </Stats>
+      <Mirror
+        label="First inhibitor by lane"
+        unit="games"
+        names={['They lose it here', 'They take it here']}
+        rows={lanes.map((l) => ({
+          key: l.lane,
+          label: capitalise(l.lane),
+          left: l.lost,
+          right: l.took,
+        }))}
+      />
+      <p className="text-caption text-muted-foreground">
+        league {clock(first.league_clock_s)}, either team
+      </p>
     </div>
   )
 }

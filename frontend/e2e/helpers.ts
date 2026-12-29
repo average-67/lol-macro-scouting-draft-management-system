@@ -74,6 +74,7 @@ export function percentsWithoutSample(page: Page, allow: string[]) {
 }
 
 export async function seriousAxe(page: Page) {
+  await page.addStyleTag({ content: '* { content-visibility: visible !important }' })
   const r = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
     .analyze()
@@ -86,4 +87,12 @@ export async function seriousAxe(page: Page) {
     .map(
       (v) => `${v.id} (${v.impact}): ${v.nodes.length} nodes, e.g. ${v.nodes[0]?.target.join(' ')}`,
     )
+}
+
+/** Picks the blue side; the button of the filter then says so. */
+export async function pickBlue(page: Page) {
+  await page.getByRole('button', { name: /^Edit side: / }).click()
+  await page.getByRole('option', { name: 'Blue' }).click()
+  await expect(page).toHaveURL(/side=blue/)
+  await expect(page.getByRole('button', { name: 'Edit side: Blue' })).toBeVisible()
 }

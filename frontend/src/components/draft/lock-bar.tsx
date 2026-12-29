@@ -2,6 +2,7 @@ import type { ChampionEntry, Option } from '@/api/generated'
 import { WhyText, whyTip } from '@/components/shared/why-text'
 import { Button } from '@/components/ui/button'
 import { type PoolEffect, ROLES } from '@/lib/draft/series'
+import { unitCount } from '@/lib/text/units'
 import { cn } from '@/lib/utils'
 
 type LockBarProps = {
@@ -16,7 +17,7 @@ type LockBarProps = {
 }
 
 const later = (e: NonNullable<PoolEffect>) =>
-  `Locked for both teams after this game: ${e.later} later ${e.later === 1 ? 'game starts' : 'games start'} with ${e.after} of ${e.open} champions open`
+  `Locked for both teams after this game: ${unitCount(e.later, 'later games')} ${e.later === 1 ? 'starts' : 'start'} with ${e.after} of ${e.open} champions open`
 
 /** The name of the chosen champion, the first reason for it, and the one button that takes it. */
 export function LockBar({ kind, chosen, option, effect, busy, onLock, onSkip }: LockBarProps) {
@@ -42,24 +43,24 @@ export function LockBar({ kind, chosen, option, effect, busy, onLock, onSkip }: 
           chosen && [...chosen.roles.map((r) => `${ROLES[r]}. `), 'Not in our list for this step']
         )}
       </p>
-      <div className="relative mt-1 max-sm:w-full">
+      <div className="mt-1 flex w-full gap-2 sm:w-64">
         <Button
           size="touch"
           disabled={!chosen || busy}
           aria-label={chosen ? `${word} ${chosen.name}` : word}
           data-tip={kind === 'pick' && effect ? later(effect) : undefined}
           onClick={onLock}
-          className="h-12 w-full justify-center text-lg font-bold sm:w-64"
+          className="h-12 flex-1 justify-center text-lg font-bold"
         >
           {word}
         </Button>
         {kind === 'ban' && (
           <Button
-            variant="ghost"
+            variant="outline"
             size="touch"
             onClick={onSkip}
             disabled={busy}
-            className="text-muted-foreground sm:absolute sm:top-0.5 sm:left-full sm:ml-2 sm:whitespace-nowrap"
+            className="h-12 text-muted-foreground"
           >
             No ban
           </Button>

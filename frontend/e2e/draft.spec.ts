@@ -15,7 +15,7 @@ test('asks for the opponent first', async ({ page }) => {
   const errors = await smoke(page, `${APP.teamPath}/draft`, 'Draft')
   await page
     .getByRole('main')
-    .getByRole('button', { name: /Team Liquid/ })
+    .getByRole('link', { name: /Team Liquid/ })
     .click()
   await expect(page).toHaveURL(/vs=team-liquid/)
   await expect(page.getByRole('heading', { name: 'Cloud9 bans' })).toBeVisible()
@@ -51,7 +51,7 @@ test('a suggestion fills the seat of its role, and a second click locks it in', 
   }
   await expect(page.getByRole('heading', { name: 'Cloud9 picks' })).toBeVisible()
   await top.click()
-  const name = await top.locator('span.truncate').innerText()
+  const name = (await top.getAttribute('data-tip'))!.split('\n')[0]
   const seats = page.getByRole('region', { name: 'Cloud9, blue side' }).locator('[data-seat]')
   await expect(seats.filter({ hasText: name })).toHaveCount(1)
   await top.click()
@@ -62,35 +62,24 @@ test('a suggestion fills the seat of its role, and a second click locks it in', 
 
 test('the rest is behind tabs, and a ban keeps the open one', async ({ page }) => {
   const errors = await smoke(page, path, 'Draft')
-  await expect(page.getByRole('heading', { name: 'How does Team Liquid draft?' })).toBeVisible()
-  const grid = page.getByRole('table', { name: 'Team Liquid by game of the series' })
-  await expect(grid.getByRole('columnheader', { name: /^Game 1/ })).toBeVisible()
-  await expect(grid.getByText(/^\d+\/\d+$/).first()).toBeVisible()
+  await expect(
+    page.getByRole('heading', { name: 'How does Team Liquid draft from game 1 to 5?' }),
+  ).toBeVisible()
+  const cards = page.getByRole('list', { name: 'Team Liquid by game of the series' })
+  await expect(cards.getByText('Game 1', { exact: true })).toBeVisible()
+  await expect(cards.getByText(/^\d+\/\d+$/).first()).toBeVisible()
   await tab(page, 'This step')
   const effect = page
     .locator('section')
-    .filter({ has: page.getByRole('heading', { name: 'What if we ban it?' }) })
-  await expect(effect.getByRole('button').nth(1)).toContainText(/Banned.*\d+\/\d+.*Open/)
+    .filter({ has: page.getByRole('heading', { name: 'Which ban hurts Team Liquid most?' }) })
+  await expect(effect.getByRole('button', { name: /^Ban / }).first()).toBeVisible()
+  await expect(effect.getByText(/\d+\/\d+/).first()).toBeVisible()
   await tab(page, 'Comfort picks')
   const title = page.getByRole('heading', { name: 'Which comfort picks are left?' })
   const card = await title.elementHandle()
   await page.getByRole('button', { name: 'No ban' }).click()
   await expect(step(page, 2)).toBeVisible()
   expect(await card!.evaluate((n) => n.isConnected)).toBe(true)
-  expect(errors).toEqual([])
-})
-
-test('replays a past series against our lists', async ({ page }) => {
-  const errors = await smoke(page, path, 'Draft')
-  await tab(page, 'Past series')
-  const block = page
-    .locator('section')
-    .filter({ has: page.getByRole('heading', { name: /Would our lists have been right/ }) })
-  await expect(block.getByText(/In our list: \d+% \(\d+\/\d+ bans and picks\)/)).toBeVisible()
-  const miss = block.getByRole('button', { name: /, not in our list/ }).first()
-  await miss.click()
-  await expect(miss).toHaveAttribute('aria-pressed', 'true')
-  await expect(block.getByText(/They took .+, not in our list/)).toBeVisible()
   expect(errors).toEqual([])
 })
 

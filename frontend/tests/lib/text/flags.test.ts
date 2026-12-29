@@ -41,8 +41,8 @@ describe('flags text', () => {
   })
   it('signs a lead and gives it no league number', () => {
     const lead: Flag = { ...base, kind: 'gd15', value: -312, league_value: 4 }
-    expect([flagValue(lead), flagLeague(lead)]).toEqual(['−312', undefined])
-    expect(flagValue({ ...lead, value: 1077 })).toBe('+1077')
+    expect([flagValue(lead), flagLeague(lead)]).toEqual(['-312', undefined])
+    expect(flagValue({ ...lead, value: 1077 })).toBe('+1,077')
     expect(flagValue({ ...lead, value: -0.2 })).toBe('0')
   })
   it('writes a share and its league in percent, and measures the gap', () => {
@@ -54,7 +54,7 @@ describe('flags text', () => {
     expect(flagLeague(red)?.versus).toEqual({ own: 75, league: 50, percent: true })
     expect(flagGap(red)).toBeCloseTo(0.25)
   })
-  it('measures a rate by its exact values, and sees no gap between two that read the same', () => {
+  it('measures a rate by the numbers it shows, and sees no gap between two that read the same', () => {
     const wards: Flag = {
       ...base,
       kind: 'trait_wards_cleared_per_min',
@@ -62,7 +62,7 @@ describe('flags text', () => {
       league_value: 0.235,
     }
     expect(flagValue(wards)).toBe('0.38')
-    expect(flagLeague(wards)?.versus).toEqual({ own: 0.378, league: 0.235 })
+    expect(flagLeague(wards)?.versus).toEqual({ own: 0.38, league: 0.23, digits: 2 })
     expect(flagGap(wards)).toBeCloseTo(0.61)
     const damage: Flag = { ...base, kind: 'trait_damage_share', value: 0.018, league_value: 0.022 }
     expect(flagGap(damage)).toBe(0)

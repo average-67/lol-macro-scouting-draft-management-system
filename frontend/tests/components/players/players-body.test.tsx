@@ -4,9 +4,9 @@ import type { Player, PlayersOut } from '@/api/generated'
 import { Body } from '@/components/players/players-body'
 
 vi.mock('@/components/players/player-card', () => ({
-  PlayerCard: ({ p }: { p: Player }) => <p>Open: {p.name}</p>,
+  PlayerHero: ({ p }: { p: Player }) => <p>Open: {p.name}</p>,
 }))
-vi.mock('@/components/shared/pick-chip', () => ({ PickChip: () => null }))
+vi.mock('@/hooks/use-teams', () => ({ useTeamName: () => 'Fnatic' }))
 const address = vi.hoisted(() => ({ player: undefined as string | undefined }))
 vi.mock('@/hooks/use-pick', () => ({ usePick: () => ({ pick: address.player }) }))
 
@@ -20,10 +20,20 @@ const lineup = {
 
 it.each([
   ['Hans Sama', 'Hans Sama'],
-  ['Nobody', 'Caps'],
   [undefined, 'Caps'],
 ])('with %s in the address, opens %s', (player, open) => {
   address.player = player
   render(<Body players={lineup} />)
   expect(screen.getByText(`Open: ${open}`)).toBeTruthy()
+})
+
+it('says so when the player in the address is not in the lineup and opens nobody', () => {
+  address.player = 'Zven'
+  render(<Body players={lineup} />)
+  expect(screen.getByText('Zven is not in this lineup')).toBeTruthy()
+  expect(
+    screen.getByText('This page shows who played the latest game of Fnatic with these filters.'),
+  ).toBeTruthy()
+  expect(screen.queryByText(/^Open:/)).toBeNull()
+  expect(screen.queryByRole('button', { pressed: true })).toBeNull()
 })

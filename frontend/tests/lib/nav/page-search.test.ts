@@ -10,10 +10,11 @@ it('keeps only the keys a page names and reads an empty window as none', () => {
   expect(read({ window: 2026, side: 'green' })).toEqual({ window: '2026', side: undefined })
 })
 
-it('reads the game in the series as a number from 1 to 5', () => {
+it('reads the game in the series as a whole number over 0', () => {
   const read = pageSearch('game')
   expect(read({ game: '3' })).toEqual({ game: 3 })
-  expect(read({ game: 9 })).toEqual({ game: undefined })
+  expect(read({ game: 9 })).toEqual({ game: 9 })
+  expect(read({ game: 1.5 })).toEqual({ game: undefined })
   expect(read({ game: '' })).toEqual({ game: undefined })
 })
 
@@ -40,11 +41,17 @@ it('keeps the map controls in the URL, and drops defaults and unknown values', (
   expect(searchFor('maps', { kind: 'gold', view: 1, phase: 'toString' })).toEqual({})
 })
 
-it('keeps an opponent that drafts itself on Draft, and the past series on the forecast page', () => {
-  const all = { vs: 'b', auto: 'true', series: 's1' }
-  expect(searchFor('draft', all)).toEqual({ vs: 'b', auto: true })
+it('keeps an opponent that drafts itself and the open view on Draft, and the past series on the forecast page', () => {
+  const all = { vs: 'b', auto: 'true', show: 'lanes', series: 's1' }
+  expect(searchFor('draft', all)).toEqual({ vs: 'b', auto: true, show: 'lanes' })
   expect(searchFor('draft', { auto: 'no' })).toEqual({})
   expect(searchFor('forecast', all)).toEqual({ vs: 'b', series: 's1' })
+})
+
+it('keeps the league card of Champions and the tab of a match, numbers too', () => {
+  const all = { league: 'LCS', patch: 26.9, match: 'k', game: 2, tab: 'calls' }
+  expect(searchFor('champions', all)).toEqual({ league: 'LCS', patch: '26.9' })
+  expect(searchFor('match', all)).toEqual({ match: 'k', game: 2, tab: 'calls' })
 })
 
 it('drops team from an old query', () => {

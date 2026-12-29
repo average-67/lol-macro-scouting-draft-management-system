@@ -33,7 +33,7 @@ export const AREA_LABEL = {
 export const PHASES: { value: MapPhase; label: string; span: string }[] = [
   { value: 'laning', label: 'Laning', span: '0 to 14 min' },
   { value: 'mid', label: 'Mid game', span: '14 to 25 min' },
-  { value: 'late', label: 'Late game', span: '25 min on' },
+  { value: 'late', label: 'Late game', span: '25 min and later' },
 ]
 
 export type AreaRow = { area: Area; rate: Share; league?: number }

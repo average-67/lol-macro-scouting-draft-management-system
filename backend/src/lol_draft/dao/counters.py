@@ -8,10 +8,12 @@ from sqlalchemy import case, select
 from lol_draft.core.draft import ROLES, SHOWN_GAMES, League, pooled, presence_of, rates_of
 from lol_draft.core.evidence import Share
 from lol_draft.core.rating import Fit, Ratings
+from lol_draft.core.tally import LONG, Cell, Tallies, Tally
 from lol_draft.dao.app_schema import COUNTERS, lineups, team_champions, team_goals
 
 if TYPE_CHECKING:
     from sqlalchemy import Engine
+HOME = "home"  # the kind of the draft_tally rows that name a team's league
 # the tables whose row order the readers keep: lineups top to support, champion lists by name
 ORDER = {
     lineups.name: (lineups.c.team, case({r: i for i, r in enumerate(ROLES)}, value=lineups.c.role)),
@@ -46,9 +48,7 @@ class _Loaded:
     versus: dict[tuple[str, str], tuple[int, Counter[tuple[int, str]]]] = field(
         default_factory=dict
     )
-    recent: dict[str, dict[tuple[int, str], float]] = field(
-        default_factory=lambda: defaultdict(dict)
-    )
+    faded: Tallies = field(default_factory=Tallies)
     goals: dict[str, dict[str, tuple[int, int]]] = field(default_factory=lambda: defaultdict(dict))
     slots: dict[str, Counter[tuple[int, str | None]]] = field(
         default_factory=lambda: defaultdict(Counter)
@@ -108,9 +108,18 @@ class _Loaded:
         found = self.versus.setdefault((team, opponent), (games, Counter()))
         found[1][(phase, champion)] = k
 
-    def _team_recent(self, row: tuple) -> None:
-        team, phase, champion, share = row
-        self.recent[team][(phase, champion)] = share
+    # the row without a champion holds the tally's own games, or the league a team plays in
+    def _draft_tally(self, row: tuple) -> None:
+        kind, key, slot, champion, *cell, games = row
+        if kind == HOME:
+            self.faded.home[key] = champion
+            return
+        at = (kind, key, slot)
+        tally = self.faded.held.get(at) or self.faded.held.setdefault(at, Tally((LONG, LONG)))
+        if champion:
+            tally.cells[champion] = Cell(*cell, games)
+        else:
+            tally.n, tally.fast_n, tally.total = cell[0], cell[2], games
 
     def _team_goals(self, row: tuple) -> None:
         team, goal, x, n = row
@@ -171,9 +180,9 @@ class CounterDao:
         self.engine = engine
 
     @classmethod
-    def from_rows(cls, rows: dict[str, list[dict]]) -> Self:
+    def from_rows(cls, rows: dict[str, list[dict]], faded: Tallies | None = None) -> Self:
         out = cls.__new__(cls)
-        loaded = _Loaded()
+        loaded = _Loaded(faded=faded or Tallies())
         for table in COUNTERS:
             add = getattr(loaded, f"_{table.name}")
             names = [column.name for column in table.columns]
@@ -238,8 +247,8 @@ class CounterDao:
         n, counts = self._c.versus.get((team, opponent), (0, Counter()))
         return Counter({c: k for (ph, c), k in counts.items() if ph == phase}), n
 
-    def recent_bans(self, team: str, phase: int) -> dict[str, float]:
-        return {c: w for (ph, c), w in self._c.recent.get(team, {}).items() if ph == phase}
+    def tallies(self) -> Tallies:
+        return self._c.faded
 
     # goal -> (games they took it first, their latest games counted)
     def goals(self, team: str) -> dict[str, tuple[int, int]]:

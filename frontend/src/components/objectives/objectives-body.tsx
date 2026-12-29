@@ -1,175 +1,197 @@
-import type { GlyphName } from '@/lib/game/glyphs'
 import { unitCount } from '@/lib/text/units'
-import type { FirstSide, ObjectivesOut } from '@/api/generated'
+import type { ObjectivesOut } from '@/api/generated'
+import { BarList } from '@/components/shared/bars'
+import { Bento, Tile } from '@/components/shared/bento'
 import { GapList, type GapItem } from '@/components/shared/gap-list'
 import { Holds } from '@/components/shared/holds'
-import { Block, Grid2 } from '@/components/shared/layout'
-import { Share } from '@/components/shared/share'
-import { Kpi, KpiStrip } from '@/components/shared/viz'
-import { VerdictLines } from '@/components/shared/verdict-lines'
-import { solid, isSmall, percent, xOfN } from '@/lib/stats/shapes'
-import { gapLine, tip } from '@/lib/stats/tip'
-import { clock, clockGap } from '@/lib/text/format'
-import { earlyMarks, FIRST, type MacroLine, macroLines, markOf } from './objective-data'
-import { VisionBeforeTable } from './objectives-tables'
-import { Glyph } from '@/components/shared/glyph'
+import { Block } from '@/components/shared/layout'
+import { LEAGUE_DOT } from '@/components/shared/legend'
+import { Against } from '@/components/shared/row'
+import { Stat, Stats } from '@/components/shared/stat'
+import { TimeDots, type TimeRow } from '@/components/shared/time-dots'
+import { useAccuracyRow } from '@/hooks/use-accuracy'
+import { useTeamName } from '@/hooks/use-teams'
+import { isSmall, xOfN } from '@/lib/stats/shapes'
+import { sampleLine } from '@/lib/stats/count'
+import { gamesLine, gapLine, tip } from '@/lib/stats/tip'
+import { clock, clockLine, sampleText } from '@/lib/text/format'
+import {
+  dragonsAGame,
+  type EarlyMark,
+  earlyMarks,
+  type MacroLine,
+  macroLines,
+} from './objective-data'
+import { EarlyGoals } from './early-goals'
+import { FirstHero, firstsOf, FirstTile } from './firsts'
+import { VisionBeforeBlock } from './vision-before'
 import { FirstInhibitor } from './first-inhibitor'
-import { FirstsBySide } from './first-sides'
 import { Timeline } from './timeline'
 import { TurretMap } from './turret-map'
 
-const THRESHOLD = 10
-
-function verdict(name: string, s: Pick<FirstSide, 'took' | 'league'>) {
-  const lg = s.league
-  if (!solid(s.took) || !lg) return null
-  const diff = percent(s.took) - Math.round(lg.share * 100)
-  if (Math.abs(diff) < THRESHOLD) return null
-  return {
-    lead: `They take ${name} ${diff > 0 ? 'more' : 'less'} often than the league.`,
-    rate: s.took,
-  }
-}
-
-const leagueShare = (s: Pick<FirstSide, 'took' | 'league'>) =>
-  s.league ? 100 * s.league.share : undefined
-
-function Mark({ of }: { of: string }) {
-  const name = markOf(of)
-  return name && <Glyph name={name} className="size-[18px] shrink-0 text-brand" />
-}
-
-const earlyGaps = (o: ObjectivesOut): GapItem[] =>
-  earlyMarks(o).map((m) => ({
-    key: m.label,
-    label: m.label,
-    icon: <Mark of={m.label} />,
-    value: m.seconds,
-    league: m.league,
-    text: clock(m.seconds),
-    leagueText: m.league === null ? undefined : clock(m.league),
-    games: xOfN(m.sample),
-    small: isSmall(m.sample),
-    tip: tip(
-      `${m.label} at ${clock(m.seconds)}`,
-      m.league !== null && `${clockGap(m.seconds, m.league)}, league ${clock(m.league)}`,
-      `They took it first in ${xOfN(m.sample)}`,
-    ),
-  }))
+const earlyRow = (m: EarlyMark): TimeRow => ({
+  key: m.label,
+  label: m.label,
+  value: (
+    <Against
+      text={<span className="font-medium">{clock(m.seconds)}</span>}
+      league={m.league === null ? undefined : clock(m.league)}
+      sample={xOfN(m.sample)}
+      few={isSmall(m.sample)}
+    />
+  ),
+  dots: [
+    { key: 'league', seconds: m.league },
+    { key: 'team', seconds: m.seconds },
+  ],
+  few: isSmall(m.sample),
+  tip: tip(
+    `${m.label} at ${clock(m.seconds)}`,
+    clockLine(m.seconds, m.league),
+    `They took it first: ${gamesLine(m.sample)}`,
+  ),
+})
 
 function macroGap(l: MacroLine): GapItem[] {
   if (l.team === null) return []
-  const own = l.teamText ?? l.fmt(l.team)
-  const n = xOfN(l.games, l.unit)
+  const own = l.fmt(l.team)
   return [
     {
       key: l.name,
-      label: (
-        <>
-          {l.name} <Holds kind={l.kind} />
-        </>
-      ),
+      label: l.name,
+      badge: <Holds kind={l.kind} />,
       value: l.team,
       league: l.league,
       text: own,
       leagueText: l.league === null ? undefined : l.fmt(l.league),
-      games: l.note ?? n,
+      games: sampleText(l.games),
       small: isSmall(l.games),
-      tip: tip(`${l.name}: ${own}`, !l.teamText && gapLine(l.team, l.league, l.fmt), n),
+      tip: tip(`${l.name}: ${own}`, gapLine(l.team, l.league, l.fmt), sampleLine(l.games)),
     },
   ]
 }
 
-export function Body({ o }: { o: ObjectivesOut }) {
-  const firsts = [
-    {
-      name: 'the first turret',
-      mark: 'turret' as GlyphName,
-      side: {
-        first: 'tower' as const,
-        took: o.first_turret.took,
-        league: o.first_turret.league,
-      },
-    },
-    ...o.first_takes.map((s) => ({
-      name: `the first ${FIRST[s.first]}`,
-      mark: s.first as GlyphName,
-      side: s,
-    })),
-  ]
-  const verdicts = firsts.flatMap(({ name, side }) => verdict(name, side) ?? [])
+function DragonShare({ o }: { o: ObjectivesOut }) {
   return (
-    <>
-      <VerdictLines
-        lines={verdicts
-          .slice(0, 3)
-          .map((v) => ({ lead: v.lead, rest: <Share share={v.rate} unit="games" percent /> }))}
-        empty="They take the first objectives about as often as the league does."
-      />
-      <KpiStrip>
-        {firsts.map(({ name, mark, side }) => (
-          <Kpi
-            mark={mark}
-            key={name}
-            label={name.replace('the first ', 'First ')}
-            rate={side.took}
-            leaguePct={leagueShare(side)}
-            note="League for their side mix"
-          />
-        ))}
-        <Kpi
-          label="Herald, grubs or dragon by 9:00"
-          rate={o.first_epic_by_9.took}
-          league={o.first_epic_by_9.league}
-          note="League, same games"
-        />
-      </KpiStrip>
-      <Grid2>
+    <BarList
+      unit="dragons"
+      items={[
+        {
+          key: 'dragons',
+          label: 'Dragon share',
+          test: { row: useAccuracyRow('dragon_share') },
+          note: dragonsAGame(o),
+          share: o.dragon_share.dragons,
+          ref: o.dragon_share.league,
+        },
+      ]}
+    />
+  )
+}
+
+export function Body({ o }: { o: ObjectivesOut }) {
+  const team = useTeamName()
+  const [top, ...others] = firstsOf(o)
+  const beside = others.slice(0, 2)
+  const rest = others.slice(2)
+  return (
+    <Bento page="objectives">
+      <Tile id="answer" span={8} tall narrow="row">
+        <FirstHero key={top!.name} f={top!} />
+      </Tile>
+      {beside.map((f, i) => (
+        <Tile key={f.name} id={`first-${i + 2}`} span={4}>
+          <FirstTile f={f} />
+        </Tile>
+      ))}
+      <Tile id="times" span={8}>
         <Block
           mark="herald"
           title="How early do they take the first ones?"
-          lead="Left of the line: earlier than the league."
+          lead="Filled dot left of the hollow one: earlier than the league."
           sub="Median time, over the games of 10:00 or longer where they took it first."
         >
-          <GapList label="Median time of each first objective" items={earlyGaps(o)} />
+          <div className="[--label:7rem]">
+            <TimeDots
+              label="Median time of each first objective"
+              format={clock}
+              few="games"
+              marks={[
+                { key: 'team', name: team, look: 'bg-bar' },
+                { key: 'league', name: 'League', look: LEAGUE_DOT },
+              ]}
+              rows={earlyMarks(o).map(earlyRow)}
+            />
+          </div>
         </Block>
+      </Tile>
+      <Tile id="firsts" span={4}>
+        <Block
+          mark="dragon"
+          title="Other firsts"
+          lead="Bar past the line: more often than the league."
+          sub="Out of the games where one fell. The line is the league for their mix of sides."
+        >
+          <Stats label="Other first objectives">
+            {rest.map(({ name, mark, side }) => (
+              <Stat
+                key={name}
+                label={`First ${name}`}
+                share={side.took}
+                league={side.league ? 100 * side.league.share : undefined}
+                mark={mark}
+              />
+            ))}
+            <Stat
+              label="Herald, grubs or dragon by 9:00"
+              share={o.first_epic_by_9.took}
+              league={o.first_epic_by_9.league}
+            />
+          </Stats>
+        </Block>
+      </Tile>
+      <Tile id="early" span={12}>
+        <EarlyGoals />
+      </Tile>
+      <Tile id="map" span={12}>
         <Block
           mark="turret"
+          title="What falls, and when?"
+          lead="The enemy turrets they take, and their own that fall."
+          sub={`How often each turret fell in ${unitCount(o.turrets[0]?.took.total ?? 0)}, and its median time. Drawn from their base, on either side.`}
+        >
+          <div className="grid items-center gap-x-10 gap-y-6 @3xl:grid-cols-2">
+            <TurretMap turrets={o.turrets} />
+            <div className="min-w-0">
+              <Timeline turrets={o.turrets} />
+            </div>
+          </div>
+        </Block>
+      </Tile>
+      <Tile id="inhibitor" span={6} tall>
+        <Block
+          mark="inhibitor"
           title="Who breaks the first inhibitor?"
-          lead="Red: the enemy inhibitor they take first. Blue: their own, lost first."
+          lead="How often they take it or lose it first, and in which lane."
           sub="Who took the game's first inhibitor, its median time and lane, over the games where one fell. A record, not a forecast."
         >
           <FirstInhibitor first={o.first_inhibitor} />
         </Block>
-      </Grid2>
-
-      <Block
-        className="mt-(--g)"
-        mark="turret"
-        title="What falls, and when?"
-        lead="Red: enemy turrets they take. Blue: their own that fall."
-        sub={`How often each turret fell in ${unitCount(o.turrets[0]?.took.total ?? 0)}, and its median time. Drawn from their base, on either side. Monsters: how often they take the first one.`}
-      >
-        <div className="grid items-center gap-x-10 gap-y-6 lg:grid-cols-2">
-          <TurretMap turrets={o.turrets} firsts={o.first_takes} />
-          <div className="min-w-0">
-            <Timeline turrets={o.turrets} />
-          </div>
-        </div>
-      </Block>
-      <div className="mt-(--g)">
+      </Tile>
+      <Tile id="macro" span={6}>
         <Block
-          mark="dragon"
-          title="Where do they differ on dragons and vision?"
-          lead="Right of the line: more than the league."
-          sub="Their average per game against the league's."
+          mark="ward"
+          title="Dragons and vision"
+          lead="Past the line: more than the league."
+          sub="Their average a game against the league's."
         >
-          <GapList items={macroLines(o).flatMap(macroGap)} />
+          <DragonShare o={o} />
+          <GapList name="" items={macroLines(o).flatMap(macroGap)} />
         </Block>
-      </div>
-
-      <FirstsBySide firsts={firsts} />
-      <VisionBeforeTable rows={o.vision_before ?? []} />
-    </>
+      </Tile>
+      <Tile id="wards" span={6}>
+        <VisionBeforeBlock rows={o.vision_before ?? []} />
+      </Tile>
+    </Bento>
   )
 }

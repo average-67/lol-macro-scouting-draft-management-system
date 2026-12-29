@@ -15,7 +15,7 @@ export function useTeamList() {
       slug: t.slug,
       name: t.name,
       tag: t.tag || teamTag(t.name),
-      sub: `${unitCount(t.all_games)} · ${t.series.total} series`,
+      sub: `${unitCount(t.all_games)}, ${t.series.total}\u00a0series`,
       group: t.competition,
       games: t.all_games,
       country: t.country,
@@ -52,6 +52,8 @@ export function useScouting() {
   const team = list.find((t) => t.slug === slug)
   return { slug, search, list, team, window: search.window ?? WindowKind.all }
 }
+
+export const useTeamName = () => useScouting().team?.name ?? 'Them'
 
 export function useTeamOption(slug?: string): TeamOption | undefined {
   return useTeamList().options.find((t) => t.slug === slug)

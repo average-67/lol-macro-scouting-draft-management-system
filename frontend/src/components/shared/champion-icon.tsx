@@ -1,7 +1,9 @@
 import { once } from '@/lib/query/query'
 import { useQuery } from '@tanstack/react-query'
+import { X } from 'lucide-react'
 import { useChampions } from '@/api/generated'
 import { CDN } from '@/lib/game/ddragon'
+import { splashOf, tileOf } from '@/lib/game/head-art'
 import { cn } from '@/lib/utils'
 
 export const DDRAGON = `${CDN}/img/champion`
@@ -30,12 +32,16 @@ export function ChampionIcon({
         className,
       )}
       style={{ width: size, height: size }}
-      title={banned ? `${name} banned` : quiet ? `${name}, locked` : name}
+      ref={(el) => {
+        if (el && !el.parentElement?.closest('[data-tip]'))
+          el.dataset.tip = banned ? `${name} banned` : quiet ? `${name}, locked` : name
+      }}
     >
       {/* a ban keeps the portrait recognisable in both themes: half grey, no fade, a red corner mark; a locked champion fades */}
       {icon && (
         <img
           src={`${DDRAGON}/${icon}.png`}
+          srcSet={size > 64 ? `${tileOf(icon)} 2x` : undefined}
           alt={name}
           className={cn('size-full', quiet ? 'opacity-45 grayscale' : banned && 'grayscale-[60%]')}
         />
@@ -43,18 +49,24 @@ export function ChampionIcon({
       {banned && !quiet && (
         <span
           aria-hidden
-          className="absolute right-0 bottom-0 grid size-[45%] min-h-2.5 min-w-2.5 place-items-center rounded-tl-sm bg-background/90 text-[0.7em] leading-none font-bold text-negative"
+          className="absolute right-0 bottom-0 grid size-[45%] min-h-2.5 min-w-2.5 place-items-center rounded-tl-sm bg-background text-negative"
         >
-          ×
+          <X strokeWidth={4} className="size-3/4" />
         </span>
       )}
     </span>
   )
 }
 
-function useIconId(name: string) {
+function useIconId(name?: string) {
   const { data } = useChampions(once)
   return data?.status === 200 ? data.data.find((c) => c.name === name)?.icon : undefined
+}
+
+/** The wide picture of a champion, the ground of a hero. */
+export function useSplash(name?: string) {
+  const id = useIconId(name)
+  return id && splashOf(id)
 }
 
 /** Loading-screen art: the tall portrait, used as the one hero image where a single champion is the subject. */
@@ -69,6 +81,29 @@ export function LoadingArt({ name, className }: { name: string; className?: stri
     />
   )
 }
+
+/** The wide picture as the ground of a `PhotoTile`. */
+export function WideArt({ name }: { name: string }) {
+  const src = useSplash(name)
+  return (
+    src && (
+      <img
+        src={src}
+        alt=""
+        loading="lazy"
+        className="absolute inset-0 -z-10 size-full object-cover object-[50%_20%]"
+      />
+    )
+  )
+}
+
+/** The picture of a champion in a small tile. */
+export const TileArt = ({ name }: { name: string }) => (
+  <LoadingArt
+    name={name}
+    className="turn absolute inset-0 size-full object-cover object-[50%_18%] [--by:0deg]"
+  />
+)
 
 type Spell = { name: string; image: { full: string } }
 
@@ -101,7 +136,7 @@ export function Spells({ name, size = 28, ultimate }: SpellsProps) {
           key={s.src}
           src={s.src}
           alt={s.name}
-          title={`${s.key}: ${s.name}`}
+          data-tip={`${s.key}: ${s.name}`}
           width={size}
           height={size}
           className="rounded-sm"

@@ -5,6 +5,7 @@ export const APP = {
   capitals: /^(lec|lck|lpl|lcs|lcp|cblol|ljl|vcs|pcs|lla|msi|ewc|ccs|lco|tcl|lcl|na|emea|ldl|gcs)$/,
   /** What one played game is called. */
   unit: 'games',
+  cases: 'games',
   /** A team whose games came without detail. */
   resultsOnly: 'Results and drafts only',
   noDetail: 'gold, items or wards',

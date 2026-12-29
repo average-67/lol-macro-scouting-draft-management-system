@@ -6,10 +6,6 @@ const at = vi.hoisted(() => ({
   picked: undefined as object | undefined,
   vs: undefined as string | undefined,
 }))
-const navigate = vi.hoisted(() => vi.fn())
-vi.mock('@tanstack/react-router', () => ({
-  useNavigate: () => navigate,
-}))
 vi.mock('@/hooks/use-teams', () => ({
   useScouting: () => ({ slug: 'a', window: 'all', search: { vs: at.vs } }),
   useTeamList: () => ({ name: (s: string) => s.toUpperCase() }),
@@ -36,7 +32,6 @@ vi.mock('@/api/generated', async (real) => ({
 import { useHeadArt } from '@/hooks/use-head-art'
 
 const art = () => renderHook(useHeadArt).result.current!
-const search = () => navigate.mock.lastCall![0].search({ window: 'all', pick: 'Ahri' })
 
 beforeEach(() => {
   at.page = 'champions'
@@ -46,37 +41,32 @@ beforeEach(() => {
 
 it('cuts the banner into the champions of the team, the most played on the right', () => {
   expect(art().slices?.map((s) => s.tip)).toEqual([
-    'Jinx, won 50% (5/10 games)',
-    'Ahri, won 50% (15/30 games)',
+    'Jinx\nWon: 50% (5/10 games)',
+    'Ahri\nWon: 50% (15/30 games)',
   ])
-  art().onPick?.('Jinx')
-  expect(search()).toEqual({ window: 'all', pick: 'Jinx' })
 })
 
-it('shows what each player plays on Players, and picks the player', () => {
+it('shows what each player plays on Players', () => {
   at.page = 'players'
-  expect(art().slices?.map((s) => s.tip)).toEqual(['P: Wukong, won 50% (6/12 games)'])
-  art().onPick?.('P')
-  expect(search()).toMatchObject({ player: 'P' })
+  expect(art().slices?.map((s) => s.tip)).toEqual(['Wukong\nP: won 50% (6/12 games)'])
 })
 
 it('puts both teams side by side where a page is about both', () => {
   at.page = 'matchup'
   at.vs = 'b'
   expect(art().slices?.map((s) => s.tip)).toEqual([
-    'A: Jinx, won 50% (5/10 games)',
-    'A: Ahri, won 50% (15/30 games)',
-    'B: Wukong, won 50% (4/8 games)',
+    'Jinx\nA: won 50% (5/10 games)',
+    'Ahri\nA: won 50% (15/30 games)',
+    'Wukong\nB: won 50% (4/8 games)',
   ])
+  at.vs = 'a'
+  expect(art().slices).toHaveLength(2)
+  at.vs = 'b'
   at.page = 'champions'
   expect(art().slices).toHaveLength(2)
 })
 
-it('a page without a champion filter has nothing to pick, and Draft keeps its last champion', () => {
-  at.page = 'economy'
-  expect(art().onPick).toBeUndefined()
-  at.page = 'draft'
+it('a picked champion fills the banner', () => {
   at.picked = { name: 'Jinx', icon: 'Jinx' }
   expect(art().pictures).toHaveLength(1)
-  expect(art().onPick).toBeUndefined()
 })

@@ -1,16 +1,21 @@
+import type { ReactElement } from 'react'
 import type { Option, Share } from '@/api/generated'
-import { ChampionIcon } from '@/components/shared/champion-icon'
-import { Table } from '@/components/ui/table'
+import { ChampionPicture } from '@/components/shared/champion-picture'
+import { WideArt } from '@/components/shared/champion-icon'
+import { PhotoTile } from '@/components/shared/photo-tile'
+import { useLinks } from '@/hooks/use-links'
+import { Legend } from '@/components/shared/legend'
 import { greyClass } from '@/lib/stats/count'
-import { solid } from '@/lib/stats/shapes'
+import { fraction, solid } from '@/lib/stats/shapes'
 import { gamesLine, tip } from '@/lib/stats/tip'
 import { cn } from '@/lib/utils'
 
 export type Entry = { champion: string; share: Share; fresh?: boolean }
-type Cell = Entry[] | string | undefined
-type GameGridProps = {
+type Cell = Entry[] | ReactElement | string | undefined
+type GameCardsProps = {
   label: string
-  columns: { title: string; note?: string }[]
+  of?: string
+  columns: { title: string; note?: string; team?: string }[]
   rows: { name: string; banned?: boolean; cells: Cell[] }[]
 }
 
@@ -32,7 +37,9 @@ export function markFresh(cells: Entry[][]): Entry[][] {
   })
 }
 
-function Icons({ list, banned }: { list: Entry[]; banned?: boolean }) {
+type IconsProps = { list: Entry[]; banned?: boolean; of?: string }
+
+function Icons({ list, banned, of }: IconsProps) {
   return (
     <ul className="flex flex-wrap gap-x-2 gap-y-1.5">
       {list.map((e) => (
@@ -43,61 +50,101 @@ function Icons({ list, banned }: { list: Entry[]; banned?: boolean }) {
             gamesLine(e.share),
             e.fresh && 'New in this game of the series',
           )}
-          className={cn(
-            'row-live grid justify-items-center gap-0.5 rounded-sm',
-            greyClass(e.share),
-          )}
+          className={cn('grid justify-items-center gap-0.5 rounded-sm', greyClass(e.share))}
         >
-          <ChampionIcon
+          <ChampionPicture
+            of={of}
             name={e.champion}
             size={34}
             banned={banned}
             className={cn('rounded-md', e.fresh && 'outline-2 outline-gold')}
           />
-          <span className="text-caption tabular-nums">
-            {e.share.count}/{e.share.total}
-          </span>
+          <span className="text-caption tabular-nums">{fraction(e.share)}</span>
         </li>
       ))}
     </ul>
   )
 }
 
-export function GameGrid({ label, columns, rows }: GameGridProps) {
+/** One card a game or a team: its first champion as the picture, the others under it. */
+export function GameCards({ label, of, columns, rows }: GameCardsProps) {
+  const fresh = rows.some((r) =>
+    r.cells.some((cell) => Array.isArray(cell) && cell.some((e) => e.fresh)),
+  )
   return (
-    <Table
-      label={label}
-      aria-label={label}
-      className="table-fixed"
-      style={{ minWidth: 128 + 132 * columns.length }}
-    >
-      <thead>
-        <tr>
-          <td className="w-32" />
-          {columns.map((c) => (
-            <th key={c.title} scope="col" className="text-left">
-              {c.title} {c.note && <span className="xn">{c.note}</span>}
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((r) => (
-          <tr key={r.name} className="align-top">
-            <th scope="row" className="py-3 font-medium">
-              {r.name}
-            </th>
-            {r.cells.map((cell, i) => (
-              <td
-                key={columns[i].title}
-                className="py-3 text-left text-label text-muted-foreground"
-              >
-                {Array.isArray(cell) ? <Icons list={cell} banned={r.banned} /> : cell || '–'}
-              </td>
-            ))}
-          </tr>
+    <>
+      {fresh && (
+        <Legend items={[{ name: 'Not seen in the earlier games', look: 'border-2 border-gold' }]} />
+      )}
+      <ul
+        aria-label={label}
+        className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,11.5rem),1fr))] gap-3"
+      >
+        {columns.map((c, i) => (
+          <GameCard
+            key={c.title}
+            title={c.title}
+            note={c.note}
+            of={c.team ?? of}
+            rows={rows.map((r) => ({ name: r.name, banned: r.banned, cell: r.cells[i] }))}
+          />
         ))}
-      </tbody>
-    </Table>
+      </ul>
+    </>
+  )
+}
+
+type GameCardProps = {
+  title: string
+  note?: string
+  of?: string
+  rows: { name: string; banned?: boolean; cell: Cell }[]
+}
+
+function GameCard({ title, note, of, rows }: GameCardProps) {
+  const links = useLinks(of)
+  const lead = rows.find((r) => !r.banned && Array.isArray(r.cell) && r.cell.length > 0)
+  const [first] = (lead?.cell ?? []) as Entry[]
+  return (
+    <li className="flex min-w-0 flex-col rounded-lg bg-raised">
+      {first ? (
+        <PhotoTile
+          go={links.champion(first.champion)}
+          tip={tip(first.champion, gamesLine(first.share))}
+          art={<WideArt name={first.champion} />}
+          above={
+            <>
+              <b className="text-white">{title}</b> {note}
+            </>
+          }
+          name={first.champion}
+          share={first.share}
+          className={cn('h-36', first.fresh && 'outline-2 -outline-offset-2 outline-gold')}
+        />
+      ) : (
+        <p className="p-3 font-semibold">
+          {title} {note && <span className="xn">{note}</span>}
+        </p>
+      )}
+      <dl className="grid gap-3 p-3">
+        {rows.map((r) => {
+          const cell = r === lead ? (r.cell as Entry[]).slice(1) : r.cell
+          return (
+            <div key={r.name}>
+              <dt className="mb-1.5 text-label text-muted-foreground">{r.name}</dt>
+              <dd className="text-label">
+                {!Array.isArray(cell) ? (
+                  cell || '—'
+                ) : cell.length > 0 ? (
+                  <Icons list={cell} banned={r.banned} of={of} />
+                ) : (
+                  '—'
+                )}
+              </dd>
+            </div>
+          )
+        })}
+      </dl>
+    </li>
   )
 }

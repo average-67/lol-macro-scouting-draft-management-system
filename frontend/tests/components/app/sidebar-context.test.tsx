@@ -27,7 +27,7 @@ afterEach(cleanup)
 it.each([
   [undefined, 'Not met yet'],
   ['all', 'Not met yet'],
-  ['2026', 'Not met in this window'],
+  ['2026', 'No games met'],
 ])('window %s: %s', (window, text) => {
   state.search = { window, vs: 'g2' }
   render(<SidebarContext team="c9" />)

@@ -36,7 +36,7 @@ function Bans({ game, slug, side, turn }: BansProps) {
               </>
             ) : (
               <span aria-hidden className="absolute inset-0 grid place-items-center text-faint">
-                {done ? '–' : ''}
+                {done ? '—' : ''}
               </span>
             )}
           </li>
@@ -61,11 +61,11 @@ export function TeamTop({ game, side, team, win, tested, turn }: TeamTopProps) {
   const slug = game[side]
   const red = side === 'red'
   return (
-    <div className={cn('min-w-0 space-y-3', red && 'text-right')}>
+    <div className={cn('flex min-w-0 flex-col justify-between gap-3', red && 'text-right')}>
       <div className={cn('flex items-center gap-3', red && 'flex-row-reverse')}>
         <TeamBadge slug={slug} tag={team.tag} className="size-9 lg:size-12" />
         <div className="min-w-0 flex-1">
-          <p className={cn('truncate text-section font-semibold lg:text-xl', TEXT[side])}>
+          <p className={cn('text-section font-semibold text-balance lg:text-xl', TEXT[side])}>
             {team.name}
           </p>
           <p className="truncate text-caption text-muted-foreground">
@@ -77,10 +77,10 @@ export function TeamTop({ game, side, team, win, tested, turn }: TeamTopProps) {
           </p>
         </div>
         {win !== undefined && (
-          <p className="text-caption text-muted-foreground max-lg:hidden">
+          <div className="text-caption text-muted-foreground max-lg:hidden">
             <strong className="block text-xl leading-6 text-foreground tabular-nums">{win}%</strong>
-            {tested ? <Holds kind="win_draft" /> : 'to win'}
-          </p>
+            <span className="whitespace-nowrap">to win {tested && <Holds kind="win_draft" />}</span>
+          </div>
         )}
       </div>
       <Bans game={game} slug={slug} side={side} turn={turn?.kind === 'ban' ? turn : undefined} />

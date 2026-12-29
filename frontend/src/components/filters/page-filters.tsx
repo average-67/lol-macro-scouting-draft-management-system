@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import type { FiltersOut } from '@/api/generated'
 import type { Answer } from '@/hooks/page-scope'
 import { useFilterValues } from '@/api/generated'
+import { FILL } from '@/components/draft/sides'
 import { usePageSearch, useRouteTeam } from '@/hooks/use-teams'
 import type { PageSearch } from '@/lib/nav/page-search'
 import { windowKey, WindowKind, windowLabel } from '@/lib/nav/window'
@@ -26,11 +27,11 @@ const sideField = (c: Ctx): Field => ({
   key: 'side',
   label: 'Side',
   any: 'Both sides',
-  segmented: true,
   values: c.search.side ? [c.search.side] : [],
   choices: (['blue', 'red'] as const).map((side) => ({
     value: side,
     label: side === 'blue' ? 'Blue' : 'Red',
+    icon: <span className={cn('size-2 shrink-0 rounded-full', FILL[side])} />,
   })),
   // the data is counted by side or by game in the series, so one choice takes the place of the other
   onChange: (v) => c.set({ side: v[0] as PageSearch['side'], game: undefined }),
@@ -108,44 +109,4 @@ function usePanel({ keys, answer }: FilterProps): PanelProps {
 
 export function PageFilters(props: FilterProps) {
   return <FilterPanel {...usePanel(props)} actions={props.actions} />
-}
-
-export function FilterBy({
-  param,
-  value,
-  name,
-  children,
-  className,
-}: {
-  param: 'side' | 'game'
-  value: 'blue' | 'red' | number
-  name: string
-  children: ReactNode
-  className?: string
-}) {
-  const search = usePageSearch()
-  const navigate = useNavigate()
-  const on = search[param] === value
-  const other = param === 'side' ? 'game' : 'side'
-  return (
-    <button
-      type="button"
-      aria-pressed={on}
-      aria-label={`Filter by ${name}`}
-      data-tip={on ? `Showing ${name} only: click to show all` : `Show ${name} only`}
-      onClick={() =>
-        navigate({
-          to: '.',
-          search: { ...search, [param]: on ? undefined : value, [other]: undefined },
-        })
-      }
-      className={cn(
-        'cursor-pointer rounded-sm text-left underline decoration-dotted decoration-1 underline-offset-4 hover:text-foreground hover:decoration-solid focus-visible:outline-2 focus-visible:outline-ring',
-        on && 'font-medium text-foreground decoration-solid',
-        className,
-      )}
-    >
-      {children}
-    </button>
-  )
 }

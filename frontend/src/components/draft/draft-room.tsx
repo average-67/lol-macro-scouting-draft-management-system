@@ -2,6 +2,7 @@ import { once } from '@/lib/query/query'
 import { useState } from 'react'
 import { type ChampionEntry, useChampions } from '@/api/generated'
 import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
 import type { Series } from '@/hooks/use-series'
 import { useTheirStep } from '@/hooks/use-their-step'
 import {
@@ -134,12 +135,11 @@ export function DraftRoom({ s, sides }: DraftRoomProps) {
   return (
     <div
       className="stage relative isolate mt-(--g) flex min-w-0 flex-col overflow-clip rounded-lg border border-border lg:h-[clamp(700px,calc(100dvh-32px),860px)]"
-      data-game="lol"
       data-attn="draft-board"
       data-settling={s.stale || undefined}
     >
       <StageArt
-        icon={known(shown?.champion)?.icon}
+        icon={known(shown?.champion ?? o?.options[0]?.champion)?.icon}
         banned={shown?.kind === 'ban'}
         turn={team ? sideOf(current, team) : undefined}
       />
@@ -160,7 +160,7 @@ export function DraftRoom({ s, sides }: DraftRoomProps) {
               champions={champions}
               missing={
                 champions.length > 0 ? undefined : list.isFetching ? (
-                  'Loading the champions'
+                  <Skeleton role="status" aria-label="Loading" className="h-80" />
                 ) : (
                   <Button onClick={() => void list.refetch()}>Load the champions again</Button>
                 )

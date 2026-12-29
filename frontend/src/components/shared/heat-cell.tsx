@@ -1,55 +1,68 @@
 import type { Share } from '@/api/generated'
-import { Tip } from '@/components/shared/hint'
-import { isSmall, live, percentOf } from '@/lib/stats/shapes'
+import { fraction, isSmall, live, percentText } from '@/lib/stats/shapes'
 import { cn } from '@/lib/utils'
 
+export const Heat = {
+  often: 'var(--chart-1)',
+  second: 'var(--chart-2)',
+  better: 'var(--positive)',
+  worse: 'var(--negative)',
+} as const
+export type Heat = (typeof Heat)[keyof typeof Heat]
+
+const DEEPEST = 40
+const FOCUS = 'focus-visible:outline-2 focus-visible:outline-ring'
+
 type HeatCellProps = {
-  share?: Share
-  top: number
-  tip: string
-  empty?: boolean
-  percentOnly?: boolean
+  share?: Share | null
+  tip?: string
+  /** one of `Heat`, or the colour of a kind */
+  heat?: string
+  depth?: number
+  sm?: boolean
 }
 
-const TILE = 'grid h-10 min-w-16 place-content-center rounded-xs px-1'
-
-export function HeatCell({ share, top, tip, empty, percentOnly }: HeatCellProps) {
-  if (!share || !live(share))
+export function HeatCell({ share, tip, heat = Heat.often, depth = 0, sm }: HeatCellProps) {
+  const box = cn(
+    'relative grid place-content-center rounded-xs bg-track text-center text-section font-medium tabular-nums',
+    sm ? 'mx-auto h-cell-sm w-cell' : 'min-h-cell min-w-16 px-1',
+  )
+  if (!live(share))
     return (
-      <td>
-        <span className={cn(TILE, 'bg-track text-muted-foreground')}>{empty ? '' : '—'}</span>
-      </td>
+      <span
+        data-tip={tip}
+        tabIndex={tip ? 0 : undefined}
+        className={cn(box, FOCUS, 'text-muted-foreground')}
+      >
+        {sm ? '' : '—'}
+      </span>
     )
-  const small = isSmall(share)
-  const pct = percentOf(share)
+  const few = isSmall(share)
   return (
-    <td>
-      <Tip tip={tip}>
-        <span
-          tabIndex={0}
-          className={cn(
-            TILE,
-            'whitespace-nowrap tabular-nums focus-visible:outline-2 focus-visible:outline-ring',
-            small && 'bg-track text-muted-foreground',
-          )}
-          style={
-            small
-              ? undefined
-              : {
-                  background: `color-mix(in oklab, var(--chart-1) ${Math.round((50 * pct) / Math.max(top, 1))}%, var(--track))`,
-                }
-          }
-        >
-          {!small && (
-            <span className="block font-medium">{pct === 0 && share.count > 0 ? '<1' : pct}%</span>
-          )}
-          {(small || !percentOnly) && (
-            <span className="block text-caption">
-              {share.count}/{share.total}
-            </span>
-          )}
-        </span>
-      </Tip>
-    </td>
+    <span
+      data-tip={tip}
+      tabIndex={0}
+      className={cn(box, FOCUS, few && 'text-muted-foreground')}
+      style={
+        few || depth <= 0
+          ? undefined
+          : {
+              background: `color-mix(in oklab, ${heat} ${Math.round(DEEPEST * Math.min(1, depth))}%, var(--track))`,
+            }
+      }
+    >
+      {sm ? (
+        share.count > 0 ? (
+          share.count
+        ) : (
+          <span className="sr-only">0</span>
+        )
+      ) : (
+        <>
+          {!few && <span className="block">{percentText(share)}</span>}
+          <span className="block text-caption font-normal">{fraction(share)}</span>
+        </>
+      )}
+    </span>
   )
 }

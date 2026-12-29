@@ -1,15 +1,46 @@
 import { fireEvent, render, screen } from '@testing-library/react'
+import type { MouseEvent, ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { NeedOpponent } from '@/components/teams/need-opponent'
 
 const state = vi.hoisted(() => ({
   navigate: vi.fn(),
+  cameBack: false,
+  remember: vi.fn(),
   from: undefined as string | undefined,
   mine: 'g2' as string | undefined,
   team: 'c9',
 }))
 
+vi.mock('@/lib/app/kept', () => ({
+  keep: () => undefined,
+  keptHere: (name: string) => (name === 'opponent list' ? state.cameBack : undefined),
+}))
+vi.mock('@/lib/nav/carry', () => ({
+  NOT_IN_DATA: 'none',
+  rememberMyTeam: state.remember,
+  useMyTeam: () => state.mine,
+}))
+
+type LinkProps = {
+  from: string
+  search: { vs: string }
+  onClick: (e: MouseEvent) => void
+  children: ReactNode
+}
+
 vi.mock('@tanstack/react-router', () => ({
+  Link: ({ from, search, onClick, children }: LinkProps) => (
+    <a
+      href={`${from}?vs=${search.vs}`}
+      onClick={(e) => {
+        e.preventDefault()
+        onClick(e)
+      }}
+    >
+      {children}
+    </a>
+  ),
   useMatch: () => ({ fullPath: '/teams/$team/report' }),
   useNavigate: (options?: { from?: string }) => {
     state.from = options?.from
@@ -19,11 +50,6 @@ vi.mock('@tanstack/react-router', () => ({
 vi.mock('@/hooks/use-media', () => ({ useMedia: () => false }))
 vi.mock('@/api/generated', () => ({ useTeams: () => ({ data: undefined }) }))
 vi.mock('@/hooks/use-stuck', () => ({ useStuck: () => false }))
-vi.mock('@/lib/nav/carry', () => ({
-  NOT_IN_DATA: 'none',
-  rememberMyTeam: vi.fn(),
-  useMyTeam: () => state.mine,
-}))
 vi.mock('@/hooks/use-teams', () => ({
   useRouteTeam: () => state.team,
   usePageSearch: () => ({ window: 'all' }),
@@ -38,6 +64,7 @@ vi.mock('@/hooks/use-teams', () => ({
 }))
 beforeEach(() => {
   state.navigate.mockClear()
+  state.cameBack = false
   state.mine = 'g2'
   state.team = 'c9'
 })
@@ -72,12 +99,14 @@ describe('NeedOpponent', () => {
     expect(state.navigate).not.toHaveBeenCalled()
   })
 
-  it('lists the other teams inline and sets the picked one as opponent', () => {
+  it('lists the other teams as links to this page and remembers the picked one', () => {
     state.mine = ''
     render(<NeedOpponent />)
-    expect(screen.queryByRole('button', { name: /C9/ })).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: /G2/ }))
-    expect(state.navigate).toHaveBeenCalledWith({ to: '.', search: { window: 'all', vs: 'g2' } })
+    expect(screen.queryByRole('link', { name: /C9/ })).toBeNull()
+    const link = screen.getByRole('link', { name: /G2/ })
+    expect(link.getAttribute('href')).toBe('/teams/$team/report?vs=g2')
+    fireEvent.click(link)
+    expect(state.remember).toHaveBeenCalledWith('g2')
   })
 
   it('keeps to its own page when another link was clicked just before', () => {
@@ -98,6 +127,12 @@ describe('NeedOpponent', () => {
   it('preselects nothing when scouting Cloud9', () => {
     state.mine = undefined
     state.team = 'cloud9'
+    render(<NeedOpponent />)
+    expect(state.navigate).not.toHaveBeenCalled()
+  })
+
+  it('stays a list to pick from when Back returns to it', () => {
+    state.cameBack = true
     render(<NeedOpponent />)
     expect(state.navigate).not.toHaveBeenCalled()
   })

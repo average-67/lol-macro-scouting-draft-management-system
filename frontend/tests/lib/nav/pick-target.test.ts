@@ -1,39 +1,26 @@
-import { describe, expect, it } from 'vitest'
+import { expect, it } from 'vitest'
 import { chooseTarget, pickTarget } from '@/lib/nav/nav'
 
-describe('pickTarget', () => {
-  it('drops the window, since windows are per team', () => {
-    expect(pickTarget('lyon', 'draft', { window: '2026', vs: 'g2' })).toEqual({
-      to: '/teams/$team/draft',
-      params: { team: 'lyon' },
-      search: { window: undefined, vs: 'g2' },
-    })
+it('opens another team on the same page with the opponent only', () => {
+  expect(pickTarget('lyon', 'draft', { vs: 'g2' })).toEqual({
+    to: '/teams/$team/draft',
+    params: { team: 'lyon' },
+    search: { vs: 'g2' },
   })
+  expect(pickTarget('lyon', undefined, {}).to).toBe('/teams/$team')
+})
 
-  it('drops vs when it is the picked team', () => {
-    expect(pickTarget('lyon', 'matchup', { vs: 'lyon', gone: 'Ahri' }).search).toEqual({
-      window: undefined,
-      vs: undefined,
-      gone: 'Ahri',
-    })
-  })
+it('drops the opponent when it is the picked team', () => {
+  expect(pickTarget('lyon', 'matchup', { vs: 'lyon' }).search).toEqual({})
+})
 
-  it('keeps the other filters', () => {
-    expect(pickTarget('lyon', undefined, { window: 'all', side: 'blue', game: 2 })).toEqual({
-      to: '/teams/$team',
-      params: { team: 'lyon' },
-      search: { window: undefined, vs: undefined, side: 'blue', game: 2 },
-    })
+it('remembers the page the team list was asked from', () => {
+  expect(chooseTarget('draft', { vs: 'g2' })).toEqual({
+    to: '/teams',
+    search: { vs: 'g2', from: '/draft' },
   })
+})
 
-  it('opens the page the team list was asked from, with its filters', () => {
-    const asked = chooseTarget('draft', { window: '2026', vs: 'g2' })
-    expect(asked).toEqual({ to: '/teams', search: { window: '2026', vs: 'g2', from: '/draft' } })
-    const { from, ...filters } = asked.search as Record<string, unknown>
-    expect(pickTarget('lyon', (from as string).slice(1) as 'draft', filters)).toEqual({
-      to: '/teams/$team/draft',
-      params: { team: 'lyon' },
-      search: { window: undefined, vs: 'g2' },
-    })
-  })
+it('opens Start from a match, since the picked team did not play it', () => {
+  expect(pickTarget('lyon', 'match', { vs: 'g2' }).to).toBe('/teams/$team')
 })

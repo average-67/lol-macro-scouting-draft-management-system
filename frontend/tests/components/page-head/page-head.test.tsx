@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react'
+import type { ReactNode } from 'react'
 import { beforeEach, expect, it, vi } from 'vitest'
 import type { Share } from '@/api/generated'
 import { PageHead, Status } from '@/components/page-head/page-head'
@@ -29,7 +30,12 @@ const state = vi.hoisted(() => ({
 
 vi.mock('@/components/page-head/head-art', () => ({ HeadArt: () => null }))
 vi.mock('@/components/app/winter/scenes', () => ({ HeadWinter: () => null }))
+type LinkProps = { to: string; params: { team: string }; children: ReactNode }
+
 vi.mock('@tanstack/react-router', () => ({
+  Link: ({ to, params, children }: LinkProps) => (
+    <a href={to.replace('$team', params.team)}>{children}</a>
+  ),
   useMatch: () => ({ fullPath: state.path }),
   useMatches: () => [],
   useNavigate: () => vi.fn(),
@@ -42,6 +48,7 @@ vi.mock('@/hooks/use-teams', () => ({
     team: state.slug ? TEAM : undefined,
   }),
   useRouteTeam: () => state.slug,
+  useTab: () => 'overview',
   usePageSearch: () => state.search,
   useTeamList: () => ({ list: [TEAM], options: [], name: (slug: string) => slug }),
 }))
@@ -96,9 +103,7 @@ const scopeLine = () => document.querySelector('[data-scope]')
 it('names the team with its region, then the page from the nav, and does not repeat the filters', () => {
   const { container } = render(<PageHead answer={{ window: '2026', games: 40 }} />)
   expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Players')
-  expect(container.querySelector('[data-head]')?.textContent).toMatch(
-    /^\{ Cloud9 Kia, LCS \}PlayersGames won/,
-  )
+  expect(container.querySelector('[data-head]')?.textContent).toBe('{ Cloud9 Kia, LCS }Players')
   expect(scopeLine()).toBeNull()
 })
 
@@ -115,7 +120,8 @@ it('says how many of the games have in-game detail, on a page that counts only t
   expect(scopeLine()).toBeNull()
 })
 
-it('asks /habits in the window the answer used', () => {
+it('Start shows the team figures, in the window the answer used', () => {
+  state.path = '/teams/$team/'
   state.search = { window: '2025' }
   render(<PageHead answer={{ window: '2026', games: 40 }} />)
   expect(state.habits).toHaveBeenCalledWith('cloud9-kia', { window: '2026' })
@@ -130,14 +136,12 @@ it('without a team: no team line and no KPIs', () => {
   expect(state.habits).not.toHaveBeenCalled()
 })
 
-it('sub: a page puts its sub line inside the head, right under the heading, before the KPIs', () => {
+it('sub: a page puts its sub line inside the head', () => {
   const { container } = render(
     <PageHead answer={{ window: '2026', games: 40 }} sub="Each list is tested." />,
   )
   const sub = screen.getByText('Each list is tested.')
   expect(container.querySelector('[data-head]')?.contains(sub)).toBe(true)
-  expect(screen.getByRole('heading', { level: 1 }).nextElementSibling).toBe(sub.parentElement)
-  expect(screen.getByText('Games won')).toBeTruthy()
 })
 
 it('filters: shows the page filters only when asked', () => {
@@ -157,9 +161,8 @@ it('filters: open on all games when the URL has no window', () => {
   )
 })
 
-it('Status: a 520 px skeleton while loading', () => {
+it('Status: a skeleton in the shape of a page while loading', () => {
   render(<Status pending />)
   const s = screen.getByRole('status', { name: 'Loading' })
-  expect(s.dataset.slot).toBe('skeleton')
-  expect(s.className).toContain('h-[520px]')
+  expect(s.querySelectorAll('[data-slot=skeleton]')).toHaveLength(3)
 })

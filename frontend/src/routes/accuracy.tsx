@@ -5,6 +5,7 @@ import { PageHead, Status } from '@/components/page-head/page-head'
 import { shown, tabOfKind, TABS } from '@/components/accuracy/accuracy-data'
 import { GamesTested, HowWeCheck, Scoreboard } from '@/components/accuracy/accuracy-method'
 import { RecordCard, TabGroup } from '@/components/accuracy/accuracy-sections'
+import { WhereWeMiss } from '@/components/accuracy/where-we-miss'
 import { useAccuracyTable } from '@/hooks/use-accuracy'
 
 export const Route = createFileRoute('/accuracy')({ component: Accuracy })
@@ -13,7 +14,10 @@ function Accuracy() {
   const { q, data } = useAccuracyTable()
   return (
     <>
-      <PageHead title="Accuracy" />
+      <PageHead
+        title="Accuracy"
+        sub="How often our calls were right on later games they had not seen."
+      />
       <Status pending={q.isPending} res={q.data} />
       {data && <Body r={data} />}
     </>
@@ -31,6 +35,7 @@ function Body({ r }: { r: AccuracyOut }) {
       <HowWeCheck />
       <GamesTested />
       <Scoreboard rows={rows} />
+      <WhereWeMiss steps={r.steps} />
       {TABS.map((t) => {
         const mine = rows.filter((x) => tabOfKind(x.kind) === t.key)
         return mine.length > 0 ? <TabGroup key={t.key} tab={t} rows={mine} /> : null

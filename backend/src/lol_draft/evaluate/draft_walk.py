@@ -1,6 +1,6 @@
-# The walk behind the draft-list tests. A coach knows the starting five before the draft. Settings
-# were chosen on 2025 H2, except the list length and the presence weight, chosen on 2026 games
-# (services/draft/scoring.py).
+# The walk behind the draft-list tests. A coach knows the starting five before the draft. The
+# weights come from the starter games of 2025 (scripts/fit_draft_lists.py); the list length was
+# chosen on 2026 games.
 
 from collections import defaultdict
 from datetime import UTC, datetime
@@ -8,6 +8,7 @@ from itertools import groupby
 from typing import TYPE_CHECKING
 
 from lol_draft.core.draft import ORDER
+from lol_draft.core.tally import Tallies, Tally
 from lol_draft.dao.build_reads.drafts import seen
 from lol_draft.dao.counters import CounterDao
 from lol_draft.evaluate.draft_lists import score_game
@@ -32,6 +33,7 @@ def evaluate(
         t = seen(conn)
     counts = Counts()
     handles = {p["player"]: p["name"] for p in t.players}
+    ids = {name: player for player, name in handles.items()}
     game_of = {g["game"]: g for g in t.games}
     locks: dict[str, set[str]] = defaultdict(set)
     bans: dict[tuple[str, str], set[str]] = defaultdict(set)
@@ -46,9 +48,12 @@ def evaluate(
         batch = list(tied)
         season = game_of[batch[0][0][0]["game"]]["season"]
         # the lists of this batch read only the teams that play in it
-        playing = {a["team"]: a["team"] for draft, _, _ in batch for a in draft}
-        drafter = Drafter(CounterDao.from_rows(counter_rows(counts, playing, handles, season)))
-        for draft, lineup, _ in batch:
+        playing = {a["team"]: a["team"] for draft, *_ in batch for a in draft}
+        read = CounterDao.from_rows(
+            counter_rows(counts, playing, handles, season), Named(counts.faded, ids)
+        )
+        drafter = Drafter(read)
+        for draft, lineup, *_ in batch:
             game = game_of[draft[0]["game"]]
             series = game["series"]
             score.meta[game["game"]] = (series, game["patch"])
@@ -76,14 +81,23 @@ def evaluate(
                 elif a["champion"]:
                     bans[(series, a["team"])].add(a["champion"])
             last |= {team: (series, seats) for team, seats in seats_now.items()}
-        for draft, lineup, played in batch:
-            counts.add(draft, lineup, played)
+        for drafted in batch:
+            counts.add(*drafted)
     if report is not None:
         done = score.report()
         report.spans, report.patches = done.spans, done.patches
     return Evaluation(
         rows=score.rows(), by_step=score.by_step(), tests=score.lanes.notes(), replay=score.replay
     )
+
+
+# the walk's own counts under the players' names, as the served lists ask for them
+class Named(Tallies):
+    def __init__(self, of: Tallies, ids: dict[str, str]) -> None:
+        self.held, self.home, self.ids = of.held, of.home, ids
+
+    def of(self, kind: str, key: str = "", slot: int = 0) -> Tally:
+        return super().of(kind, self.ids.get(key, key) if kind == "own" else key, slot)
 
 
 def _day(game: dict) -> datetime:

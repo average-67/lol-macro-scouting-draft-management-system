@@ -2,16 +2,16 @@ import type { AccuracyKind, Flag, Player } from '@/api/generated'
 import { useChampions, useFlags, usePlayers } from '@/api/generated'
 import { type Call, CallCards, type CallPage, pictured } from '@/components/shared/call-cards'
 import { Holds } from '@/components/shared/holds'
-import { Block } from '@/components/shared/layout'
+import { Block, Note } from '@/components/shared/layout'
 import { Skeleton } from '@/components/ui/skeleton'
 import { stripes } from './stripes'
 import { useAccuracyTable } from '@/hooks/use-accuracy'
-import { usePageSearch } from '@/hooks/use-teams'
 import { splashOf } from '@/lib/game/head-art'
-import { type PageName, teamTarget } from '@/lib/nav/nav'
+import { teamTarget } from '@/lib/nav/nav'
 import { ok } from '@/lib/query/api'
-import { xOfN } from '@/lib/stats/shapes'
+import { isSmall, xOfN } from '@/lib/stats/shapes'
 import {
+  fieldOf,
   flagGap,
   flagLabel,
   flagLeague,
@@ -23,18 +23,12 @@ import {
 } from '@/lib/text/flags'
 
 const GAP = 0.03
+// "Gold lead at 15:00" and "Do they change sides in a series?" show these on the same page
+const TOLD = new Set<AccuracyKind>(['gd15', 'after_win_red', 'trait_gold_diff_15'])
 
 const NOTE: Partial<Record<AccuracyKind, string>> = {
-  after_win_red: 'In the next game of the series',
-  gd15: 'Their gold minus the opponent’s, on average',
   vision: 'All five players together',
   wards_cleared: 'All five players together',
-}
-
-const PAGE: Partial<Record<AccuracyKind, PageName>> = {
-  gd15: 'economy',
-  vision: 'objectives',
-  wards_cleared: 'objectives',
 }
 
 const teamCall = (f: Flag, icons: string[], page: CallPage): Call => {
@@ -46,7 +40,8 @@ const teamCall = (f: Flag, icons: string[], page: CallPage): Call => {
     title: flagLabel(f),
     note: NOTE[f.kind],
     value: flagValue(f),
-    league: league && `League ${league.text}`,
+    few: f.value === null && isSmall(f),
+    league: league && `league ${league.text}`,
     versus: league?.versus,
     sample: xOfN(f),
     test: <Holds kind={f.kind} />,
@@ -60,7 +55,7 @@ const playerCall = (
 ): Call => {
   const role = flagLeague(flag)
   const label = flagLabel({ ...flag, subject: null })
-  const rank = trait && `rank ${Math.min(trait.rank, trait.ranked)} of ${trait.ranked}`
+  const rank = trait && `rank ${trait.rank} of ${fieldOf(trait)}`
   return {
     id: `${flag.kind}${flag.subject}`,
     page,
@@ -68,7 +63,7 @@ const playerCall = (
     title: flag.subject ?? '',
     note: rank ? `${label}, ${rank} in ${player?.role}` : label,
     value: flagValue(flag),
-    league: role && `Role ${role.text}`,
+    league: role && `role ${role.text}`,
     versus: role?.versus,
     sample: xOfN(flag),
     test: <Holds kind={flag.kind} />,
@@ -82,10 +77,11 @@ export function HeldCalls({ team, window, cut }: HeldCallsProps) {
   const lineup = usePlayers(team, { window })
   const champions = ok(useChampions({ query: { staleTime: Infinity } }).data)
   const table = useAccuracyTable()
-  const search = usePageSearch()
   if (flags.isPending || lineup.isPending || table.q.isPending)
-    return <Skeleton role="status" aria-label="Loading" className="h-272 md:h-115" />
-  const held = heldFlags(ok(flags.data)?.flags, table.data?.rows).filter((f) => flagGap(f) >= GAP)
+    return <Skeleton role="status" aria-label="Loading" className="h-272 @xl:h-115" />
+  const held = heldFlags(ok(flags.data)?.flags, table.data?.rows).filter(
+    (f) => flagGap(f) >= GAP && !TOLD.has(f.kind),
+  )
   const players = ok(lineup.data)?.players ?? []
   const own = held.filter((f) => f.subject)
   const iconOf = (p: Player | undefined, nth: number) => {
@@ -100,13 +96,6 @@ export function HeldCalls({ team, window, cut }: HeldCallsProps) {
         teamTarget(team, 'players', { window, player: c.flag.subject }),
       ),
     )
-  const pageOf = ({ kind }: Flag): CallPage =>
-    PAGE[kind]
-      ? teamTarget(team, PAGE[kind], { window })
-      : {
-          ...teamTarget(team, undefined, { ...search, side: undefined, game: undefined }),
-          hash: kind,
-        }
   const groups = [
     {
       name: 'Team',
@@ -117,7 +106,7 @@ export function HeldCalls({ team, window, cut }: HeldCallsProps) {
           teamCall(
             f,
             players.flatMap((p) => iconOf(p, nth) ?? []),
-            pageOf(f),
+            teamTarget(team, 'objectives', { window }),
           ),
         ),
     },
@@ -130,15 +119,20 @@ export function HeldCalls({ team, window, cut }: HeldCallsProps) {
       ),
     },
   ]
-  if (groups.every((g) => g.calls.length === 0)) return null
+  const none = groups.every((g) => g.calls.length === 0)
   return (
     <Block
       mark="sword"
       title="Where do they differ from the league?"
-      lead={`Only what kept coming back in later games.${cut ? ' Both sides, every game of a series.' : ''}`}
+      lead="Only what kept coming back in later games."
+      aside={cut && 'Both sides, every game of a series'}
       sub="Only calls that beat a plain guess on later games. A line on the bar is the league."
     >
-      <CallCards groups={groups} />
+      {none ? (
+        <Note>Nothing they do differs from the league and kept coming back.</Note>
+      ) : (
+        <CallCards groups={groups} />
+      )}
     </Block>
   )
 }
