@@ -1,8 +1,6 @@
 import type { FirstInhibitor as Inhibitor, Share } from '@/api/generated'
 import { PairBars } from '@/components/shared/bars'
 
-import { type Landmark, type RiftSide, STRUCTURES } from '@/lib/map/rift'
-
 import { Share as ShareText } from '@/components/shared/share'
 import { GREY_UNDER, xOfN } from '@/lib/stats/shapes'
 import { tip } from '@/lib/stats/tip'

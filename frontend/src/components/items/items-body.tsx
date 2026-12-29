@@ -166,7 +166,11 @@ export function ItemsBody({ i }: { i: ItemsOut }) {
           </Block>
         </Tile>
         {i.players.map((p, at) => (
-          <Tile key={rolePlayer(p)} id={p.role ?? p.name} span={at === 4 ? 12 : 6}>
+          <Tile
+            key={rolePlayer(p)}
+            id={rolePlayer(p)}
+            span={at % 2 === 0 && at === i.players.length - 1 ? 12 : 6}
+          >
             <PlayerBuild p={p} />
           </Tile>
         ))}

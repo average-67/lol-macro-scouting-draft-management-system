@@ -59,7 +59,7 @@ function Start() {
             <PickChip />
           </div>
           <Bento page="start">
-            <Tile id="answer" span={waits?.length === 0 ? 9 : 6} tall>
+            <Tile id="answer" span={waits?.length === 0 ? 9 : 6} tall narrow="row">
               <Answer team={team} window={h.window.key} />
             </Tile>
             {first}

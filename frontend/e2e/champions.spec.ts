@@ -19,6 +19,6 @@ test('picking a champion opens its card and keeps it in the address', async ({ p
   await jungle.click()
   await expect(jungle).toHaveAttribute('aria-pressed', 'true')
   await expect(page).toHaveURL(/pick=/)
-  await expect(page.getByRole('region', { name, exact: true }).first()).toBeInViewport()
+  await expect(page.getByRole('heading', { name, exact: true }).first()).toBeInViewport()
   expect(errors).toEqual([])
 })

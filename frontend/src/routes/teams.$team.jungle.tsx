@@ -68,7 +68,7 @@ function startsOn(j: JungleOut) {
 
 type FirstClearsProps = { list: ObjectivesOut['first_clears'] }
 
-const SHOWN = 16 // four rows of four, as tall as the map beside it
+const SHOWN = 12 // as tall as the map beside it
 
 function FirstClears({ list: all }: FirstClearsProps) {
   const list = all.filter((c) => c.median_s !== null).slice(0, SHOWN)

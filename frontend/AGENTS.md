@@ -31,6 +31,7 @@ React and TypeScript web app for League of Legends draft coaches: Vite, TanStack
 
 The full design rules, with the writing, phone and motion rules, are in [docs/design.md](../docs/design.md).
 
+- Build pages from the parts on `/design` only (`src/components/design/`, live on the dev server): a `Bento` of `Tile`s with one `Block` each, `Verdict` for the answer in the page head, `Track` for every bar. `tests/design-kit.test.ts` keeps it so.
 - Images only from Riot's Data Dragon (champion, item, rune and spell images, splash art, the map image); one splash per page head at most; champion art as tiles only in the match report, the series cards and the `CallCards` on Start, the rest at data size. No Riot, game or league logos, Riot fonts, client chrome or Riot-style UI.
 - A team shows its logo (`TeamEntry.logo`, `logo_dark`), served by the API, never from git; a team without one gets a badge: `TeamTag` and `TeamBadge` (`src/components/teams/`) draw `TeamEntry.tag` (else `teamTag(name)`) in `TeamEntry.ink` on `TeamEntry.colour`, else on `--badge-N`.
 - Riot's legal notice (`riotNotice` in `src/lib/text/notices.ts`) sits on `/terms` and on the report sheet, not in the footer, which has links only. `/terms` also carries the GRID licence line, the credits and the data cut. Player places come from `/api/players`; `/terms` and About credit them with `placesCredit()`, which names the API's `source` and `fetched`.

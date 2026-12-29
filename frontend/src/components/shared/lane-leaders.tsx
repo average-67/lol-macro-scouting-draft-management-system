@@ -6,6 +6,8 @@ import { useLaneCounters } from '@/api/generated'
 import { ChampionIcon } from './champion-icon'
 import { Share as ShareText } from './share'
 import { Holds } from './holds'
+import { Seg } from './layout'
+import { capitalise } from '@/lib/text/format'
 import { unitCount } from '@/lib/text/units'
 
 /** Popover: champions expected to lead this champion's lane by 250+ gold at 15:00 (GET /api/champions/{champion}/lane-counters). */
@@ -28,7 +30,7 @@ export function LaneLeaders({
           align="end"
           sideOffset={4}
           collisionPadding={12}
-          className="z-20 w-72 rounded-lg border border-border bg-popover p-3 shadow-3"
+          className="z-20 w-[23rem] max-w-[calc(100vw-1.5rem)] rounded-lg border border-border bg-popover p-3 shadow-3"
         >
           <Leaders champion={champion} role={role} />
         </Popover.Content>
@@ -46,18 +48,15 @@ function Leaders({ champion, role: start }: { champion: string; role?: Role | nu
   const { stronger: leaders, role: r } = q.data.data
   return (
     <>
-      <div role="group" aria-label="Role" className="mb-2 flex flex-wrap gap-1">
-        {(['top', 'jungle', 'mid', 'bot', 'support'] as const).map((r0) => (
-          <button
-            key={r0}
-            type="button"
-            aria-pressed={r === r0}
-            onClick={() => setRole(r0)}
-            className={`rounded-[4px] border border-input px-1.5 py-0.5 text-caption capitalize ${r === r0 ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'}`}
-          >
-            {r0}
-          </button>
-        ))}
+      <div className="mb-2">
+        <Seg
+          label="Role"
+          value={r}
+          options={(['top', 'jungle', 'mid', 'bot', 'support'] as const).map(
+            (x) => [x, capitalise(x)] as const,
+          )}
+          onChange={setRole}
+        />
       </div>
       <p className="mb-2 text-label text-muted-foreground">
         Who leads {champion} in {r} by 250+ gold at 15:00
@@ -72,7 +71,7 @@ function Leaders({ champion, role: start }: { champion: string; role?: Role | nu
               <ChampionIcon name={l.champion} size={20} />
               <span className="flex-1">{l.champion}</span>
               <span className="text-gold">+{l.edge_gold}</span>
-              <span className="xn" title="Meetings where the asked champion was behind at 15:00">
+              <span className="xn" data-tip="Meetings where the asked champion was behind at 15:00">
                 {l.met.total > 0 ? <ShareText share={l.met} unit="games" compact /> : 'never met'}
               </span>
             </li>

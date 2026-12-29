@@ -62,15 +62,18 @@ test('a suggestion fills the seat of its role, and a second click locks it in', 
 
 test('the rest is behind tabs, and a ban keeps the open one', async ({ page }) => {
   const errors = await smoke(page, path, 'Draft')
-  await expect(page.getByRole('heading', { name: 'How does Team Liquid draft?' })).toBeVisible()
+  await expect(
+    page.getByRole('heading', { name: 'How does Team Liquid draft from game 1 to 5?' }),
+  ).toBeVisible()
   const grid = page.getByRole('table', { name: 'Team Liquid by game of the series' })
   await expect(grid.getByRole('columnheader', { name: /^Game 1/ })).toBeVisible()
   await expect(grid.getByText(/^\d+\/\d+$/).first()).toBeVisible()
   await tab(page, 'This step')
   const effect = page
     .locator('section')
-    .filter({ has: page.getByRole('heading', { name: 'What if we ban it?' }) })
-  await expect(effect.getByRole('button').nth(1)).toContainText(/Banned.*\d+\/\d+.*Open/)
+    .filter({ has: page.getByRole('heading', { name: 'Which ban hurts Team Liquid most?' }) })
+  await expect(effect.getByRole('button', { name: /^Ban / }).first()).toBeVisible()
+  await expect(effect.getByText(/\d+\/\d+/).first()).toBeVisible()
   await tab(page, 'Comfort picks')
   const title = page.getByRole('heading', { name: 'Which comfort picks are left?' })
   const card = await title.elementHandle()
