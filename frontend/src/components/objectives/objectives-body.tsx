@@ -9,6 +9,7 @@ import { LEAGUE_DOT } from '@/components/shared/legend'
 import { Against } from '@/components/shared/row'
 import { Stat, Stats } from '@/components/shared/stat'
 import { TimeDots, type TimeRow } from '@/components/shared/time-dots'
+import { useAccuracyRow } from '@/hooks/use-accuracy'
 import { useTeamName } from '@/hooks/use-teams'
 import { isSmall, xOfN } from '@/lib/stats/shapes'
 import { gapLine, tip } from '@/lib/stats/tip'
@@ -57,11 +58,8 @@ function macroGap(l: MacroLine): GapItem[] {
   return [
     {
       key: l.name,
-      label: (
-        <>
-          {l.name} <Holds kind={l.kind} />
-        </>
-      ),
+      label: l.name,
+      badge: <Holds kind={l.kind} />,
       value: l.team,
       league: l.league,
       text: own,
@@ -80,12 +78,8 @@ function DragonShare({ o }: { o: ObjectivesOut }) {
       items={[
         {
           key: 'dragons',
-          name: 'Dragon share',
-          label: (
-            <>
-              Dragon share <Holds kind="dragon_share" />
-            </>
-          ),
+          label: 'Dragon share',
+          test: { row: useAccuracyRow('dragon_share') },
           note: dragonsAGame(o),
           share: o.dragon_share.dragons,
           ref: o.dragon_share.league,
@@ -117,16 +111,18 @@ export function Body({ o }: { o: ObjectivesOut }) {
           lead="Filled dot left of the hollow one: earlier than the league."
           sub="Median time, over the games of 10:00 or longer where they took it first."
         >
-          <TimeDots
-            label="Median time of each first objective"
-            format={clock}
-            few="games"
-            marks={[
-              { key: 'team', name: team, look: 'bg-bar' },
-              { key: 'league', name: 'League', look: LEAGUE_DOT },
-            ]}
-            rows={earlyMarks(o).map(earlyRow)}
-          />
+          <div className="[--label:7rem]">
+            <TimeDots
+              label="Median time of each first objective"
+              format={clock}
+              few="games"
+              marks={[
+                { key: 'team', name: team, look: 'bg-bar' },
+                { key: 'league', name: 'League', look: LEAGUE_DOT },
+              ]}
+              rows={earlyMarks(o).map(earlyRow)}
+            />
+          </div>
         </Block>
       </Tile>
       <Tile id="firsts" span={5}>
@@ -190,7 +186,7 @@ export function Body({ o }: { o: ObjectivesOut }) {
           sub="Their average per game against the league's."
         >
           <DragonShare o={o} />
-          <GapList items={macroLines(o).flatMap(macroGap)} />
+          <GapList name="" items={macroLines(o).flatMap(macroGap)} />
         </Block>
       </Tile>
       <Tile id="wards" span={6}>

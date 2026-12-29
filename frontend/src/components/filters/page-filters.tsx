@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import type { FiltersOut } from '@/api/generated'
 import type { Answer } from '@/hooks/page-scope'
 import { useFilterValues } from '@/api/generated'
+import { FILL } from '@/components/draft/sides'
 import { usePageSearch, useRouteTeam } from '@/hooks/use-teams'
 import type { PageSearch } from '@/lib/nav/page-search'
 import { windowKey, WindowKind, windowLabel } from '@/lib/nav/window'
@@ -30,6 +31,7 @@ const sideField = (c: Ctx): Field => ({
   choices: (['blue', 'red'] as const).map((side) => ({
     value: side,
     label: side === 'blue' ? 'Blue' : 'Red',
+    icon: <span className={cn('size-2 shrink-0 rounded-full', FILL[side])} />,
   })),
   // the data is counted by side or by game in the series, so one choice takes the place of the other
   onChange: (v) => c.set({ side: v[0] as PageSearch['side'], game: undefined }),

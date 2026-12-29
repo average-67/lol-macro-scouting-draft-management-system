@@ -1,6 +1,7 @@
 import type { Board } from '@/api/generated'
 import { Ring } from '@/components/shared/plots'
 import { GapChart, type GapStep } from '@/components/shared/gap-chart'
+import { Note } from '@/components/shared/layout'
 import type { Side } from '@/lib/draft/series'
 import { tip } from '@/lib/stats/tip'
 import { FILL } from './sides'
@@ -55,7 +56,9 @@ export function WinSteps({ win, side, name }: WinStepsProps) {
   const base = win.steps[0]?.[side]
   return (
     <>
-      {win.steps.length > 1 && (
+      {win.steps.length < 2 ? (
+        <Note>The graph starts after the first ban.</Note>
+      ) : (
         <GapChart
           names={['Win chance', 'Before the draft']}
           steps={win.steps.map((s) => winStep(s.step, s[side], base))}

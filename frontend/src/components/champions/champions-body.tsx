@@ -13,7 +13,7 @@ import { useArrival } from '@/hooks/use-arrival'
 import { usePick } from '@/hooks/use-pick'
 import { useTeamList } from '@/hooks/use-teams'
 import { FLEX_GAMES, flexPicks } from '@/lib/draft/flex'
-import { percentText, xOfN } from '@/lib/stats/shapes'
+import { rateText, xOfN } from '@/lib/stats/shapes'
 import { greyClass } from '@/lib/stats/count'
 import { unitCount } from '@/lib/text/units'
 import { cn } from '@/lib/utils'
@@ -45,7 +45,7 @@ function RolePool({ role, list, open, onPick }: RolePoolProps) {
           const games = flex
             ? `${roles.map((x) => `${x.role} ${x.picked.count}`).join(', ')} of ${unitCount(picked.total)}`
             : xOfN(picked)
-          const often = roles.map((x) => (flex ? `${x.role} ` : '') + percentText(x.picked))
+          const often = roles.map((x) => (flex ? `${x.role} ` : '') + rateText(x.picked))
           return (
             <li key={champion}>
               <Tip tip={`${champion}: ${flex ? games : `picked in ${games}`}`}>

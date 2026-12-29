@@ -31,7 +31,7 @@ describe('championShare', () => {
     expect(ahri.dataset.tip).toBe(
       'Ahri\nPicked in 60% (12/20 games)\n50 points more than the league (10%, 1,000 games)',
     )
-    expect(jax.dataset.tip).toBe('Jax\nBanned against them in 2/5 games, few games')
+    expect(jax.dataset.tip).toBe('Jax\nBanned against them in 2/5 games, fewer than 8')
     expect(jax.className).toContain('text-muted-foreground')
   })
 })

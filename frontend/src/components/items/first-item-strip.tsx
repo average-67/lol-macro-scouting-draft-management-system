@@ -74,7 +74,6 @@ export function FirstItemStrip({ players }: { players: PlayerItems[] }) {
         </SubHead>
         <BarList
           unit="games"
-          nameLine={false}
           items={timed.map((p) => ({
             key: `${p.role}-${p.name}`,
             label: nameOf(p),

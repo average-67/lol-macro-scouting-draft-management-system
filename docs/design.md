@@ -48,7 +48,7 @@ The chooser of a series and the draft stage (`.stage`) keep the dark values in b
 
 Rules:
 
-- A side colour never stands alone: the word "Blue" or "Red", or the tag of the team, is always beside it. `side-2` is the accent too, so the colour by itself does not say which side it is.
+- A side colour never stands alone: the word "Blue" or "Red", or the tag of the team, is always beside it.
 - Chart series go in order `chart-1` to `chart-5`, each with its name.
 - A team badge without a logo takes the team's own colour, else one of `badge-1` to `badge-10`.
 - Text aims at WCAG AA contrast (4.5:1, 3:1 for 18 px and up).
