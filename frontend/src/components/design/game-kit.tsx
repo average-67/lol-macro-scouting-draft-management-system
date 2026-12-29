@@ -11,7 +11,6 @@ import { Part, Seg } from '@/components/shared/layout'
 import { LevelTimes } from '@/components/shared/level-times'
 import { Table, TableBody, TableCell, TableRow } from '@/components/ui/table'
 import { CheckpointLine } from '@/components/viz/checkpoint-line'
-import { TimelineStrip } from '@/components/viz/timeline-strip'
 import { gamesLine, tip } from '@/lib/stats/tip'
 import { pct, xOfN } from '@/lib/stats/shapes'
 import { picture, ROWS } from './sample'
@@ -161,18 +160,11 @@ export function GameKit() {
       <Tile id="time" span={7}>
         <Spec
           mark="level"
-          title="When does it happen?"
+          title="When do they level?"
           needs
-          part="TimelineStrip, LevelTimes"
-          use="Events on the clock of a game."
+          part="LevelTimes"
+          use="Each level against the league."
         >
-          <TimelineStrip
-            marks={[
-              { label: 'First clear', seconds: 215, sample: games },
-              { label: 'First dragon', seconds: 420, sample: of([31, 48]) },
-              { label: 'Herald', seconds: 780, sample: of([22, 48]) },
-            ]}
-          />
           <LevelTimes label="Example levels" rows={[{ key: 'Mid', name: 'Mid', levels }]} />
         </Spec>
       </Tile>

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
-import { ChampionIcon } from '@/components/shared/champion-icon'
+import { ChampionIcon, TileArt } from '@/components/shared/champion-icon'
 import type { GlyphName } from '@/lib/game/glyphs'
+import { splashOf } from '@/lib/game/head-art'
 
 /** Examples for `/design`: real champions, made-up numbers. */
 export const UNIT = 'games'
@@ -17,3 +18,9 @@ export const ROWS = [
   { name: 'Rell', own: [9, 48], other: [6, 51] },
 ] as const
 export const SIDES = ['Blue', 'Red'] as const
+export const HERO = {
+  name: 'Ahri',
+  ground: splashOf('Ahri'),
+  figure: undefined,
+  beside: ['Jinx', 'Azir'].map((name) => ({ title: name, art: <TileArt name={name} /> })),
+}

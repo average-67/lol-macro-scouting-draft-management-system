@@ -4,7 +4,7 @@ import type { Player, PlayersOut } from '@/api/generated'
 import { Body } from '@/components/players/players-body'
 
 vi.mock('@/components/players/player-card', () => ({
-  PlayerCard: ({ p }: { p: Player }) => <p>Open: {p.name}</p>,
+  PlayerHero: ({ p }: { p: Player }) => <p>Open: {p.name}</p>,
 }))
 vi.mock('@/components/shared/pick-chip', () => ({ PickChip: () => null }))
 const address = vi.hoisted(() => ({ player: undefined as string | undefined }))

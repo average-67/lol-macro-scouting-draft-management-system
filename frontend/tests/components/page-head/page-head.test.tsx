@@ -2,7 +2,6 @@ import { render, screen } from '@testing-library/react'
 import { beforeEach, expect, it, vi } from 'vitest'
 import type { Share } from '@/api/generated'
 import { PageHead, Status } from '@/components/page-head/page-head'
-import { Verdict } from '@/components/shared/layout'
 
 const rate = (count: number, total: number): Share => ({ count, total })
 
@@ -102,18 +101,6 @@ it('names the team with its region, then the page from the nav, and does not rep
   expect(scopeLine()).toBeNull()
 })
 
-it('puts the answer of the page under the heading, in place of the sub line', () => {
-  const { container } = render(
-    <>
-      <PageHead sub="Pick a player." />
-      <Verdict line={{ lead: 'Blaber leads the team.', rest: '12/20 games' }} empty="" />
-    </>,
-  )
-  const head = container.querySelector('[data-head]')
-  expect(head?.contains(screen.getByText('Blaber leads the team.'))).toBe(true)
-  expect(screen.getByText('Pick a player.').parentElement?.className).toContain(':hidden')
-})
-
 it('takes the title from its props', () => {
   render(<PageHead title="Scouting Cloud9 Kia" />)
   expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Scouting Cloud9 Kia')
@@ -168,9 +155,8 @@ it('filters: open on all games when the URL has no window', () => {
   )
 })
 
-it('Status: a 520 px skeleton while loading', () => {
+it('Status: a skeleton in the shape of a page while loading', () => {
   render(<Status pending />)
   const s = screen.getByRole('status', { name: 'Loading' })
-  expect(s.dataset.slot).toBe('skeleton')
-  expect(s.className).toContain('h-[520px]')
+  expect(s.querySelectorAll('[data-slot=skeleton]')).toHaveLength(3)
 })

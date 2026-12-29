@@ -5,6 +5,7 @@ import { isSmall, xOfN } from '@/lib/stats/shapes'
 import { gapLine, tip } from '@/lib/stats/tip'
 import { cn } from '@/lib/utils'
 import { DotLine } from '@/components/shared/bars'
+import { atEdge } from './known-for'
 
 type Look = { label: string; unit: string; digits: number; scale?: number; signed?: boolean }
 
@@ -27,9 +28,6 @@ const shown = (v: number, l: Look) => {
   if (/^-0\.?0*$/.test(text)) return text.slice(1) // a lead that rounds to zero has no sign
   return l.signed && !text.startsWith('-') && Number(text) > 0 ? `+${text}` : text
 }
-
-/** Top or bottom three of the role: the only ranks the traits test covers. */
-const atEdge = (t: Trait) => t.rank <= 3 || t.rank > t.ranked - 3
 
 /** Place on the role line, 0 = lowest in the role, 100 = highest. */
 export const rankPos = (t: Pick<Trait, 'rank' | 'ranked'>) =>
@@ -55,7 +53,7 @@ function Strip({ t, look, label }: { t: Trait; look: Look; label?: string }) {
       <DotLine at={rankPos(t)} line={50} faded={isSmall(t.played)} />
       <div className="flex flex-wrap items-baseline gap-x-2">
         <span className="font-medium tabular-nums">{text(t.value)}</span>
-        {t.ranked >= 8 && atEdge(t) && <Holds kind={t.kind} />}
+        {atEdge(t) && <Holds kind={t.kind} />}
       </div>
       <div className="text-caption text-muted-foreground tabular-nums">
         {!look.signed && (

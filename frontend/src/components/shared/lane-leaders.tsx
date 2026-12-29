@@ -22,7 +22,7 @@ export function LaneLeaders({
 }) {
   return (
     <Popover.Root>
-      <Popover.Trigger className="cursor-pointer rounded-md border border-input px-2 py-0.5 text-label text-muted-foreground hover:text-foreground">
+      <Popover.Trigger className="cursor-pointer rounded-md border border-input px-2 py-0.5 pointer-coarse:min-h-10 text-label text-muted-foreground hover:text-foreground">
         {label}
       </Popover.Trigger>
       <Popover.Portal>

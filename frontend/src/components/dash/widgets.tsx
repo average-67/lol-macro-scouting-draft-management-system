@@ -99,7 +99,7 @@ export function Champions({ h, team }: OverviewProps) {
         {top.map((c, i) => (
           <li key={c.champion} className={cn('min-w-0', i > 4 && '@max-md:hidden')}>
             <Link
-              {...teamTarget(team, 'champions', { champion: c.champion })}
+              {...teamTarget(team, 'champions', { pick: c.champion })}
               data-tip={tip(
                 c.champion,
                 `Picked: ${gamesLine(c.picked, 'games')}`,

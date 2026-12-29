@@ -1,58 +1,30 @@
 import type { PlayersOut } from '@/api/generated'
-import { BeforeBlock, PlayerCard, TraitsBlock } from '@/components/players/player-card'
+import {
+  AlsoPlays,
+  BeforeBlock,
+  PlayerHero,
+  PoolBlock,
+  TraitsBlock,
+} from '@/components/players/player-card'
 import { Bento, Tile } from '@/components/shared/bento'
 import { ChampionIcon } from '@/components/shared/champion-icon'
-import type { Line } from '@/components/shared/layout'
-import { Share } from '@/components/shared/share'
 import { PickTiles } from '@/components/shared/pick-tiles'
-import { Card } from '@/components/ui/card'
-import { VerdictLines } from '@/components/shared/verdict-lines'
-import { isSmall, percentOf, solid, xOfN } from '@/lib/stats/shapes'
-import { capitalise } from '@/lib/text/format'
 import { usePick } from '@/hooks/use-pick'
+import { xOfN } from '@/lib/stats/shapes'
+import { capitalise } from '@/lib/text/format'
 
-/** The champion a player leaves on the table least often. */
-const surest = (p: PlayersOut) =>
-  p.players
-    .flatMap((pl) =>
-      pl.champions.flatMap(({ champion, open_picked: taken }) =>
-        taken && solid(taken) && percentOf(taken) >= 50
-          ? [{ player: pl.name.trim(), champion, taken }]
-          : [],
-      ),
-    )
-    .sort((a, b) => percentOf(b.taken) - percentOf(a.taken) || b.taken.total - a.taken.total)[0]
-
-function verdict(p: PlayersOut): Line[] {
-  const rookies = p.players.filter((pl) => pl.rookie)
-  const thin = p.players.filter((pl) => isSmall(pl.played))
-  const items: Line[] = []
-  const sure = surest(p)
-  if (sure)
-    items.push({
-      lead: `${sure.player} takes ${sure.champion} when it is open.`,
-      rest: <Share share={sure.taken} unit="games" percent />,
-    })
-  if (rookies.length > 0)
-    items.push({
-      lead: `${rookies.map((r) => r.name).join(', ')} ${rookies.length > 1 ? 'are' : 'is'} new to pro.`,
-      rest: 'Expect picks outside the shown pool.',
-    })
-  if (thin.length > 0)
-    items.push({
-      lead: `Few games on ${thin.map((t) => t.name).join(', ')}.`,
-      rest: 'Fewer than 8: no verdict from them.',
-    })
-  return items
-}
+const TILES = 2 // champions beside the hero
 
 export function Body({ players: p }: { players: PlayersOut }) {
   const { pick: asked, setPick: setAsked } = usePick('player')
   const open = p.players.find((x) => x.name === asked) ?? p.players[0]
+  const [main, ...others] = open?.champions.filter((c) => c.games.count > 0) ?? []
+  const also = others.slice(0, TILES)
+  const rest = others.slice(TILES)
+  const before = !!open?.before?.length
   return (
     <>
-      <VerdictLines lines={verdict(p)} />
-      <Card className="mt-(--g) p-3">
+      <div className="mt-(--g)">
         <PickTiles
           beside
           label="Players"
@@ -71,14 +43,24 @@ export function Body({ players: p }: { players: PlayersOut }) {
             ),
           }))}
         />
-      </Card>
+      </div>
       {open && (
         <Bento page="players">
-          <Tile id="player" span={open.before?.length ? 8 : 12}>
-            <PlayerCard key={open.name} p={open} />
+          <Tile id="answer" span={also.length ? 8 : 12} tall narrow="row">
+            <PlayerHero key={open.name} p={open} main={main} />
           </Tile>
-          {!!open.before?.length && (
-            <Tile id="before" span={4}>
+          {also.map((c, i) => (
+            <Tile key={c.champion} id={`champion-${i + 2}`} span={4} tall={also.length === 1}>
+              <AlsoPlays c={c} />
+            </Tile>
+          ))}
+          {rest.length > 0 && (
+            <Tile id="pool" span={before ? 7 : 12}>
+              <PoolBlock key={open.name} p={open} list={rest} />
+            </Tile>
+          )}
+          {before && (
+            <Tile id="before" span={rest.length ? 5 : 12}>
               <BeforeBlock key={open.name} p={open} />
             </Tile>
           )}

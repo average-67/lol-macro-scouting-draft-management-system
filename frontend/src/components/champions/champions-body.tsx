@@ -3,7 +3,9 @@ import type { ChampionsOut, TeamChampion } from '@/api/generated'
 import { ChampionIcon } from '@/components/shared/champion-icon'
 import { Bento, Tile } from '@/components/shared/bento'
 import { Tip } from '@/components/shared/hint'
+import { PictureTile } from '@/components/shared/hero'
 import { Block } from '@/components/shared/layout'
+import { Skeleton } from '@/components/ui/skeleton'
 import { useMedia } from '@/hooks/use-media'
 import { usePick } from '@/hooks/use-pick'
 import { FLEX_GAMES, flexPicks } from '@/lib/draft/flex'
@@ -11,8 +13,9 @@ import { percentText, xOfN } from '@/lib/stats/shapes'
 import { greyClass } from '@/lib/stats/count'
 import { unitCount } from '@/lib/text/units'
 import { cn } from '@/lib/utils'
-import { ChampionCard } from './champion-card'
+import { ChampionCard, ChampionHero, useBeside } from './champion-card'
 import { LeaguePresence } from './league-presence'
+import { PatchMoves } from './patch-moves'
 
 const ROLES = ['top', 'jungle', 'mid', 'bot', 'support'] as const
 
@@ -68,7 +71,7 @@ function RolePool({ role, list, open, onPick }: RolePoolProps) {
               type="button"
               aria-expanded={all}
               onClick={() => setAll(!all)}
-              className="px-2 py-1.5 text-label text-brand-2 underline-offset-2 hover:underline"
+              className="px-2 py-1.5 pointer-coarse:min-h-10 text-label text-brand-2 underline-offset-2 hover:underline"
             >
               {all ? 'Fewer' : `${list.length - shown} more`}
             </button>
@@ -88,7 +91,9 @@ export function ChampionsBody({ c, team }: ChampionsBodyProps) {
     setPick(champion)
     requestAnimationFrame(() => card.current?.scrollIntoView({ block: 'nearest' }))
   }
-  const open = c.champions.some((x) => x.champion === pick) ? pick! : c.champions[0].champion
+  const open = c.champions.find((x) => x.champion === pick) ?? c.champions[0]
+  const others = c.champions.filter((x) => x.champion === open.champion && x !== open)
+  const { tiles, mates } = useBeside(open, team)
   const flex = flexPicks(c.champions)
   const groups = [
     { role: 'flex', list: flex },
@@ -99,31 +104,46 @@ export function ChampionsBody({ c, team }: ChampionsBodyProps) {
   ].filter((g) => g.list.length > 0)
   return (
     <Bento page="champions">
+      <Tile id="answer" span={tiles.length ? 8 : 12} tall narrow="row">
+        <div ref={card} className="grid scroll-mt-4 scroll-mb-4">
+          <ChampionHero key={open.champion} c={open} />
+        </div>
+      </Tile>
+      {tiles.map((tile, i) => (
+        <Tile key={i} id={`beside-${i + 1}`} span={4} tall={tiles.length === 1}>
+          {tile ? <PictureTile {...tile} /> : <Skeleton className="min-h-40" />}
+        </Tile>
+      ))}
       <Tile id="pool" span={12}>
         <Block
           mark="crown"
           title="What do they play?"
-          lead="Pick a champion to open its card."
+          lead="Pick a champion to see it above and below."
           sub={`Under each icon: how often they pick it.${flex.length > 0 ? ` Flex: two roles or more, at least ${FLEX_GAMES} games in each.` : ''}`}
           aside={<span className="xn">{unitCount(c.games)}</span>}
         >
           <div className="grid gap-4">
             {groups.map((g) => (
-              <RolePool key={g.role} role={g.role} list={g.list} open={open} onPick={show} />
+              <RolePool
+                key={g.role}
+                role={g.role}
+                list={g.list}
+                open={open.champion}
+                onPick={show}
+              />
             ))}
           </div>
         </Block>
       </Tile>
-      <Tile id="card" span={8}>
-        <div ref={card} className="grid scroll-mt-4 scroll-mb-4 gap-4">
-          {c.champions
-            .filter((x) => x.champion === open)
-            .map((x) => (
-              <ChampionCard key={`${x.champion}-${x.role}`} c={x} />
-            ))}
-        </div>
+      {[open, ...others].map((x) => (
+        <Tile key={x.role} id={`card-${x.role}`} span={12}>
+          <ChampionCard c={x} other={x !== open} shown={x === open ? mates : 0} />
+        </Tile>
+      ))}
+      <Tile id="patch" span={6}>
+        <PatchMoves team={team} />
       </Tile>
-      <Tile id="league" span={4}>
+      <Tile id="league" span={6}>
         <LeaguePresence key={team} team={team} />
       </Tile>
     </Bento>

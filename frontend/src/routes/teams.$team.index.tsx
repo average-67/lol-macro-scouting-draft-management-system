@@ -10,15 +10,15 @@ import { DateText } from '@/components/shared/date-text'
 import { Block } from '@/components/shared/layout'
 import { PickChip } from '@/components/shared/pick-chip'
 import { Answer, useWaits } from '@/components/start/answer'
-import { Waits } from '@/components/start/hero'
+import { PictureTile } from '@/components/shared/hero'
 import { HeldCalls } from '@/components/start/held-calls'
 import { StartsBlock, SwitchBlock } from '@/components/start/openings'
 import { RepeatsList } from '@/components/start/repeats'
-import { Skeleton } from '@/components/ui/skeleton'
 import { useDetail, useRouteTeam, useTeamList } from '@/hooks/use-teams'
 import { pageSearch, PAGE_KEYS } from '@/lib/nav/page-search'
 import { WindowKind } from '@/lib/nav/window'
 import { ok } from '@/lib/query/api'
+import { cn } from '@/lib/utils'
 import { changesByDay } from '@/lib/stats/changes'
 
 export const Route = createFileRoute('/teams/$team/')({
@@ -30,7 +30,8 @@ function Start() {
   const team = useRouteTeam() ?? ''
   const { window = WindowKind.all, side, game } = Route.useSearch()
   const habits = useHabits(team, { window, side, game_number: game })
-  const matches = ok(useHistory(team, { window, side }).data)?.matches ?? []
+  const hq = useHistory(team, { window, side })
+  const matches = ok(hq.data)?.matches ?? []
   const news = changesByDay(ok(useFilterValues(team, { window }).data)?.markers ?? [])
   const [open, setOpen] = useState<string>()
   const h = ok(habits.data)
@@ -38,10 +39,11 @@ function Start() {
   const teams = useTeamList()
   const detail = useDetail(team)
   const series = matches.find((s) => s.key === open)
+  const loading = habits.isPending || (!!h && (!waits || hq.isPending))
   const cut = { window: h?.window.key, side, game_number: game }
-  const [first, second] = (waits ?? [undefined, undefined]).map((w, i) => (
+  const [first, second] = (waits ?? []).map((w, i) => (
     <Tile key={i} id={`waits-${i + 1}`} span={3} tall={waits?.length === 1}>
-      {w ? <Waits {...w} /> : <Skeleton className="min-h-40" />}
+      <PictureTile {...w} />
     </Tile>
   ))
   return (
@@ -52,13 +54,14 @@ function Start() {
         filters={['window', 'side', 'game']}
         sub="Start here: what they pick, ban and repeat, and which calls&nbsp;are&nbsp;tested."
       />
-      <Status pending={habits.isPending} res={habits.data} />
+      <Status pending={loading} res={habits.data} />
       {h && (
         <>
           <div className="mt-(--g) -mb-3 empty:hidden">
             <PickChip />
           </div>
-          <Bento page="start">
+          {/* drawn out of sight until its first rows are known, so that nothing jumps */}
+          <Bento page="start" className={cn(loading && 'hidden')}>
             <Tile id="answer" span={waits?.length === 0 ? 9 : 6} tall narrow="row">
               <Answer team={team} window={h.window.key} />
             </Tile>

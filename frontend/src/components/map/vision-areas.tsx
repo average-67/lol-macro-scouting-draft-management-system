@@ -139,7 +139,7 @@ export function BusiestCells({
                   aria-pressed={c.id === pinned}
                   onFocus={() => onHover(c.id)}
                   onBlur={() => onHover(null)}
-                  className="min-h-6 cursor-pointer rounded-sm underline decoration-dotted underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring"
+                  className="min-h-6 pointer-coarse:min-h-10 cursor-pointer rounded-sm underline decoration-dotted underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring"
                 >
                   <span className="sr-only">Pin the {name(c)} cell at </span>
                   {Math.round(c.u * 100)}, {Math.round(c.v * 100)}

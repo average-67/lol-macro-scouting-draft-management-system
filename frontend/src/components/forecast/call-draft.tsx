@@ -70,10 +70,7 @@ export function CallDraft({ replay, series, matches, team, teams, vs }: CallDraf
     <div className="flex h-full flex-col gap-4">
       <StepMarks calls={calls} />
       {turn ? (
-        <div
-          data-game="lol"
-          className="stage relative isolate flex min-h-[600px] grow flex-col gap-4 overflow-clip rounded-lg border border-border p-4 lg:h-[660px] @3xl:p-6"
-        >
+        <div className="stage relative isolate flex min-h-[600px] grow flex-col gap-4 overflow-clip rounded-lg border border-border p-4 lg:h-[660px] @3xl:p-6">
           <StageArt
             icon={champions.find((c) => c.name === (chosen ?? last?.champion))?.icon}
             banned={!chosen && last?.kind === 'ban'}
@@ -197,7 +194,6 @@ function Steps({ turns, calls, team, why }: StepsProps) {
       </ol>
       <section
         aria-live="polite"
-        data-game="lol"
         className="stage relative isolate flex min-h-72 grow flex-wrap content-end items-end gap-x-6 gap-y-3 overflow-clip rounded-lg border border-border p-4 @3xl:p-6"
       >
         {icon && (

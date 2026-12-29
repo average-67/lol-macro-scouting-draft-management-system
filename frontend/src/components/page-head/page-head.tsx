@@ -1,7 +1,6 @@
 import { useMatch } from '@tanstack/react-router'
 import { type ReactNode, useEffect, useState } from 'react'
 import type { Answer } from '@/hooks/page-scope'
-import { useHeadSlot } from '@/lib/app/head-slot'
 import { APP } from '@/lib/game/app'
 import { TABS, tabOf, USES } from '@/lib/nav/nav'
 import { useOpponent } from '@/components/app/sidebar-context'
@@ -19,6 +18,7 @@ import { useScouting } from '@/hooks/use-teams'
 import { Skeleton } from '@/components/ui/skeleton'
 import { windowKey } from '@/lib/nav/window'
 import { Card } from '@/components/ui/card'
+import { cn } from '@/lib/utils'
 import { HeadWinter } from '@/components/app/winter/scenes'
 
 type PageHeadProps = {
@@ -41,8 +41,8 @@ export function PageHead({ answer, detail, children, filters, title, sub, scrim 
   useEffect(() => rememberTeam(slug), [slug])
   const teamIn = sameTeam ? '' : 'head-sub '
   const scouted = !!slug
+  const start = !slug || tabOf(path) === 'start'
   const name = team?.name ?? slug
-  const setSlot = useHeadSlot((s) => s.set)
   const heading = title ?? tab?.label ?? ''
   const uses = USES[tabOf(path) ?? 'economy']
   const vs = useOpponent(slug, true)
@@ -57,7 +57,7 @@ export function PageHead({ answer, detail, children, filters, title, sub, scrim 
       <div data-page-head className="relative">
         <Card
           data-head={shownBefore ? 'still' : ''}
-          className={`${shownBefore ? 'in ' : ''}dark-panel relative flex overflow-hidden p-(--g) lg:min-h-[188px]`}
+          className={`${shownBefore ? 'in ' : ''}stage relative flex overflow-hidden px-(--g) ${start ? 'py-(--g) lg:min-h-[188px]' : 'py-5'}`}
         >
           <HeadArt />
           <div
@@ -80,15 +80,16 @@ export function PageHead({ answer, detail, children, filters, title, sub, scrim 
                   </span>
                 </p>
               )}
-              <h1 className="text-[length:calc(35px*var(--fs,1))] leading-[0.95] font-bold break-words lg:text-[length:calc(56px*var(--fs,1))]">
+              <h1
+                className={cn(
+                  'text-[length:calc(35px*var(--fs,1))] leading-[0.95] font-bold break-words',
+                  start && 'lg:text-[length:calc(56px*var(--fs,1))]',
+                )}
+              >
                 <Heading key={heading} text={heading} />
               </h1>
-              <div
-                ref={setSlot}
-                className="peer head-sub mt-3 w-fit rounded-md bg-card/90 px-1 empty:hidden"
-              />
               {sub && (
-                <p className="head-sub mt-2.5 max-w-[65ch] text-foreground/90 peer-[:not(:empty)]:hidden">
+                <p className="head-sub mt-2.5 max-w-[65ch] text-foreground/90">
                   <span className="-mx-1 rounded-sm bg-card/90 box-decoration-clone px-1 py-0.5">
                     {sub}
                   </span>
@@ -98,7 +99,7 @@ export function PageHead({ answer, detail, children, filters, title, sub, scrim 
                 <ScopeLines detail={detail} games={answer.games} />
               )}
             </div>
-            {slug && !scrim && tabOf(path) === 'start' && (
+            {slug && !scrim && start && (
               <TeamKpis
                 team={slug}
                 window={answer ? windowKey(answer.window) : window}
@@ -124,7 +125,18 @@ type StatusProps = {
 
 export function Status({ pending, res }: StatusProps) {
   if (pending)
-    return <Skeleton role="status" className="late-in mt-4 h-[520px]" aria-label="Loading" />
+    return (
+      // the shape of the page to come: its answer, and two tiles beside it
+      <div
+        role="status"
+        aria-label="Loading"
+        className="late-in mt-(--g) grid gap-(--g) xl:grid-cols-12"
+      >
+        <Skeleton className="h-[26rem] xl:col-span-8 xl:row-span-2" />
+        <Skeleton className="min-h-40 xl:col-span-4" />
+        <Skeleton className="min-h-40 xl:col-span-4" />
+      </div>
+    )
   if (res && res.status !== 200) {
     const e = errorOf(res)
     return <ErrorNotice code={e?.code} params={e?.params} />

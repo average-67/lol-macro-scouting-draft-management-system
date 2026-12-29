@@ -1,32 +1,81 @@
-import type { EconomyOut } from '@/api/generated'
+import type { EconomyOut, Share } from '@/api/generated'
 import { GapList, type GapItem } from '@/components/shared/gap-list'
+import { useSplash } from '@/components/shared/champion-icon'
+import { Hero } from '@/components/shared/hero'
 import { Holds } from '@/components/shared/holds'
 import { Bento, Tile } from '@/components/shared/bento'
-import { Block, type Line } from '@/components/shared/layout'
+import { Block } from '@/components/shared/layout'
 import { LevelTimes } from '@/components/shared/level-times'
-import { Share } from '@/components/shared/share'
-import { VerdictLines } from '@/components/shared/verdict-lines'
 import { CheckpointLine } from '@/components/viz/checkpoint-line'
-import { GREY_UNDER, isSmall, solid, percent, xOfN } from '@/lib/stats/shapes'
+import { GREY_UNDER, numberOf, percent, solid, xOfN } from '@/lib/stats/shapes'
 import { gapLine, tip } from '@/lib/stats/tip'
 import { capitalise } from '@/lib/text/format'
+import { mainOf, useFive } from '@/hooks/use-five'
 import { gold } from './gold'
 import { unitCount } from '@/lib/text/units'
 
-function verdictLines({ gd15 }: EconomyOut) {
-  const items: Line[] = []
-  if (gd15 && gd15.gold_at_15 !== null && solid(gd15.ahead_in))
-    items.push({
-      lead: `They are ahead in gold at 15:00 in ${percent(gd15.ahead_in)}% of games.`,
-      rest: (
-        <>
-          Mean gold lead at 15:00{' '}
-          <span className="font-medium text-gold">{gold(gd15.gold_at_15)}</span>, against a league
-          mean of 0. <Share share={gd15.ahead_in} unit="games" percent />
-        </>
-      ),
-    })
-  return items
+const two = (v: number) => v.toFixed(2)
+const EVEN = 5 // percentage points either side of half
+
+function aheadLine(ahead?: Share) {
+  if (!solid(ahead)) return 'Too few games for a verdict on their early gold.'
+  const lean = percent(ahead) - 50
+  if (Math.abs(lean) < EVEN) return 'They are ahead at 15:00 in about half of their games.'
+  return `They are ${lean > 0 ? 'ahead' : 'behind'} at 15:00 more often than not.`
+}
+
+/** Their gold at 15:00, on the champion of the lane that wins the most. */
+function GoldHero({ e }: { e: EconomyOut }) {
+  const { gd15, control_wards: wards, outer_plates: plates } = e
+  const five = useFive()
+  const best = e.roles
+    .filter((r) => r.gold_diff_15 !== null)
+    .toSorted((a, b) => b.gold_diff_15! - a.gold_diff_15!)[0]
+  return (
+    <Hero
+      mark="gold"
+      title="How is their early gold?"
+      lead="Mean gold lead at 15:00. The league's is 0."
+      sub="Plates and wards are averages over the games with a value, beside the league's."
+      name={gd15?.gold_at_15 != null ? `${gold(gd15.gold_at_15)} gold` : 'Too few games'}
+      note={gd15 && `at 15:00, mean of ${xOfN(gd15.games)}`}
+      test={gd15 && <Holds kind={gd15.kind ?? 'gd15'} />}
+      ground={useSplash(mainOf(five, best?.role))}
+      stats={[
+        ...(gd15 ? [{ label: 'Ahead at 15:00', ...numberOf(gd15.ahead_in) }] : []),
+        ...(plates?.plates_per_game != null
+          ? [
+              {
+                label: 'Plates a game',
+                value: (
+                  <>
+                    {two(plates.plates_per_game)} <Holds kind={plates.kind ?? 'outer_plates'} />
+                  </>
+                ),
+                sample: `league ${plates.league_plates_per_game == null ? '—' : two(plates.league_plates_per_game)}`,
+                tip: `Turret plates before 14:00, all three lanes, ${xOfN(plates.games)}`,
+              },
+            ]
+          : []),
+        ...(wards?.buys_per_min != null
+          ? [
+              {
+                label: 'Wards a minute',
+                value: (
+                  <>
+                    {two(wards.buys_per_min)} <Holds kind={wards.kind ?? 'control_wards'} />
+                  </>
+                ),
+                sample: `league ${wards.league_buys_per_min == null ? '—' : two(wards.league_buys_per_min)}`,
+                tip: `Control wards bought, ${xOfN(wards.games)}`,
+              },
+            ]
+          : []),
+      ]}
+    >
+      {aheadLine(gd15?.ahead_in)}
+    </Hero>
+  )
 }
 
 function Ladder({ ladder }: { ladder: EconomyOut['ladder'] }) {
@@ -97,54 +146,13 @@ const farmGaps = (players: EconomyOut['players']): GapItem[] =>
     ]
   })
 
-function wardsAndPlates({ control_wards: wards, outer_plates: plates }: EconomyOut): GapItem[] {
-  const rows = [
-    wards && {
-      key: 'wards',
-      name: 'Control wards bought, per minute',
-      value: wards.buys_per_min,
-      league: wards.league_buys_per_min,
-      games: wards.games,
-      kind: wards.kind ?? ('control_wards' as const),
-    },
-    plates && {
-      key: 'plates',
-      name: 'Turret plates before 14:00, per game',
-      value: plates.plates_per_game,
-      league: plates.league_plates_per_game,
-      games: plates.games,
-      kind: plates.kind ?? ('outer_plates' as const),
-    },
-  ]
-  const two = (v: number) => v.toFixed(2)
-  return rows.flatMap((x) =>
-    !x || x.value === null || x.league === null
-      ? []
-      : [
-          {
-            key: x.key,
-            label: (
-              <>
-                {x.name} <Holds kind={x.kind} />
-              </>
-            ),
-            value: x.value,
-            league: x.league,
-            text: two(x.value),
-            leagueText: two(x.league),
-            games: xOfN(x.games),
-            small: isSmall(x.games),
-            tip: tip(`${x.name}: ${two(x.value)}`, gapLine(x.value, x.league, two), xOfN(x.games)),
-          },
-        ],
-  )
-}
-
-function EconomyBlocks({ e }: { e: EconomyOut }) {
-  const extra = wardsAndPlates(e)
+export function EconomyBody({ e }: { e: EconomyOut }) {
   return (
     <Bento page="economy">
-      <Tile id="lanes" span={6}>
+      <Tile id="answer" span={8} tall narrow="row">
+        <GoldHero e={e} />
+      </Tile>
+      <Tile id="lanes" span={4} tall narrow="row">
         <Block
           mark="gold"
           title="Which lane wins gold?"
@@ -178,18 +186,6 @@ function EconomyBlocks({ e }: { e: EconomyOut }) {
           </Block>
         </Tile>
       )}
-      {extra.length > 0 && (
-        <Tile id="wards" span={6}>
-          <Block
-            mark="ward"
-            title="Do they buy more wards and take more plates?"
-            lead="Right of the line: more than the league."
-            sub="Averages over the games with a value. Plates are one number for all three lanes."
-          >
-            <GapList items={extra} />
-          </Block>
-        </Tile>
-      )}
       {e.players.some((p) => p.levels?.length) && (
         <Tile id="levels" span={12}>
           <Block
@@ -217,17 +213,5 @@ function EconomyBlocks({ e }: { e: EconomyOut }) {
         </Tile>
       )}
     </Bento>
-  )
-}
-
-export function EconomyBody({ e }: { e: EconomyOut }) {
-  return (
-    <>
-      <VerdictLines
-        lines={verdictLines(e)}
-        empty="Too few games for a verdict on their early gold."
-      />
-      <EconomyBlocks e={e} />
-    </>
   )
 }

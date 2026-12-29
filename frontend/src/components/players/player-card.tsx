@@ -1,10 +1,12 @@
-import type { Player, PoolChampion } from '@/api/generated'
-import { LoadingArt } from '@/components/shared/champion-icon'
+import type { Player, PoolChampion, Share } from '@/api/generated'
+import { Dashes } from '@/components/shared/bars'
+import { TileArt, useSplash } from '@/components/shared/champion-icon'
+import { Hero, type HeroStat, PictureTile } from '@/components/shared/hero'
+import { Tip } from '@/components/shared/hint'
 import { LaneLeaders } from '@/components/shared/lane-leaders'
 import { Block } from '@/components/shared/layout'
 import { PickIcon } from '@/components/shared/pick-icon'
-import { PlayerFlag, PlayerRegion } from '@/components/shared/player-flag'
-import { Share } from '@/components/shared/share'
+import { Share as ShareText } from '@/components/shared/share'
 import {
   Table,
   TableBody,
@@ -14,58 +16,79 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { usePick } from '@/hooks/use-pick'
-import { isSmall } from '@/lib/stats/shapes'
+import { usePageSearch, useRouteTeam } from '@/hooks/use-teams'
+import { teamTarget } from '@/lib/nav/nav'
+import { live, numberOf, pct, solid } from '@/lib/stats/shapes'
 import { gamesLine, tip } from '@/lib/stats/tip'
+import { capitalise } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
+import { knownFor } from './known-for'
+import { PlayerName } from './player-name'
 import { TraitList } from './trait-list'
 
-type PoolProps = { player: string; list: PoolChampion[]; open?: boolean; elsewhere?: boolean }
+const ROWS = 6
+const COLUMNS: {
+  label: string
+  fill: string
+  of: (c: PoolChampion) => Share | null | undefined
+}[] = [
+  { label: 'Games on it', fill: 'bg-gold-tone', of: (c) => c.games },
+  { label: 'Games won', fill: 'bg-green-tone', of: (c) => c.won },
+  { label: 'Picked when open', fill: 'bg-violet-tone', of: (c) => c.open_picked },
+]
 
-function Pool({ player, list, open, elsewhere }: PoolProps) {
+type PoolProps = { player: string; list: PoolChampion[]; elsewhere?: boolean }
+
+function Pool({ player, list, elsewhere }: PoolProps) {
   const { pick } = usePick()
+  const rows = list.slice(0, ROWS)
+  const columns = COLUMNS.filter(({ of }) => rows.some((c) => live(of(c)))).map((x) => ({
+    ...x,
+    most: Math.max(1, ...rows.map((c) => (live(x.of(c)) ? pct(x.of(c)!) : 0))),
+  }))
   return (
     <Table label={`${player} champions${elsewhere ? ' for other teams' : ''}`}>
       <TableHeader>
         <TableRow>
           <TableHead>Champion</TableHead>
-          <TableHead>Games on it</TableHead>
-          <TableHead>Games won</TableHead>
-          {open && <TableHead>Picked when open</TableHead>}
+          {columns.map((x) => (
+            <TableHead key={x.label}>{x.label}</TableHead>
+          ))}
         </TableRow>
       </TableHeader>
       <TableBody>
-        {list.slice(0, 5).map((c) => (
+        {rows.map((c) => (
           <TableRow
             key={c.champion}
             data-tip={tip(
               `${player} on ${c.champion}`,
               `Played in ${gamesLine(c.games)}`,
               `Won ${gamesLine(c.won)}`,
-              !!c.open_picked?.total && `Picked when open: ${gamesLine(c.open_picked)}`,
+              live(c.open_picked) && `Picked when open: ${gamesLine(c.open_picked)}`,
             )}
             className={cn('row-live', pick === c.champion && 'bg-accent-tint')}
           >
             <TableCell>
               <span className="flex items-center gap-2 font-medium">
-                <PickIcon kind="champion" name={c.champion} size={28} />
+                <PickIcon kind="champion" name={c.champion} size={32} />
                 {c.champion}
               </span>
             </TableCell>
-            <TableCell>
-              <Share share={c.games} unit="games" percent compact />
-            </TableCell>
-            <TableCell>
-              <Share share={c.won} unit="games" percent compact />
-            </TableCell>
-            {open && (
-              <TableCell>
-                {c.open_picked && c.open_picked.total > 0 ? (
-                  <Share share={c.open_picked} unit="games" percent compact />
-                ) : (
-                  '—'
-                )}
-              </TableCell>
-            )}
+            {columns.map(({ label, fill, of, most }) => {
+              const share = of(c)
+              return (
+                <TableCell key={label}>
+                  {live(share) ? (
+                    <span className="inline-block w-24 text-left">
+                      <ShareText share={share} unit="games" percent compact />
+                      <Dashes part={solid(share) ? pct(share) / most : 0} fill={fill} />
+                    </span>
+                  ) : (
+                    '—'
+                  )}
+                </TableCell>
+              )
+            })}
           </TableRow>
         ))}
       </TableBody>
@@ -75,42 +98,91 @@ function Pool({ player, list, open, elsewhere }: PoolProps) {
 
 type PlayerProps = { p: Player }
 
-export function PlayerCard({ p }: PlayerProps) {
-  const pool = p.champions.filter((c) => c.games.count > 0)
-  const main = pool[0]?.champion
+/** The player picked, on the champion they play most: what they are known for, and how that champion goes. */
+export function PlayerHero({ p, main }: PlayerProps & { main?: PoolChampion }) {
+  const known = knownFor(p)
+  const stats: HeroStat[] = main
+    ? [
+        { label: 'Picked', ...numberOf(main.games) },
+        { label: 'Won', ...numberOf(main.won) },
+        ...(live(main.open_picked)
+          ? [
+              {
+                label: 'When open',
+                ...numberOf(main.open_picked),
+                tip: `How often ${p.name} took ${main.champion} when neither team had banned or picked it`,
+              },
+            ]
+          : []),
+      ]
+    : []
   return (
-    <Block
+    <Hero
       mark={p.role ?? 'crown'}
-      title={`What does ${p.name} play?`}
-      lead="Their champions in pro games, the most played first."
-      aside={
-        main && <LaneLeaders champion={main} role={p.role} label={`Who beats ${main} in lane?`} />
-      }
+      title={p.role ? capitalise(p.role) : 'Role unknown'}
+      lead="On the champion they play most."
+      name={<PlayerName name={p.name} />}
+      note={main && `Most on ${main.champion}`}
+      ground={useSplash(main?.champion)}
+      stats={stats}
     >
-      <div className="grid h-full gap-x-8 gap-y-5 @3xl:grid-cols-[auto_minmax(0,1fr)]">
+      <ul className="flex flex-wrap gap-1.5">
+        {known.map((k) => (
+          <li key={k.label}>
+            <Tip tip={k.why}>
+              <span
+                tabIndex={0}
+                className="inline-block rounded-sm bg-foreground/12 px-2.5 py-1 text-label font-medium"
+              >
+                {k.label}
+              </span>
+            </Tip>
+          </li>
+        ))}
         {main && (
-          <LoadingArt
-            name={main}
-            className="h-full max-h-96 min-h-72 w-44 rounded-lg object-cover @max-3xl:hidden"
-          />
+          <li>
+            <LaneLeaders
+              champion={main.champion}
+              role={p.role}
+              label={`Who beats ${main.champion} in lane?`}
+            />
+          </li>
         )}
-        <div className="grid min-w-0 content-between gap-4">
-          <p className="flex flex-wrap items-center gap-x-1.5 text-muted-foreground">
-            <PlayerFlag handle={p.name} />
-            <PlayerRegion handle={p.name} />
-            <span className="capitalize">{p.role ?? 'Role unknown'}</span>
-            {p.rookie && ', new to pro'}
-            <span>
-              Played <Share share={p.played} unit="games" percent />
-            </span>
-            {isSmall(p.played) && 'Few games: most picks will be outside this pool'}
-          </p>
-          <Pool player={p.name} list={pool} open />
-        </div>
-      </div>
-    </Block>
+      </ul>
+    </Hero>
   )
 }
+
+const of = (s: Share) => `${s.count}/${s.total}`
+
+/** Another champion of theirs; it opens the page of that champion. */
+export function AlsoPlays({ c }: { c: PoolChampion }) {
+  const team = useRouteTeam() ?? ''
+  const { window } = usePageSearch()
+  return (
+    <PictureTile
+      name="Also plays"
+      call={{
+        page: teamTarget(team, 'champions', { window, pick: c.champion }),
+        title: c.champion,
+        ...numberOf(c.won, 'games won'),
+        league: `Played ${of(c.games)}${live(c.open_picked) ? `, when open ${of(c.open_picked)}` : ''}`,
+        art: <TileArt name={c.champion} />,
+      }}
+    />
+  )
+}
+
+export const PoolBlock = ({ p, list }: PlayerProps & { list: PoolChampion[] }) => (
+  <Block
+    mark="crown"
+    title={`What else does ${p.name} play?`}
+    lead="The most played first."
+    sub="Picked when open: games they took it when neither team had banned or picked it."
+  >
+    <Pool player={p.name} list={list} />
+  </Block>
+)
 
 export const BeforeBlock = ({ p }: PlayerProps) => (
   <Block

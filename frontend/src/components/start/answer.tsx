@@ -1,5 +1,6 @@
 import { type AccuracyRow, useChampions, useForecastRoute, useLines } from '@/api/generated'
 import type { Call } from '@/components/shared/call-cards'
+import { Hero } from '@/components/shared/hero'
 import { Holds } from '@/components/shared/holds'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useAccuracyRow } from '@/hooks/use-accuracy'
@@ -10,7 +11,6 @@ import { teamTarget } from '@/lib/nav/nav'
 import { once } from '@/lib/query/query'
 import { ok } from '@/lib/query/api'
 import { percentOf, percentText, xOfN } from '@/lib/stats/shapes'
-import { Hero } from './hero'
 import { stripes } from './stripes'
 import { useUs } from './use-us'
 
@@ -37,11 +37,11 @@ const oddsOf = (row?: AccuracyRow) => ({
     }),
 })
 
-/** The names of both first bans, and what they ban against us. */
-function usePlan(them: string, us: string, window: string) {
-  const theirs = useForecastRoute(them, { opponent: us })
-  const ours = useForecastRoute(us, { opponent: them })
-  const lines = useLines(them, { opponent: us, window })
+/** The names of both first bans, and what they ban against us; `gone`: champions no longer free. */
+export function usePlan(them: string, us: string, window: string, gone?: string[]) {
+  const theirs = useForecastRoute(them, { opponent: us, gone })
+  const ours = useForecastRoute(us, { opponent: them, gone })
+  const lines = useLines(them, { opponent: us, window, gone })
   if (theirs.isPending || ours.isPending || lines.isPending) return undefined
   const plan = planCalls(
     ok(theirs.data)?.bans ?? [],
@@ -135,8 +135,10 @@ function Plan({ them, us, window }: PlanProps) {
       }
       test={<Holds kind="ban_in_list" />}
       ground={icon ? splashOf(icon) : ''}
-      plan={{ label: 'Try the draft', to: teamTarget(us, 'draft', { vs: them, auto: true }) }}
-      forecast={teamTarget(them, 'forecast', { vs: us })}
+      actions={[
+        { label: 'Try the draft', to: teamTarget(us, 'draft', { vs: them, auto: true }) },
+        { label: 'Beat the forecast', to: teamTarget(them, 'forecast', { vs: us }) },
+      ]}
     >
       Expect {name(them)} to ban {listed(expect.slice(0, NAMED))}.
       {ready && ` Have ${ready.champion} ready for ${ready.line.in_pool_of}.`}

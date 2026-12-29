@@ -1,17 +1,6 @@
 import type { ObjectivesOut } from '@/api/generated'
-import { describe, expect, it } from 'vitest'
-import { clearMarks } from '@/components/objectives/clear-marks'
+import { expect, it } from 'vitest'
 import { macroLines } from '@/components/objectives/objective-data'
-
-describe('objectives visuals', () => {
-  it('clearMarks drops champions without a clock', () => {
-    const r = clearMarks([
-      { champion: 'Vi', games: 9, median_s: 190 },
-      { champion: 'Ivern', games: 1, median_s: null },
-    ])
-    expect(r.map((x) => x.label)).toEqual(['Vi'])
-  })
-})
 
 it('a measure over too few games is empty, never the league and never 0%', () => {
   const games = { count: 1, total: 1 }

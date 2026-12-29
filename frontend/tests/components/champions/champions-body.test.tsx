@@ -7,7 +7,12 @@ const setPick = vi.hoisted(() => vi.fn())
 
 vi.mock('@/hooks/use-pick', () => ({ usePick: () => ({ pick: undefined, setPick }) }))
 vi.mock('@/components/shared/champion-icon', () => ({ ChampionIcon: () => null }))
-vi.mock('@/components/champions/champion-card', () => ({ ChampionCard: () => null }))
+vi.mock('@/components/champions/champion-card', () => ({
+  ChampionCard: () => null,
+  ChampionHero: () => null,
+  useBeside: () => ({ tiles: [], mates: 0 }),
+}))
+vi.mock('@/components/champions/patch-moves', () => ({ PatchMoves: () => null }))
 vi.mock('@/components/champions/league-presence', () => ({ LeaguePresence: () => null }))
 vi.mock('@/components/shared/lane-leaders', () => ({ LaneLeaders: () => null }))
 Element.prototype.scrollIntoView = vi.fn()
