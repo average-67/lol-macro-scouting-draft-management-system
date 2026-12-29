@@ -43,11 +43,19 @@ test('a last match opens its page, with our lists for each step', async ({ page 
   await open(page, APP.teamPath)
   await page.locator('[data-tile=matches]').getByRole('link').last().click()
   await expect(page).toHaveURL(/\/match\?match=/)
-  const calls = page.locator('[data-tile=calls]')
-  await expect(calls.getByText(/In our list over the whole match: \d+%/)).toBeVisible()
-  const miss = calls.getByRole('button', { name: /, not in our list/ }).first()
-  await miss.click()
-  await expect(miss).toHaveAttribute('aria-pressed', 'true')
-  await expect(calls.getByText(/ took .+, not in our list/)).toBeVisible()
+  await page.getByRole('button', { name: 'What we called' }).click()
+  await expect(page).toHaveURL(/tab=calls/)
+  await expect(
+    page
+      .locator('[data-tile=called]')
+      .getByText(/^\d+%$/)
+      .first(),
+  ).toBeVisible()
+  await expect(
+    page
+      .locator('[data-tile=steps]')
+      .getByText(/, step \d+: \d+\w\w on our list/)
+      .first(),
+  ).toBeVisible()
   expect(errors).toEqual([])
 })
