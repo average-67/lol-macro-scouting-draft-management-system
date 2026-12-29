@@ -5,12 +5,17 @@ import { NeedOpponent } from '@/components/teams/need-opponent'
 
 const state = vi.hoisted(() => ({
   navigate: vi.fn(),
+  cameBack: false,
   remember: vi.fn(),
   from: undefined as string | undefined,
   mine: 'g2' as string | undefined,
   team: 'c9',
 }))
 
+vi.mock('@/lib/app/kept', () => ({
+  keep: () => undefined,
+  keptHere: (name: string) => (name === 'opponent list' ? state.cameBack : undefined),
+}))
 vi.mock('@/lib/nav/carry', () => ({
   NOT_IN_DATA: 'none',
   rememberMyTeam: state.remember,
@@ -59,6 +64,7 @@ vi.mock('@/hooks/use-teams', () => ({
 }))
 beforeEach(() => {
   state.navigate.mockClear()
+  state.cameBack = false
   state.mine = 'g2'
   state.team = 'c9'
 })
@@ -121,6 +127,12 @@ describe('NeedOpponent', () => {
   it('preselects nothing when scouting Cloud9', () => {
     state.mine = undefined
     state.team = 'cloud9'
+    render(<NeedOpponent />)
+    expect(state.navigate).not.toHaveBeenCalled()
+  })
+
+  it('stays a list to pick from when Back returns to it', () => {
+    state.cameBack = true
     render(<NeedOpponent />)
     expect(state.navigate).not.toHaveBeenCalled()
   })

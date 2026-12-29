@@ -5,7 +5,9 @@ import { leaguesOf } from '@/components/champions/league-presence'
 import type { HabitsOut } from '@/api/generated'
 
 vi.mock('@/components/shared/holds', () => ({ Holds: () => null }))
-vi.mock('@/components/shared/pick-icon', () => ({ PickIcon: () => null }))
+vi.mock('@/components/shared/champion-icon', () => ({ ChampionIcon: () => null }))
+vi.mock('@/hooks/use-links', async () => (await import('../links-mock')).links)
+vi.mock('@tanstack/react-router', async () => (await import('../links-mock')).router)
 
 const r = (champion: string, count: number) => ({
   champion,

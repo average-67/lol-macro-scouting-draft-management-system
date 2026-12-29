@@ -22,7 +22,7 @@ export function useHeadArt(): HeadPicture | undefined {
   const byPlayer = page === 'players'
   const names = ok(useChampions(once).data)
   const { name } = useTeamList()
-  const rival = (page && USES[page]?.vs && search.vs) || ''
+  const rival = (page && USES[page]?.vs && search.vs !== slug && search.vs) || ''
   const ours = useHabits(slug, { window }, { query: { enabled: !!slug } })
   const theirs = useHabits(rival, { window }, { query: { enabled: !!rival } })
   const roster = usePlayers(
@@ -31,7 +31,7 @@ export function useHeadArt(): HeadPicture | undefined {
     { query: { enabled: !!slug && byPlayer } },
   )
   if (picked) return { id: picked.icon, pictures: picturesOf(picked.icon) }
-  if (!slug) return PLAIN
+  if (!slug || page === 'match') return PLAIN
   if (!names || (byPlayer ? roster : ours).isPending || (rival && theirs.isPending))
     return undefined
 

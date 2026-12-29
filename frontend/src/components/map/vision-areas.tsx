@@ -1,4 +1,4 @@
-import { Block } from '@/components/shared/layout'
+import { Block, Note } from '@/components/shared/layout'
 import { BarList } from '@/components/shared/bars'
 import {
   Table,
@@ -28,7 +28,7 @@ export function AreaShares({
   noun: string
   games: number
   area: Area | null
-  onArea: (a: Area | null) => void
+  onArea: (a: string) => void
 }) {
   return (
     <Block
@@ -41,7 +41,7 @@ export function AreaShares({
       <BarList
         unit={noun}
         hl={area ?? undefined}
-        onPick={(a) => onArea(a === area ? null : (a as Area))}
+        onPick={onArea}
         items={rows.map((r) => ({
           key: r.area,
           label: AREA_LABEL[r.area],
@@ -80,19 +80,25 @@ export function BusiestCells({
   onPin: (id: number) => void
 }) {
   const name = (c: Cell) => AREA_LABEL[areaOf(c.u, c.v, grid)]
-  const { rows, toggle } = useTop(cells, 8)
+  const { rows, toggle } = useTop('cells', cells, 8)
+  const emptyPin = pinned !== null && !cells.some((c) => c.id === pinned)
   return (
     <Block
       mark="ward"
       title="Where exactly?"
       lead={
-        pinned !== null
-          ? 'Pinned cell only. Click it again to clear.'
-          : 'Point at a row to light its cell on both maps, click to pin it.'
+        pinned === null || emptyPin
+          ? 'Point at a row to light its cell on both maps, click its cell numbers to pin it.'
+          : 'Pinned cell only. Click it again to clear.'
       }
       aside={<span className="xn ml-auto">{unitCount(games)}</span>}
       sub={`The busiest map cells${area ? ' in ' + AREA_LABEL[area].toLowerCase() : ''}, busiest first.`}
     >
+      {emptyPin && (
+        <p className="mb-3 text-muted-foreground">
+          The pinned cell holds none of their {noun} here, so all cells are listed.
+        </p>
+      )}
       <Table
         label="Busiest cells table"
         className="max-sm:[&_td]:px-1.5 max-sm:[&_th]:px-1.5 sm:min-w-[420px]"
@@ -117,13 +123,9 @@ export function BusiestCells({
                 league.get(c.id) &&
                   gapLine(c.perGame, league.get(c.id)!.perGame, (v) => v.toFixed(2)),
               )}
-              className={cn(
-                'row-live cursor-pointer',
-                (c.id === pinned || c.id === hover) && 'bg-accent-tint',
-              )}
+              className={cn((c.id === pinned || c.id === hover) && 'bg-accent-tint')}
               onMouseEnter={() => onHover(c.id)}
               onMouseLeave={() => onHover(null)}
-              onClick={() => onPin(c.id)}
             >
               <TableCell>
                 {i > 0 && name(cells[i - 1]) === name(c) ? (
@@ -133,10 +135,10 @@ export function BusiestCells({
                 )}
               </TableCell>
               <TableCell className="whitespace-nowrap text-muted-foreground tabular-nums">
-                {/* the click bubbles to the row, which pins */}
                 <button
                   type="button"
                   aria-pressed={c.id === pinned}
+                  onClick={() => onPin(c.id)}
                   onFocus={() => onHover(c.id)}
                   onBlur={() => onHover(null)}
                   className="min-h-6 pointer-coarse:min-h-10 cursor-pointer rounded-sm underline decoration-dotted underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring"
@@ -153,6 +155,7 @@ export function BusiestCells({
           ))}
         </TableBody>
       </Table>
+      {cells.length === 0 && <Note>None of their {noun} in the chosen place.</Note>}
       {toggle}
     </Block>
   )

@@ -1,14 +1,54 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen } from '@testing-library/react'
+import type { ReactNode } from 'react'
 import { planData } from '@/lib/report/adapters'
 import { dataLine } from '@/lib/report/lines'
 import { GRID_LINE } from '@/lib/text/notices'
 import { sheetCsv } from '@/lib/report/csv'
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import { ReportEditor, Sections } from '@/components/report/report-editor'
 import { BLOCKS } from '@/components/report/sheet-sections'
 import { emptyDraft, reconcile } from '@/lib/report/report-store'
 import oldDrafts from '../../../e2e/fixtures/old-report-draft.json'
+
+vi.mock('@/hooks/use-lineup', async () => (await import('../lineup-mock')).everyone)
+vi.mock('@/hooks/use-links', () => ({
+  useLinks: () => ({
+    champion: (name: string) => ({ to: `/champions/${name}` }),
+    player: (name: string) => ({ to: `/players/${name}` }),
+  }),
+}))
+vi.mock('@tanstack/react-router', () => ({
+  Link: ({ to, children }: { to: string; children: ReactNode }) => <a href={to}>{children}</a>,
+}))
+
+vi.mock('@/components/shared/champion-icon', () => ({
+  ChampionIcon: () => null,
+  LoadingArt: () => null,
+  MAP_IMAGE: '',
+}))
+
+test('champion tiles open Champions, the lineup opens Players and the champion', () => {
+  const champions = [{ champion: 'Ezreal', games: rate(9, 12) }]
+  const lineup = planData(
+    {
+      first_bans: [{ champion: 'Olaf', rate: rate(12, 20) }],
+      first_picks: [],
+      team_bans: [],
+      players: [{ name: 'Zven', role: 'bot', champions }],
+    } as never,
+    'LYON',
+    false,
+  )
+  const view = render(
+    <>{BLOCKS.filter((b) => ['lineup', 'plan'].includes(b.id)).map((b) => b.render(lineup))}</>,
+  )
+  const to = (name: string) => screen.getByRole('link', { name }).getAttribute('href')
+  expect(to('Zven')).toBe('/players/Zven')
+  expect(to('Ezreal')).toBe('/champions/Ezreal')
+  expect(to('Olaf')).toBe('/champions/Olaf')
+  view.unmount()
+})
 
 test('stored order wins, new blocks follow in registry order, unknown ids drop', () => {
   const known = BLOCKS.map((b) => b.id)

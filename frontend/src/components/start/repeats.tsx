@@ -2,6 +2,7 @@ import type { HabitsOut } from '@/api/generated'
 import { IconShares } from '../shared/icon-shares'
 import { Block, SubHead } from '../shared/layout'
 import { Holds } from '../shared/holds'
+import { useLinks } from '@/hooks/use-links'
 import { championShare } from './champion-share'
 import { windowLabel } from '@/lib/nav/window'
 import { unitCount } from '@/lib/text/units'
@@ -13,10 +14,17 @@ type RepeatsListProps = { h: HabitsOut }
 
 /** Bans and first picks that repeat; what they pick most is in `Champions`. */
 export function RepeatsList({ h }: RepeatsListProps) {
+  const links = useLinks()
   if (!h.repeats.some((r) => r.kind !== 'pick')) return null
   const tiles = (kind: keyof typeof HOW) =>
     topRepeats(h, kind).map((r) =>
-      championShare({ champion: r.champion, share: r.rate, league: r.league, how: HOW[kind] }),
+      championShare({
+        champion: r.champion,
+        share: r.rate,
+        league: r.league,
+        how: HOW[kind],
+        link: links.champion(r.champion),
+      }),
     )
   const groups = [
     ['Bans', tiles('ban')],

@@ -59,6 +59,9 @@ it('puts both teams side by side where a page is about both', () => {
     'A: Ahri, won 50% (15/30 games)',
     'B: Wukong, won 50% (4/8 games)',
   ])
+  at.vs = 'a'
+  expect(art().slices).toHaveLength(2)
+  at.vs = 'b'
   at.page = 'champions'
   expect(art().slices).toHaveLength(2)
 })

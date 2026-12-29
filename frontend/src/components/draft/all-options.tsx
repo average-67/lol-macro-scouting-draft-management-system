@@ -2,18 +2,18 @@ import type { ActionIn, Board, Option, Role } from '@/api/generated'
 import { ChampionIcon } from '@/components/shared/champion-icon'
 import { Share } from '@/components/shared/share'
 import { LaneLeaders } from '@/components/shared/lane-leaders'
-import { WhyText } from '@/components/shared/why-text'
+import { type Teams, WhyText } from '@/components/shared/why-text'
 import { RoleSplit } from './role-split'
 import { SubHead } from '@/components/shared/layout'
 import { ROLES } from '@/lib/draft/series'
 
-export function AllOptions({
-  b,
-  onAdd,
-}: {
+type AllOptionsProps = {
   b: Board
+  teams: Teams
   onAdd: (a: ActionIn, role?: Role | null) => void
-}) {
+}
+
+export function AllOptions({ b, teams, onAdd }: AllOptionsProps) {
   const { next, next_team: team } = b.state
   if (!next || !team || !b.options) return null
   const o = b.options
@@ -35,11 +35,11 @@ export function AllOptions({
             {g.items.map((x) => (
               <li
                 key={`${x.champion}${x.role}`}
-                className="flex items-start gap-2 border-b border-border row-live"
+                className="flex flex-wrap items-start gap-x-3 gap-y-1 border-b border-border py-2"
               >
                 <button
                   type="button"
-                  className="flex min-w-0 flex-1 items-start gap-3 py-2 text-left @max-md:flex-wrap"
+                  className="press flex min-h-11 items-start gap-3 rounded-md p-2 text-left @max-md:flex-1"
                   onClick={() => add(x.champion, x.role)}
                 >
                   <ChampionIcon name={x.champion} size={32} />
@@ -56,19 +56,15 @@ export function AllOptions({
                     <Share share={x.rate} className="block text-label" unit="games" percent />
                     <RoleSplit x={x} />
                   </span>
-                  <ul className="min-w-0 flex-1 text-label text-muted-foreground @max-md:basis-full">
-                    {x.why.map((w, i) => (
-                      <li key={i}>
-                        <WhyText w={w} />
-                      </li>
-                    ))}
-                  </ul>
                 </button>
-                {o.kind === 'pick' && (
-                  <span className="py-2">
-                    <LaneLeaders champion={x.champion} role={x.role} />
-                  </span>
-                )}
+                <ul className="min-w-0 flex-1 text-label text-muted-foreground @max-md:order-last @max-md:basis-full">
+                  {x.why.map((w, i) => (
+                    <li key={i}>
+                      <WhyText w={w} teams={teams} />
+                    </li>
+                  ))}
+                </ul>
+                {o.kind === 'pick' && <LaneLeaders champion={x.champion} role={x.role} />}
               </li>
             ))}
           </ul>

@@ -10,6 +10,10 @@ import { Seg } from './layout'
 import { capitalise } from '@/lib/text/format'
 import { unitCount } from '@/lib/text/units'
 import { Skeleton } from '@/components/ui/skeleton'
+import { useCarriedSearch } from '@/hooks/use-carried-search'
+import { useLinks } from '@/hooks/use-links'
+import { useRouteTeam } from '@/hooks/use-teams'
+import { GoLink } from './go'
 
 /** Popover: champions expected to lead this champion's lane by 250+ gold at 15:00 (GET /api/champions/{champion}/lane-counters). */
 export function LaneLeaders({
@@ -43,6 +47,8 @@ export function LaneLeaders({
 function Leaders({ champion, role: start }: { champion: string; role?: Role | null }) {
   const [role, setRole] = useState<Role | undefined>(start ?? undefined)
   const q = useLaneCounters(champion, role ? { role } : undefined, once)
+  const team = useRouteTeam() ?? ''
+  const links = useLinks(useCarriedSearch(team).vs)
   if (q.isPending) return <Skeleton role="status" aria-label="Loading" className="h-40" />
   if (q.data?.status !== 200)
     return <p className="text-label text-faint">No lane answers for {champion}.</p>
@@ -70,7 +76,9 @@ function Leaders({ champion, role: start }: { champion: string; role?: Role | nu
           {leaders.slice(0, 5).map((l) => (
             <li key={l.champion} className="flex items-center gap-2">
               <ChampionIcon name={l.champion} size={20} />
-              <span className="flex-1">{l.champion}</span>
+              <span className="flex-1">
+                <GoLink go={links.champion(l.champion)}>{l.champion}</GoLink>
+              </span>
               <span className="font-medium">+{l.edge_gold}</span>
               <span className="xn" data-tip="Meetings where the asked champion was behind at 15:00">
                 {l.met.total > 0 ? <ShareText share={l.met} unit="games" compact /> : 'never met'}

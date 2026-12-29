@@ -20,3 +20,7 @@ it('remembers the page the team list was asked from', () => {
     search: { vs: 'g2', from: '/draft' },
   })
 })
+
+it('opens Start from a match, since the picked team did not play it', () => {
+  expect(pickTarget('lyon', 'match', { vs: 'g2' }).to).toBe('/teams/$team')
+})

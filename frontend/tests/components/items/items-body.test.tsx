@@ -1,10 +1,19 @@
 import { fireEvent, render, screen } from '@testing-library/react'
+import type { ReactNode } from 'react'
 import { beforeEach, expect, it, vi } from 'vitest'
 import type { ItemsOut, PlayerItems } from '@/api/generated'
 import type { HeroStat } from '@/components/shared/hero'
 
 const state = vi.hoisted(() => ({ search: {} as { item?: string }, navigate: vi.fn() }))
+vi.mock('@/hooks/use-links', () => ({ useLinks: () => ({}) }))
+vi.mock('@/hooks/use-lineup', () => ({
+  useLineup: () => ({
+    lineup: [],
+    player: (name: string) => (name === 'B' ? { to: `/players/${name}` } : undefined),
+  }),
+}))
 vi.mock('@tanstack/react-router', () => ({
+  Link: ({ to, children }: { to: string; children: ReactNode }) => <a href={to}>{children}</a>,
   useSearch: () => state.search,
   useNavigate: () => state.navigate,
   useParams: () => ({ team: 'cloud9' }),
@@ -59,6 +68,12 @@ it('a click on an item puts it in the address', () => {
   render(<ItemsBody i={items} />)
   fireEvent.click(screen.getAllByRole('button', { name: 'Eclipse' })[0])
   expect(state.navigate.mock.calls[0][0].search).toEqual({ item: 'Eclipse' })
+})
+
+it('the player of a build card opens Players', () => {
+  render(<ItemsBody i={items} />)
+  expect(screen.getAllByRole('link', { name: 'B' })[0].getAttribute('href')).toBe('/players/B')
+  expect(screen.queryByRole('link', { name: 'A' })).toBeNull()
 })
 
 it('a picked item names its builders, the most often first, and is marked everywhere', () => {

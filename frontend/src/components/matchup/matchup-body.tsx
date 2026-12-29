@@ -8,6 +8,7 @@ import { Block } from '@/components/shared/layout'
 import { Holds } from '@/components/shared/holds'
 import { usePlan } from '@/components/start/answer'
 import { Skeleton } from '@/components/ui/skeleton'
+import { BANS_FIRST } from '@/lib/nav/nav'
 import { ok } from '@/lib/query/api'
 import { LinesBlock } from './lines-block'
 import { BanTile, MatchupHero, ReadyTile, type Slugs } from './matchup-answer'
@@ -41,6 +42,7 @@ export function MatchupBody({ m, team, opponent, slugs, window, gone }: BodyProp
   const plan = usePlan(slugs.opponent, slugs.team, window, gone.length ? gone : undefined)
   const beside = plan && [plan.ban, plan.ready ?? plan.next].filter(Boolean).length
   const met = !against || against.protect.length + against.target.length > 0
+  const acting = { of: slugs.team, vs: slugs.opponent }
   return (
     <Bento page="matchup">
       <Tile id="answer" span={beside === 0 ? 12 : 8} tall narrow="row">
@@ -69,7 +71,13 @@ export function MatchupBody({ m, team, opponent, slugs, window, gone }: BodyProp
           lead="Likeliest first, each with its reasons."
           sub="Bans at the first step, from their latest drafts, not the chosen window."
         >
-          <Options options={pv?.bans} pending={preview.isPending} res={preview.data} />
+          <div id={BANS_FIRST} className="scroll-mt-52" />
+          <Options
+            options={pv?.bans}
+            pending={preview.isPending}
+            res={preview.data}
+            teams={acting}
+          />
         </Block>
       </Tile>
       <Tile id="picks" span={6}>
@@ -80,7 +88,12 @@ export function MatchupBody({ m, team, opponent, slugs, window, gone }: BodyProp
           lead="Likeliest first, each with its reasons."
           sub="First picks over all five roles, from their latest drafts, not the chosen window."
         >
-          <Options options={pv?.first_picks} pending={preview.isPending} res={preview.data} />
+          <Options
+            options={pv?.first_picks}
+            pending={preview.isPending}
+            res={preview.data}
+            teams={acting}
+          />
         </Block>
       </Tile>
       {(met ? (['protect', 'target'] as const) : []).map((side) => (
@@ -97,6 +110,7 @@ export function MatchupBody({ m, team, opponent, slugs, window, gone }: BodyProp
       <Tile id="impact" span={7}>
         <BanImpact
           champions={theirs?.champions}
+          of={slugs.opponent}
           name={opponent}
           waiting={
             habits.isPending ? (
@@ -111,11 +125,11 @@ export function MatchupBody({ m, team, opponent, slugs, window, gone }: BodyProp
         <SideByGame m={m} opponent={opponent} />
       </Tile>
       <Tile id="pools" span={m.head_to_head ? 6 : 12}>
-        <ComfortPools m={m} team={team} opponent={opponent} />
+        <ComfortPools m={m} team={team} opponent={opponent} slugs={slugs} />
       </Tile>
       {m.head_to_head && (
         <Tile id="meetings" span={6}>
-          <Meetings h={m.head_to_head} team={team} opponent={opponent} />
+          <Meetings h={m.head_to_head} team={team} opponent={opponent} slugs={slugs} />
         </Tile>
       )}
       <Tile id="history" span={12}>

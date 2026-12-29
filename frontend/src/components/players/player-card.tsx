@@ -1,11 +1,11 @@
 import type { Player, PoolChampion, Share } from '@/api/generated'
 import { Dashes } from '@/components/shared/bars'
-import { TileArt, useSplash } from '@/components/shared/champion-icon'
+import { ChampionIcon, TileArt, useSplash } from '@/components/shared/champion-icon'
 import { Hero, type HeroStat, PictureTile } from '@/components/shared/hero'
 import { Tip } from '@/components/shared/hint'
 import { LaneLeaders } from '@/components/shared/lane-leaders'
 import { Block } from '@/components/shared/layout'
-import { PickIcon } from '@/components/shared/pick-icon'
+import { ChampionName } from '@/components/shared/names'
 import { Share as ShareText } from '@/components/shared/share'
 import {
   Table,
@@ -15,12 +15,10 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { usePick } from '@/hooks/use-pick'
 import { useLinks } from '@/hooks/use-links'
 import { live, numberOf, rankOf } from '@/lib/stats/shapes'
 import { gamesLine, tip } from '@/lib/stats/tip'
 import { capitalise } from '@/lib/text/format'
-import { cn } from '@/lib/utils'
 import { knownFor } from './known-for'
 import { PlayerName } from './player-name'
 import { TraitList } from './trait-list'
@@ -41,7 +39,6 @@ const COLUMNS: {
 type PoolProps = { player: string; list: PoolChampion[]; elsewhere?: boolean }
 
 function Pool({ player, list, elsewhere }: PoolProps) {
-  const { pick } = usePick()
   const rows = list.slice(0, ROWS)
   const columns = COLUMNS.filter(({ of }) => rows.some((c) => live(of(c)))).map((x) => ({
     ...x,
@@ -70,12 +67,11 @@ function Pool({ player, list, elsewhere }: PoolProps) {
               `Won ${gamesLine(c.won)}`,
               live(c.open_picked) && `Picked when open: ${gamesLine(c.open_picked)}`,
             )}
-            className={cn('row-live', pick === c.champion && 'bg-accent-tint')}
           >
             <TableCell>
               <span className="flex items-center gap-2 font-medium">
-                <PickIcon kind="champion" name={c.champion} size={32} />
-                {c.champion}
+                <ChampionIcon name={c.champion} size={32} />
+                <ChampionName name={c.champion} />
               </span>
             </TableCell>
             {columns.map(({ label, fill, of, most }) => {

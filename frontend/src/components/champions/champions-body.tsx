@@ -1,14 +1,17 @@
-import { useRef, useState } from 'react'
 import type { ChampionsOut, TeamChampion } from '@/api/generated'
 import { ChampionIcon } from '@/components/shared/champion-icon'
 import { Bento, Tile } from '@/components/shared/bento'
 import { Tip } from '@/components/shared/hint'
 import { PictureTile } from '@/components/shared/hero'
 import { Block, SubHead } from '@/components/shared/layout'
+import { EmptyState } from '@/components/shared/section'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { useKept } from '@/hooks/use-kept'
 import { useMedia } from '@/hooks/use-media'
+import { useArrival } from '@/hooks/use-arrival'
 import { usePick } from '@/hooks/use-pick'
+import { useTeamList } from '@/hooks/use-teams'
 import { FLEX_GAMES, flexPicks } from '@/lib/draft/flex'
 import { percentText, xOfN } from '@/lib/stats/shapes'
 import { greyClass } from '@/lib/stats/count'
@@ -23,12 +26,12 @@ const ROLES = ['top', 'jungle', 'mid', 'bot', 'support'] as const
 type RolePoolProps = {
   role: string
   list: TeamChampion[][]
-  open: string
+  open?: string
   onPick: (champion: string) => void
 }
 
 function RolePool({ role, list, open, onPick }: RolePoolProps) {
-  const [all, setAll] = useState(false)
+  const [all, setAll] = useKept(`all ${role}`, false)
   const shown = useMedia('(min-width: 1024px)') ? 12 : 8
   return (
     <section aria-label={role} className="grid gap-2 @md:grid-cols-[5rem_minmax(0,1fr)]">
@@ -84,11 +87,9 @@ type ChampionsBodyProps = { c: ChampionsOut; team: string }
 
 export function ChampionsBody({ c, team }: ChampionsBodyProps) {
   const { pick, setPick } = usePick()
-  const card = useRef<HTMLDivElement>(null)
-  const show = (champion: string) => {
-    setPick(champion)
-    requestAnimationFrame(() => card.current?.scrollIntoView({ block: 'nearest' }))
-  }
+  const card = useArrival<HTMLDivElement>(pick, 'start')
+  const { name } = useTeamList()
+  const missing = !!pick && !c.champions.some((x) => x.champion === pick)
   const open = c.champions.find((x) => x.champion === pick) ?? c.champions[0]
   const others = c.champions.filter((x) => x.champion === open.champion && x !== open)
   const { tiles, mates } = useBeside(open, team)
@@ -102,12 +103,19 @@ export function ChampionsBody({ c, team }: ChampionsBodyProps) {
   ].filter((g) => g.list.length > 0)
   return (
     <Bento page="champions">
-      <Tile id="answer" span={tiles.length ? 8 : 12} tall narrow="row">
-        <div ref={card} className="grid scroll-mt-4 scroll-mb-4">
-          <ChampionHero key={open.champion} c={open} />
+      <Tile id="answer" span={missing || !tiles.length ? 12 : 8} tall={!missing} narrow="row">
+        <div ref={card} className="grid scroll-mt-36">
+          {missing ? (
+            <EmptyState
+              what={`${name(team)} did not play ${pick}`}
+              why={`Picked in ${xOfN({ count: 0, total: c.games })} with these filters.`}
+            />
+          ) : (
+            <ChampionHero key={open.champion} c={open} />
+          )}
         </div>
       </Tile>
-      {tiles.map((tile, i) => (
+      {(missing ? [] : tiles).map((tile, i) => (
         <Tile key={i} id={`beside-${i + 1}`} span={4} tall={tiles.length === 1}>
           {tile ? <PictureTile {...tile} /> : <Skeleton className="min-h-40" />}
         </Tile>
@@ -126,14 +134,14 @@ export function ChampionsBody({ c, team }: ChampionsBodyProps) {
                 key={g.role}
                 role={g.role}
                 list={g.list}
-                open={open.champion}
-                onPick={show}
+                open={missing ? undefined : open.champion}
+                onPick={setPick}
               />
             ))}
           </div>
         </Block>
       </Tile>
-      {[open, ...others].map((x) => (
+      {(missing ? [] : [open, ...others]).map((x) => (
         <Tile key={x.role} id={`card-${x.role}`} span={12}>
           <ChampionCard c={x} other={x !== open} shown={x === open ? mates : 0} />
         </Tile>

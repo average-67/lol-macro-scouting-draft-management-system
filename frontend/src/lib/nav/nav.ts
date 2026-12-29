@@ -29,11 +29,14 @@ const PAGES = [
   'matchup',
   'forecast',
   'report',
+  'match',
 ] as const
 export type PageName = (typeof PAGES)[number]
 
 export const isPage = (v: unknown): v is PageName =>
   typeof v === 'string' && (PAGES as readonly string[]).includes(v)
+
+export const BANS_FIRST = 'bans-first'
 
 export type Use = 'needs' | 'uses'
 export const USES: Partial<Record<PageName | 'start', { vs: Use }>> = {
@@ -180,6 +183,6 @@ export const chooseTarget = (page?: PageName, search: Record<string, unknown> = 
   search: { ...search, ...(page ? { from: `/${page}` } : {}) } as PageSearch,
 })
 
-/** Another team on the same page: the opponent stays, the filters go. */
+/** Another team on the same page: the opponent stays, the filters go. A match belongs to one team. */
 export const pickTarget = (team: string, page: PageName | undefined, { vs }: { vs?: string }) =>
-  teamTarget(team, page, vs === team ? {} : { vs })
+  teamTarget(team, page === 'match' ? undefined : page, vs === team ? {} : { vs })

@@ -5,9 +5,9 @@ import { unitCount } from '@/lib/text/units'
 import { fearlessSentence, FearlessStrip } from './draft-calls'
 import { entries, GameGrid, markFresh } from './game-grid'
 
-type ReadDraftProps = { h: HabitsOut; name: string }
+type ReadDraftProps = { h: HabitsOut; team: string; name: string }
 
-export function ReadDraft({ h, name }: ReadDraftProps) {
+export function ReadDraft({ h, team, name }: ReadDraftProps) {
   const games = h.by_game_number ?? []
   if (games.length === 0) return null
   return (
@@ -19,6 +19,7 @@ export function ReadDraft({ h, name }: ReadDraftProps) {
     >
       <GameGrid
         label={`${name} by game of the series`}
+        of={team}
         columns={games.map((g) => ({
           title: `Game ${g.game_number}`,
           note: unitCount(g.games),
@@ -37,7 +38,7 @@ export function ReadDraft({ h, name }: ReadDraftProps) {
   )
 }
 
-export function TopByGame({ h, name }: ReadDraftProps) {
+export function TopByGame({ h, team, name }: ReadDraftProps) {
   const rows = h.fearless?.champions ?? []
   if (rows.length === 0) return null
   return (
@@ -47,7 +48,7 @@ export function TopByGame({ h, name }: ReadDraftProps) {
       lead={fearlessSentence(rows)}
       sub="Games where the champion was still open. A record, not a forecast."
     >
-      <FearlessStrip rows={rows.slice(0, 5)} />
+      <FearlessStrip rows={rows.slice(0, 5)} of={team} />
     </Block>
   )
 }

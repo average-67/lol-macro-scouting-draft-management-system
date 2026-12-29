@@ -7,7 +7,7 @@ import { useAccuracyRow } from '@/hooks/use-accuracy'
 import { useTeamList } from '@/hooks/use-teams'
 import { planCalls } from '@/lib/draft/plan-calls'
 import { splashOf } from '@/lib/game/head-art'
-import { teamTarget } from '@/lib/nav/nav'
+import { BANS_FIRST, teamTarget } from '@/lib/nav/nav'
 import { once } from '@/lib/query/query'
 import { ok } from '@/lib/query/api'
 import { percentOf, percentText, xOfN } from '@/lib/stats/shapes'
@@ -69,7 +69,7 @@ export function useWaits(them: string, window: string) {
       name: 'They ban',
       call: {
         id: 'expect',
-        page: teamTarget(them, 'matchup', { vs: us }),
+        page: { ...teamTarget(them, 'matchup', { vs: us }), hash: BANS_FIRST },
         ...art(...expect.slice(0, NAMED)),
         title: expect.slice(0, NAMED).join(', '),
         note: `${more.length ? `Then ${more.join(' and ')}. ` : ''}How often a ban was in such a list`,
@@ -83,7 +83,7 @@ export function useWaits(them: string, window: string) {
       name: 'Have ready',
       call: {
         id: 'ready',
-        page: teamTarget(them, 'matchup', { vs: us }),
+        page: teamTarget(them, 'matchup', { vs: us, chosen: ready.line.champion }),
         ...art(ready.champion),
         title: `${ready.champion} for ${ready.line.in_pool_of}`,
         note: `They ban ${ready.line.champion} against you`,

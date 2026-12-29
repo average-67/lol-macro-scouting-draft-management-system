@@ -38,7 +38,7 @@ function Cell({ level, at, who, named, room }: CellProps) {
       }
       tabIndex={at ? 0 : undefined}
       className={cn(
-        'row-live -m-1 min-w-0 rounded-sm p-1 focus-visible:outline-2 focus-visible:outline-ring',
+        '-m-1 min-w-0 rounded-sm p-1 focus-visible:outline-2 focus-visible:outline-ring',
         small && 'text-muted-foreground',
       )}
     >

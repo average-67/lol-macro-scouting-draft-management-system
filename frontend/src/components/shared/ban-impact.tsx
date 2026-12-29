@@ -1,17 +1,19 @@
 import type { ReactNode } from 'react'
 import type { ChampionStat } from '@/api/generated'
+import { useLinks } from '@/hooks/use-links'
 import { banRows, type Gone } from '@/lib/draft/ban-impact'
 import { PairBars } from './bars'
 import { ChampionIcon } from './champion-icon'
 import { Holds } from './holds'
 import { Block, Note } from './layout'
-import { PickIcon } from './pick-icon'
 
 const SHOWN = 6
 
 type BanImpactProps = {
   champions?: ChampionStat[]
   name: string
+  /** whose champions these are, for the links */
+  of?: string
   gone?: Gone
   /** in the draft room a click on the icon bans the champion */
   onBan?: (champion: string) => void
@@ -19,7 +21,8 @@ type BanImpactProps = {
 }
 
 /** Games they won with a champion of theirs banned, beside when it stayed open. */
-export function BanImpact({ champions, name, gone, onBan, waiting }: BanImpactProps) {
+export function BanImpact({ champions, name, of, gone, onBan, waiting }: BanImpactProps) {
+  const links = useLinks(of)
   const rows = banRows(champions ?? [], gone).slice(0, SHOWN)
   return (
     <Block
@@ -40,6 +43,7 @@ export function BanImpact({ champions, name, gone, onBan, waiting }: BanImpactPr
           items={rows.map(({ champion, impact }) => ({
             key: champion,
             label: champion,
+            link: onBan ? undefined : links.champion(champion),
             icon: onBan ? (
               <button
                 type="button"
@@ -50,7 +54,7 @@ export function BanImpact({ champions, name, gone, onBan, waiting }: BanImpactPr
                 <ChampionIcon name={champion} size={36} banned />
               </button>
             ) : (
-              <PickIcon kind="champion" name={champion} size={32} />
+              <ChampionIcon name={champion} size={32} />
             ),
             a: impact.banned,
             b: impact.open,

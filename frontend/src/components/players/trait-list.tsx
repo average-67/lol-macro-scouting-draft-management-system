@@ -53,7 +53,7 @@ function Strip({ t, look, label, named, room }: StripProps) {
       )}
       tabIndex={0}
       className={cn(
-        'row-live -m-1 min-w-0 rounded-sm p-1 focus-visible:outline-2 focus-visible:outline-ring',
+        '-m-1 min-w-0 rounded-sm p-1 focus-visible:outline-2 focus-visible:outline-ring',
         greyClass(t.played),
       )}
     >

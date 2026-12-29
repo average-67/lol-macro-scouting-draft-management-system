@@ -1,3 +1,4 @@
+import { Fragment } from 'react'
 import {
   Table,
   TableBody,
@@ -9,6 +10,8 @@ import {
 import { Block, Note, Part } from '@/components/shared/layout'
 import type { Ledger } from '@/api/generated'
 import { ChampionIcon } from '@/components/shared/champion-icon'
+import { ChampionPicture } from '@/components/shared/champion-picture'
+import { ChampionName, PlayerName, TeamName } from '@/components/shared/names'
 import { Holds } from '@/components/shared/holds'
 import { openComfort } from '@/lib/draft/series'
 import { xOfN } from '@/lib/stats/shapes'
@@ -16,9 +19,17 @@ import { gamesLine, tip } from '@/lib/stats/tip'
 import { cn } from '@/lib/utils'
 import { signedText, unitCount } from '@/lib/text/units'
 
-type LedgerProps = { l: Ledger; name: (s: string) => string }
+type ChampionsProps = { names: string[]; of: string }
 
-export function ComfortLeft({ l, name }: LedgerProps) {
+const Champions = ({ names, of }: ChampionsProps) =>
+  names.map((c, i) => (
+    <Fragment key={c}>
+      {i > 0 && ', '}
+      <ChampionName name={c} of={of} />
+    </Fragment>
+  ))
+
+export function ComfortLeft({ l }: { l: Ledger }) {
   return (
     <Block
       mark="crown"
@@ -31,7 +42,7 @@ export function ComfortLeft({ l, name }: LedgerProps) {
         {Object.entries(l.comfort_left).map(([team, players]) => (
           <Part
             key={team}
-            title={name(team)}
+            title={<TeamName slug={team} />}
             note={
               l.coverage[team] &&
               `${l.coverage[team].filled} of ${l.coverage[team].total} slots covered`
@@ -48,9 +59,11 @@ export function ComfortLeft({ l, name }: LedgerProps) {
                       p.open.length > 0 && `Open: ${p.open.join(', ')}`,
                       p.denied.length > 0 && `Gone: ${p.denied.join(', ')}`,
                     )}
-                    className="row-live flex items-center gap-3 py-1.5"
+                    className="flex items-center gap-3 py-1.5"
                   >
-                    <span className="w-20 shrink-0 truncate font-medium">{p.player}</span>
+                    <span className="w-20 shrink-0 truncate font-medium">
+                      <PlayerName name={p.player} of={team} />
+                    </span>
                     <span
                       className={cn(
                         'w-12 shrink-0 text-label',
@@ -61,10 +74,10 @@ export function ComfortLeft({ l, name }: LedgerProps) {
                     </span>
                     <span className="flex min-w-0 flex-wrap gap-1">
                       {p.open.map((c) => (
-                        <ChampionIcon key={c} name={c} size={26} />
+                        <ChampionPicture key={c} of={team} name={c} size={26} />
                       ))}
                       {p.denied.map((c) => (
-                        <ChampionIcon key={c} name={c} size={26} quiet />
+                        <ChampionPicture key={c} of={team} name={c} size={26} quiet />
                       ))}
                     </span>
                   </li>
@@ -77,7 +90,10 @@ export function ComfortLeft({ l, name }: LedgerProps) {
   )
 }
 
-export function LaneAnswers({ l, name }: LedgerProps) {
+type SidesProps = { l: Ledger; us: string; them: string }
+
+export function LaneAnswers({ l, us, them }: SidesProps) {
+  const other = (team: string) => (team === us ? them : us)
   return (
     <>
       {l.answers_left.length === 0 ? (
@@ -98,9 +114,9 @@ export function LaneAnswers({ l, name }: LedgerProps) {
                   <span className="flex items-center gap-2.5">
                     <ChampionIcon name={a.champion} />
                     <span>
-                      {a.champion}
+                      <ChampionName name={a.champion} of={a.team} />
                       <span className="block text-label text-faint">
-                        {name(a.team)}
+                        <TeamName slug={a.team} />
                         {a.role && `, ${a.role}`}
                       </span>
                     </span>
@@ -111,7 +127,7 @@ export function LaneAnswers({ l, name }: LedgerProps) {
                     {a.open.map((o) => (
                       <li
                         key={o.champion}
-                        className="row-live flex items-center gap-1.5 rounded-sm"
+                        className="flex items-center gap-1.5 rounded-sm"
                         data-tip={tip(
                           `${o.champion} into ${a.champion}: ${signedText(o.edge_gold)} gold at 15:00`,
                           `${unitCount(o.lane_games)} of ${o.champion} in the role`,
@@ -121,7 +137,8 @@ export function LaneAnswers({ l, name }: LedgerProps) {
                         )}
                       >
                         <ChampionIcon name={o.champion} size={20} />
-                        {o.champion} <span className="font-medium">{signedText(o.edge_gold)}</span>
+                        <ChampionName name={o.champion} of={other(a.team)} />{' '}
+                        <span className="font-medium">{signedText(o.edge_gold)}</span>
                         <span className="xn">
                           {o.met.total > 0 ? xOfN(o.met, 'meetings') : 'never met'}
                         </span>
@@ -131,7 +148,7 @@ export function LaneAnswers({ l, name }: LedgerProps) {
                   </ul>
                 </TableCell>
                 <TableCell className="text-left text-muted-foreground">
-                  {a.gone.join(', ') || '—'}
+                  {a.gone.length > 0 ? <Champions names={a.gone} of={other(a.team)} /> : '—'}
                 </TableCell>
               </TableRow>
             ))}

@@ -1,6 +1,7 @@
 import type { ItemCount } from '@/api/generated'
 import { gamesLine, tip } from '@/lib/stats/tip'
 import { cn } from '@/lib/utils'
+import { useLinks } from '@/hooks/use-links'
 import { usePick } from '@/hooks/use-pick'
 import { itemImage } from '@/lib/game/ddragon'
 import { ICON_SIZE, IconShares } from './icon-shares'
@@ -21,8 +22,10 @@ export function ItemIcon({ item, icon, size = 32, quiet }: ItemIconProps) {
   )
 }
 
+type PickItemProps = ItemIconProps & { unbuilt?: boolean }
+
 /** An item one picks: the page then marks every place it is built. Again clears it. */
-export function PickItem({ item, icon, size }: ItemIconProps) {
+export function PickItem({ item, icon, size, unbuilt }: PickItemProps) {
   const { pick, toggle } = usePick('item')
   const on = pick === item
   return (
@@ -32,9 +35,8 @@ export function PickItem({ item, icon, size }: ItemIconProps) {
       aria-label={item}
       onClick={() => toggle(item)}
       className={cn(
-        'cursor-pointer rounded-sm outline-offset-2 hover:outline-2 hover:outline-brand focus-visible:outline-2 focus-visible:outline-ring motion-safe:transition-opacity',
-        on && 'outline-2 outline-brand',
-        pick && !on && 'opacity-35',
+        'press inline-grid cursor-pointer place-items-center rounded-sm outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring max-md:min-h-11',
+        pick && !on && !unbuilt && 'opacity-35',
       )}
     >
       <ItemIcon item={item} icon={icon} size={size} quiet />
@@ -43,20 +45,28 @@ export function PickItem({ item, icon, size }: ItemIconProps) {
 }
 
 /** `what`: what the counts mean, the last line of each tooltip. */
-type ItemRowProps = { label: string; items: ItemCount[]; what: string; pickable?: boolean }
+type ItemRowProps = {
+  label: string
+  items: ItemCount[]
+  what: string
+  pickable?: boolean
+  unbuilt?: boolean
+}
 
-export function ItemRow({ label, items, what, pickable }: ItemRowProps) {
+export function ItemRow({ label, items, what, pickable, unbuilt }: ItemRowProps) {
+  const links = useLinks()
   return (
     <IconShares
       label={label}
       items={items.map((i) => ({
         key: i.item,
         icon: pickable ? (
-          <PickItem item={i.item} icon={i.icon} size={ICON_SIZE} />
+          <PickItem item={i.item} icon={i.icon} size={ICON_SIZE} unbuilt={unbuilt} />
         ) : (
           <ItemIcon item={i.item} icon={i.icon} size={ICON_SIZE} quiet />
         ),
         share: i.rate,
+        link: pickable ? undefined : links.item(i.item),
         tip: tip(i.item, gamesLine(i.rate), what),
       }))}
     />

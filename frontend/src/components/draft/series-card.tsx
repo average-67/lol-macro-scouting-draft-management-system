@@ -1,6 +1,8 @@
+import { Fragment } from 'react'
 import { Block } from '@/components/shared/layout'
 import type { Board, Ledger, PlanCard, PlanGoal } from '@/api/generated'
-import { ChampionIcon } from '@/components/shared/champion-icon'
+import { ChampionPicture } from '@/components/shared/champion-picture'
+import { ChampionName, PlayerName, TeamName } from '@/components/shared/names'
 import { Share } from '@/components/shared/share'
 import { Table } from '@/components/ui/table'
 import { xOfN } from '@/lib/stats/shapes'
@@ -28,13 +30,12 @@ export const Lanes = ({ lanes }: LanesProps) => (
               `${signedText(ln.edge_gold)} gold at 15:00, expected`,
               `Met: ${gamesLine(ln.met)}`,
             )}
-            className="row-live"
           >
             <td className="w-24">{ROLES[ln.role]}</td>
             <td>
               <span className="flex items-center gap-2">
-                {Object.values(ln.champions).map((c) => (
-                  <ChampionIcon key={c} name={c} size={28} />
+                {Object.entries(ln.champions).map(([team, c]) => (
+                  <ChampionPicture key={c} of={team} name={c} size={28} />
                 ))}
                 {ln.rank === 1 && (
                   <span className="text-label text-muted-foreground">biggest lane edge</span>
@@ -76,9 +77,15 @@ export function SeriesStart({ l, name }: { l: Ledger; name: (s: string) => strin
             {l.side_by_game.map((g) => (
               <tr key={g.game_number}>
                 <td>{g.game_number}</td>
-                <td>{name(g.blue)}</td>
-                <td>{name(g.first_pick)}</td>
-                <td>{g.first_selection_holder ? name(g.first_selection_holder) : '—'}</td>
+                <td>
+                  <TeamName slug={g.blue} />
+                </td>
+                <td>
+                  <TeamName slug={g.first_pick} />
+                </td>
+                <td>
+                  {g.first_selection_holder ? <TeamName slug={g.first_selection_holder} /> : '—'}
+                </td>
               </tr>
             ))}
           </tbody>
@@ -86,22 +93,39 @@ export function SeriesStart({ l, name }: { l: Ledger; name: (s: string) => strin
       )}
       {l.new_on_stage.map((n) => (
         <p key={`${n.game_number}${n.team}`} className="mt-3 text-muted-foreground">
-          Game {n.game_number}, {name(n.team)}: {n.new.length} of {n.picks} picks new on stage
-          {n.new.length > 0 && ` (${n.new.join(', ')})`}.
+          Game {n.game_number}, <TeamName slug={n.team} />: {n.new.length} of {n.picks} picks new on
+          stage
+          {n.new.length > 0 && (
+            <>
+              {' ('}
+              {n.new.map((c, i) => (
+                <Fragment key={c}>
+                  {i > 0 && ', '}
+                  <ChampionName name={c} of={n.team} />
+                </Fragment>
+              ))}
+              )
+            </>
+          )}
+          .
         </p>
       ))}
     </>
   )
 }
 
-const thinnest = (cards: PlanCard[]) =>
+type ThinnestProps = { cards: PlanCard[]; of: string }
+
+const Thinnest = ({ cards, of }: ThinnestProps) =>
   cards
-    .flatMap((c) =>
-      c.pressure
-        ? [`Game ${c.game_number}: ${c.pressure.player}, ${xOfN(c.pressure.open, 'picks')} open`]
-        : [],
-    )
-    .join('. ')
+    .filter((c) => c.pressure)
+    .map((c, i) => (
+      <Fragment key={c.game_number}>
+        {i > 0 && '. '}
+        Game {c.game_number}: <PlayerName name={c.pressure!.player} of={of} />,{' '}
+        {xOfN(c.pressure!.open, 'picks')} open
+      </Fragment>
+    ))
 
 type SeriesPlanProps = { l: Ledger; name: (s: string) => string }
 
@@ -118,12 +142,19 @@ export function SeriesPlan({ l, name }: SeriesPlanProps) {
     >
       <GameGrid
         label="Plan for the games left"
-        columns={teams.map(([team]) => ({ title: name(team) }))}
+        columns={teams.map(([team]) => ({ title: name(team), team }))}
         rows={[
           { name: 'Bans', banned: true, cells: next.map((c) => optionEntries(c.forecast.bans)) },
           { name: 'First picks', cells: next.map((c) => optionEntries(c.forecast.first_picks)) },
           { name: 'Takes first', cells: next.map((c) => c.goals.map(goalText).join(', ')) },
-          { name: 'Thinnest pool', cells: teams.map(([, cards]) => thinnest(cards)) },
+          {
+            name: 'Thinnest pool',
+            cells: teams.map(([team, cards]) =>
+              cards.some((c) => c.pressure) ? (
+                <Thinnest key={team} cards={cards} of={team} />
+              ) : undefined,
+            ),
+          },
         ]}
       />
     </Block>

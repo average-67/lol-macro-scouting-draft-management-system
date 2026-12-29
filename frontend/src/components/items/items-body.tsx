@@ -1,4 +1,5 @@
 import type { ItemsOut, PlayerItems } from '@/api/generated'
+import { useLineup } from '@/hooks/use-lineup'
 import { Holds } from '@/components/shared/holds'
 import { ItemRow, PickItem } from '@/components/shared/item-icon'
 import { Hint } from '@/components/shared/hint'
@@ -7,6 +8,7 @@ import { Status } from '@/components/page-head/page-head'
 import { BarList } from '@/components/shared/bars'
 import { Bento, Tile } from '@/components/shared/bento'
 import { IconShares } from '@/components/shared/icon-shares'
+import { GoLink } from '@/components/shared/go'
 import { Block, SubHead } from '@/components/shared/layout'
 import { PlayerFlag } from '@/components/shared/player-flag'
 import { Share } from '@/components/shared/share'
@@ -17,16 +19,24 @@ import { FirstItemHero, gapsOf, GapTile, PickedItem, UsualItem } from './items-a
 
 const rolePlayer = (p: PlayerItems) => `${p.role}-${p.name}`
 
-function PlayerBuild({ p }: { p: PlayerItems }) {
+type PlayerBuildProps = { p: PlayerItems; unbuilt: boolean }
+
+function PlayerBuild({ p, unbuilt }: PlayerBuildProps) {
+  const { player } = useLineup()
   return (
     <Block
       mark="potion"
       title={`What does ${p.name} build?`}
       lead={
         <>
-          <PlayerFlag handle={p.name} />
           <span className="capitalize">{p.role}</span>, most built first.
         </>
+      }
+      aside={
+        <span className="ml-auto text-label font-medium">
+          <PlayerFlag handle={p.name} />
+          <GoLink go={player(p.name)}>{p.name}</GoLink>
+        </span>
       }
       sub="Each count is out of the games with item detail where they finished that part."
     >
@@ -38,6 +48,7 @@ function PlayerBuild({ p }: { p: PlayerItems }) {
             items={p.first_items}
             what={`${p.name}'s first finished item`}
             pickable
+            unbuilt={unbuilt}
           />
         </section>
         <section>
@@ -47,6 +58,7 @@ function PlayerBuild({ p }: { p: PlayerItems }) {
             items={p.boots}
             what={`${p.name}'s first boots`}
             pickable
+            unbuilt={unbuilt}
           />
         </section>
         <section>
@@ -58,7 +70,13 @@ function PlayerBuild({ p }: { p: PlayerItems }) {
               icon: (
                 <span className="flex gap-0.5">
                   {t.items.map((i) => (
-                    <PickItem key={i.item} item={i.item} icon={i.icon} size={32} />
+                    <PickItem
+                      key={i.item}
+                      item={i.item}
+                      icon={i.icon}
+                      size={32}
+                      unbuilt={unbuilt}
+                    />
                   ))}
                 </span>
               ),
@@ -103,6 +121,7 @@ export function ItemsBody({ i }: { i: ItemsOut }) {
   const [top, next] = gapsOf(i.players, five)
   const usual = top?.p.first_items[0]
   const beside = [next, usual].filter(Boolean).length
+  const unbuilt = !!pick && !i.players.some((p) => p.first_items.some((x) => x.item === pick))
   return (
     <Bento page="items">
       <Tile id="answer" span={beside ? 8 : 12} tall narrow="row">
@@ -139,7 +158,7 @@ export function ItemsBody({ i }: { i: ItemsOut }) {
           id={rolePlayer(p)}
           span={at % 2 === 0 && at === i.players.length - 1 ? 12 : 6}
         >
-          <PlayerBuild p={p} />
+          <PlayerBuild p={p} unbuilt={unbuilt} />
         </Tile>
       ))}
     </Bento>

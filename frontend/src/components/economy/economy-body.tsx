@@ -11,6 +11,7 @@ import { gapLine, tip } from '@/lib/stats/tip'
 import { capitalise } from '@/lib/text/format'
 import { type LinePoint, LinePlot } from './line-plot'
 import { mainOf, useFive } from '@/hooks/use-five'
+import { useLineup } from '@/hooks/use-lineup'
 import { useTeamName } from '@/hooks/use-teams'
 import { signedText, unitCount } from '@/lib/text/units'
 
@@ -92,13 +93,17 @@ const goldPoints = (ladder: EconomyOut['ladder']): LinePoint[] =>
         ],
   )
 
-const laneGaps = (roles: EconomyOut['roles']): GapItem[] =>
-  roles.flatMap((r) =>
-    r.gold_diff_15 === null
+type Lineup = ReturnType<typeof useLineup>
+
+const laneGaps = (roles: EconomyOut['roles'], { lineup, player }: Lineup): GapItem[] =>
+  roles.flatMap((r) => {
+    const laner = lineup.find((p) => p.role === r.role)
+    return r.gold_diff_15 === null
       ? []
       : [
           {
             key: r.role,
+            link: laner && player(laner.name),
             label: <span className="capitalize">{r.role}</span>,
             value: r.gold_diff_15,
             league: 0,
@@ -111,10 +116,10 @@ const laneGaps = (roles: EconomyOut['roles']): GapItem[] =>
               `Mean of ${unitCount(r.games)}`,
             ),
           },
-        ],
-  )
+        ]
+  })
 
-const farmGaps = (players: EconomyOut['players']): GapItem[] =>
+const farmGaps = (players: EconomyOut['players'], to: Lineup['player']): GapItem[] =>
   players.flatMap((p) => {
     const { cs_per_min_15: own, league_cs_per_min_15: league } = p
     if (own === null || league === null) return []
@@ -122,6 +127,7 @@ const farmGaps = (players: EconomyOut['players']): GapItem[] =>
     return [
       {
         key: p.role,
+        link: to(p.name),
         label: (
           <>
             {p.name} <span className="text-muted-foreground capitalize">{p.role}</span>
@@ -144,6 +150,7 @@ const farmGaps = (players: EconomyOut['players']): GapItem[] =>
 
 export function EconomyBody({ e }: { e: EconomyOut }) {
   const team = useTeamName()
+  const lineup = useLineup()
   return (
     <Bento page="economy">
       <Tile id="answer" span={8} tall narrow="row">
@@ -156,7 +163,7 @@ export function EconomyBody({ e }: { e: EconomyOut }) {
           lead="Right of the line: ahead of the lane opponent at 15:00."
           sub="Mean gold against the opposing laner at 15:00, over the games with a value."
         >
-          <GapList name="even" least={200} items={laneGaps(e.roles)} />
+          <GapList name="even" least={200} items={laneGaps(e.roles, lineup)} />
         </Block>
       </Tile>
       <Tile id="farm" span={6}>
@@ -167,7 +174,7 @@ export function EconomyBody({ e }: { e: EconomyOut }) {
           lead="Creeps a minute. Right of the line: more than the league in the role."
           sub="Creep score per minute at 15:00, each role's main player. Roles with under 2 games are left out."
         >
-          <GapList items={farmGaps(e.players)} />
+          <GapList items={farmGaps(e.players, lineup.player)} />
         </Block>
       </Tile>
       {e.ladder.length > 0 && (

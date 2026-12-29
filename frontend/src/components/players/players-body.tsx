@@ -9,7 +9,10 @@ import {
 import { Bento, Tile } from '@/components/shared/bento'
 import { ChampionIcon } from '@/components/shared/champion-icon'
 import { PickTiles } from '@/components/shared/pick-tiles'
+import { EmptyState } from '@/components/shared/section'
+import { useArrival } from '@/hooks/use-arrival'
 import { usePick } from '@/hooks/use-pick'
+import { useTeamName } from '@/hooks/use-teams'
 import { xOfN } from '@/lib/stats/shapes'
 import { capitalise } from '@/lib/text/format'
 
@@ -17,14 +20,17 @@ const TILES = 2 // champions beside the hero
 
 export function Body({ players: p }: { players: PlayersOut }) {
   const { pick: asked, setPick: setAsked } = usePick('player')
-  const open = p.players.find((x) => x.name === asked) ?? p.players[0]
+  const found = p.players.find((x) => x.name === asked)
+  const open = asked ? found : p.players[0]
+  const team = useTeamName()
+  const at = useArrival<HTMLDivElement>(asked, 'start')
   const [main, ...others] = open?.champions.filter((c) => c.games.count > 0) ?? []
   const also = others.slice(0, TILES)
   const rest = others.slice(TILES)
   const before = !!open?.before?.length
   return (
     <>
-      <div className="mt-(--g)">
+      <div ref={at} className="mt-(--g) scroll-mt-36">
         <PickTiles
           beside
           label="Players"
@@ -44,6 +50,12 @@ export function Body({ players: p }: { players: PlayersOut }) {
           }))}
         />
       </div>
+      {asked && !found && (
+        <EmptyState
+          what={`${asked} is not in this lineup`}
+          why={`This page shows who played the latest game of ${team} with these filters.`}
+        />
+      )}
       {open && (
         <Bento page="players">
           <Tile id="answer" span={also.length ? 8 : 12} tall narrow="row">

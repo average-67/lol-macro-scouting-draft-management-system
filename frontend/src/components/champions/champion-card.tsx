@@ -10,6 +10,7 @@ import { PlayerFlag } from '@/components/shared/player-flag'
 import { BarList } from '@/components/shared/bars'
 import { ICON_SIZE, IconShares } from '@/components/shared/icon-shares'
 import { Figure, Stat, Stats } from '@/components/shared/stat'
+import { useLineup } from '@/hooks/use-lineup'
 import { useLinks } from '@/hooks/use-links'
 import { usePageSearch } from '@/hooks/use-teams'
 import { teamTarget } from '@/lib/nav/nav'
@@ -97,6 +98,7 @@ type ChampionCardProps = {
 export function ChampionCard({ c, shown = 0, other }: ChampionCardProps) {
   const mates = c.played_with.slice(shown)
   const links = useLinks()
+  const { player } = useLineup()
   return (
     <Block
       mark="crown"
@@ -134,6 +136,7 @@ export function ChampionCard({ c, shown = 0, other }: ChampionCardProps) {
                   label: p.name,
                   name: `${p.name} on ${c.champion}`,
                   icon: <PlayerFlag handle={p.name} />,
+                  link: player(p.name),
                   share: p.rate,
                 }))}
               />
@@ -161,7 +164,7 @@ export function ChampionCard({ c, shown = 0, other }: ChampionCardProps) {
                   `${c.ultimates_per_game} ultimates a game`,
                   `Mean of ${unitCount(c.detail_games)} with in-game detail`,
                 )}
-                className="row-live flex items-center gap-3 rounded-sm"
+                className="flex items-center gap-3 rounded-sm"
               >
                 <Spells name={c.champion} size={40} ultimate />
                 <Figure

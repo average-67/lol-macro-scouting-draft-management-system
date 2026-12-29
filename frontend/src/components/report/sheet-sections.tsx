@@ -5,6 +5,8 @@ import type { BlockRow } from '@/lib/report/csv'
 import type { ReadyLayout } from '@/lib/report/layouts'
 import type { GlyphName } from '@/lib/game/glyphs'
 import { Glyph } from '@/components/shared/glyph'
+import { useLineup } from '@/hooks/use-lineup'
+import { useLinks } from '@/hooks/use-links'
 import { cn } from '@/lib/utils'
 import { EditorCtx } from './dnd'
 import { Tendencies, Tile, type TileLook, Tiles } from './report'
@@ -45,15 +47,48 @@ const look = (e: Entry): TileLook => ({
   drag: drag(e),
 })
 
+function useLinkedLook() {
+  const links = useLinks()
+  const { player } = useLineup()
+  const editing = useContext(EditorCtx)?.editing
+  return (e: Entry): TileLook => {
+    const plain = look(e)
+    if (!e.champion) return plain
+    if (e.name === e.champion) return { ...plain, link: links.champion(e.champion) }
+    const champion = e.detail === e.champion && !editing
+    return {
+      ...plain,
+      link: player(e.name),
+      sub: champion ? (
+        <Ed k={`${e.key}:sub`} text={e.champion} go={links.champion(e.champion)} />
+      ) : (
+        e.detail
+      ),
+    }
+  }
+}
+
 type EntryTilesProps = { entries: Entry[] }
 
 function EntryTiles({ entries }: EntryTilesProps) {
+  const linked = useLinkedLook()
   return (
     <Tiles>
       {entries.map((e) => (
-        <Tile key={e.key} k={e.key} {...look(e)} />
+        <Tile key={e.key} k={e.key} {...linked(e)} />
       ))}
     </Tiles>
+  )
+}
+
+type CallsProps = { calls: Entry[] }
+
+function Calls({ calls }: CallsProps) {
+  const linked = useLinkedLook()
+  return (
+    <Tendencies
+      items={calls.map((e) => ({ ...linked(e), label: e.label ?? '', rate: e.share! }))}
+    />
   )
 }
 
@@ -109,11 +144,7 @@ export const BLOCKS: SheetBlock[] = [
   {
     id: 'tendencies',
     title: 'Main calls',
-    render: (d) => (
-      <Tendencies
-        items={d.calls.map((e) => ({ ...look(e), label: e.label ?? '', rate: e.share! }))}
-      />
-    ),
+    render: (d) => <Calls calls={d.calls} />,
     rows: (d) => entryRows(d.calls),
   },
   facts('lineup', 'The lineup', (d) => d.lineup, 'No lineup in this window.', { tall: true }),

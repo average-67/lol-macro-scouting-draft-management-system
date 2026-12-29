@@ -5,6 +5,10 @@ import type { HistorySeries } from '@/api/generated'
 vi.mock('@/hooks/use-teams', () => ({
   useTeamList: () => ({ name: (slug: string) => `Team ${slug}`, options: [] }),
 }))
+vi.mock('@/hooks/use-links', () => ({
+  useLinks: () => ({ match: (key: string) => ({ to: `/match/${key}` }) }),
+}))
+vi.mock('@tanstack/react-router', async () => (await import('../links-mock')).router)
 vi.mock('@/components/teams/team-badge', () => ({ TeamBadge: () => null }))
 
 import { LastMatches } from '@/components/dash/last-matches'
@@ -38,6 +42,14 @@ it('shows the form as ten squares, each a way to its match', () => {
   expect(open).toHaveBeenCalledWith('s7')
   // the list turns to the page of that match
   expect(screen.queryByText('Team 7')).not.toBeNull()
+})
+
+it('opens the match page of a series where none is picked here', () => {
+  render(<LastMatches mark="sword" matches={matches} />)
+  const rows = screen.getAllByRole('link').map((a) => a.getAttribute('href'))
+  expect(rows).toHaveLength(15)
+  expect(rows.at(-1)).toBe('/match/s4')
+  expect(screen.queryByRole('button', { name: /^Team 0/ })).toBeNull()
 })
 
 it('turns to older matches and back', () => {

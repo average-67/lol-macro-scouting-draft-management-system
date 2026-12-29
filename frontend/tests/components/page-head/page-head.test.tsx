@@ -48,6 +48,7 @@ vi.mock('@/hooks/use-teams', () => ({
     team: state.slug ? TEAM : undefined,
   }),
   useRouteTeam: () => state.slug,
+  useTab: () => 'overview',
   usePageSearch: () => state.search,
   useTeamList: () => ({ list: [TEAM], options: [], name: (slug: string) => slug }),
 }))

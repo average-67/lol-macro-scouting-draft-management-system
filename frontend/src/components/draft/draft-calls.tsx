@@ -1,6 +1,7 @@
 import type { BucketRow } from '@/api/generated'
 import { Table } from '@/components/ui/table'
 import { ChampionIcon } from '../shared/champion-icon'
+import { ChampionName } from '../shared/names'
 import { HeatCell } from '../shared/heat-cell'
 import { solid, rankOf } from '@/lib/stats/shapes'
 import { gamesLine, tip } from '@/lib/stats/tip'
@@ -20,8 +21,10 @@ export function fearlessSentence(rows: BucketRow[]) {
 
 const GAMES = [1, 2, 3, 4, 5]
 
+type FearlessStripProps = { rows: BucketRow[]; of?: string }
+
 /** Game 1 to 5 as five cells per champion: shade is the share, the text is x/n; hover for the sentence. */
-export function FearlessStrip({ rows }: { rows: BucketRow[] }) {
+export function FearlessStrip({ rows, of }: FearlessStripProps) {
   return (
     <Table
       label="Taken when open, by game of the series"
@@ -42,7 +45,7 @@ export function FearlessStrip({ rows }: { rows: BucketRow[] }) {
             <td className="font-medium">
               <span className="flex items-center gap-2">
                 <ChampionIcon name={row.champion} size={24} />
-                {row.champion}
+                <ChampionName name={row.champion} of={of} />
               </span>
             </td>
             {row.team.map((r, i) => (

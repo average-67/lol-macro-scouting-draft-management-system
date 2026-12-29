@@ -1,33 +1,38 @@
+import { Fragment } from 'react'
 import type { Line } from '@/api/generated'
 import { useLines } from '@/api/generated'
 import { FailedNote } from '@/components/errors/failed-note'
+import { ChampionIcon } from '@/components/shared/champion-icon'
 import { Holds } from '@/components/shared/holds'
+import { ChampionName, PlayerName, TeamName } from '@/components/shared/names'
 import { gamesLine } from '@/lib/stats/tip'
 import { Share } from '@/components/shared/share'
 import { BarList } from '@/components/shared/bars'
 import { Block, Note } from '@/components/shared/layout'
 import { Skeleton } from '@/components/ui/skeleton'
-import { usePick } from '@/hooks/use-pick'
+import { useLinks } from '@/hooks/use-links'
+import { usePageSearch } from '@/hooks/use-teams'
 import { ok } from '@/lib/query/api'
-import { PickIcon } from '@/components/shared/pick-icon'
 
 type Slugs = { team: string; opponent: string }
 
-type LineListProps = { lines: Line[]; owner: string }
+type LineListProps = { lines: Line[]; of: string; chosen?: string }
 
-function LineList({ lines, owner }: LineListProps) {
-  const { pick } = usePick()
+function LineList({ lines, of, chosen }: LineListProps) {
+  const links = useLinks(of)
   if (lines.length === 0) return <Note>Under 2 meetings in this window: no list.</Note>
-  return (
+  const gone = chosen && !lines.some((l) => l.champion === chosen)
+  const list = (
     <BarList
       stacked
       unit="meetings"
-      hl={pick}
+      chosen={chosen}
       items={lines.map((l) => ({
         key: l.champion,
         label: l.champion,
         name: `${l.champion}, banned in their meetings`,
-        icon: <PickIcon kind="champion" name={l.champion} banned />,
+        icon: <ChampionIcon name={l.champion} banned />,
+        link: links.champion(l.champion),
         share: l.rate,
         hint: [
           l.elsewhere && `Against everyone else: ${gamesLine(l.elsewhere)}`,
@@ -41,23 +46,44 @@ function LineList({ lines, owner }: LineListProps) {
             {l.elsewhere ? <Share share={l.elsewhere} compact unit="games" percent /> : '—'}
           </>
         ),
-        more: l.in_pool_of && <InPool line={l} owner={owner} />,
+        more: l.in_pool_of && <InPool line={l} of={of} />,
       }))}
     />
   )
+  if (!gone) return list
+  return (
+    <>
+      <p role="status" className="mb-2 text-muted-foreground">
+        No meeting of these teams with these filters has a ban on {chosen}.
+      </p>
+      {list}
+    </>
+  )
 }
 
-type InPoolProps = { line: Line; owner: string }
+type InPoolProps = { line: Line; of: string }
 
-const InPool = ({ line, owner }: InPoolProps) => (
+const InPool = ({ line, of }: InPoolProps) => (
   <>
-    In {line.in_pool_of}&apos;s pool ({owner}).
-    {line.instead.length > 0 && (
-      <>
-        {' '}
-        Likeliest instead: {line.instead.join(', ')}. <Holds kind="instead_in_list" />
-      </>
-    )}
+    <span className="relative z-1">
+      In <PlayerName name={line.in_pool_of!} of={of} />
+      &apos;s pool (<TeamName slug={of} />
+      ).
+      {line.instead.length > 0 && (
+        <>
+          {' '}
+          Likeliest instead:{' '}
+          {line.instead.map((c, i) => (
+            <Fragment key={c}>
+              {i > 0 && ', '}
+              <ChampionName name={c} of={of} />
+            </Fragment>
+          ))}
+          .{' '}
+        </>
+      )}
+    </span>
+    {line.instead.length > 0 && <Holds kind="instead_in_list" />}
   </>
 )
 
@@ -78,6 +104,8 @@ export function LinesBlock({ slugs, names, window, gone, side }: LinesBlockProps
     gone: gone.length ? gone : undefined,
   })
   const lines = ok(q.data)?.[side]
+  const { chosen } = usePageSearch()
+  const of = side === 'protect' ? slugs.team : slugs.opponent
   const [by, on] = side === 'protect' ? [names.opponent, names.team] : [names.team, names.opponent]
   return (
     <Block
@@ -91,7 +119,7 @@ export function LinesBlock({ slugs, names, window, gone, side }: LinesBlockProps
       ) : !lines ? (
         <FailedNote res={q.data} />
       ) : (
-        <LineList lines={lines} owner={on} />
+        <LineList lines={lines} of={of} chosen={side === 'target' ? chosen : undefined} />
       )}
     </Block>
   )

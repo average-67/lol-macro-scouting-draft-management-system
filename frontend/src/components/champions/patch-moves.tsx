@@ -1,7 +1,7 @@
 import { useHistory } from '@/api/generated'
 import { PairBars } from '@/components/shared/bars'
+import { ChampionPicture } from '@/components/shared/champion-picture'
 import { Block } from '@/components/shared/layout'
-import { PickIcon } from '@/components/shared/pick-icon'
 import { usePick } from '@/hooks/use-pick'
 import { usePageSearch } from '@/hooks/use-teams'
 import { ok } from '@/lib/query/api'
@@ -27,7 +27,7 @@ export function PatchMoves({ team }: { team: string }) {
         items={moves.champions.map(({ champion, ...sides }) => ({
           key: champion,
           label: champion,
-          icon: <PickIcon kind="champion" name={champion} size={32} />,
+          icon: <ChampionPicture name={champion} size={32} />,
           ...sides,
         }))}
       />

@@ -37,3 +37,17 @@ test('the keyboard can skip the menu', async ({ page }) => {
   await page.keyboard.press('Enter')
   await expect(page.getByRole('main')).toBeFocused()
 })
+
+test('a last match opens its page, with our lists for each step', async ({ page }) => {
+  const errors = watch(page)
+  await open(page, APP.teamPath)
+  await page.locator('[data-tile=matches]').getByRole('link').last().click()
+  await expect(page).toHaveURL(/\/match\?match=/)
+  const calls = page.locator('[data-tile=calls]')
+  await expect(calls.getByText(/In our list over the whole match: \d+%/)).toBeVisible()
+  const miss = calls.getByRole('button', { name: /, not in our list/ }).first()
+  await miss.click()
+  await expect(miss).toHaveAttribute('aria-pressed', 'true')
+  await expect(calls.getByText(/ took .+, not in our list/)).toBeVisible()
+  expect(errors).toEqual([])
+})

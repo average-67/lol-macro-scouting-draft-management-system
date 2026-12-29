@@ -7,6 +7,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import type { Ledger } from '@/api/generated'
+import { PlayerName, TeamName } from '@/components/shared/names'
 import { greyClass } from '@/lib/stats/count'
 import { poolTables } from '@/lib/draft/series'
 
@@ -21,7 +22,9 @@ export function SeriesPools({ l, name }: { l: Ledger; name: (s: string) => strin
         <Table key={t.team} label={`Open picks of ${name(t.team)}`}>
           <TableHeader>
             <TableRow>
-              <TableHead>{name(t.team)}</TableHead>
+              <TableHead>
+                <TeamName slug={t.team} />
+              </TableHead>
               {games.map((g) => (
                 <TableHead key={g}>Game {g}</TableHead>
               ))}
@@ -30,7 +33,9 @@ export function SeriesPools({ l, name }: { l: Ledger; name: (s: string) => strin
           <TableBody>
             {t.players.map((p) => (
               <TableRow key={p.player}>
-                <TableCell className="font-medium">{p.player}</TableCell>
+                <TableCell className="font-medium">
+                  <PlayerName name={p.player} of={t.team} />
+                </TableCell>
                 {games.map((g) => (
                   <TableCell key={g} className={p.games[g] ? greyClass(p.games[g]) : undefined}>
                     {p.games[g] ? (

@@ -1,14 +1,9 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { useState } from 'react'
 import { useFilterValues, useHabits, useHistory } from '@/api/generated'
 import { LastMatches } from '@/components/dash/last-matches'
 import { Champions, Firsts, Five, GoldAt15 } from '@/components/dash/widgets'
-import { SeriesDetail } from '@/components/history/series-row'
 import { PageHead, Status } from '@/components/page-head/page-head'
 import { Bento, Tile } from '@/components/shared/bento'
-import { DateText } from '@/components/shared/date-text'
-import { Block } from '@/components/shared/layout'
-import { PickChip } from '@/components/shared/pick-chip'
 import { Answer, useWaits } from '@/components/start/answer'
 import { PictureTile } from '@/components/shared/hero'
 import { HeldCalls } from '@/components/start/held-calls'
@@ -33,12 +28,10 @@ function Start() {
   const hq = useHistory(team, { window, side })
   const matches = ok(hq.data)?.matches ?? []
   const news = changesByDay(ok(useFilterValues(team, { window }).data)?.markers ?? [])
-  const [open, setOpen] = useState<string>()
   const h = ok(habits.data)
   const waits = useWaits(team, h?.window.key ?? window)
   const teams = useTeamList()
   const detail = useDetail(team)
-  const series = matches.find((s) => s.key === open)
   const loading = habits.isPending || (!!h && (!waits || hq.isPending))
   const cut = { window: h?.window.key, side, game_number: game }
   const [first, second] = (waits ?? []).map((w, i) => (
@@ -57,9 +50,6 @@ function Start() {
       <Status pending={loading} res={habits.data} />
       {h && (
         <>
-          <div className="mt-(--g) -mb-3 empty:hidden">
-            <PickChip />
-          </div>
           {/* drawn out of sight until its first rows are known, so that nothing jumps */}
           <Bento page="start" className={cn(loading && 'hidden')}>
             <Tile id="answer" span={waits?.length === 0 ? 9 : 6} tall narrow="row">
@@ -68,13 +58,7 @@ function Start() {
             {first}
             {matches.length > 0 && (
               <Tile id="matches" span={3} tall>
-                <LastMatches
-                  mark="nexus"
-                  matches={matches}
-                  open={open}
-                  onOpen={setOpen}
-                  news={news}
-                />
+                <LastMatches mark="nexus" matches={matches} news={news} />
               </Tile>
             )}
             {second}
@@ -86,21 +70,6 @@ function Start() {
             {detail && (
               <Tile id="gold" span={5}>
                 <GoldAt15 team={team} cut={cut} />
-              </Tile>
-            )}
-            {series && (
-              <Tile id="series" span={12}>
-                <Block
-                  mark="sword"
-                  title={`Against ${teams.name(series.opponent)}`}
-                  aside={
-                    <span className="xn">
-                      <DateText date={series.date} />
-                    </span>
-                  }
-                >
-                  <SeriesDetail s={series} team={team} />
-                </Block>
               </Tile>
             )}
             <Tile id="differ" span={12}>

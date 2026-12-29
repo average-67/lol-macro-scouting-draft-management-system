@@ -6,7 +6,9 @@ import { Holds } from '@/components/shared/holds'
 import { Bento, Tile } from '@/components/shared/bento'
 import { Hero } from '@/components/shared/hero'
 import { Block } from '@/components/shared/layout'
-import { type Area, AREAS, areaOf } from '@/lib/map/areas'
+import { usePick } from '@/hooks/use-pick'
+import { usePageSearch } from '@/hooks/use-teams'
+import { AREAS, areaOf } from '@/lib/map/areas'
 import { type HeatPoint, HeatLayer } from './heat-layer'
 import {
   type Cell,
@@ -114,9 +116,11 @@ export function Body({
     rate: mine.rate(a),
     league: lg.total ? (100 * lg.rate(a).count) / lg.total : undefined,
   }))
-  const [area, setArea] = useState<Area | null>(null)
+  const { area = null, cell } = usePageSearch()
+  const pinned = cell === undefined ? null : Number(cell)
+  const { toggle: pickArea } = usePick('area')
+  const { toggle: pickCell } = usePick('cell')
   const [hover, setHover] = useState<number | null>(null)
-  const [pinned, setPinned] = useState<number | null>(null)
   const [zoomArea, setZoomArea] = useState<string>()
   const mineCells = useMemo(() => cellsOf(m.team, games, side), [m, games, side])
   const leagueCells = useMemo(() => cellsOf(m.league, leagueGames, side), [m, leagueGames, side])
@@ -133,16 +137,16 @@ export function Body({
     [mineCells, max],
   )
   const out = (c: Cell) => area !== null && areaOf(c.u, c.v, grid) !== area
-  const pin = (id: number) => setPinned((p) => (p === id ? null : id))
+  const pin = (id: number) => void pickCell(String(id))
   const rank = new Map(
     [...rows].sort((a, b) => b.rate.count - a.rate.count).map((r, i) => [r.area, i]),
   )
-  const listed = mineCells
-    .filter((c) => !out(c) && (pinned === null || c.id === pinned))
-    .sort(
-      (a, b) =>
-        rank.get(areaOf(a.u, a.v, grid))! - rank.get(areaOf(b.u, b.v, grid))! || b.count - a.count,
-    )
+  const inArea = mineCells.filter((c) => !out(c))
+  const held = inArea.filter((c) => c.id === pinned)
+  const listed = (held.length > 0 ? held : inArea).sort(
+    (a, b) =>
+      rank.get(areaOf(a.u, a.v, grid))! - rank.get(areaOf(b.u, b.v, grid))! || b.count - a.count,
+  )
   const shared = {
     image: MAP_IMAGE,
     alt: "Summoner's Rift map",
@@ -170,7 +174,7 @@ export function Body({
         />
       </Tile>
       <Tile id="areas" span={4} tall narrow="row">
-        <AreaShares rows={rows} noun={kind.noun} games={games} area={area} onArea={setArea} />
+        <AreaShares rows={rows} noun={kind.noun} games={games} area={area} onArea={pickArea} />
       </Tile>
       <Tile id="map" span={12}>
         <Block

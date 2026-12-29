@@ -1,11 +1,12 @@
-import { type ReactNode, useState } from 'react'
-import type { HabitsOut, Role } from '@/api/generated'
+import type { ReactNode } from 'react'
+import type { Board, HabitsOut, Role } from '@/api/generated'
 import { PageFilters } from '@/components/filters/page-filters'
 import { Status } from '@/components/page-head/page-head'
 import { BanImpact } from '@/components/shared/ban-impact'
 import { Bento, Tile } from '@/components/shared/bento'
 import { Holds } from '@/components/shared/holds'
 import { Block, Note, Seg } from '@/components/shared/layout'
+import { usePick } from '@/hooks/use-pick'
 import type { Series } from '@/hooks/use-series'
 import { goneOf, isFinished, sideOf } from '@/lib/draft/series'
 import { unitCount } from '@/lib/text/units'
@@ -43,7 +44,8 @@ type DraftMoreProps = {
 
 /** Everything behind the room, one view at a time. */
 export function DraftMore(props: DraftMoreProps) {
-  const [tab, setTab] = useState<Tab>('habits')
+  const { pick, setPick } = usePick('show')
+  const [tab] = TABS.find(([key]) => key === pick) ?? TABS[0]
   const { s, them, name, habits, ours, waiting } = props
   const l = s.ledger
   const views: Record<Tab, () => ReactNode> = {
@@ -52,10 +54,10 @@ export function DraftMore(props: DraftMoreProps) {
         {!habits && waiting}
         <Bento page="draft-habits">
           <Tile id="games" span={12}>
-            {habits && <ReadDraft h={habits} name={name(them)} />}
+            {habits && <ReadDraft h={habits} team={them} name={name(them)} />}
           </Tile>
           <Tile id="wanted" span={12}>
-            {habits && <TopByGame h={habits} name={name(them)} />}
+            {habits && <TopByGame h={habits} team={them} name={name(them)} />}
           </Tile>
           <Tile id="proven" span={12}>
             {habits?.fearless && <ProvenBans p={habits.fearless.proven_bans} name={name(them)} />}
@@ -70,7 +72,7 @@ export function DraftMore(props: DraftMoreProps) {
             {Object.keys(l.next_game.teams).length > 0 && <NextGame l={l} name={name} />}
           </Tile>
           <Tile id="left" span={12}>
-            <ComfortLeft l={l} name={name} />
+            <ComfortLeft l={l} />
           </Tile>
           {s.games.length > 1 && l.pool_by_game.length > 0 && (
             <Tile id="shrink" span={12}>
@@ -112,14 +114,21 @@ export function DraftMore(props: DraftMoreProps) {
       <PageFilters
         keys={['window']}
         answer={ours}
-        actions={<Seg label="Show" value={tab} options={TABS} onChange={setTab} />}
+        actions={
+          <Seg
+            label="Show"
+            value={tab}
+            options={TABS}
+            onChange={(t) => setPick(t === TABS[0][0] ? undefined : t)}
+          />
+        }
       />
       {views[tab]() ?? <Status pending={!s.err} />}
     </div>
   )
 }
 
-function LaneView({ s, name }: DraftMoreProps) {
+function LaneView({ s, us, them }: DraftMoreProps) {
   const lanes = s.board?.lanes ?? []
   const l = s.ledger
   return (
@@ -135,10 +144,23 @@ function LaneView({ s, name }: DraftMoreProps) {
           lead="Champions expected to lead that lane by 250 gold or more at 15:00."
           sub="From the lane gold of both champions in the role, and their meetings."
         >
-          {l && <LaneAnswers l={l} name={name} />}
+          {l && <LaneAnswers l={l} us={us} them={them} />}
         </Block>
       </Tile>
     </Bento>
+  )
+}
+
+type StepListProps = { b: Board; us: string; them: string; onAdd: Series['add'] }
+
+function StepList({ b, us, them, onAdd }: StepListProps) {
+  const of = b.state.next_team
+  if (!of) return null
+  return (
+    <>
+      <AllOptions b={b} teams={{ of, vs: of === us ? them : us }} onAdd={onAdd} />
+      {b.options && <Replies o={b.options} of={of} />}
+    </>
   )
 }
 
@@ -168,8 +190,11 @@ function StepView({ s, us, them, name, habits }: DraftMoreProps) {
               : ''
           }
         >
-          {open ? <AllOptions b={b} onAdd={s.add} /> : <Note>This draft is done.</Note>}
-          {open && b.options && <Replies o={b.options} />}
+          {open ? (
+            <StepList b={b} us={us} them={them} onAdd={s.add} />
+          ) : (
+            <Note>This draft is done.</Note>
+          )}
         </Block>
       </Tile>
       {open && habits && next.kind === 'ban' && b.state.next_team === us && (
@@ -194,7 +219,7 @@ function StepView({ s, us, them, name, habits }: DraftMoreProps) {
                 : 'An estimate from rating and side only: the picks do not move it.'
             }
           >
-            <WinSteps win={b.win} side={sideOf(s.current, us)} name={name} />
+            <WinSteps win={b.win} side={sideOf(s.current, us)} />
           </Block>
         </Tile>
       )}

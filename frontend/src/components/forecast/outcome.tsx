@@ -2,7 +2,7 @@ import { Check, X } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 
-type Said = { who: string; name: string; art: ReactNode; right?: boolean }
+type Said = { who: string; name: ReactNode; art: ReactNode; right?: boolean }
 
 /** A tick or a cross, said out loud too. */
 export const Mark = ({ right }: { right: boolean }) => {

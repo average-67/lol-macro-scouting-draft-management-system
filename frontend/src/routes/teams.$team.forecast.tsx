@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { useHistory, useReplay } from '@/api/generated'
+import { type HistorySeries, useHistory, useReplay } from '@/api/generated'
 import { LastMatches } from '@/components/dash/last-matches'
 import { FailedNote } from '@/components/errors/failed-note'
 import { CallDraft } from '@/components/forecast/call-draft'
@@ -7,15 +7,33 @@ import { ScoreTile } from '@/components/forecast/score-tile'
 import { PageHead, Status } from '@/components/page-head/page-head'
 import { Bento, Tile } from '@/components/shared/bento'
 import { Block, Note } from '@/components/shared/layout'
+import { EmptyState } from '@/components/shared/section'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useTeamList } from '@/hooks/use-teams'
-import { pageSearch, PAGE_KEYS } from '@/lib/nav/page-search'
+import { pageSearch, PAGE_KEYS, type PageSearch } from '@/lib/nav/page-search'
 import { ok } from '@/lib/query/api'
 
 export const Route = createFileRoute('/teams/$team/forecast')({
   validateSearch: pageSearch(...PAGE_KEYS.forecast),
   component: Forecast,
 })
+
+function seriesOf(list: HistorySeries[], { series, vs }: PageSearch) {
+  if (series) return list.find((m) => m.key === series)
+  return list.find((m) => m.opponent === vs) ?? list.at(0)
+}
+
+const isMissing = (matches?: HistorySeries[], asked?: string, found?: HistorySeries) =>
+  !!matches && !!asked && !found
+
+type NoSeriesProps = { series: string; team: string }
+
+const NoSeries = ({ series, team }: NoSeriesProps) => (
+  <EmptyState
+    what="This series is not in the data"
+    why={`No past series ${series} of ${team} to call.`}
+  />
+)
 
 function Forecast() {
   const { team } = Route.useParams()
@@ -25,10 +43,8 @@ function Forecast() {
   const index = useHistory(team, { window: 'all' })
   const matches = ok(index.data)?.matches
   const list = matches?.filter((m) => m.replay) ?? []
-  const series =
-    list.find((m) => m.key === search.series) ??
-    list.find((m) => m.opponent === search.vs) ??
-    list.at(0)
+  const series = seriesOf(list, search)
+  const missing = isMissing(matches, search.series, series)
   const one = useReplay(team, series?.key ?? '', { query: { enabled: !!series } })
   const replay = ok(one.data)
   const pick = (key?: string) =>
@@ -52,7 +68,8 @@ function Forecast() {
               lead="Name a champion for each step, then see it beside ours."
               sub={`Our five come from ${name(team)}'s earlier games only. Both sides know the draft so far and the role of the next pick.`}
             >
-              {!series && <Note>No past series to call yet.</Note>}
+              {missing && <NoSeries series={search.series!} team={name(team)} />}
+              {!series && !missing && <Note>No past series to call yet.</Note>}
               {series && one.isPending && (
                 <Skeleton role="status" aria-label="Loading" className="late-in h-160" />
               )}

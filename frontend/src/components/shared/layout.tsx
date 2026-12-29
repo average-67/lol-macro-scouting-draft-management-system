@@ -151,7 +151,7 @@ export function Seg<T extends string>({ label, value, options, onChange }: SegPr
         ref={box}
         value={[value]}
         aria-label={label}
-        className="relative inline-flex w-fit max-w-full flex-wrap items-center"
+        className="relative inline-flex w-fit max-w-full flex-wrap items-center max-md:gap-y-4"
       >
         <span
           ref={pill}

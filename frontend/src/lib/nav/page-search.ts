@@ -1,4 +1,5 @@
 import { MapKind, MapPhase } from '@/api/generated'
+import { type Area, AREAS } from '@/lib/map/areas'
 import type { PageName } from './nav'
 
 export type PageSearch = {
@@ -13,17 +14,28 @@ export type PageSearch = {
   kind?: MapKind
   view?: 'difference'
   phase?: MapPhase
+  area?: Area
+  cell?: string
+  chosen?: string
   /** on Draft: the opponent takes its steps from our lists */
   auto?: true
+  show?: string
+  league?: string
+  patch?: string
   /** the past series to call */
   series?: string
+  match?: string
+  step?: string
+  matchVs?: string
+  matchPick?: string
 }
 
 const text = (v: unknown) => (typeof v === 'string' ? v : undefined)
+const textOrNumber = (v: unknown) =>
+  (typeof v === 'string' || typeof v === 'number') && String(v) ? String(v) : undefined
 
 const READ: { [K in keyof PageSearch]-?: (v: unknown) => PageSearch[K] } = {
-  window: (v) =>
-    (typeof v === 'string' || typeof v === 'number') && String(v) ? String(v) : undefined,
+  window: textOrNumber,
   vs: text,
   side: (v) => (v === 'blue' || v === 'red' ? v : undefined),
   game: (v) => ([1, 2, 3, 4, 5].includes(Number(v)) ? Number(v) : undefined),
@@ -34,23 +46,34 @@ const READ: { [K in keyof PageSearch]-?: (v: unknown) => PageSearch[K] } = {
   kind: (v) => (v === MapKind.kills || v === MapKind.deaths ? v : undefined),
   view: (v) => (v === 'difference' ? v : undefined),
   phase: (v) => (typeof v === 'string' && Object.hasOwn(MapPhase, v) ? (v as MapPhase) : undefined),
+  area: (v) => AREAS.find((a) => a === v),
+  cell: (v) => (/^\d+$/.test(String(v)) ? String(v) : undefined),
+  chosen: text,
   auto: (v) => (v === true || v === 'true' ? true : undefined),
+  show: text,
+  league: text,
+  patch: textOrNumber,
   series: text,
+  match: text,
+  step: textOrNumber,
+  matchVs: text,
+  matchPick: text,
 }
 
 export const PAGE_KEYS = {
-  start: ['window', 'vs', 'side', 'game', 'pick'],
-  draft: ['window', 'vs', 'auto'],
-  players: ['window', 'side', 'game', 'pick', 'player'],
-  champions: ['window', 'pick'],
+  start: ['window', 'vs', 'side', 'game'],
+  draft: ['window', 'vs', 'auto', 'show'],
+  players: ['window', 'side', 'game', 'player'],
+  champions: ['window', 'pick', 'league', 'patch'],
   items: ['window', 'item'],
   jungle: ['window'],
   objectives: ['window', 'side'],
-  maps: ['window', 'kind', 'side', 'view', 'phase'],
+  maps: ['window', 'kind', 'side', 'view', 'phase', 'area', 'cell'],
   economy: ['window', 'side'],
-  matchup: ['window', 'vs', 'gone', 'pick'],
+  matchup: ['window', 'vs', 'gone', 'chosen', 'matchPick'],
   forecast: ['vs', 'series'],
   report: ['window', 'vs'],
+  match: ['window', 'match', 'game', 'step'],
 } as const satisfies Record<PageName | 'start', readonly (keyof PageSearch)[]>
 
 export const pageSearch =
@@ -58,7 +81,7 @@ export const pageSearch =
   (raw: Record<string, unknown>) =>
     Object.fromEntries(keys.map((k) => [k, READ[k](raw[k])])) as Pick<PageSearch, K>
 
-export const searchFor = (page: PageName | undefined, raw: Record<string, unknown>) =>
+export const searchFor = (page: PageName | 'start' | undefined, raw: Record<string, unknown>) =>
   pageSearch(...(PAGE_KEYS[page ?? 'start'] as readonly (keyof PageSearch)[]))(raw)
 
 export const dropTeam = ({ team: _team, ...rest }: Record<string, unknown>) => rest
