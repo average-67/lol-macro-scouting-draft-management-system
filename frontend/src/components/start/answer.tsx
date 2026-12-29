@@ -8,6 +8,7 @@ import {
 import type { Call } from '@/components/shared/call-cards'
 import { Hero } from '@/components/shared/hero'
 import { Holds } from '@/components/shared/holds'
+import { ChampionName, PlayerName } from '@/components/shared/names'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useAccuracyRow } from '@/hooks/use-accuracy'
 import { useTeamList } from '@/hooks/use-teams'
@@ -133,11 +134,27 @@ function Plan({ them, us, window, games }: PlanProps) {
       title={`How should ${name(us)} draft against ${name(them)}?`}
       lead="From both teams' latest drafts."
       sub="Names to expect and names to have ready, not a promise: the badge opens its test on later games."
-      name={ban ? `Ban ${lead}` : lead}
+      name={
+        <>
+          {ban && 'Ban '}
+          <ChampionName name={lead} />
+        </>
+      }
       note={
-        ban
-          ? `${ban.in_pool_of ? `${ban.in_pool_of} plays it` : 'They may leave it open'}: ${shareText(ban.rate)}`
-          : 'The name they ban most'
+        ban ? (
+          <>
+            {ban.in_pool_of ? (
+              <>
+                <PlayerName name={ban.in_pool_of} /> plays it
+              </>
+            ) : (
+              'They may leave it open'
+            )}
+            : {shareText(ban.rate)}
+          </>
+        ) : (
+          'The name they ban most'
+        )
       }
       test={<Holds kind="ban_in_list" />}
       ground={icon ? splashOf(icon) : ''}
