@@ -125,6 +125,7 @@ export function LinesBlock({ slugs, names, window, gone }: LinesBlockProps) {
       title={`What does ${by} ban against ${on}?`}
       lead="Share of their meetings, then against everyone else."
       sub="History only, not a forecast."
+      few="meetings"
     >
       {q.isPending ? (
         <Skeleton role="status" className="h-24" aria-label="Loading" />

@@ -11,6 +11,7 @@ export function VisionBeforeTable({ rows }: { rows: VisionBefore[] }) {
       className="mt-(--g)"
       mark="ward"
       title="Do they ward before they take it?"
+      few="takes"
       lead="Takes with a Control Ward there in time."
       sub={`Control Wards only. A record, not a forecast. Games from 2026-01 to 2026-06 are left out${left > 0 ? `: ${unitCount(left)} left out, placements undercounted` : ''}`}
     >

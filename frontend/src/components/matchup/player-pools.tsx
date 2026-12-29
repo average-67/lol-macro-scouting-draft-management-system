@@ -18,7 +18,8 @@ export function EmptyPoolRow({ p, of }: EmptyPoolRowProps) {
   return (
     <li
       data-tip={tip(
-        `${p.player}: ${p.left} of ${names.length} comfort champions open`,
+        p.player,
+        `Comfort champions open: ${p.left} of ${names.length}`,
         ...p.pool.map(
           (c) => `${c.champion}: ${gamesLine(c.games)}${open.has(c.champion) ? '' : ', gone'}`,
         ),

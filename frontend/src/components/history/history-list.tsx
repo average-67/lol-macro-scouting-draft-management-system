@@ -138,7 +138,7 @@ function HistoryFilters({ cut, options }: HistoryFiltersProps) {
       )}
       {options.champions.length > 1 && (
         <Select
-          label="They picked"
+          label="Champion"
           any="Any champion"
           value={cut.matchPick ?? ''}
           options={options.champions.map((c) => ({ value: c, label: c }))}

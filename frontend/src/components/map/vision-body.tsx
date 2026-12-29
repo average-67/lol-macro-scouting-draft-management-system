@@ -1,4 +1,4 @@
-import { countText, isSmall, pct, percentText, wholePercent } from '@/lib/stats/shapes'
+import { countText, isSmall, pct, shareText, wholePercent } from '@/lib/stats/shapes'
 import { useMemo, useState } from 'react'
 import type { MapOut, MapPhase } from '@/api/generated'
 import { MAP_IMAGE } from '@/components/shared/champion-icon'
@@ -19,7 +19,7 @@ const perGame = (n: number, games: number) => (n / Math.max(games, 1)).toFixed(1
 function areaLines(rows: AreaRow[], noun: string, games: number): Line[] {
   const mean = (s: AreaRow['rate']) => (
     <>
-      {percentText(s)}, {perGame(s.count, games)} a game
+      {shareText(s, noun)}, {perGame(s.count, games)} a game
     </>
   )
   const top = [...rows].sort((a, b) => b.rate.count - a.rate.count)[0]

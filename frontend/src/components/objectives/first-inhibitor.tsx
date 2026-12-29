@@ -64,7 +64,7 @@ function Fact({ name, tone, share, seconds, league }: FactProps) {
   return (
     <Stat
       label={name}
-      value={<span className={cn(small && 'text-muted-foreground')}>{clock(seconds)}</span>}
+      value={clock(seconds)}
       art={
         <span
           aria-hidden

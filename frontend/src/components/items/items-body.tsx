@@ -106,13 +106,13 @@ function PlayerBuild({ p, unbuilt }: PlayerBuildProps) {
             items={p.first_two.map((t) => ({
               key: t.items.map((i) => i.item).join(),
               icon: (
-                <span className="flex gap-0.5">
+                <span className="flex gap-1.5">
                   {t.items.map((i) => (
                     <PickItem
                       key={i.item}
                       item={i.item}
                       icon={i.icon}
-                      size={28}
+                      size={24}
                       unbuilt={unbuilt}
                     />
                   ))}

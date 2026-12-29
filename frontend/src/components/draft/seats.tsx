@@ -101,7 +101,7 @@ function Seat({ role, side, player, taken, now, call, comfort, onChoose }: SeatP
       data-seat={role}
       data-tip={taken && `${taken.champion}, picked at step ${taken.seq}`}
       className={cn(
-        'relative flex min-h-14 items-center gap-2 px-2 lg:min-h-0 lg:flex-1 lg:gap-3 lg:px-4',
+        'relative flex min-h-14 items-center gap-2 px-2 lg:min-h-0 lg:flex-1 lg:px-4',
         red && 'flex-row-reverse text-right',
       )}
     >
@@ -126,7 +126,7 @@ function Seat({ role, side, player, taken, now, call, comfort, onChoose }: SeatP
       <span className="min-w-0 flex-1">
         <span
           className={cn(
-            'block truncate text-label font-semibold lg:text-section',
+            'line-clamp-2 text-label font-semibold lg:text-section',
             !champion && !now && 'text-foreground/95',
           )}
         >

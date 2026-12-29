@@ -74,7 +74,7 @@ it('drops a filter the new window does not have', () => {
 it('keeps the filters in the address, and opens a match on the game with the champion', () => {
   render(<HistoryList team="a" window="all" title="Recent" />)
   expect(rows()).toEqual(['b', 'c'])
-  fireEvent.change(screen.getByLabelText('They picked'), { target: { value: 'Ahri' } })
+  fireEvent.change(screen.getByLabelText('Champion'), { target: { value: 'Ahri' } })
   expect(url.getState()).toEqual({ matchPick: 'Ahri' })
   expect(asked.at(-1)).toMatchObject({ champion: 'Ahri', how: 'picked' })
   expect(rows()).toEqual(['b game 2', 'c game 2'])

@@ -61,11 +61,11 @@ export function TeamTop({ game, side, team, win, tested, turn }: TeamTopProps) {
   const slug = game[side]
   const red = side === 'red'
   return (
-    <div className={cn('min-w-0 space-y-3', red && 'text-right')}>
+    <div className={cn('flex min-w-0 flex-col justify-between gap-3', red && 'text-right')}>
       <div className={cn('flex items-center gap-3', red && 'flex-row-reverse')}>
         <TeamBadge slug={slug} tag={team.tag} className="size-9 lg:size-12" />
         <div className="min-w-0 flex-1">
-          <p className={cn('truncate text-section font-semibold lg:text-xl', TEXT[side])}>
+          <p className={cn('text-section font-semibold text-balance lg:text-xl', TEXT[side])}>
             {team.name}
           </p>
           <p className="truncate text-caption text-muted-foreground">

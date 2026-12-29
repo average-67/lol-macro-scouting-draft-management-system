@@ -35,7 +35,7 @@ export function PickItem({ item, icon, size, unbuilt }: PickItemProps) {
       aria-label={item}
       onClick={() => toggle(item)}
       className={cn(
-        'press inline-grid cursor-pointer place-items-center rounded-sm outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring max-md:min-h-11',
+        'press go-picture tap aria-pressed:shadow-[0_0_0_1px_var(--card),0_0_0_2px_var(--brand)]',
         pick && !on && !unbuilt && 'opacity-35',
       )}
     >

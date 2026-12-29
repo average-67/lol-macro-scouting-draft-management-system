@@ -78,7 +78,7 @@ export function Plan({ l, us }: Omit<SidesProps, 'them'>) {
               <span className="xn">
                 {unitCount(o.lane_games)} in the role
                 {o.met.total > 0
-                  ? `, ${a.champion} behind in ${o.met.count}/${o.met.total} meetings`
+                  ? `, ${a.champion} behind in ${xOfN(o.met, 'meetings')}`
                   : ', never met'}
               </span>
             </li>

@@ -123,6 +123,7 @@ export function ComfortPools({ m, opponent, slugs }: Pair) {
       title={`Can bans empty ${opponent}'s comfort pools?`}
       lead="Lit: still open. Players with one champion left or none come first."
       sub="A player's pool is their recent champions, weighted. Then how often a ban hit the pool in the meetings: a record, not a forecast. Champions marked as gone still count here."
+      few="meetings"
     >
       {m.empty_pools.length === 0 ? (
         <Note>No player is down to one comfort champion or none.</Note>

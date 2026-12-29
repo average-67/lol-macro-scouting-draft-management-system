@@ -42,14 +42,14 @@ export function LockBar({ kind, chosen, option, effect, busy, onLock, onSkip }: 
           chosen && [...chosen.roles.map((r) => `${ROLES[r]}. `), 'Not in our list for this step']
         )}
       </p>
-      <div className="relative mt-1 max-sm:w-full">
+      <div className="mt-1 flex w-full gap-2 sm:w-64">
         <Button
           size="touch"
           disabled={!chosen || busy}
           aria-label={chosen ? `${word} ${chosen.name}` : word}
           data-tip={kind === 'pick' && effect ? later(effect) : undefined}
           onClick={onLock}
-          className="h-12 w-full justify-center text-lg font-bold sm:w-64"
+          className="h-12 flex-1 justify-center text-lg font-bold"
         >
           {word}
         </Button>
@@ -59,7 +59,7 @@ export function LockBar({ kind, chosen, option, effect, busy, onLock, onSkip }: 
             size="touch"
             onClick={onSkip}
             disabled={busy}
-            className="text-muted-foreground sm:absolute sm:top-0.5 sm:left-full sm:ml-2 sm:whitespace-nowrap"
+            className="h-12 text-muted-foreground"
           >
             No ban
           </Button>

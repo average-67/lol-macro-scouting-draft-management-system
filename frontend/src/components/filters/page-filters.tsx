@@ -134,7 +134,7 @@ export function FilterBy({
       type="button"
       aria-pressed={on}
       aria-label={`Filter by ${name}`}
-      data-tip={on ? `Showing ${name} only: click to show all` : `Show ${name} only`}
+      data-tip={on ? `Showing ${name} only: press to show all` : `Show ${name} only`}
       onClick={() =>
         navigate({
           to: '.',
