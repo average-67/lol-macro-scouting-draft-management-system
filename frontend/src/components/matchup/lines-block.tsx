@@ -13,9 +13,9 @@ import { BannedPick } from './banned-pick'
 
 type Slugs = { team: string; opponent: string }
 
-type LineListProps = { lines: Line[]; owner: string }
+type LineListProps = { lines: Line[]; owner: string; fill?: string }
 
-function LineList({ lines, owner }: LineListProps) {
+function LineList({ lines, owner, fill }: LineListProps) {
   const { pick } = usePick()
   if (lines.length === 0) return <Note>Under 2 meetings in this window: no list.</Note>
   return (
@@ -35,30 +35,29 @@ function LineList({ lines, owner }: LineListProps) {
         ]
           .filter(Boolean)
           .join('\n'),
-        note: <LineNote line={l} owner={owner} />,
+        note: (
+          <>
+            Against everyone else{' '}
+            {l.elsewhere ? <Share share={l.elsewhere} compact unit="games" percent /> : '—'}
+          </>
+        ),
+        more: l.in_pool_of && <InPool line={l} owner={owner} />,
+        fill,
       }))}
     />
   )
 }
 
-type LineNoteProps = { line: Line; owner: string }
+type InPoolProps = { line: Line; owner: string }
 
-const LineNote = ({ line, owner }: LineNoteProps) => (
+const InPool = ({ line, owner }: InPoolProps) => (
   <>
-    <span className="block">
-      Against everyone else{' '}
-      {line.elsewhere ? <Share share={line.elsewhere} compact unit="games" percent /> : '—'}
-    </span>
-    {line.in_pool_of && (
-      <span className="block">
-        In {line.in_pool_of}&apos;s pool ({owner}).
-        {line.instead.length > 0 && (
-          <>
-            {' '}
-            Likeliest instead: {line.instead.join(', ')}. <Holds kind="instead_in_list" />
-          </>
-        )}
-      </span>
+    In {line.in_pool_of}&apos;s pool ({owner}).
+    {line.instead.length > 0 && (
+      <>
+        {' '}
+        Likeliest instead: {line.instead.join(', ')}. <Holds kind="instead_in_list" />
+      </>
     )}
   </>
 )
@@ -74,10 +73,10 @@ export function LinesBlock({ slugs, names, window, gone }: LinesBlockProps) {
   })
   const l = ok(q.data)
   const sides = [
-    { by: names.opponent, on: names.team, lines: l?.protect },
+    { by: names.opponent, on: names.team, lines: l?.protect, fill: 'bg-chart-2' },
     { by: names.team, on: names.opponent, lines: l?.target },
   ]
-  return sides.map(({ by, on, lines }) => (
+  return sides.map(({ by, on, lines, fill }) => (
     <Block
       key={by}
       mark="ban"
@@ -90,7 +89,7 @@ export function LinesBlock({ slugs, names, window, gone }: LinesBlockProps) {
       ) : !lines ? (
         <FailedNote res={q.data} />
       ) : (
-        <LineList lines={lines} owner={on} />
+        <LineList lines={lines} owner={on} fill={fill} />
       )}
     </Block>
   ))

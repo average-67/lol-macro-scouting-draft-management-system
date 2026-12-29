@@ -2,6 +2,7 @@ import type { Player, PoolChampion } from '@/api/generated'
 import { LoadingArt } from '@/components/shared/champion-icon'
 import { LaneLeaders } from '@/components/shared/lane-leaders'
 import { SubHead } from '@/components/shared/layout'
+import { fewKey } from '@/components/shared/legend'
 import { LevelTimes } from '@/components/shared/level-times'
 import { PickIcon } from '@/components/shared/pick-icon'
 import { PlayerFlag, PlayerRegion } from '@/components/shared/player-flag'
@@ -133,10 +134,12 @@ export function PlayerCard({ p }: { p: Player }) {
           {!!p.levels?.length && (
             <div className="mt-4 border-t border-border pt-3">
               <SubHead>Level times, beside the role in their league</SubHead>
-              <LevelTimes
-                label={`Level times of ${p.name}`}
-                rows={[{ key: p.name, levels: p.levels }]}
-              />
+              <div data-few={fewKey('games')}>
+                <LevelTimes
+                  label={`Level times of ${p.name}`}
+                  rows={[{ key: p.name, levels: p.levels }]}
+                />
+              </div>
             </div>
           )}
           {!!p.before?.length && (
@@ -147,10 +150,10 @@ export function PlayerCard({ p }: { p: Player }) {
           )}
         </div>
         {!!p.traits?.length && (
-          <div className="min-w-0 border-t border-border pt-4 lg:col-span-full">
-            <SubHead>
-              How they play, beside the role in their league: further right is higher
-            </SubHead>
+          <div
+            data-few={fewKey('games')}
+            className="min-w-0 border-t border-border pt-4 lg:col-span-full"
+          >
             <TraitList traits={p.traits} />
           </div>
         )}

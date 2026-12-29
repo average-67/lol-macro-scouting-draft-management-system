@@ -36,7 +36,7 @@ function Bans({ game, slug, side, turn }: BansProps) {
               </>
             ) : (
               <span aria-hidden className="absolute inset-0 grid place-items-center text-faint">
-                {done ? '–' : ''}
+                {done ? '—' : ''}
               </span>
             )}
           </li>

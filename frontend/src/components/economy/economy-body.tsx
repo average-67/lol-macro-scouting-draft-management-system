@@ -5,11 +5,11 @@ import { Holds } from '@/components/shared/holds'
 import { Block, Grid2, type Line, Verdict } from '@/components/shared/layout'
 import { LevelTimes } from '@/components/shared/level-times'
 import { Share } from '@/components/shared/share'
-import { GREY_UNDER, isSmall, solid, percent, xOfN } from '@/lib/stats/shapes'
+import { useTeamName } from '@/hooks/use-teams'
+import { countText, GREY_UNDER, isSmall, solid, percent } from '@/lib/stats/shapes'
 import { gapLine, tip } from '@/lib/stats/tip'
-import { capitalise } from '@/lib/text/format'
-import { gold } from './gold'
-import { unitCount } from '@/lib/text/units'
+import { capitalise, sampleText } from '@/lib/text/format'
+import { gapInThousands, signedText, unitCount } from '@/lib/text/units'
 
 function verdictLines({ gd15 }: EconomyOut) {
   const items: Line[] = []
@@ -19,8 +19,8 @@ function verdictLines({ gd15 }: EconomyOut) {
       rest: (
         <>
           Mean gold lead at 15:00{' '}
-          <span className="font-medium text-foreground">{gold(gd15.gold_at_15)}</span>, the league
-          0. Ahead in <Share share={gd15.ahead_in} unit="games" percent />.
+          <span className="font-medium text-foreground">{signedText(gd15.gold_at_15)}</span>, the
+          league 0. Ahead in <Share share={gd15.ahead_in} unit="games" percent />.
         </>
       ),
     })
@@ -32,16 +32,20 @@ const goldSteps = (ladder: EconomyOut['ladder']) =>
     if (l.gold_diff === null || l.league_gold_diff === null) return []
     const own = Math.round(l.gold_diff)
     const league = Math.round(l.league_gold_diff)
-    const amount = String(l.games.count)
+    const gap = own - league
     return [
       {
         key: String(l.minute),
         label: `${l.minute} min`,
-        gap: own - league,
-        text: gold(league === 0 ? own : own - league),
-        amount,
+        gap,
+        text: gapInThousands(gap),
+        amount: countText(l.games.count),
         few: l.games.count < GREY_UNDER,
-        tip: tip(`${l.minute} min: ${gold(own)} gold`, gapLine(own, league, String), xOfN(l.games)),
+        tip: tip(
+          `${l.minute} min: ${signedText(own)} gold`,
+          gapLine(own, league, countText),
+          sampleText(l.games),
+        ),
       },
     ]
   })
@@ -56,12 +60,12 @@ const laneGaps = (roles: EconomyOut['roles']): GapItem[] =>
             label: <span className="capitalize">{r.role}</span>,
             value: r.gold_diff_15,
             league: 0,
-            text: gold(r.gold_diff_15),
+            text: signedText(r.gold_diff_15),
             games: unitCount(r.games),
             small: r.games < GREY_UNDER,
             tip: tip(
               `${capitalise(r.role)} lane`,
-              `${gold(r.gold_diff_15)} gold on the lane opponent at 15:00`,
+              `${signedText(r.gold_diff_15)} gold on the lane opponent at 15:00`,
               `Mean of ${unitCount(r.games)}`,
             ),
           },
@@ -100,7 +104,7 @@ function wardsAndPlates({ control_wards: wards, outer_plates: plates }: EconomyO
   const rows = [
     wards && {
       key: 'wards',
-      name: 'Control wards bought, per minute',
+      name: 'Control wards bought a minute',
       value: wards.buys_per_min,
       league: wards.league_buys_per_min,
       games: wards.games,
@@ -108,7 +112,7 @@ function wardsAndPlates({ control_wards: wards, outer_plates: plates }: EconomyO
     },
     plates && {
       key: 'plates',
-      name: 'Turret plates before 14:00, per game',
+      name: 'Turret plates a game, before 14:00',
       value: plates.plates_per_game,
       league: plates.league_plates_per_game,
       games: plates.games,
@@ -131,15 +135,20 @@ function wardsAndPlates({ control_wards: wards, outer_plates: plates }: EconomyO
             league: x.league,
             text: two(x.value),
             leagueText: two(x.league),
-            games: xOfN(x.games),
+            games: sampleText(x.games),
             small: isSmall(x.games),
-            tip: tip(`${x.name}: ${two(x.value)}`, gapLine(x.value, x.league, two), xOfN(x.games)),
+            tip: tip(
+              `${x.name}: ${two(x.value)}`,
+              gapLine(x.value, x.league, two),
+              sampleText(x.games),
+            ),
           },
         ],
   )
 }
 
 function EconomyBlocks({ e }: { e: EconomyOut }) {
+  const team = useTeamName()
   const extra = wardsAndPlates(e)
   return (
     <Grid2>
@@ -156,7 +165,7 @@ function EconomyBlocks({ e }: { e: EconomyOut }) {
         title="Who farms more than the league?"
         aside={<Holds kind="cs15" />}
         lead="Creeps a minute. Right of the line: more than the league in the role."
-        sub="Creep score per minute at 15:00, each role's main player. Roles with under 2 games are left out."
+        sub="Creeps a minute at 15:00, each role's main player. Roles with under 2 games are left out."
       >
         <GapList items={farmGaps(e.players)} />
       </Block>
@@ -169,10 +178,10 @@ function EconomyBlocks({ e }: { e: EconomyOut }) {
           sub="Mean gold lead at each checkpoint. Checkpoints under 2 games are left out."
         >
           <GapChart
-            names={['Them', 'League']}
+            names={[team, 'League']}
             steps={goldSteps(e.ladder)}
             least={400}
-            caption={`Games with a value, of ${e.ladder[0].games.total}`}
+            caption={`Games with a value, of ${countText(e.ladder[0].games.total)}`}
             axis="Minute of the game"
             few="games"
           />

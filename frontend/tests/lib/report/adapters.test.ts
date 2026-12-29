@@ -26,7 +26,7 @@ it('marks an average so the report never prints its sample as a percentage', () 
   })
   expect(plan.held).toEqual([
     expect.objectContaining({
-      name: 'Vision score per minute',
+      name: 'Vision score a minute',
       value: '9.0',
       detail: 'league 8.8',
     }),

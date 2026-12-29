@@ -69,7 +69,7 @@ function FilteredHistory({
         record &&
         h &&
         h.matches.length > 0 && (
-          <span className="font-label text-caption text-faint">
+          <span className="xn ml-auto">
             Won {h.series_record.count} of {h.series_record.total} series
           </span>
         )

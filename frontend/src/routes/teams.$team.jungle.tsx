@@ -5,7 +5,7 @@ import { PageHead, Status } from '@/components/page-head/page-head'
 import { Verdict, Block, Note } from '@/components/shared/layout'
 import { Against } from '@/components/shared/row'
 import { TimeDots } from '@/components/shared/time-dots'
-import { useTop } from '@/hooks/use-top'
+import { useTeamName } from '@/hooks/use-teams'
 import { BarList } from '@/components/shared/bars'
 import { Share } from '@/components/shared/share'
 import { ChampionIcon } from '@/components/shared/champion-icon'
@@ -42,7 +42,7 @@ function Jungle() {
 
 type FirstClearsProps = { list: ObjectivesOut['first_clears'] }
 
-const MARKS = [{ key: 'team', name: 'Them', look: 'bg-bar' }]
+const MARKS = [{ key: 'team', name: 'First clear', look: 'bg-bar' }]
 
 const isFew = (c: FirstClear) => c.games < GREY_UNDER
 
@@ -72,19 +72,15 @@ function clearRow(c: FirstClear) {
 type ClearsProps = { list: FirstClear[] }
 
 function Clears({ list }: ClearsProps) {
-  const { rows, toggle } = useTop(list)
   if (list.length === 0) return <Note>No jungle clears recorded in this window.</Note>
   return (
-    <>
-      <TimeDots
-        label="First camp clear by champion"
-        few="games"
-        format={clock}
-        marks={MARKS}
-        rows={rows.map(clearRow)}
-      />
-      {toggle}
-    </>
+    <TimeDots
+      label="First camp clear by champion"
+      few="games"
+      format={clock}
+      marks={MARKS}
+      rows={list.map(clearRow)}
+    />
   )
 }
 
@@ -103,8 +99,9 @@ function FirstClears({ list }: FirstClearsProps) {
 }
 
 function Body({ j }: { j: JungleOut }) {
+  const team = useTeamName()
   const rows = [
-    { key: 'team', label: 'Them', rate: j.team },
+    { key: 'team', label: team, rate: j.team },
     { key: 'blue', label: 'League, blue side', rate: j.league.blue },
     { key: 'red', label: 'League, red side', rate: j.league.red },
   ]

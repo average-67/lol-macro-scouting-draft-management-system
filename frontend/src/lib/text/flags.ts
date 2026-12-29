@@ -3,15 +3,15 @@ import { percentOf, percentText } from '@/lib/stats/shapes'
 
 const MEASURE: Partial<Record<AccuracyKind, { label: string; unit: string; digits?: number }>> = {
   gd15: { label: 'Gold lead at 15:00', unit: 'gold', digits: 0 },
-  vision: { label: 'Vision score per minute', unit: '' },
-  wards_cleared: { label: 'Wards cleared per minute', unit: '', digits: 2 },
-  trait_vision_per_min: { label: 'Vision score per minute', unit: '', digits: 2 },
-  trait_wards_cleared_per_min: { label: 'Wards cleared per minute', unit: '', digits: 2 },
+  vision: { label: 'Vision score a minute', unit: '' },
+  wards_cleared: { label: 'Wards cleared a minute', unit: '', digits: 2 },
+  trait_vision_per_min: { label: 'Vision score a minute', unit: '', digits: 2 },
+  trait_wards_cleared_per_min: { label: 'Wards cleared a minute', unit: '', digits: 2 },
   trait_damage_share: { label: 'Share of team damage', unit: '%', digits: 0 },
-  trait_cs_per_min_15: { label: 'Creep score per minute to 15:00', unit: '' },
-  trait_cs_diff_10: { label: 'Creep score lead at 10:00', unit: 'creeps', digits: 0 },
-  trait_cs_diff_15: { label: 'Creep score lead at 15:00', unit: 'creeps', digits: 0 },
-  trait_cs_diff_20: { label: 'Creep score lead at 20:00', unit: 'creeps', digits: 0 },
+  trait_cs_per_min_15: { label: 'Creeps a minute to 15:00', unit: '' },
+  trait_cs_diff_10: { label: 'Creeps lead at 10:00', unit: 'creeps', digits: 0 },
+  trait_cs_diff_15: { label: 'Creeps lead at 15:00', unit: 'creeps', digits: 0 },
+  trait_cs_diff_20: { label: 'Creeps lead at 20:00', unit: 'creeps', digits: 0 },
   trait_xp_diff_10: { label: 'Experience lead at 10:00', unit: 'xp', digits: 0 },
   trait_xp_diff_15: { label: 'Experience lead at 15:00', unit: 'xp', digits: 0 },
   trait_xp_diff_20: { label: 'Experience lead at 20:00', unit: 'xp', digits: 0 },
@@ -51,8 +51,11 @@ const isLead = (kind: AccuracyKind) => kind === 'gd15' || kind.includes('_diff_'
 export function flagValue(f: Flag) {
   const m = flagMeasure(f)
   if (!m) return percentText(f)
-  const sign = !isLead(f.kind) || m.value === 0 ? '' : m.value > 0 ? '+' : '−'
-  return `${sign}${Math.abs(m.value).toFixed(m.digits)}${m.unit === '%' ? '%' : ''}`
+  const text = m.value.toLocaleString('en-US', {
+    minimumFractionDigits: m.digits,
+    signDisplay: isLead(f.kind) ? 'exceptZero' : 'auto',
+  })
+  return `${text}${m.unit === '%' ? '%' : ''}`
 }
 
 export function flagLeague(f: Flag) {

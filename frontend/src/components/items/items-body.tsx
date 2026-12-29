@@ -9,8 +9,8 @@ import { Block, Grid2, type Line, SubHead, Verdict } from '@/components/shared/l
 import { PlayerFlag } from '@/components/shared/player-flag'
 import { Share } from '@/components/shared/share'
 import { usePick } from '@/hooks/use-pick'
-import { percent, shareText, solid, xOfN } from '@/lib/stats/shapes'
-import { clock } from '@/lib/text/format'
+import { percent, shareText, solid } from '@/lib/stats/shapes'
+import { clock, sampleText } from '@/lib/text/format'
 import { FirstItemStrip } from './first-item-strip'
 
 const CLEAR_GAP = 30
@@ -29,7 +29,7 @@ function verdict(players: PlayerItems[]): Line[] {
     .slice(0, 2)
     .map(({ p, own, league, gap }) => ({
       lead: `${p.name} finishes a first item ${Math.abs(gap)} seconds ${gap < 0 ? 'sooner' : 'later'} than the league.`,
-      rest: `${clock(own)} against ${clock(league)} for the role, ${xOfN(p.first_item_games)}.`,
+      rest: `${clock(own)} against ${clock(league)} for the role, ${sampleText(p.first_item_games)}.`,
     }))
 }
 
@@ -96,7 +96,7 @@ function PlayerBuild({ p }: { p: PlayerItems }) {
               icon: (
                 <span className="flex gap-0.5">
                   {t.items.map((i) => (
-                    <PickItem key={i.item} item={i.item} icon={i.icon} size={28} />
+                    <PickItem key={i.item} item={i.item} icon={i.icon} size={32} />
                   ))}
                 </span>
               ),

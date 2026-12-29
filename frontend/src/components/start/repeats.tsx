@@ -28,7 +28,7 @@ export function RepeatsList({ h, title = 'Which bans and picks repeat?' }: Repea
       mark="crown"
       title={title}
       aside={
-        <span className="xn">
+        <span className="xn ml-auto">
           {windowLabel(h.window)}, {unitCount(h.games)}
         </span>
       }

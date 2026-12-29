@@ -23,7 +23,7 @@ describe('TraitList', () => {
     render(
       <TraitList traits={[trait({}), trait({ trait: 'damage_share', rank: 10, value: 0.25 })]} />,
     )
-    expect(screen.getByText('1.90 per min')).toBeTruthy()
+    expect(screen.getByText('1.90')).toBeTruthy()
     expect(screen.getByText('25%')).toBeTruthy()
     expect(screen.getAllByText('18/20 games')).toHaveLength(2)
     expect(screen.getByText('rank 2 of 20')).toBeTruthy()
@@ -41,13 +41,13 @@ describe('rankPos and groups', () => {
   it('puts a lead in its row and minute, and greys a small sample', () => {
     render(
       <TraitList
-        traits={[trait({ trait: 'xp_diff_10', value: 120, played: { count: 3, total: 5 } })]}
+        traits={[trait({ trait: 'xp_diff_10', value: 1120, played: { count: 3, total: 5 } })]}
       />,
     )
     const strip = screen.getByRole('img', {
       name: 'Experience lead at 10:00: rank 2 of 20 in the role',
     })
     expect(strip.parentElement!.className).toContain('text-muted-foreground')
-    expect(strip.parentElement!.textContent).toContain('+120')
+    expect(strip.parentElement!.textContent).toContain('+1,120')
   })
 })

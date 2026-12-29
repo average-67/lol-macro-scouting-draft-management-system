@@ -82,7 +82,7 @@ export function GameGrid({ label, columns, rows }: GameGridProps) {
             <td className="w-32" />
             {columns.map((c) => (
               <th key={c.title} scope="col" className="text-left">
-                {c.title} {c.note && <span className="xn">{c.note}</span>}
+                {c.title} {c.note && <span className="xn whitespace-nowrap">{c.note}</span>}
               </th>
             ))}
           </tr>
@@ -98,7 +98,7 @@ export function GameGrid({ label, columns, rows }: GameGridProps) {
                   key={columns[i].title}
                   className="py-3 text-left text-label text-muted-foreground"
                 >
-                  {Array.isArray(cell) ? <Icons list={cell} banned={r.banned} /> : cell || '–'}
+                  {Array.isArray(cell) ? <Icons list={cell} banned={r.banned} /> : cell || '—'}
                 </td>
               ))}
             </tr>

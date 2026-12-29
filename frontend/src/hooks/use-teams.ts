@@ -53,6 +53,8 @@ export function useScouting() {
   return { slug, search, list, team, window: search.window ?? WindowKind.all }
 }
 
+export const useTeamName = () => useScouting().team?.name ?? 'Them'
+
 export function useTeamOption(slug?: string): TeamOption | undefined {
   return useTeamList().options.find((t) => t.slug === slug)
 }

@@ -120,7 +120,7 @@ export function BusiestCells({
               )}
               className={cn(
                 'row-live cursor-pointer',
-                (c.id === pinned || c.id === hover) && 'bg-accent',
+                (c.id === pinned || c.id === hover) && 'bg-accent-tint',
               )}
               onMouseEnter={() => onHover(c.id)}
               onMouseLeave={() => onHover(null)}

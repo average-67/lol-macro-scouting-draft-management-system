@@ -7,9 +7,9 @@ import { PlayerFlag } from '@/components/shared/player-flag'
 import { Against } from '@/components/shared/row'
 import { Share } from '@/components/shared/share'
 import { TimeDots } from '@/components/shared/time-dots'
-import { isSmall, xOfN } from '@/lib/stats/shapes'
+import { isSmall } from '@/lib/stats/shapes'
 import { againstLine, gamesLine, tip } from '@/lib/stats/tip'
-import { capitalise, clock, clockGap } from '@/lib/text/format'
+import { capitalise, clock, clockGap, sampleText } from '@/lib/text/format'
 
 const MARKS = [
   { key: 'player', name: 'Player', look: 'bg-bar' },
@@ -28,7 +28,7 @@ const rowTip = (p: PlayerItems) =>
     `${p.name}: first item at ${clock(p.first_item_clock_s)}`,
     p.league_first_item_clock_s !== null &&
       `${clockGap(p.first_item_clock_s, p.league_first_item_clock_s)}, league ${clock(p.league_first_item_clock_s)}`,
-    xOfN(p.first_item_games),
+    sampleText(p.first_item_games),
     `Done by 12:00: ${gamesLine(p.first_item_by_12)}`,
     againstLine(p.first_item_by_12, p.league_first_item_by_12),
   )
@@ -52,7 +52,7 @@ export function FirstItemStrip({ players }: { players: PlayerItems[] }) {
               <Against
                 text={<span className="font-medium">{clock(p.first_item_clock_s)}</span>}
                 league={clock(p.league_first_item_clock_s)}
-                sample={xOfN(p.first_item_games)}
+                sample={sampleText(p.first_item_games)}
                 few={isSmall(p.first_item_games)}
               />
             ),

@@ -7,7 +7,7 @@ import { openComfort, ROLES } from '@/lib/draft/series'
 import { xOfN } from '@/lib/stats/shapes'
 import { gamesLine, tip } from '@/lib/stats/tip'
 import { cn } from '@/lib/utils'
-import { unitCount } from '@/lib/text/units'
+import { signedText, unitCount } from '@/lib/text/units'
 
 export function Plan({ l, us, name }: { l: Ledger; us: string; name: (s: string) => string }) {
   const rows = l.answers_left.filter((a) => a.team !== us && a.open.length > 0)
@@ -167,7 +167,7 @@ export function LaneAnswers({ l, name }: LedgerProps) {
                         key={o.champion}
                         className="row-live flex items-center gap-1.5 rounded-sm"
                         data-tip={tip(
-                          `${o.champion} into ${a.champion}: +${o.edge_gold} gold at 15:00`,
+                          `${o.champion} into ${a.champion}: ${signedText(o.edge_gold)} gold at 15:00`,
                           `${unitCount(o.lane_games)} of ${o.champion} in the role`,
                           o.met.total > 0
                             ? `${a.champion} behind in ${gamesLine(o.met, 'meetings')}`
@@ -175,7 +175,7 @@ export function LaneAnswers({ l, name }: LedgerProps) {
                         )}
                       >
                         <ChampionIcon name={o.champion} size={20} />
-                        {o.champion} <span className="font-medium">+{o.edge_gold}</span>
+                        {o.champion} <span className="font-medium">{signedText(o.edge_gold)}</span>
                         <span className="xn">
                           {o.met.total > 0 ? xOfN(o.met, 'meetings') : 'never met'}
                         </span>

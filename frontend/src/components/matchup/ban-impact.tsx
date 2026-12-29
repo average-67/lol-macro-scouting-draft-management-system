@@ -43,7 +43,7 @@ export function BanImpact({
       ) : (
         <PairBars
           label="Games won with the champion banned and open"
-          names={['Banned', 'Open']}
+          names={['Won when banned', 'Won when open']}
           unit="games"
           items={rows}
         />

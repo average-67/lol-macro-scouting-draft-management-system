@@ -131,7 +131,7 @@ export function MapPanel(p: MapProps) {
   const where = hot && zoom.toScreen(hot.u, hot.v)
   return (
     <figure className="flex h-full flex-col">
-      <figcaption className="mb-2 flex items-baseline justify-between gap-2">
+      <figcaption className="mb-2 flex flex-wrap items-baseline justify-between gap-x-2">
         <h3 className="text-section font-semibold">{p.title}</h3>
         <span className="text-label text-muted-foreground">{p.caption}</span>
       </figcaption>

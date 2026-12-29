@@ -3,8 +3,9 @@ import { GapBar } from '@/components/shared/gap-list'
 import { Holds } from '@/components/shared/holds'
 import { SubHead } from '@/components/shared/layout'
 import { greyClass } from '@/lib/stats/count'
-import { isSmall, xOfN } from '@/lib/stats/shapes'
+import { isSmall } from '@/lib/stats/shapes'
 import { gapLine, tip } from '@/lib/stats/tip'
+import { sampleText } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
 
 type Look = { label: string; unit: string; digits: number; scale?: number; signed?: boolean }
@@ -17,16 +18,19 @@ const LEADS = [
 const MINUTES = [10, 15, 20] as const
 
 const RATES: Partial<Record<TraitKey, Look>> = {
-  cs_per_min_15: { label: 'Creeps at 15:00', unit: 'per min', digits: 1 },
+  cs_per_min_15: { label: 'Creeps a minute to 15:00', unit: '', digits: 1 },
   damage_share: { label: 'Share of team damage', unit: '%', digits: 0, scale: 100 },
-  vision_per_min: { label: 'Vision score', unit: 'per min', digits: 2 },
-  wards_cleared_per_min: { label: 'Wards cleared', unit: 'per min', digits: 2 },
+  vision_per_min: { label: 'Vision score a minute', unit: '', digits: 2 },
+  wards_cleared_per_min: { label: 'Wards cleared a minute', unit: '', digits: 2 },
 }
 
-const shown = (v: number, l: Look) => {
-  const text = (v * (l.scale ?? 1)).toFixed(l.digits)
-  if (/^-0\.?0*$/.test(text)) return text.slice(1) // a lead that rounds to zero has no sign
-  return l.signed && !text.startsWith('-') && Number(text) > 0 ? `+${text}` : text
+const shown = (v: number, { unit, digits, scale = 1, signed }: Look) => {
+  const rounded = Number((v * scale).toFixed(digits)) || 0
+  const text = rounded.toLocaleString('en-US', {
+    minimumFractionDigits: digits,
+    signDisplay: signed ? 'exceptZero' : 'auto',
+  })
+  return `${text}${unit}`
 }
 
 /** Top or bottom three of the role: the only ranks the traits test covers. */
@@ -40,17 +44,20 @@ type StripProps = { t: Trait; look: Look; label?: string; named?: Trait; room?: 
 
 function Strip({ t, look, label, named, room }: StripProps) {
   const pos = rankPos(t)
-  const text = (v: number) =>
-    `${shown(v, look)}${look.unit && (look.unit === '%' ? '%' : ` ${look.unit}`)}`
+  const text = (v: number) => shown(v, look)
   return (
     <div
       data-tip={tip(
         `${look.label}: ${text(t.value)}`,
         look.signed ? undefined : gapLine(t.value, t.league, text, 'the role'),
         `Rank ${t.rank} of ${t.ranked} in the role`,
-        xOfN(t.played),
+        sampleText(t.played),
       )}
-      className={cn('row-live -m-1 min-w-0 rounded-sm p-1', greyClass(t.played))}
+      tabIndex={0}
+      className={cn(
+        'row-live -m-1 min-w-0 rounded-sm p-1 focus-visible:outline-2 focus-visible:outline-ring',
+        greyClass(t.played),
+      )}
     >
       {label && <span>{label}</span>}
       <span
@@ -70,16 +77,11 @@ function Strip({ t, look, label, named, room }: StripProps) {
         {t.ranked >= 8 && atEdge(t) && <Holds kind={t.kind} />}
       </div>
       <div className="text-caption text-muted-foreground tabular-nums">
-        {!look.signed && (
-          <span className="block">
-            role {shown(t.league, look)}
-            {look.unit === '%' && '%'}
-          </span>
-        )}
+        {!look.signed && <span className="block">role {text(t.league)}</span>}
         <span className="block">
           rank {t.rank} of {t.ranked}
         </span>
-        <span className="block">{xOfN(t.played)}</span>
+        <span className="block">{sampleText(t.played)}</span>
       </div>
     </div>
   )
@@ -92,7 +94,7 @@ function Leads({ traits, named }: { traits: Trait[]; named?: Trait }) {
   const grid = 'grid grid-cols-3 gap-x-4 gap-y-1 sm:grid-cols-[6rem_repeat(3,minmax(0,1fr))]'
   return (
     <section aria-label="Against the lane opponent">
-      <SubHead>Lead over the lane opponent</SubHead>
+      <SubHead>Lead over the lane opponent, beside the role in their league</SubHead>
       <div className="grid gap-3">
         <div className={cn(grid, 'font-medium')}>
           {MINUTES.map((m, i) => (
@@ -138,7 +140,7 @@ export function TraitList({ traits }: { traits: Trait[] }) {
     <div aria-label="Traits" className="grid gap-x-12 gap-y-6 lg:grid-cols-[3fr_2fr]">
       <Leads traits={traits} named={named} />
       <section aria-label="Over the game">
-        <SubHead>Over the game</SubHead>
+        <SubHead>Over the game, beside the role in their league</SubHead>
         <div className="grid grid-cols-2 gap-x-6 gap-y-4">
           {rates.map(({ t, look }) => (
             <Strip key={t.trait} t={t} look={look} label={look.label} named={named} />

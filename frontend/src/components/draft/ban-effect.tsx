@@ -23,14 +23,13 @@ export function BanEffect({ champions, gone, name, onBan }: BanEffectProps) {
       sub="One team's record: across the league a ban changes little."
     >
       <PairBars
-        names={['Banned', 'Open']}
+        names={['Won when banned', 'Won when open']}
         unit="games"
         onPick={onBan}
         items={rows.map(({ champion, impact }) => ({
           key: champion,
           label: champion,
           name: `Ban ${champion}?`,
-          hint: 'Games they won',
           icon: <ChampionIcon name={champion} size={32} banned />,
           a: impact.banned,
           b: impact.open,

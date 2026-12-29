@@ -5,7 +5,7 @@ import { Against } from '@/components/shared/row'
 import { TimeDots } from '@/components/shared/time-dots'
 import { isSmall, xOfN } from '@/lib/stats/shapes'
 import { gamesLine, tip } from '@/lib/stats/tip'
-import { clock } from '@/lib/text/format'
+import { clock, clockGap } from '@/lib/text/format'
 import { TURRET } from './objective-data'
 
 const MARKS = [
@@ -41,7 +41,15 @@ function row(t: Turret) {
     ),
     dots,
     few,
-    tip: tip(name, ...dots.map((d) => d.seconds !== null && d.tip.split('\n')[0])),
+    tip: tip(
+      name,
+      t.clock_s !== null && `They take it at ${clock(t.clock_s)}: ${gamesLine(t.took)}`,
+      t.clock_s !== null &&
+        t.league_clock_s !== null &&
+        `${clockGap(t.clock_s, t.league_clock_s)}, league ${clock(t.league_clock_s)}`,
+      t.lost_clock_s !== null &&
+        `They lose theirs at ${clock(t.lost_clock_s)}: ${gamesLine(t.lost)}`,
+    ),
   }
 }
 

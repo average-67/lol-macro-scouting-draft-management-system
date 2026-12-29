@@ -2,6 +2,7 @@ import { once } from '@/lib/query/query'
 import { useState } from 'react'
 import { type ChampionEntry, useChampions } from '@/api/generated'
 import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
 import type { Series } from '@/hooks/use-series'
 import { useTheirStep } from '@/hooks/use-their-step'
 import {
@@ -160,7 +161,7 @@ export function DraftRoom({ s, sides }: DraftRoomProps) {
               champions={champions}
               missing={
                 champions.length > 0 ? undefined : list.isFetching ? (
-                  'Loading the champions'
+                  <Skeleton role="status" aria-label="Loading" className="h-80" />
                 ) : (
                   <Button onClick={() => void list.refetch()}>Load the champions again</Button>
                 )

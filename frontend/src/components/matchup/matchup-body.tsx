@@ -83,9 +83,9 @@ function MatchupKpis({ m, team }: Pick<BodyProps, 'm' | 'team'>) {
     <Block className="mt-(--g)" mark="sword" title="Who won their meetings?" lead="" sub="">
       {h ? (
         <Stats label="Meetings">
-          <Stat label={`${team} won their meetings`} share={h.games} />
-          <Stat label={`${team} won a series`} share={h.series_won} unit="series" />
-          <Stat label={`${team} picked first`} share={h.first_pick} />
+          <Stat label={`Games ${team} won`} share={h.games} />
+          <Stat label={`Series ${team} won`} share={h.series_won} unit="series" />
+          <Stat label={`Games ${team} picked first`} share={h.first_pick} />
         </Stats>
       ) : (
         <Note>Under 2 meetings in this window: no head-to-head.</Note>

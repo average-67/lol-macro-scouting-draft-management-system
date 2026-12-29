@@ -40,18 +40,18 @@ function Terms() {
           body: (
             <ul className="space-y-1.5">
               <li>
-                <strong>Match data</strong> comes from GRID (© GRID eSports GmbH, Riot Games; © 2026
-                Cloud9 Esports) under a licence for this hackathon. We show results and statistics
-                only, never the raw data. {GRID_LINE}.
+                <strong className="font-semibold">Match data</strong> comes from GRID (© GRID
+                eSports GmbH, Riot Games; © 2026 Cloud9 Esports) under a licence for this hackathon.
+                We show results and statistics only, never the raw data. {GRID_LINE}.
               </li>
               <li>
-                <strong>Champion, item and map images</strong> come from Riot's Data Dragon and
-                belong to Riot Games.
+                <strong className="font-semibold">Champion, item and map images</strong> come from
+                Riot's Data Dragon and belong to Riot Games.
               </li>
               <li>
-                <strong>Team names and logos</strong> belong to their teams and are shown only to
-                identify them. A team whose terms ask for permission first gets a plain badge, and
-                any team can ask us to remove its logo.
+                <strong className="font-semibold">Team names and logos</strong> belong to their
+                teams and are shown only to identify them. A team whose terms ask for permission
+                first gets a plain badge, and any team can ask us to remove its logo.
               </li>
             </ul>
           ),

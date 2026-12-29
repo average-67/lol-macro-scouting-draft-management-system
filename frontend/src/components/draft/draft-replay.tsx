@@ -48,7 +48,7 @@ function StepIcon({ s, first, on, onClick }: StepIconProps) {
           className={cn('rounded-md', first && 'outline-2 outline-gold')}
         />
       ) : (
-        <span className="grid size-[34px] place-items-center rounded-md bg-secondary">–</span>
+        <span className="grid size-[34px] place-items-center rounded-md bg-secondary">—</span>
       )}
       <span
         aria-hidden

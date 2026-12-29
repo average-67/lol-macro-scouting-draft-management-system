@@ -6,16 +6,20 @@ import { PlayerFlag } from '@/components/shared/player-flag'
 import { BarList } from '@/components/shared/bars'
 import { IconShares, ICON_SIZE } from '@/components/shared/icon-shares'
 import { SubHead } from '@/components/shared/layout'
+import { fewKey } from '@/components/shared/legend'
 import { Figure, Stat, Stats } from '@/components/shared/stat'
 import { Card } from '@/components/ui/card'
 import { xOfN } from '@/lib/stats/shapes'
 import { shareTip, tip } from '@/lib/stats/tip'
 import { clock } from '@/lib/text/format'
 import { unitCount } from '@/lib/text/units'
+import { cn } from '@/lib/utils'
 
-function Part({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
+type PartProps = { title: string; note?: string; wide?: boolean; children: ReactNode }
+
+function Part({ title, note, wide, children }: PartProps) {
   return (
-    <section className="min-w-0">
+    <section className={cn('min-w-0', wide && 'md:col-span-2')}>
       <SubHead>
         {title}
         {note && <span className="font-normal text-faint">, {note}</span>}
@@ -59,7 +63,7 @@ export function ChampionCard({ c }: { c: TeamChampion }) {
               />
             ))}
           </Stats>
-          <div className="grid gap-x-10 gap-y-6 md:grid-cols-2">
+          <div data-few={fewKey('games')} className="grid gap-x-10 gap-y-6 md:grid-cols-2">
             <Part title="Picked in which game of a series">
               <BarList
                 stacked
@@ -104,7 +108,8 @@ export function ChampionCard({ c }: { c: TeamChampion }) {
                     `${c.ultimates_per_game} ultimates a game`,
                     `Mean of ${unitCount(c.detail_games)} with in-game detail`,
                   )}
-                  className="row-live flex items-center gap-3 rounded-sm"
+                  tabIndex={0}
+                  className="row-live flex items-center gap-3 rounded-sm focus-visible:outline-2 focus-visible:outline-ring"
                 >
                   <Spells name={c.champion} size={40} ultimate />
                   <Figure
@@ -131,7 +136,7 @@ export function ChampionCard({ c }: { c: TeamChampion }) {
               </Part>
             )}
             {c.items.length > 0 && (
-              <Part title="Items bought in the game">
+              <Part wide title="Items bought in the game">
                 <ItemRow
                   label={`Items on ${c.champion}`}
                   items={c.items}

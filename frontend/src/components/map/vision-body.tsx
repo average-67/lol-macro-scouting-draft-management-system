@@ -1,4 +1,4 @@
-import { isSmall, pct, percent } from '@/lib/stats/shapes'
+import { countText, isSmall, pct, percent } from '@/lib/stats/shapes'
 import { useMemo, useState } from 'react'
 import type { MapOut, MapPhase } from '@/api/generated'
 import { MAP_IMAGE } from '@/components/shared/champion-icon'
@@ -144,7 +144,7 @@ export function Body({
         className="mt-(--g)"
         mark="ward"
         title={`Where are their ${kind.noun}?`}
-        sub={`${mine.total} ${kind.noun} on a grid of ${grid} by ${grid} cells. Areas are rough bands of the map; a cell across an edge is split between them. Hover a cell for its numbers, click to pin it.`}
+        sub={`${countText(mine.total)} ${kind.noun} on a grid of ${grid} by ${grid} cells. Areas are rough bands of the map; a cell across an edge is split between them. Hover a cell for its numbers, click to pin it.`}
         lead={note}
         aside={kind.value === 'wards' && <Holds kind="maps_wards" />}
         controls={

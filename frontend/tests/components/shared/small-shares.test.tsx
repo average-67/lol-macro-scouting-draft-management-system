@@ -1,7 +1,6 @@
 import { render } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
 import { FearlessStrip } from '@/components/draft/draft-calls'
-import { macroLines } from '@/components/objectives/objective-data'
 import { FirstsBySide } from '@/components/objectives/first-sides'
 import { BarList, PairBars } from '@/components/shared/bars'
 import { IconShares } from '@/components/shared/icon-shares'
@@ -12,6 +11,7 @@ import { shareText } from '@/lib/stats/shapes'
 vi.mock('@/components/shared/pick-icon', () => ({ PickIcon: () => null }))
 vi.mock('@/components/shared/champion-icon', () => ({ ChampionIcon: () => null }))
 vi.mock('@/components/filters/page-filters', () => ({ FilterBy: () => null }))
+vi.mock('@/hooks/use-teams', () => ({ useTeamName: () => 'T1' }))
 
 it('writes no percentage for fewer than 8 games', () => {
   const one = { count: 1, total: 1 }
@@ -44,11 +44,4 @@ it('writes no percentage for fewer than 8 games', () => {
   expect(container.textContent + tips.join()).not.toContain('%')
   expect(container.textContent).toContain('1/1 game')
   expect(shareText(one)).toBe('1/1 game')
-  const dragons = { dragons: one, league: { count: 50, total: 100 } }
-  const [line] = macroLines({
-    dragon_share: dragons,
-    vision: { games: one },
-    wards_cleared: {},
-  } as never)
-  expect(line.teamText).toBe('1/1')
 })

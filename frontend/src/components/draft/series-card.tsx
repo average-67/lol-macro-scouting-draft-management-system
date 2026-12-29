@@ -3,9 +3,9 @@ import type { Board, Ledger, PlanCard, PlanGoal } from '@/api/generated'
 import { ChampionIcon } from '@/components/shared/champion-icon'
 import { Share } from '@/components/shared/share'
 import { Table } from '@/components/ui/table'
-import { gold } from '@/components/economy/gold'
 import { xOfN } from '@/lib/stats/shapes'
 import { gamesLine, tip } from '@/lib/stats/tip'
+import { signedText } from '@/lib/text/units'
 import { ROLES, seriesLine } from '@/lib/draft/series'
 import { GameGrid, optionEntries } from './game-grid'
 
@@ -26,7 +26,7 @@ export const Lanes = ({ lanes }: LanesProps) => (
             key={ln.role}
             data-tip={tip(
               `${ROLES[ln.role]}: ${Object.values(ln.champions).join(' against ')}`,
-              `${gold(ln.edge_gold)} gold at 15:00, expected`,
+              `${signedText(ln.edge_gold)} gold at 15:00, expected`,
               `Met: ${gamesLine(ln.met)}`,
             )}
             className="row-live"
@@ -42,7 +42,7 @@ export const Lanes = ({ lanes }: LanesProps) => (
                 )}
               </span>
             </td>
-            <td className="font-medium">{gold(ln.edge_gold)}</td>
+            <td className="font-medium">{signedText(ln.edge_gold)}</td>
             <td>
               <Share share={ln.met} unit="games" percent />
             </td>
@@ -79,7 +79,7 @@ export function SeriesStart({ l, name }: { l: Ledger; name: (s: string) => strin
                 <td>{g.game_number}</td>
                 <td>{name(g.blue)}</td>
                 <td>{name(g.first_pick)}</td>
-                <td>{g.first_selection_holder ? name(g.first_selection_holder) : '–'}</td>
+                <td>{g.first_selection_holder ? name(g.first_selection_holder) : '—'}</td>
               </tr>
             ))}
           </tbody>
