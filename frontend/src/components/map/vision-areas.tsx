@@ -8,7 +8,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { useTop } from '@/hooks/use-top'
+import { useTop } from '@/components/shared/use-top'
 import { type Area, areaOf } from '@/lib/map/areas'
 import { isSmall } from '@/lib/stats/shapes'
 import { gapLine, tip } from '@/lib/stats/tip'

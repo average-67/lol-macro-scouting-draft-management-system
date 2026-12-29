@@ -3,6 +3,7 @@ import type { ChampionsOut, TeamChampion } from '@/api/generated'
 import { ChampionIcon } from '@/components/shared/champion-icon'
 import { Tip } from '@/components/shared/hint'
 import { Block, SubHead } from '@/components/shared/layout'
+import { Button } from '@/components/ui/button'
 import { useMedia } from '@/hooks/use-media'
 import { usePick } from '@/hooks/use-pick'
 import { FLEX_GAMES, flexPicks } from '@/lib/draft/flex'
@@ -64,14 +65,9 @@ function RolePool({ role, list, open, onPick }: RolePoolProps) {
         })}
         {list.length > shown && (
           <li className="self-center">
-            <button
-              type="button"
-              aria-expanded={all}
-              onClick={() => setAll(!all)}
-              className="px-2 py-1.5 text-label text-brand-2 underline-offset-2 hover:underline"
-            >
+            <Button variant="outline" size="touch" aria-expanded={all} onClick={() => setAll(!all)}>
               {all ? 'Fewer' : `${list.length - shown} more`}
-            </button>
+            </Button>
           </li>
         )}
       </ul>

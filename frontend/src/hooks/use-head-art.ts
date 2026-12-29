@@ -1,10 +1,8 @@
 import { once } from '@/lib/query/query'
-import { useNavigate } from '@tanstack/react-router'
 import { type Share, useChampions, useHabits, usePlayers } from '@/api/generated'
 import type { HeadPicture } from '@/lib/app/head-picture'
 import { COLLAGE, picturesOf, sliceOf } from '@/lib/game/head-art'
 import { USES } from '@/lib/nav/nav'
-import { PAGE_KEYS } from '@/lib/nav/page-search'
 import { ok } from '@/lib/query/api'
 import { shareText } from '@/lib/stats/shapes'
 import { useHeadPick } from './use-head-pick'
@@ -20,9 +18,6 @@ const PLAIN: HeadPicture = {
 export function useHeadArt(): HeadPicture | undefined {
   const { slug = '', window, search } = useScouting()
   const page = useTab()
-  const navigate = useNavigate()
-  const choose = (next: { pick?: string; player?: string }) =>
-    void navigate({ to: '.', replace: true, search: (s) => ({ ...s, ...next }) })
   const picked = useHeadPick()
   const byPlayer = page === 'players'
   const names = ok(useChampions(once).data)
@@ -35,12 +30,7 @@ export function useHeadArt(): HeadPicture | undefined {
     { window, side: search.side, game_number: search.game },
     { query: { enabled: !!slug && byPlayer } },
   )
-  if (picked)
-    return {
-      id: picked.icon,
-      pictures: picturesOf(picked.icon),
-      onPick: page === 'draft' ? undefined : () => choose({ pick: undefined, player: undefined }),
-    }
+  if (picked) return { id: picked.icon, pictures: picturesOf(picked.icon) }
   if (!slug) return PLAIN
   if (!names || (byPlayer ? roster : ours).isPending || (rival && theirs.isPending))
     return undefined
@@ -65,11 +55,9 @@ export function useHeadArt(): HeadPicture | undefined {
     return [{ id: byPlayer && who ? who : champion, image: sliceOf(icon), tip }]
   })
   if (!slices.length) return PLAIN
-  const here = !!page && (PAGE_KEYS[page] as readonly string[]).includes('pick')
   return {
     id: slices.map((s) => s.id).join(),
     // the most played stands on the right, where the picture is whole
     slices: slices.reverse(),
-    onPick: here ? (id) => choose(byPlayer ? { player: id } : { pick: id }) : undefined,
   }
 }

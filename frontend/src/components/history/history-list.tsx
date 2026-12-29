@@ -134,8 +134,8 @@ function HistoryFilters({ cut, setCut, options }: HistoryFiltersProps) {
       {cuts && (
         <Button
           onClick={() => setCut(NO_CUT)}
-          variant="link"
-          className="text-label max-md:min-h-11 max-md:px-2"
+          variant="outline"
+          className="min-h-8 px-3 text-label max-md:min-h-11"
         >
           Clear
         </Button>

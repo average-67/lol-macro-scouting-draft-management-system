@@ -117,7 +117,7 @@ export function TabGroup({ tab, rows }: TabGroupProps) {
         aside={
           <span className="ml-auto text-label text-muted-foreground">
             {total > 0 && `${good} of ${total} better than a guess · `}
-            <Link to={tab.to} params={{ team: saved }} className="underline underline-offset-2">
+            <Link to={tab.to} params={{ team: saved }} className="go">
               Open {tab.label}
             </Link>
           </span>

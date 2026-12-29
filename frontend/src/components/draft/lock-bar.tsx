@@ -55,7 +55,7 @@ export function LockBar({ kind, chosen, option, effect, busy, onLock, onSkip }: 
         </Button>
         {kind === 'ban' && (
           <Button
-            variant="ghost"
+            variant="outline"
             size="touch"
             onClick={onSkip}
             disabled={busy}

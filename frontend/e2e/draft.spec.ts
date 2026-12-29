@@ -15,7 +15,7 @@ test('asks for the opponent first', async ({ page }) => {
   const errors = await smoke(page, `${APP.teamPath}/draft`, 'Draft')
   await page
     .getByRole('main')
-    .getByRole('button', { name: /Team Liquid/ })
+    .getByRole('link', { name: /Team Liquid/ })
     .click()
   await expect(page).toHaveURL(/vs=team-liquid/)
   await expect(page.getByRole('heading', { name: 'Cloud9 bans' })).toBeVisible()
