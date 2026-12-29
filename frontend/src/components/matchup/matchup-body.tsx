@@ -8,10 +8,8 @@ import { Block, type Line } from '@/components/shared/layout'
 import { Share } from '@/components/shared/share'
 import { Holds } from '@/components/shared/holds'
 import { VerdictLines } from '@/components/shared/verdict-lines'
-import { WhyText } from '@/components/shared/why-text'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ok } from '@/lib/query/api'
-import { GonePicker } from './gone-picker'
 import { LinesBlock } from './lines-block'
 import { ComfortPools, Meetings, Options, SideByGame } from './matchup-blocks'
 
@@ -64,15 +62,14 @@ function strengthLine({ m, team, opponent, slugs }: Omit<BodyProps, 'window' | '
         ) : (
           <>
             {team} <Rec r={s.records[slugs.team]} />, {opponent}{' '}
-            <Rec r={s.records[slugs.opponent]} /> in {s.season}. A gap of 15+ points in win share
-            counts as an edge.{' '}
+            <Rec r={s.records[slugs.opponent]} /> in {s.season}.{' '}
           </>
         )}
         {m.win && (
           <>
-            Counting who they played ({played(slugs.team)} and {played(slugs.opponent)} games),{' '}
-            {team} wins a game between them about {m.win.chance}% of the time: {m.win.blue}% on
-            blue, {m.win.red}% on red. <Holds kind={m.win.kind ?? 'win_estimate'} />
+            Between them, about {m.win.chance}% a game for {team}: {m.win.blue}% on blue,{' '}
+            {m.win.red}% on red, from {played(slugs.team)} and {played(slugs.opponent)} games.{' '}
+            <Holds kind={m.win.kind ?? 'win_estimate'} />
           </>
         )}
       </>
@@ -98,19 +95,11 @@ export function MatchupBody(props: BodyProps) {
     }).data,
   )
   const met = !against || against.protect.length + against.target.length > 0
-  const first = pv?.bans[0]
-  const lines: Line[] = [strengthLine(props)]
-  if (first)
-    lines.push({
-      lead: `Expect a first ban on ${first.champion} from ${team}.`,
-      rest: <>{first.why[0] && <WhyText w={first.why[0]} />} From their latest drafts.</>,
-    })
   return (
     <>
-      <VerdictLines lines={lines}>
+      <VerdictLines lines={[strengthLine(props)]}>
         {m.strength.word === 'edge' && <Holds kind="win_gate" />}
       </VerdictLines>
-      <GonePicker gone={gone} />
       <Bento page="matchup">
         <Tile id="bans" span={6}>
           <Block

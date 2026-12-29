@@ -3,28 +3,45 @@ import { BeforeBlock, PlayerCard, TraitsBlock } from '@/components/players/playe
 import { Bento, Tile } from '@/components/shared/bento'
 import { ChampionIcon } from '@/components/shared/champion-icon'
 import type { Line } from '@/components/shared/layout'
+import { Share } from '@/components/shared/share'
 import { PickTiles } from '@/components/shared/pick-tiles'
 import { Card } from '@/components/ui/card'
 import { VerdictLines } from '@/components/shared/verdict-lines'
-import { isSmall, xOfN } from '@/lib/stats/shapes'
+import { isSmall, percentOf, solid, xOfN } from '@/lib/stats/shapes'
 import { capitalise } from '@/lib/text/format'
 import { usePick } from '@/hooks/use-pick'
+
+/** The champion a player leaves on the table least often. */
+const surest = (p: PlayersOut) =>
+  p.players
+    .flatMap((pl) =>
+      pl.champions.flatMap(({ champion, open_picked: taken }) =>
+        taken && solid(taken) && percentOf(taken) >= 50
+          ? [{ player: pl.name.trim(), champion, taken }]
+          : [],
+      ),
+    )
+    .sort((a, b) => percentOf(b.taken) - percentOf(a.taken) || b.taken.total - a.taken.total)[0]
 
 function verdict(p: PlayersOut): Line[] {
   const rookies = p.players.filter((pl) => pl.rookie)
   const thin = p.players.filter((pl) => isSmall(pl.played))
   const items: Line[] = []
-  if (p.event)
-    items.push({ lead: `Lineup from ${p.event}.`, rest: "The team's latest game in this window." })
+  const sure = surest(p)
+  if (sure)
+    items.push({
+      lead: `${sure.player} takes ${sure.champion} when it is open.`,
+      rest: <Share share={sure.taken} unit="games" percent />,
+    })
   if (rookies.length > 0)
     items.push({
       lead: `${rookies.map((r) => r.name).join(', ')} ${rookies.length > 1 ? 'are' : 'is'} new to pro.`,
-      rest: 'Little history to scout: expect picks outside the shown pool.',
+      rest: 'Expect picks outside the shown pool.',
     })
   if (thin.length > 0)
     items.push({
       lead: `Few games on ${thin.map((t) => t.name).join(', ')}.`,
-      rest: <>Their pools below rest on fewer than 8 games; no verdict from them.</>,
+      rest: 'Fewer than 8: no verdict from them.',
     })
   return items
 }

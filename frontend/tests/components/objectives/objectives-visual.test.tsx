@@ -1,16 +1,9 @@
 import type { ObjectivesOut } from '@/api/generated'
 import { describe, expect, it } from 'vitest'
 import { clearMarks } from '@/components/objectives/clear-marks'
-import { macroLines, markOf } from '@/components/objectives/objective-data'
+import { macroLines } from '@/components/objectives/objective-data'
 
 describe('objectives visuals', () => {
-  it('an objective gets its own mark, blood has none', () => {
-    expect(['First dragon', 'First grubs', 'First blood'].map(markOf)).toEqual([
-      'dragon',
-      'grubs',
-      undefined,
-    ])
-  })
   it('clearMarks drops champions without a clock', () => {
     const r = clearMarks([
       { champion: 'Vi', games: 9, median_s: 190 },

@@ -77,7 +77,7 @@ function Leads({ traits }: { traits: Trait[] }) {
   const grid = 'grid grid-cols-3 gap-x-4 gap-y-1 @md:grid-cols-[6rem_repeat(3,minmax(0,1fr))]'
   return (
     <section aria-label="Against the lane opponent" className="grid content-start gap-3">
-      <h4 className="text-label text-faint">Lead over the lane opponent</h4>
+      <h3 className="text-label text-faint">Lead over the lane opponent</h3>
       <div className={cn(grid, 'font-medium')}>
         {MINUTES.map((m, i) => (
           <span key={m} className={i === 0 ? '@md:col-start-2' : undefined}>
@@ -112,7 +112,7 @@ export function TraitList({ traits }: { traits: Trait[] }) {
     <div aria-label="Traits" className="grid gap-x-12 gap-y-6 @3xl:grid-cols-[3fr_2fr]">
       <Leads traits={traits} />
       <section aria-label="Over the game" className="grid content-start gap-3">
-        <h4 className="text-label text-faint">Over the game</h4>
+        <h3 className="text-label text-faint">Over the game</h3>
         <div className="grid grid-cols-2 gap-x-6 gap-y-4">
           {rates.map(({ t, look }) => (
             <Strip key={t.trait} t={t} look={look} label={look.label} />

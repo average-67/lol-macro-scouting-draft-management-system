@@ -1,18 +1,13 @@
-import type { FirstSide, Turret } from '@/api/generated'
+import type { Turret } from '@/api/generated'
 import { at, PLATE, RiftMap, SIDES } from '@/components/map/rift-marks'
 import { Glyph } from '@/components/shared/glyph'
-import { type Landmark, PITS, STRUCTURES } from '@/lib/map/rift'
+import { type Landmark, STRUCTURES } from '@/lib/map/rift'
 import { isSmall, percentText } from '@/lib/stats/shapes'
 import { againstLine, gamesLine, tip } from '@/lib/stats/tip'
-import { capitalise, clock, clockGap } from '@/lib/text/format'
+import { clock, clockGap } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
-import { FIRST, TURRET } from './objective-data'
+import { TURRET } from './objective-data'
 
-type Epic = 'dragon' | 'herald' | 'grubs'
-const PIT: Partial<Record<Landmark['kind'], Epic[]>> = {
-  dragon: ['dragon'],
-  baron: ['herald', 'grubs'], // they live there before Baron
-}
 const own = (m: Landmark) => m.kind === 'turret' && !!m.id
 
 const turretTip = (t: Turret, took: boolean) =>
@@ -30,12 +25,12 @@ const turretTip = (t: Turret, took: boolean) =>
         t.lost_clock_s !== null && `Usually at ${clock(t.lost_clock_s)}`,
       )
 
-type TurretMapProps = { turrets: Turret[]; firsts: FirstSide[] }
+type TurretMapProps = { turrets: Turret[] }
 
-export function TurretMap({ turrets, firsts }: TurretMapProps) {
+export function TurretMap({ turrets }: TurretMapProps) {
   return (
-    <RiftMap skip={(m) => own(m) || !!PIT[m.kind]}>
-      <ul aria-label="Turrets and monsters on the map">
+    <RiftMap skip={own}>
+      <ul aria-label="Turrets on the map">
         {STRUCTURES.filter(own).map((m) => {
           const t = turrets.find((x) => x.turret === m.id)
           if (!t) return null
@@ -61,34 +56,6 @@ export function TurretMap({ turrets, firsts }: TurretMapProps) {
             </li>
           )
         })}
-        {PITS.map((m) => (
-          <li
-            key={m.kind}
-            className="absolute flex -translate-x-1/2 -translate-y-1/2 flex-col gap-0.5"
-            style={at(m)}
-          >
-            {PIT[m.kind]?.map((name) => {
-              const f = firsts.find((x) => x.first === name)
-              return (
-                f && (
-                  <span
-                    key={name}
-                    data-tip={tip(
-                      `They take the first ${FIRST[name]}`,
-                      gamesLine(f.took),
-                      f.league && `League ${Math.round(f.league.share * 100)}%`,
-                    )}
-                    className={cn(PLATE, 'flex items-center gap-1 tabular-nums')}
-                  >
-                    <Glyph name={name} className="size-3.5" />
-                    <span className="sr-only">First </span>
-                    {capitalise(FIRST[name])} {percentText(f.took)}
-                  </span>
-                )
-              )
-            })}
-          </li>
-        ))}
       </ul>
     </RiftMap>
   )

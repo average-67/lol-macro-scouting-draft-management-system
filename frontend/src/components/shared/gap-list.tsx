@@ -43,7 +43,10 @@ export function GapList({ items, name = 'league', least, label }: GapListProps) 
   const widths = gapWidths(items, least)
   const named = items.findIndex((it) => it.league !== null)
   return (
-    <ul aria-label={label} className="space-y-1 pt-3">
+    <ul
+      aria-label={label}
+      className="grid content-start gap-1 pt-3 only:h-full only:content-between"
+    >
       {items.map((it, i) => {
         const more = it.league !== null && it.value >= it.league
         return (

@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react'
 import { beforeEach, expect, it, vi } from 'vitest'
 import type { Share } from '@/api/generated'
 import { PageHead, Status } from '@/components/page-head/page-head'
+import { Verdict } from '@/components/shared/layout'
 
 const rate = (count: number, total: number): Share => ({ count, total })
 
@@ -96,10 +97,21 @@ const scopeLine = () => document.querySelector('[data-scope]')
 it('names the team with its region, then the page from the nav, and does not repeat the filters', () => {
   const { container } = render(<PageHead answer={{ window: '2026', games: 40 }} />)
   expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Players')
-  expect(container.querySelector('[data-head]')?.textContent).toMatch(
-    /^\{ Cloud9 Kia, LCS \}PlayersGames won/,
-  )
+  expect(container.querySelector('[data-head]')?.textContent).toBe('{ Cloud9 Kia, LCS }Players')
+  expect(document.title).toBe('Players | Cloud9 Kia | Lookout')
   expect(scopeLine()).toBeNull()
+})
+
+it('puts the answer of the page under the heading, in place of the sub line', () => {
+  const { container } = render(
+    <>
+      <PageHead sub="Pick a player." />
+      <Verdict line={{ lead: 'Blaber leads the team.', rest: '12/20 games' }} empty="" />
+    </>,
+  )
+  const head = container.querySelector('[data-head]')
+  expect(head?.contains(screen.getByText('Blaber leads the team.'))).toBe(true)
+  expect(screen.getByText('Pick a player.').parentElement?.className).toContain(':hidden')
 })
 
 it('takes the title from its props', () => {
@@ -115,7 +127,8 @@ it('says how many of the games have in-game detail, on a page that counts only t
   expect(scopeLine()).toBeNull()
 })
 
-it('asks /habits in the window the answer used', () => {
+it('Start shows the team figures, in the window the answer used', () => {
+  state.path = '/teams/$team/'
   state.search = { window: '2025' }
   render(<PageHead answer={{ window: '2026', games: 40 }} />)
   expect(state.habits).toHaveBeenCalledWith('cloud9-kia', { window: '2026' })
@@ -130,14 +143,12 @@ it('without a team: no team line and no KPIs', () => {
   expect(state.habits).not.toHaveBeenCalled()
 })
 
-it('sub: a page puts its sub line inside the head, right under the heading, before the KPIs', () => {
+it('sub: a page puts its sub line inside the head', () => {
   const { container } = render(
     <PageHead answer={{ window: '2026', games: 40 }} sub="Each list is tested." />,
   )
   const sub = screen.getByText('Each list is tested.')
   expect(container.querySelector('[data-head]')?.contains(sub)).toBe(true)
-  expect(screen.getByRole('heading', { level: 1 }).nextElementSibling).toBe(sub.parentElement)
-  expect(screen.getByText('Games won')).toBeTruthy()
 })
 
 it('filters: shows the page filters only when asked', () => {

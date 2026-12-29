@@ -12,7 +12,7 @@ export function VerdictLines({
   return (
     <Verdict line={first} empty={empty}>
       {more.map((l) => (
-        <div key={l.lead} className="basis-full">
+        <div key={l.lead} className="mt-1">
           <span className="font-semibold text-foreground">{l.lead}</span> {l.rest}
         </div>
       ))}

@@ -1,7 +1,5 @@
-import { GLYPHS, type GlyphName } from '@/lib/game/glyphs'
 import { isSmall } from '@/lib/stats/shapes'
 import type { AccuracyKind, ObjectivesOut, Share } from '@/api/generated'
-import type { TimelineMark } from '@/components/viz/timeline-strip'
 
 export const FIRST = {
   tower: 'turret',
@@ -63,30 +61,3 @@ export const macroLines = (o: ObjectivesOut): MacroLine[] => [
     fmt: (v) => v.toFixed(2),
   },
 ]
-
-export type EarlyMark = TimelineMark & { league: number | null }
-
-/** First turret, herald, dragon and grubs with the league's median beside; each needs 2 takes for a clock. */
-export const earlyMarks = (o: ObjectivesOut): EarlyMark[] =>
-  [
-    {
-      label: 'First turret',
-      clock: o.first_turret.clock_s,
-      league: o.first_turret.league_clock_s,
-      sample: o.first_turret.took,
-    },
-    ...o.first_takes.map((s) => ({
-      label: `First ${FIRST[s.first]}`,
-      clock: s.clock_s,
-      league: s.league_clock_s,
-      sample: s.took,
-    })),
-  ].flatMap((m) =>
-    m.clock == null
-      ? []
-      : [{ label: m.label, seconds: m.clock, sample: m.sample, league: m.league }],
-  )
-
-/** Our mark for an objective, from its name; not every objective has one. */
-export const markOf = (label: string) =>
-  (Object.keys(GLYPHS) as GlyphName[]).find((g) => label.toLowerCase().includes(g))

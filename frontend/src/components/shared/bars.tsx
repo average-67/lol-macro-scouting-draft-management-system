@@ -135,7 +135,7 @@ export function BarList({
         )
         const row = cn(
           'row-live grid w-full grid-cols-[minmax(0,var(--label,10rem))_1fr_8.5rem] items-center gap-3 rounded-sm px-1.5 py-1 text-left @max-md:grid-cols-[1fr_7.75rem] @max-md:gap-x-2 @max-md:gap-y-0.5 @max-md:*:first:col-span-2',
-          wide && 'grid-cols-[minmax(0,18rem)_1fr_8.5rem]',
+          wide && '@2xl:grid-cols-[minmax(0,18rem)_1fr_8.5rem]',
           it.key === named && '@max-md:gap-y-3.5',
           hl === it.key && 'bg-accent-tint',
         )
@@ -194,26 +194,37 @@ type PairItem = { key: string; label: ReactNode; icon?: ReactNode; a: ShareValue
 type PairBarsProps = {
   items: PairItem[]
   names: [string, string]
+  /** off when the block names the two colours itself */
+  legend?: boolean
   unit?: string
   hl?: string
   onHover?: (k?: string) => void
 }
 
-export function PairBars({ items, names, unit = 'rounds', hl, onHover }: PairBarsProps) {
+export function PairBars({
+  items,
+  names,
+  legend = true,
+  unit = 'rounds',
+  hl,
+  onHover,
+}: PairBarsProps) {
   const faded = items.some((it) => [it.a, it.b].some((s) => live(s) && isSmall(s)))
   return (
     <div className="flex flex-col only:h-full">
-      <p className="mb-3 flex flex-wrap items-center gap-4 text-label text-muted-foreground">
-        <span>
-          <span aria-hidden className="mr-1 inline-block size-2.5 bg-chart-1" />
-          {names[0]}
-        </span>
-        <span>
-          <span aria-hidden className="mr-1 inline-block size-2.5 bg-chart-2" />
-          {names[1]}
-        </span>
-        {faded && <span className="text-faint">faded: fewer than 8</span>}
-      </p>
+      {legend && (
+        <p className="mb-3 flex flex-wrap items-center gap-4 text-label text-muted-foreground">
+          <span>
+            <span aria-hidden className="mr-1 inline-block size-2.5 bg-chart-1" />
+            {names[0]}
+          </span>
+          <span>
+            <span aria-hidden className="mr-1 inline-block size-2.5 bg-chart-2" />
+            {names[1]}
+          </span>
+          {faded && <span className="text-faint">faded: fewer than 8</span>}
+        </p>
+      )}
       <ul className="grid grow content-between gap-2">
         {items.map((it) => (
           <li

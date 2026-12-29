@@ -3,8 +3,8 @@ import type { FirstClear, Jungle as JungleOut, ObjectivesOut } from '@/api/gener
 import { useObjectives } from '@/api/generated'
 import { PageHead, Status } from '@/components/page-head/page-head'
 import { Bento, Tile } from '@/components/shared/bento'
-import { Block, Note } from '@/components/shared/layout'
-import { Ring } from '@/components/shared/plots'
+import { Block, Note, Verdict } from '@/components/shared/layout'
+import { StartMap } from '@/components/objectives/start-map'
 import { BarList } from '@/components/shared/bars'
 import { ChampionIcon } from '@/components/shared/champion-icon'
 import { TimelineStrip } from '@/components/viz/timeline-strip'
@@ -14,7 +14,7 @@ import { clock } from '@/lib/text/format'
 import { unitCount } from '@/lib/text/units'
 import { pageSearch, PAGE_KEYS } from '@/lib/nav/page-search'
 import { ok } from '@/lib/query/api'
-import { solid } from '@/lib/stats/shapes'
+import { percentOf, solid } from '@/lib/stats/shapes'
 import { tip } from '@/lib/stats/tip'
 
 export const Route = createFileRoute('/teams/$team/jungle')({
@@ -35,28 +35,49 @@ function Jungle() {
       />
       <Status pending={q.isPending} res={q.data} />
       {o && (
-        <Bento page="jungle">
-          <Tile id="start" span={5}>
-            <Starts j={j} />
-          </Tile>
-          <Tile id="clears" span={7}>
-            <FirstClears list={o.first_clears} />
-          </Tile>
-        </Bento>
+        <>
+          <Verdict
+            line={
+              j && solid(j.team)
+                ? { lead: startsOn(j), rest: 'A record of past games, not a forecast.' }
+                : undefined
+            }
+            empty="Too few games to say where their jungler starts."
+          />
+          <Bento page="jungle">
+            <Tile id="start" span={6}>
+              <Starts j={j} />
+            </Tile>
+            <Tile id="clears" span={6}>
+              <FirstClears list={o.first_clears} />
+            </Tile>
+          </Bento>
+        </>
       )}
     </>
   )
 }
 
+const EVEN = 10 // percentage points either side of half
+
+function startsOn(j: JungleOut) {
+  const top = percentOf(j.team)
+  if (Math.abs(top - 50) < EVEN) return 'Their jungler starts on either half of the map.'
+  return `Their jungler usually starts on the ${top > 50 ? 'top' : 'bottom'} half of the map.`
+}
+
 type FirstClearsProps = { list: ObjectivesOut['first_clears'] }
 
-function FirstClears({ list }: FirstClearsProps) {
+const SHOWN = 16 // four rows of four, as tall as the map beside it
+
+function FirstClears({ list: all }: FirstClearsProps) {
+  const list = all.filter((c) => c.median_s !== null).slice(0, SHOWN)
   return (
     <Block
       mark="jungle"
       title="How early is the first camp cleared?"
       lead="Further left: earlier."
-      sub="Median game clock of the first scuttle or grub kill, per jungle champion."
+      sub={`Median game clock of the first scuttle or grub kill, for the ${SHOWN} champions they play most in the jungle.`}
     >
       {list.length === 0 ? (
         <Note>No jungle clears recorded in this window.</Note>
@@ -97,23 +118,21 @@ function ClearTile({ c }: { c: FirstClear }) {
 function Starts({ j }: { j?: JungleOut }) {
   const rows = j
     ? [
-        { key: 'blue', label: 'League, blue side', rate: j.league.blue },
-        { key: 'red', label: 'League, red side', rate: j.league.red },
+        { key: 'blue', label: 'League top half, blue side', rate: j.league.blue },
+        { key: 'red', label: 'League top half, red side', rate: j.league.red },
       ]
     : []
   return (
     <Block
       mark="camp"
       title="Where does the jungler start?"
-      lead="The ring: how often they start on the top half of the map. The bars: the league."
+      lead="Brighter: they start there more often. The bars: the league on the top half."
       sub={`Games the jungler was on the top half at 1:35, out of games with a known start${j ? `, against ${j.split}` : ''}. Past games did not reliably predict later ones in our test: treat it as history.`}
     >
       {j && solid(j.team) ? (
-        <div className="flex h-full flex-wrap content-center items-center justify-center gap-6">
-          <Ring share={j.team} label="Top half first" unit="games" />
-          <div className="min-w-0 flex-1 basis-60">
-            <BarList unit="games" items={rows.filter((r) => r.rate.total > 0)} />
-          </div>
+        <div className="grid gap-5">
+          <StartMap top={j.team} />
+          <BarList unit="games" items={rows.filter((r) => r.rate.total > 0)} />
         </div>
       ) : (
         <Note>Too few games to say where their jungler starts.</Note>

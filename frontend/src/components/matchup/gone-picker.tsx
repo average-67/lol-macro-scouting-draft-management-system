@@ -4,7 +4,6 @@ import { useChampions } from '@/api/generated'
 import { X } from 'lucide-react'
 import { Select } from '@/components/filters/select'
 import { ChampionIcon } from '@/components/shared/champion-icon'
-import { Card } from '@/components/ui/card'
 import { usePageSearch } from '@/hooks/use-teams'
 import { ok } from '@/lib/query/api'
 
@@ -19,7 +18,7 @@ export function GonePicker({ gone }: { gone: string[] }) {
       search: { ...search, gone: next.length ? next.join(',') : undefined },
     })
   return (
-    <Card className="mt-(--g) flex flex-wrap items-center gap-2 px-3 py-2">
+    <>
       <Select
         label="Already gone in this series"
         value=""
@@ -39,6 +38,6 @@ export function GonePicker({ gone }: { gone: string[] }) {
           <X aria-hidden className="size-3 text-faint" />
         </button>
       ))}
-    </Card>
+    </>
   )
 }

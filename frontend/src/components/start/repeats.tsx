@@ -41,9 +41,9 @@ export function RepeatsList({ h }: RepeatsListProps) {
           .filter(([, items]) => items.length > 0)
           .map(([name, items, tone]) => (
             <div key={name} className="grid gap-2">
-              <h4 className="text-label font-medium text-muted-foreground">
+              <h3 className="text-label font-medium text-muted-foreground">
                 {name} {name === 'Bans' && <Holds kind="ban_line" />}
-              </h4>
+              </h3>
               <IconTiles label={`${name} that repeat`} items={items} tone={tone} />
             </div>
           ))}
