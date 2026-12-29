@@ -8,7 +8,7 @@ import { planCalls } from '@/lib/draft/plan-calls'
 import { BANS_FIRST, teamTarget } from '@/lib/nav/nav'
 import { once } from '@/lib/query/query'
 import { ok } from '@/lib/query/api'
-import { percentOf, percentText, xOfN } from '@/lib/stats/shapes'
+import { live, mainNumber, percentOf, percentText, xOfN } from '@/lib/stats/shapes'
 import { AnswerBlock } from './answer-block'
 import { stripes } from './stripes'
 import { useUs } from './use-us'
@@ -85,8 +85,7 @@ function Plan({ them, us, window }: PlanProps) {
           note: ban.in_pool_of
             ? `${ban.in_pool_of} plays it, and ${name(them)} may leave it open`
             : `${name(them)} may leave it open`,
-          value: percentText(ban.rate),
-          sample: xOfN(ban.rate),
+          ...mainNumber(ban.rate),
           test: <Holds kind="ban_in_list" />,
         },
       ],
@@ -101,9 +100,10 @@ function Plan({ them, us, window }: PlanProps) {
           ...art(ready.champion),
           title: `${ready.champion} for ${ready.line.in_pool_of}`,
           note: `They ban ${ready.line.champion} against you`,
-          value: percentText(ready.line.rate),
-          league: ready.line.elsewhere ? `Others ${percentText(ready.line.elsewhere)}` : undefined,
-          sample: xOfN(ready.line.rate, 'meetings'),
+          ...mainNumber(ready.line.rate, 'meetings'),
+          league: live(ready.line.elsewhere)
+            ? `Others ${percentText(ready.line.elsewhere)}`
+            : undefined,
           test: <Holds kind="instead_in_list" />,
         },
       ],

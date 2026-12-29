@@ -102,7 +102,7 @@ function PoolTable({ pool }: { pool: ChampionStat[] }) {
       mark="crown"
       title="How deep is their champion pool?"
       lead="Most picked first."
-      sub="Answers lists who leads each lane at 15:00."
+      sub="Lane answers lists who leads each lane at 15:00."
     >
       <Table label="Champion pool table" className="min-w-[640px]">
         <thead>
@@ -205,7 +205,7 @@ function PoolRow({ c }: { c: ChampionStat }) {
         <Share share={c.banned_against} unit="games" percent />
       </td>
       <td>
-        <LaneLeaders champion={c.champion} label="Answers" />
+        <LaneLeaders champion={c.champion} />
       </td>
     </tr>
   )

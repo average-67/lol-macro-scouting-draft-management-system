@@ -5,6 +5,7 @@ import { PageHead, Status } from '@/components/page-head/page-head'
 import { Verdict, Block, Note } from '@/components/shared/layout'
 import { Against } from '@/components/shared/row'
 import { TimeDots } from '@/components/shared/time-dots'
+import { useTop } from '@/components/shared/use-top'
 import { useLinks } from '@/hooks/use-links'
 import { useTeamName } from '@/hooks/use-teams'
 import type { Go } from '@/lib/nav/go'
@@ -76,15 +77,19 @@ type ClearsProps = { list: FirstClear[] }
 
 function Clears({ list }: ClearsProps) {
   const links = useLinks()
+  const { rows, toggle } = useTop('first clears', list)
   if (list.length === 0) return <Note>No jungle clears recorded in this window.</Note>
   return (
-    <TimeDots
-      label="First camp clear by champion"
-      few="games"
-      format={clock}
-      marks={MARKS}
-      rows={list.map((c) => clearRow(c, links.champion(c.champion)))}
-    />
+    <>
+      <TimeDots
+        label="First camp clear by champion"
+        few="games"
+        format={clock}
+        marks={MARKS}
+        rows={rows.map((c) => clearRow(c, links.champion(c.champion)))}
+      />
+      {toggle}
+    </>
   )
 }
 

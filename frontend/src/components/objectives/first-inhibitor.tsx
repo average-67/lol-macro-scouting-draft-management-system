@@ -5,7 +5,7 @@ import { Note } from '@/components/shared/layout'
 import { Stat } from '@/components/shared/stat'
 import { type Landmark, type RiftSide, STRUCTURES } from '@/lib/map/rift'
 import { Share as ShareText } from '@/components/shared/share'
-import { GREY_UNDER, isSmall, live, percentText, xOfN } from '@/lib/stats/shapes'
+import { GREY_UNDER, isSmall, live, rateText, xOfN } from '@/lib/stats/shapes'
 import { shareTip, tip } from '@/lib/stats/tip'
 import { capitalise, clock, clockGap } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
@@ -40,7 +40,7 @@ function Mark({ m, share }: { m: Landmark; share: Share }) {
         className={cn(PLATE, 'absolute text-foreground tabular-nums', PLACE[LABEL_AT[side][lane]])}
       >
         <span className="sr-only">{label}: </span>
-        {capitalise(lane)} {small ? `${share.count}/${share.total}` : percentText(share)}
+        {capitalise(lane)} {rateText(share)}
       </span>
     </li>
   )

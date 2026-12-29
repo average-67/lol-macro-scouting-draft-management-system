@@ -180,16 +180,18 @@ export function Body({ o }: { o: ObjectivesOut }) {
           lead="Filled dot left of the hollow one: earlier than the league."
           sub="Median time, over the games of 10:00 or longer where they took it first."
         >
-          <TimeDots
-            label="Median time of each first objective"
-            format={clock}
-            few="games"
-            marks={[
-              { key: 'team', name: team, look: 'bg-bar' },
-              { key: 'league', name: 'League', look: LEAGUE_DOT },
-            ]}
-            rows={earlyMarks(o).map(earlyRow)}
-          />
+          <div className="[--label:7rem]">
+            <TimeDots
+              label="Median time of each first objective"
+              format={clock}
+              few="games"
+              marks={[
+                { key: 'team', name: team, look: 'bg-bar' },
+                { key: 'league', name: 'League', look: LEAGUE_DOT },
+              ]}
+              rows={earlyMarks(o).map(earlyRow)}
+            />
+          </div>
         </Block>
         <Block
           mark="turret"
@@ -223,7 +225,7 @@ export function Body({ o }: { o: ObjectivesOut }) {
           sub="Their average per game against the league's."
         >
           <DragonShare o={o} />
-          <GapList items={macroLines(o).flatMap(macroGap)} />
+          <GapList name="" items={macroLines(o).flatMap(macroGap)} />
         </Block>
       </div>
 

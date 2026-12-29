@@ -71,7 +71,7 @@ function PlayerBuild({ p, unbuilt }: PlayerBuildProps) {
         </>
       }
       aside={
-        <span className="ml-auto text-label font-medium">
+        <span className="ml-auto text-label font-medium max-sm:ml-7 max-sm:basis-full">
           <PlayerFlag handle={p.name} />
           <GoLink go={player(p.name)}>{p.name}</GoLink>
         </span>
@@ -112,7 +112,7 @@ function PlayerBuild({ p, unbuilt }: PlayerBuildProps) {
                       key={i.item}
                       item={i.item}
                       icon={i.icon}
-                      size={32}
+                      size={28}
                       unbuilt={unbuilt}
                     />
                   ))}

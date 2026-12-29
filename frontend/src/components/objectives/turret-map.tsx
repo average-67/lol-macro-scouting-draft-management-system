@@ -2,7 +2,7 @@ import type { FirstSide, Turret } from '@/api/generated'
 import { at, PLATE, RiftMap, SIDES } from '@/components/map/rift-marks'
 import { Glyph } from '@/components/shared/glyph'
 import { type Landmark, PITS, STRUCTURES } from '@/lib/map/rift'
-import { isSmall, percentText } from '@/lib/stats/shapes'
+import { isSmall, rateText } from '@/lib/stats/shapes'
 import { againstLine, gamesLine, tip } from '@/lib/stats/tip'
 import { capitalise, clock, clockGap } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
@@ -56,7 +56,7 @@ export function TurretMap({ turrets, firsts }: TurretMapProps) {
                 <span className="sr-only">
                   {took ? 'They take' : 'They lose'} the {TURRET(t.turret)}:{' '}
                 </span>
-                {percentText(share)}
+                {rateText(share)}
               </span>
             </li>
           )
@@ -82,7 +82,7 @@ export function TurretMap({ turrets, firsts }: TurretMapProps) {
                   >
                     <Glyph name={name} className="size-3.5" />
                     <span className="sr-only">First </span>
-                    {capitalise(FIRST[name])} {percentText(f.took)}
+                    {capitalise(FIRST[name])} {rateText(f.took)}
                   </span>
                 )
               )

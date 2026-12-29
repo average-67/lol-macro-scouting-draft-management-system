@@ -1,10 +1,12 @@
 import { Link } from '@tanstack/react-router'
 import { useObjectives } from '@/api/generated'
 import { Status } from '@/components/page-head/page-head'
-import { FIRST } from '@/components/objectives/objective-data'
+import { FIRST, markOf } from '@/components/objectives/objective-data'
+import { Glyph } from '@/components/shared/glyph'
 import { Block } from '@/components/shared/layout'
 import { Stat, Stats } from '@/components/shared/stat'
 import { useDetail } from '@/hooks/use-teams'
+import type { GlyphName } from '@/lib/game/glyphs'
 import { ok } from '@/lib/query/api'
 
 const PAGES = [
@@ -12,6 +14,9 @@ const PAGES = [
   ['/teams/$team/maps', 'Vision and fights'],
   ['/teams/$team/jungle', 'Jungle'],
 ] as const
+
+const art = (name?: GlyphName) =>
+  name && <Glyph name={name} className="size-6 shrink-0 text-brand" />
 
 type EarlyGameProps = { team: string; name: string; window?: string }
 
@@ -47,6 +52,7 @@ function Early({ team, name, window }: EarlyGameProps) {
             label="Jungler starts top side"
             share={o.jungle.team}
             note="This season, a record"
+            art={art('camp')}
           />
         )}
         {o.first_takes.map((s) => (
@@ -55,15 +61,22 @@ function Early({ team, name, window }: EarlyGameProps) {
             label={`First ${FIRST[s.first]}`}
             share={s.took}
             league={s.league ? 100 * s.league.share : undefined}
+            art={art(markOf(s.first))}
           />
         ))}
         <Stat
           label="First turret"
           share={o.first_turret.took}
           league={o.first_turret.league ? 100 * o.first_turret.league.share : undefined}
+          art={art('turret')}
         />
         {wards && (
-          <Stat label="Control ward before dragon" share={wards.with_ward} unit="dragons" />
+          <Stat
+            label="Control ward before dragon"
+            share={wards.with_ward}
+            unit="dragons"
+            art={art('ward')}
+          />
         )}
       </Stats>
     </Block>

@@ -44,23 +44,25 @@ export function Options({ options, pending, res, teams }: OptionsProps) {
         <li
           key={`${o.champion}${o.role}`}
           data-tip={whyTip(o)}
-          className="-mx-1.5 flex items-start gap-3 rounded-sm px-1.5 py-2"
+          className="-mx-1.5 grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-3 rounded-sm px-1.5 py-2"
         >
-          <ChampionIcon name={o.champion} size={32} />
-          <div className="min-w-0 flex-1">
-            <div className="font-medium">
-              <ChampionName name={o.champion} of={teams.of} />{' '}
-              <span className="text-label font-normal text-faint capitalize">{o.role ?? ''}</span>
-            </div>
-            <ul className="text-label text-muted-foreground">
-              {o.why.slice(0, 2).map((w, i) => (
-                <li key={i}>
-                  <WhyText w={w} teams={teams} />
-                </li>
-              ))}
-            </ul>
+          <span className="inline-flex sm:row-span-2">
+            <ChampionIcon name={o.champion} size={32} />
+          </span>
+          <div className="font-medium">
+            <ChampionName name={o.champion} of={teams.of} />{' '}
+            <span className="text-label font-normal text-faint capitalize">{o.role ?? ''}</span>
           </div>
-          <LaneLeaders champion={o.champion} role={o.role} />
+          <span className="sm:row-span-2">
+            <LaneLeaders champion={o.champion} role={o.role} />
+          </span>
+          <ul className="text-label text-muted-foreground max-sm:col-span-full max-sm:mt-1 sm:col-start-2">
+            {o.why.slice(0, 2).map((w, i) => (
+              <li key={i}>
+                <WhyText w={w} teams={teams} />
+              </li>
+            ))}
+          </ul>
         </li>
       ))}
     </ul>

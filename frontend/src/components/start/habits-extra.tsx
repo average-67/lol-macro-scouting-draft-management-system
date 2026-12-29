@@ -72,10 +72,10 @@ function SwitchBlock({ after }: { after: After[] }) {
         <Note>No series games after a win or loss in this window.</Note>
       ) : (
         <div className="grid gap-4">
-          {after.map((a) => (
+          {after.map((a, i) => (
             <div key={a.when}>
               <SubHead>After a {a.when}</SubHead>
-              <BarList unit="games" items={afterItems(a, row)} />
+              <BarList unit="games" nameLine={i === 0} items={afterItems(a, row)} />
             </div>
           ))}
         </div>

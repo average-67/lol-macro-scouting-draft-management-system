@@ -123,7 +123,7 @@ export function PlayerCard({ p }: { p: Player }) {
             <Pool player={p.name} list={pool} open />
             {main && (
               <div className="mt-3">
-                <LaneLeaders champion={main} role={p.role} label={`${main} answers`} />
+                <LaneLeaders champion={main} role={p.role} label={`Lane answers to ${main}`} />
               </div>
             )}
           </div>

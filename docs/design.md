@@ -23,8 +23,8 @@ A near-black base, teal as the accent and champagne gold as the second colour. T
 | `faint` | `#868e99` | `#4d5b6a` | labels, hints |
 | `brand` | `#0be0cf` | `#007c8a` | accent, selected |
 | `gold` | `#dfc590` | `#6e5220` | the second colour: contacts in the sign |
-| `side-1` | `#0397ab` | `#005a82` | blue side |
-| `side-2` | `#0be0cf` | `#007c8a` | red side |
+| `rift-blue` | `#6aa8ff` | `#1c5fb0` | blue side |
+| `rift-red` | `#ff8a78` | `#a8301f` | red side |
 | `chart-1` | `#0be0cf` | `#0397ab` | first series |
 | `chart-2` | `#dfc590` | `#b08d4a` | second series |
 | `chart-3` | `#2ee6c5` | `#086456` | third series |
@@ -37,7 +37,7 @@ A near-black base, teal as the accent and champagne gold as the second colour. T
 
 Rules:
 
-- A side colour never stands alone: the word "Blue" or "Red", or the tag of the team, is always beside it. `side-2` is the accent too, so the colour by itself does not say which side it is.
+- A side colour never stands alone: the word "Blue" or "Red", or the tag of the team, is always beside it.
 - Chart series go in order `chart-1` to `chart-5`, each with its name.
 - A team badge without a logo takes the team's own colour, else one of `badge-1` to `badge-10`.
 - Text aims at WCAG AA contrast (4.5:1, 3:1 for 18 px and up).
