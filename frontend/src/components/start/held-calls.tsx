@@ -6,9 +6,8 @@ import { Block } from '@/components/shared/layout'
 import { Skeleton } from '@/components/ui/skeleton'
 import { stripes } from './stripes'
 import { useAccuracyTable } from '@/hooks/use-accuracy'
-import { usePageSearch } from '@/hooks/use-teams'
 import { splashOf } from '@/lib/game/head-art'
-import { type PageName, teamTarget } from '@/lib/nav/nav'
+import { teamTarget } from '@/lib/nav/nav'
 import { ok } from '@/lib/query/api'
 import { xOfN } from '@/lib/stats/shapes'
 import {
@@ -23,18 +22,12 @@ import {
 } from '@/lib/text/flags'
 
 const GAP = 0.03
+// "Gold lead at 15:00" and "Do they change sides in a series?" show these on the same page
+const TOLD = new Set<AccuracyKind>(['gd15', 'after_win_red', 'trait_gold_diff_15'])
 
 const NOTE: Partial<Record<AccuracyKind, string>> = {
-  after_win_red: 'In the next game of the series',
-  gd15: 'Their gold minus the opponent’s, on average',
   vision: 'All five players together',
   wards_cleared: 'All five players together',
-}
-
-const PAGE: Partial<Record<AccuracyKind, PageName>> = {
-  gd15: 'economy',
-  vision: 'objectives',
-  wards_cleared: 'objectives',
 }
 
 const teamCall = (f: Flag, icons: string[], page: CallPage): Call => {
@@ -82,10 +75,11 @@ export function HeldCalls({ team, window, cut }: HeldCallsProps) {
   const lineup = usePlayers(team, { window })
   const champions = ok(useChampions({ query: { staleTime: Infinity } }).data)
   const table = useAccuracyTable()
-  const search = usePageSearch()
   if (flags.isPending || lineup.isPending || table.q.isPending)
-    return <Skeleton role="status" aria-label="Loading" className="h-272 md:h-115" />
-  const held = heldFlags(ok(flags.data)?.flags, table.data?.rows).filter((f) => flagGap(f) >= GAP)
+    return <Skeleton role="status" aria-label="Loading" className="h-272 @xl:h-115" />
+  const held = heldFlags(ok(flags.data)?.flags, table.data?.rows).filter(
+    (f) => flagGap(f) >= GAP && !TOLD.has(f.kind),
+  )
   const players = ok(lineup.data)?.players ?? []
   const own = held.filter((f) => f.subject)
   const iconOf = (p: Player | undefined, nth: number) => {
@@ -100,13 +94,6 @@ export function HeldCalls({ team, window, cut }: HeldCallsProps) {
         teamTarget(team, 'players', { window, player: c.flag.subject }),
       ),
     )
-  const pageOf = ({ kind }: Flag): CallPage =>
-    PAGE[kind]
-      ? teamTarget(team, PAGE[kind], { window })
-      : {
-          ...teamTarget(team, undefined, { ...search, side: undefined, game: undefined }),
-          hash: kind,
-        }
   const groups = [
     {
       name: 'Team',
@@ -117,7 +104,7 @@ export function HeldCalls({ team, window, cut }: HeldCallsProps) {
           teamCall(
             f,
             players.flatMap((p) => iconOf(p, nth) ?? []),
-            pageOf(f),
+            teamTarget(team, 'objectives', { window }),
           ),
         ),
     },

@@ -1,11 +1,11 @@
+import { useLinks } from '@/hooks/use-links'
 import { useFilterValues, usePresence } from '@/api/generated'
 import { ok } from '@/lib/query/api'
 import { BarList } from '../shared/bars'
 import { ChampionIcon } from '../shared/champion-icon'
 import { Block, Note } from '../shared/layout'
+import { Select } from '@/components/filters/select'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Select } from '@/components/filters/filter-panel'
-import { useLinks } from '@/hooks/use-links'
 import { usePick } from '@/hooks/use-pick'
 import { NONE } from '@/lib/stats/shapes'
 import { unitCount } from '@/lib/text/units'
@@ -44,14 +44,12 @@ export function LeaguePresence({ team }: { team: string }) {
         <>
           <Select
             label="League"
-            any="All leagues"
             value={chosen}
             options={leagues.map((l) => ({ value: l, label: l }))}
             onChange={(l) => setLeague(l || EVERY)}
           />
           <Select
             label="Patch"
-            any="All patches"
             value={patch}
             options={(f?.patches ?? []).map((v) => ({ value: v.value, label: v.value }))}
             onChange={setPatch}

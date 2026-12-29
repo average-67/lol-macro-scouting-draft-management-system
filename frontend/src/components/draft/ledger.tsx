@@ -1,12 +1,19 @@
 import { Fragment } from 'react'
-import { Block } from '@/components/shared/layout'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
+import { Block, Note, Part } from '@/components/shared/layout'
 import type { Ledger } from '@/api/generated'
 import { ChampionIcon } from '@/components/shared/champion-icon'
 import { ChampionPicture } from '@/components/shared/champion-picture'
 import { ChampionName, PlayerName, TeamName } from '@/components/shared/names'
 import { Holds } from '@/components/shared/holds'
-import { Table } from '@/components/ui/table'
-import { openComfort, ROLES } from '@/lib/draft/series'
+import { openComfort } from '@/lib/draft/series'
 import { xOfN } from '@/lib/stats/shapes'
 import { gamesLine, tip } from '@/lib/stats/tip'
 import { cn } from '@/lib/utils'
@@ -22,94 +29,25 @@ const Champions = ({ names, of }: ChampionsProps) =>
     </Fragment>
   ))
 
-type SidesProps = { l: Ledger; us: string; them: string }
-
-export function Plan({ l, us }: Omit<SidesProps, 'them'>) {
-  const rows = l.answers_left.filter((a) => a.team !== us && a.open.length > 0)
-  if (rows.length === 0) return null
-  return (
-    <Block
-      className="mt-(--g)"
-      mark="sword"
-      title="What do we pick into theirs?"
-      aside={<Holds kind="lane_flag" />}
-      lead="Their picks so far, and our strongest lane answer still open."
-      sub="Ranked by expected lane gold at 15:00."
-    >
-      <ul className="space-y-2">
-        {rows.map((a) => {
-          const o = a.open[0]
-          return (
-            <li
-              key={a.champion}
-              data-tip={tip(
-                `${o.champion} into ${a.champion}`,
-                `${o.edge_gold} gold ahead at 15:00, expected`,
-                `${unitCount(o.lane_games)} of ${o.champion} in the role`,
-                o.met.total > 0
-                  ? `Met: ${a.champion} behind in ${gamesLine(o.met, 'meetings')}`
-                  : 'Never met',
-              )}
-              className="-mx-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-sm px-1.5"
-            >
-              <ChampionIcon name={a.champion} size={20} />
-              <span>
-                Answer <TeamName slug={a.team} />
-                's{' '}
-                <strong className="font-semibold">
-                  <ChampionName name={a.champion} of={a.team} />
-                </strong>
-                {a.role && ` (${ROLES[a.role]})`} with
-              </span>
-              <ChampionIcon name={o.champion} size={20} />
-              <strong className="font-semibold">
-                <ChampionName name={o.champion} of={us} />
-              </strong>
-              <span className="text-muted-foreground">
-                : expected to lead the lane by{' '}
-                <span className="font-medium text-foreground">{o.edge_gold}</span> gold at 15:00
-                {a.open.length > 1 && (
-                  <>
-                    ; next <Champions names={a.open.slice(1, 3).map((x) => x.champion)} of={us} />
-                  </>
-                )}
-                .
-              </span>
-              <span className="xn">
-                {unitCount(o.lane_games)} in the role
-                {o.met.total > 0
-                  ? `, ${a.champion} behind in ${xOfN(o.met, 'meetings')}`
-                  : ', never met'}
-              </span>
-            </li>
-          )
-        })}
-      </ul>
-    </Block>
-  )
-}
-
 export function ComfortLeft({ l }: { l: Ledger }) {
   return (
     <Block
-      className="mt-(--g)"
       mark="crown"
       title="Which comfort picks are left?"
-      aside={<Holds kind="next_game_in_list" />}
+      aside={<Holds kind="player_pools" />}
       lead="Grey: locked, banned or picked."
       sub="Each player's pool champions: recent games, weighted."
     >
-      <div className="grid gap-8 sm:grid-cols-2">
+      <div className="grid gap-8 @md:grid-cols-2">
         {Object.entries(l.comfort_left).map(([team, players]) => (
-          <div key={team}>
-            <h3 className="mb-1 text-section font-semibold">
-              <TeamName slug={team} />{' '}
-              {l.coverage[team] && (
-                <span className="ml-1 xn">
-                  {l.coverage[team].filled} of {l.coverage[team].total} slots covered
-                </span>
-              )}
-            </h3>
+          <Part
+            key={team}
+            title={<TeamName slug={team} />}
+            note={
+              l.coverage[team] &&
+              `${l.coverage[team].filled} of ${l.coverage[team].total} slots covered`
+            }
+          >
             <ul className="divide-y divide-border border-y border-border">
               {players
                 .map((p) => ({ ...p, open: openComfort(p) }))
@@ -145,32 +83,34 @@ export function ComfortLeft({ l }: { l: Ledger }) {
                   </li>
                 ))}
             </ul>
-          </div>
+          </Part>
         ))}
       </div>
     </Block>
   )
 }
 
+type SidesProps = { l: Ledger; us: string; them: string }
+
 export function LaneAnswers({ l, us, them }: SidesProps) {
   const other = (team: string) => (team === us ? them : us)
   return (
     <>
       {l.answers_left.length === 0 ? (
-        <p className="text-muted-foreground">Lock in a pick to see its answers.</p>
+        <Note>Lock in a pick to see its answers.</Note>
       ) : (
         <Table label="Lane answers">
-          <thead>
-            <tr>
-              <th className="sm:w-64">Pick</th>
-              <th className="text-left">Open answers</th>
-              <th className="text-left">Gone</th>
-            </tr>
-          </thead>
-          <tbody>
+          <TableHeader>
+            <TableRow>
+              <TableHead className="@md:w-64">Pick</TableHead>
+              <TableHead className="text-left">Open answers</TableHead>
+              <TableHead className="text-left">Gone</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {l.answers_left.map((a) => (
-              <tr key={a.champion} className="align-top">
-                <td>
+              <TableRow key={a.champion} className="align-top">
+                <TableCell>
                   <span className="flex items-center gap-2.5">
                     <ChampionIcon name={a.champion} />
                     <span>
@@ -181,8 +121,8 @@ export function LaneAnswers({ l, us, them }: SidesProps) {
                       </span>
                     </span>
                   </span>
-                </td>
-                <td className="text-left">
+                </TableCell>
+                <TableCell className="text-left">
                   <ul className="flex flex-wrap gap-x-4 gap-y-1">
                     {a.open.map((o) => (
                       <li
@@ -206,13 +146,13 @@ export function LaneAnswers({ l, us, them }: SidesProps) {
                     ))}
                     {a.open.length === 0 && <li className="text-faint">none open</li>}
                   </ul>
-                </td>
-                <td className="text-left text-muted-foreground">
+                </TableCell>
+                <TableCell className="text-left text-muted-foreground">
                   {a.gone.length > 0 ? <Champions names={a.gone} of={other(a.team)} /> : '—'}
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ))}
-          </tbody>
+          </TableBody>
         </Table>
       )}
     </>

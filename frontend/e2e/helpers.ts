@@ -88,3 +88,11 @@ export async function seriousAxe(page: Page) {
       (v) => `${v.id} (${v.impact}): ${v.nodes.length} nodes, e.g. ${v.nodes[0]?.target.join(' ')}`,
     )
 }
+
+/** Picks the blue side; the button of the filter then says so. */
+export async function pickBlue(page: Page) {
+  await page.getByRole('button', { name: /^Edit side: / }).click()
+  await page.getByRole('option', { name: 'Blue' }).click()
+  await expect(page).toHaveURL(/side=blue/)
+  await expect(page.getByRole('button', { name: 'Edit side: Blue' })).toBeVisible()
+}

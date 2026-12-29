@@ -6,6 +6,8 @@ import { useLaneCounters } from '@/api/generated'
 import { ChampionIcon } from './champion-icon'
 import { Share as ShareText } from './share'
 import { Holds } from './holds'
+import { Seg } from './layout'
+import { capitalise } from '@/lib/text/format'
 import { unitCount } from '@/lib/text/units'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useCarriedSearch } from '@/hooks/use-carried-search'
@@ -25,7 +27,7 @@ export function LaneLeaders({
 }) {
   return (
     <Popover.Root>
-      <Popover.Trigger className="press cursor-pointer rounded-md px-2 py-0.5 text-label text-muted-foreground hover:text-foreground max-sm:min-h-11 max-sm:px-3">
+      <Popover.Trigger className="cursor-pointer rounded-md border border-input px-2 py-0.5 pointer-coarse:min-h-10 text-label text-muted-foreground hover:text-foreground">
         {label}
       </Popover.Trigger>
       <Popover.Portal>
@@ -33,7 +35,7 @@ export function LaneLeaders({
           align="end"
           sideOffset={4}
           collisionPadding={12}
-          className="z-50 w-72 rounded-lg border border-border bg-popover p-3 shadow-3"
+          className="z-20 w-[23rem] max-w-[calc(100vw-1.5rem)] rounded-lg border border-border bg-popover p-3 shadow-3"
         >
           <Leaders champion={champion} role={role} />
         </Popover.Content>
@@ -53,18 +55,15 @@ function Leaders({ champion, role: start }: { champion: string; role?: Role | nu
   const { stronger: leaders, role: r } = q.data.data
   return (
     <>
-      <div role="group" aria-label="Role" className="mb-2 flex flex-wrap gap-1">
-        {(['top', 'jungle', 'mid', 'bot', 'support'] as const).map((r0) => (
-          <button
-            key={r0}
-            type="button"
-            aria-pressed={r === r0}
-            onClick={() => setRole(r0)}
-            className={`rounded-sm border px-1.5 py-0.5 text-label capitalize max-sm:min-h-11 max-sm:px-3 ${r === r0 ? 'border-brand bg-accent-tint text-foreground' : 'border-input text-muted-foreground hover:text-foreground'}`}
-          >
-            {r0}
-          </button>
-        ))}
+      <div className="mb-2">
+        <Seg
+          label="Role"
+          value={r}
+          options={(['top', 'jungle', 'mid', 'bot', 'support'] as const).map(
+            (x) => [x, capitalise(x)] as const,
+          )}
+          onChange={setRole}
+        />
       </div>
       <p className="mb-2 text-label text-muted-foreground">
         Who leads {champion} in {r} by 250+ gold at 15:00

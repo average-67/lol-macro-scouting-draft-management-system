@@ -1,21 +1,17 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
-import type { Ledger, MatchupOut, Option } from '@/api/generated'
+import type { ChampionStat, Ledger, MatchupOut, Option } from '@/api/generated'
 import { Lanes, SeriesPlan, SeriesStart } from '@/components/draft/series-card'
-import { BanImpact } from '@/components/matchup/ban-impact'
+import { BanImpact } from '@/components/shared/ban-impact'
 import { Meetings, Options } from '@/components/matchup/matchup-blocks'
 import { LaneLeaders } from '@/components/shared/lane-leaders'
-import { LeaguePresence } from '@/components/start/league-presence'
+import { LeaguePresence } from '@/components/champions/league-presence'
 
 const rate = { count: 9, total: 12 }
 const answer = (data: unknown) => ({ isPending: false, data: { status: 200, data } })
 
 vi.mock('@/api/generated', async (orig) => ({
   ...(await orig<object>()),
-  useHabits: () =>
-    answer({
-      champions: [{ champion: 'Jax', ban_impact: { banned: rate, open: rate, code: 'x' } }],
-    }),
   useFilterValues: () => answer({ leagues: [{ value: 'LCS' }], events: [], patches: [] }),
   usePresence: () =>
     answer({ games: 12, champions: [{ champion: 'Varus', picked: 5, banned: 1 }] }),
@@ -30,9 +26,22 @@ vi.mock('@/hooks/use-links', async () => (await import('../links-mock')).links)
 vi.mock('@tanstack/react-router', async () => (await import('../links-mock')).router)
 vi.mock('@/hooks/use-teams', async () => (await import('../links-mock')).teams)
 vi.mock('@/hooks/use-carried-search', () => ({ useCarriedSearch: () => ({ vs: 'them' }) }))
-vi.mock('@/components/filters/filter-panel', () => ({ Select: () => null }))
+vi.mock('@/components/filters/select', () => ({ Select: () => null }))
 vi.mock('@/components/shared/holds', () => ({ Holds: () => null }))
 vi.mock('@/components/shared/champion-icon', () => ({ ChampionIcon: () => null }))
+
+const jax = {
+  champion: 'Jax',
+  ban_impact: { banned: rate, open: rate, code: 'x' },
+} as unknown as ChampionStat
+
+vi.stubGlobal(
+  'ResizeObserver',
+  class {
+    observe() {}
+    disconnect() {}
+  },
+)
 
 afterEach(cleanup)
 
@@ -49,7 +58,7 @@ it('links the league rows and the bans that hurt', () => {
   render(
     <>
       <LeaguePresence team="own" />
-      <BanImpact opponent="them" name="Them" window="all" />
+      <BanImpact champions={[jax]} of="them" name="Them" />
     </>,
   )
   expect(hrefs('Varus')).toEqual(['/own/champions/Varus'])
@@ -59,6 +68,9 @@ it('links the league rows and the bans that hurt', () => {
 it('links the likeliest options, their reasons and the picks of both teams', () => {
   const slugs = { team: 'a', opponent: 'b' }
   const h = {
+    games: rate,
+    series_won: rate,
+    first_pick: rate,
     blue: rate,
     red: rate,
     team_picks: [{ champion: 'Vi', rate }],

@@ -14,7 +14,7 @@ import {
   Users,
   type LucideIcon,
 } from 'lucide-react'
-import { searchFor, type PageSearch } from './page-search'
+import type { PageSearch } from './page-search'
 
 const START = '/teams/$team'
 const PAGES = [
@@ -183,11 +183,6 @@ export const chooseTarget = (page?: PageName, search: Record<string, unknown> = 
   search: { ...search, ...(page ? { from: `/${page}` } : {}) } as PageSearch,
 })
 
-export const pickTarget = (
-  team: string,
-  page: PageName | undefined,
-  { window: _window, vs, ...rest }: Record<string, unknown>,
-) => {
-  const kept = page === 'match' ? undefined : page
-  return teamTarget(team, kept, searchFor(kept, vs === team ? rest : { ...rest, vs }))
-}
+/** Another team on the same page: the opponent stays, the filters go. A match belongs to one team. */
+export const pickTarget = (team: string, page: PageName | undefined, { vs }: { vs?: string }) =>
+  teamTarget(team, page === 'match' ? undefined : page, vs === team ? {} : { vs })

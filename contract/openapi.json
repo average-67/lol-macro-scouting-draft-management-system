@@ -74,10 +74,19 @@
             },
             "title": "Rows",
             "type": "array"
+          },
+          "steps": {
+            "description": "The draft lists step by step: how often the champion was in our five, then the misses by reason, for each kind and phase; the counts of one add up to its total.",
+            "items": {
+              "$ref": "#/components/schemas/StepOutcome"
+            },
+            "title": "Steps",
+            "type": "array"
           }
         },
         "required": [
           "rows",
+          "steps",
           "history_only"
         ],
         "title": "AccuracyOut",
@@ -3385,6 +3394,18 @@
         "title": "MinuteCount",
         "type": "object"
       },
+      "MissReason": {
+        "description": "Why a champion was not among the five names of a step's list.",
+        "enum": [
+          "close",
+          "new_to_player",
+          "rare_ban",
+          "unseen",
+          "other"
+        ],
+        "title": "MissReason",
+        "type": "string"
+      },
       "NextGame": {
         "description": "Each team's shortlist for the next game of a Fearless series.\n\n`test` is next_game: hits count/total against the player's most-played open champions, in\n/api/accuracy `evaluation[]`.",
         "properties": {
@@ -4437,6 +4458,29 @@
             "$ref": "#/components/schemas/StepKind",
             "description": "ban or pick."
           },
+          "miss": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MissReason"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why it was not in the five; null when it was, or the step was not scored. close: 6th to 10th on our list; new_to_player: the player had not picked it before; rare_ban: not banned in the phase in the last 60 games; unseen: never picked or banned before; other: further down our list."
+          },
+          "place": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Place of `played` on our whole list, 1 the likeliest; null when the step was not scored or the champion was not on it.",
+            "title": "Place"
+          },
           "played": {
             "description": "The champion the team took, one name; empty for a ban left empty.",
             "items": {
@@ -4469,6 +4513,8 @@
           "shown",
           "played",
           "hit",
+          "place",
+          "miss",
           "running"
         ],
         "title": "ReplayStep",
@@ -5104,6 +5150,43 @@
           "phase"
         ],
         "title": "StepOut",
+        "type": "object"
+      },
+      "StepOutcome": {
+        "description": "Where the champion a team took stood on our list, over the drafts of the latest season.",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/StepKind",
+            "description": "ban or pick."
+          },
+          "miss": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MissReason"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null: among our five names; else why it was not (the `miss` of /replay)."
+          },
+          "phase": {
+            "description": "Draft phase, 1 or 2.",
+            "title": "Phase",
+            "type": "integer"
+          },
+          "steps": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = steps that ended so; total = scored steps of the kind and phase."
+          }
+        },
+        "required": [
+          "kind",
+          "phase",
+          "miss",
+          "steps"
+        ],
+        "title": "StepOutcome",
         "type": "object"
       },
       "StepWho": {

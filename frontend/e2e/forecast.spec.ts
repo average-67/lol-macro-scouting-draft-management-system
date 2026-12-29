@@ -15,7 +15,7 @@ test('Beat the forecast scores a call against ours, then asks for the next one',
   await search.press('Enter')
   await page.getByRole('button', { name: 'Call Ahri' }).click()
   await expect(page.getByText('You said')).toBeVisible()
-  await expect(page.getByRole('status').first()).toContainText(/[01]\/1 steps/)
+  await expect(page.getByRole('status').first()).toContainText(/[01]\/1/)
   await page.getByRole('button', { name: 'Next step' }).click()
   await expect(page.getByText(/Call 2 of/)).toBeVisible()
   expect(errors).toEqual([])

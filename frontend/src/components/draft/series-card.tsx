@@ -9,13 +9,12 @@ import { xOfN } from '@/lib/stats/shapes'
 import { gamesLine, tip } from '@/lib/stats/tip'
 import { signedText } from '@/lib/text/units'
 import { ROLES, seriesLine } from '@/lib/draft/series'
-import { GameGrid, optionEntries } from './game-grid'
+import { GameCards, optionEntries } from './game-grid'
 
 type LanesProps = { lanes: NonNullable<Board['lanes']> }
 
 export const Lanes = ({ lanes }: LanesProps) => (
   <Block
-    className="mt-(--g)"
     mark="sword"
     title="Who is ahead in the lanes picked so far?"
     lead="Plus: the first team of the series leads the lane."
@@ -136,18 +135,20 @@ export function SeriesPlan({ l, name }: SeriesPlanProps) {
   const next = teams.map(([, cards]) => cards[0])
   return (
     <Block
-      className="mt-(--g)"
       mark="sword"
       title="What is the plan for the games left?"
       lead="Without the champions that are locked now."
       sub="Likeliest bans and first picks. A record of past games, not a forecast."
     >
-      <GameGrid
+      <GameCards
         label="Plan for the games left"
         columns={teams.map(([team]) => ({ title: name(team), team }))}
         rows={[
+          {
+            name: 'Other first picks',
+            cells: next.map((c) => optionEntries(c.forecast.first_picks)),
+          },
           { name: 'Bans', banned: true, cells: next.map((c) => optionEntries(c.forecast.bans)) },
-          { name: 'First picks', cells: next.map((c) => optionEntries(c.forecast.first_picks)) },
           { name: 'Takes first', cells: next.map((c) => c.goals.map(goalText).join(', ')) },
           {
             name: 'Thinnest pool',

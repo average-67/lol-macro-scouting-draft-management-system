@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { X } from 'lucide-react'
 import { useChampions } from '@/api/generated'
 import { CDN } from '@/lib/game/ddragon'
+import { splashOf, tileOf } from '@/lib/game/head-art'
 import { cn } from '@/lib/utils'
 
 export const DDRAGON = `${CDN}/img/champion`
@@ -37,6 +38,7 @@ export function ChampionIcon({
       {icon && (
         <img
           src={`${DDRAGON}/${icon}.png`}
+          srcSet={size > 64 ? `${tileOf(icon)} 2x` : undefined}
           alt={name}
           className={cn('size-full', quiet ? 'opacity-45 grayscale' : banned && 'grayscale-[60%]')}
         />
@@ -53,9 +55,15 @@ export function ChampionIcon({
   )
 }
 
-function useIconId(name: string) {
+function useIconId(name?: string) {
   const { data } = useChampions(once)
   return data?.status === 200 ? data.data.find((c) => c.name === name)?.icon : undefined
+}
+
+/** The wide picture of a champion, the ground of a hero. */
+export function useSplash(name?: string) {
+  const id = useIconId(name)
+  return id && splashOf(id)
 }
 
 /** Loading-screen art: the tall portrait, used as the one hero image where a single champion is the subject. */
@@ -70,6 +78,29 @@ export function LoadingArt({ name, className }: { name: string; className?: stri
     />
   )
 }
+
+/** The wide picture as the ground of a `PhotoTile`. */
+export function WideArt({ name }: { name: string }) {
+  const src = useSplash(name)
+  return (
+    src && (
+      <img
+        src={src}
+        alt=""
+        loading="lazy"
+        className="absolute inset-0 -z-10 size-full object-cover object-[50%_20%]"
+      />
+    )
+  )
+}
+
+/** The picture of a champion in a small tile. */
+export const TileArt = ({ name }: { name: string }) => (
+  <LoadingArt
+    name={name}
+    className="turn absolute inset-0 size-full object-cover object-[50%_18%] [--by:0deg]"
+  />
+)
 
 type Spell = { name: string; image: { full: string } }
 

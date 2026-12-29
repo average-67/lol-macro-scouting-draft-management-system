@@ -7,7 +7,7 @@ desktopDark()
 
 test('loads for Cloud9', async ({ page }) => {
   const errors = await smoke(page, `${APP.teamPath}/champions`, 'Champions')
-  await expect(page.getByRole('heading', { level: 3, name: 'Who plays it' }).first()).toBeVisible()
+  await expect(page.getByRole('heading', { level: 2, name: /^How do they play/ })).toBeVisible()
   expect(errors).toEqual([])
 })
 
@@ -19,6 +19,6 @@ test('picking a champion opens its card and keeps it in the address', async ({ p
   await jungle.click()
   await expect(jungle).toHaveAttribute('aria-pressed', 'true')
   await expect(page).toHaveURL(/pick=/)
-  await expect(page.getByRole('region', { name, exact: true }).first()).toBeInViewport()
+  await expect(page.locator('[data-tile=answer]').getByText(name, { exact: true })).toBeInViewport()
   expect(errors).toEqual([])
 })

@@ -36,26 +36,28 @@ vi.mock('@/components/shared/champion-icon', () => ({ ChampionIcon: () => null }
 afterEach(cleanup)
 
 describe('LinesBlock', () => {
-  it('shows protect with its counts and pool, badging only the likeliest instead', () => {
+  const show = (side: 'protect' | 'target') =>
     render(
       <LinesBlock
+        side={side}
         slugs={{ team: 'a', opponent: 'b' }}
         names={{ team: 'Alpha', opponent: 'Beta' }}
         window="2026"
         gone={[]}
       />,
     )
-    expect(screen.getByRole('link', { name: 'Azir' }).getAttribute('href')).toBe(
-      '/a/champions/Azir',
-    )
-    const href = (name: string) => screen.getByRole('link', { name }).getAttribute('href')
-    expect(href('Faker')).toBe('/a/players/Faker')
-    expect(href('Orianna')).toBe('/a/champions/Orianna')
-    expect(href('a')).toBe('/a')
+
+  it('shows protect with its counts and pool, badging only the likeliest instead', () => {
+    show('protect')
+    expect(screen.getByText('Azir')).toBeTruthy()
     expect(screen.getByText(/3\/4/)).toBeTruthy()
     expect(document.body.textContent).toContain("In Faker's pool")
     expect(document.body.textContent).toContain('Likeliest instead: Ahri, Orianna, Syndra')
-    expect(screen.getByText(/Under 2 meetings/)).toBeTruthy()
     expect(screen.getAllByText('instead_in_list')).toHaveLength(1)
+  })
+
+  it('says why the other side has no list', () => {
+    show('target')
+    expect(screen.getByText(/Under 2 meetings/)).toBeTruthy()
   })
 })

@@ -196,6 +196,42 @@ export interface AccuracyRow {
   sample_unit: SampleUnit | null;
 }
 
+export type StepKind = typeof StepKind[keyof typeof StepKind];
+
+
+export const StepKind = {
+  ban: 'ban',
+  pick: 'pick',
+} as const;
+
+/**
+ * Why a champion was not among the five names of a step's list.
+ */
+export type MissReason = typeof MissReason[keyof typeof MissReason];
+
+
+export const MissReason = {
+  close: 'close',
+  new_to_player: 'new_to_player',
+  rare_ban: 'rare_ban',
+  unseen: 'unseen',
+  other: 'other',
+} as const;
+
+/**
+ * Where the champion a team took stood on our list, over the drafts of the latest season.
+ */
+export interface StepOutcome {
+  /** ban or pick. */
+  kind: StepKind;
+  /** null: among our five names; else why it was not (the `miss` of /replay). */
+  miss: MissReason | null;
+  /** Draft phase, 1 or 2. */
+  phase: number;
+  /** count = steps that ended so; total = scored steps of the kind and phase. */
+  steps: Share;
+}
+
 /**
  * How sure the app is of each call, and what it shows only as a record.
  */
@@ -204,15 +240,9 @@ export interface AccuracyOut {
   history_only: HistoryKind[];
   /** One per served call, fixed order: the draft lists, then the macro and win calls, then the research-only rows. */
   rows: AccuracyRow[];
+  /** The draft lists step by step: how often the champion was in our five, then the misses by reason, for each kind and phase; the counts of one add up to its total. */
+  steps: StepOutcome[];
 }
-
-export type StepKind = typeof StepKind[keyof typeof StepKind];
-
-
-export const StepKind = {
-  ban: 'ban',
-  pick: 'pick',
-} as const;
 
 /**
  * One draft step as it happened.
@@ -2362,6 +2392,10 @@ export interface ReplayStep {
   hit: boolean | null;
   /** ban or pick. */
   kind: StepKind;
+  /** Why it was not in the five; null when it was, or the step was not scored. close: 6th to 10th on our list; new_to_player: the player had not picked it before; rare_ban: not banned in the phase in the last 60 games; unseen: never picked or banned before; other: further down our list. */
+  miss: MissReason | null;
+  /** Place of `played` on our whole list, 1 the likeliest; null when the step was not scored or the champion was not on it. */
+  place: number | null;
   /** The champion the team took, one name; empty for a ban left empty. */
   played: string[];
   /** count = scored steps hit so far in the series, this step included; total = scored steps so far, in game and step order. */

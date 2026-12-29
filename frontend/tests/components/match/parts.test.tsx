@@ -17,9 +17,16 @@ vi.mock('@/components/shared/names', () => {
 })
 vi.mock('@/components/shared/champion-icon', () => ({ ChampionIcon: () => null }))
 vi.mock('@/hooks/use-their-match', () => ({ useTheirMatch: () => theirs.now }))
-vi.mock('@/hooks/use-teams', () => ({ useTeamList: () => ({ name: (s: string) => s }) }))
+vi.mock('@/hooks/use-teams', () => ({
+  useTeamList: () => ({ name: (s: string) => s, options: [] }),
+}))
 
-import { Calls } from '@/components/match/calls'
+vi.mock('@/api/generated', async (load) => ({
+  ...(await load<object>()),
+  useReplay: () => ({ isPending: false }),
+}))
+
+import { OurCalls } from '@/components/match/calls'
 import { Players } from '@/components/match/players'
 import { Timeline } from '@/components/match/timeline'
 
@@ -60,6 +67,6 @@ it('does not give a missed objective to the other team', () => {
 })
 
 it('says when no lists were scored', () => {
-  render(<Calls {...props} />)
+  render(<OurCalls {...props} />)
   expect(screen.getByText('No lists were scored for this match.')).toBeTruthy()
 })

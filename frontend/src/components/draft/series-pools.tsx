@@ -1,8 +1,15 @@
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
 import type { Ledger } from '@/api/generated'
 import { PlayerName, TeamName } from '@/components/shared/names'
 import { greyClass } from '@/lib/stats/count'
 import { poolTables } from '@/lib/draft/series'
-import { Table } from '@/components/ui/table'
 
 /** Open comfort picks per player at the start of each game of the series, from the ledger. */
 export function SeriesPools({ l, name }: { l: Ledger; name: (s: string) => string }) {
@@ -10,27 +17,27 @@ export function SeriesPools({ l, name }: { l: Ledger; name: (s: string) => strin
   if (tables.length === 0) return null
   const games = [...new Set(l.pool_by_game.map((r) => r.game_number))].sort()
   return (
-    <div className="grid gap-8 sm:grid-cols-2">
+    <div className="grid gap-8 @md:grid-cols-2">
       {tables.map((t) => (
         <Table key={t.team} label={`Open picks of ${name(t.team)}`}>
-          <thead>
-            <tr>
-              <th>
+          <TableHeader>
+            <TableRow>
+              <TableHead>
                 <TeamName slug={t.team} />
-              </th>
+              </TableHead>
               {games.map((g) => (
-                <th key={g}>Game {g}</th>
+                <TableHead key={g}>Game {g}</TableHead>
               ))}
-            </tr>
-          </thead>
-          <tbody>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {t.players.map((p) => (
-              <tr key={p.player}>
-                <td className="font-medium">
+              <TableRow key={p.player}>
+                <TableCell className="font-medium">
                   <PlayerName name={p.player} of={t.team} />
-                </td>
+                </TableCell>
                 {games.map((g) => (
-                  <td key={g} className={p.games[g] ? greyClass(p.games[g]) : undefined}>
+                  <TableCell key={g} className={p.games[g] ? greyClass(p.games[g]) : undefined}>
                     {p.games[g] ? (
                       <span className="tabular-nums">
                         {p.games[g].count}/{p.games[g].total} <span className="xn">picks open</span>
@@ -38,11 +45,11 @@ export function SeriesPools({ l, name }: { l: Ledger; name: (s: string) => strin
                     ) : (
                       '—'
                     )}
-                  </td>
+                  </TableCell>
                 ))}
-              </tr>
+              </TableRow>
             ))}
-          </tbody>
+          </TableBody>
         </Table>
       ))}
     </div>

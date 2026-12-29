@@ -14,7 +14,6 @@ import { cn } from '@/lib/utils'
 import { SidebarGroup } from '@/components/ui/sidebar'
 
 type RowProps = {
-  to: '/teams/$team/opponent'
   team: string
   search: Record<string, unknown>
   rail: boolean
@@ -29,22 +28,10 @@ type RowProps = {
 
 const LONG_TITLE = 16
 
-function ContextRow({
-  to,
-  team,
-  search,
-  rail,
-  tip,
-  art,
-  title,
-  lines,
-  empty,
-  off,
-  need,
-}: RowProps) {
+function ContextRow({ team, search, rail, tip, art, title, lines, empty, off, need }: RowProps) {
   return (
     <Link
-      to={to}
+      to="/teams/$team/opponent"
       params={{ team }}
       search={search}
       className={cn(
@@ -88,25 +75,24 @@ type ContextProps = { team: string; rail?: boolean }
 
 export function SidebarContext({ team, rail = false }: ContextProps) {
   const search = usePageSearch()
-  const carried = useCarriedSearch(team, true)
-  const links = useCarriedSearch(team)
+  const vs = useCarriedSearch(team, true).vs
+  const next = useCarriedSearch(team).vs
   const page = useLocation({ select: (l) => pageOf(l.pathname) })
   const tab = useLocation({ select: (l) => tabOf(l.pathname) })
   const use = tab && USES[tab]
   const { options } = useTeamList()
   const f = ok(useFilterValues(team, { window: search.window ?? 'all' }).data)
-  const back = { ...search, ...links, ...(page ? { from: `/${page}` } : {}) }
-  const opp = options.find((t) => t.slug === carried.vs)
-  const met = f?.opponents.find((o) => o.value === carried.vs)?.games ?? 0
+  const back = { ...search, vs: next, ...(page ? { from: `/${page}` } : {}) }
+  const opp = options.find((t) => t.slug === vs)
+  const met = f?.opponents.find((o) => o.value === vs)?.games ?? 0
   const place = opp && teamPlace(opp)
   const caption = 'block truncate text-caption text-faint'
   const need = 'block truncate text-caption font-medium text-accent-text'
   const vsState = !use && opp ? 'off' : use?.vs === 'needs' && !opp ? 'need' : undefined
   return (
     <SidebarGroup>
-      <div className="divide-y divide-border overflow-hidden rounded-lg bg-raised shadow-(--shadow-float) ring-1 ring-transparent">
+      <div className="overflow-hidden rounded-lg bg-raised shadow-(--shadow-float) ring-1 ring-transparent">
         <ContextRow
-          to="/teams/$team/opponent"
           team={team}
           search={back}
           rail={rail}

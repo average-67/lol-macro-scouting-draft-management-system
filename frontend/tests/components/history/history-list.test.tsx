@@ -40,7 +40,7 @@ vi.mock('@/hooks/use-teams', () => ({
 vi.mock('@/hooks/use-links', () => ({
   useLinks: () => ({ match: (...at: unknown[]) => at }),
 }))
-vi.mock('@/components/filters/filter-panel', () => ({
+vi.mock('@/components/filters/select', () => ({
   Select: (p: { label: string; value: string; onChange: (v: string) => void }) => (
     <input aria-label={p.label} value={p.value} onChange={(e) => p.onChange(e.target.value)} />
   ),
@@ -78,13 +78,6 @@ it('keeps the filters in the address, and opens a match on the game with the cha
   expect(url.getState()).toEqual({ matchPick: 'Ahri' })
   expect(asked.at(-1)).toMatchObject({ champion: 'Ahri', how: 'picked' })
   expect(rows()).toEqual(['b game 2', 'c game 2'])
-  fireEvent.click(screen.getByRole('button', { name: 'Clear' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Clear all' }))
   expect(Object.values(url.getState()).some(Boolean)).toBe(false)
-})
-
-it('gives the record, and leaves it out where the page does not want it', () => {
-  const { rerender } = render(<HistoryList team="a" window="all" title="Recent" />)
-  expect(screen.getByText('Won 1 of 2 series')).toBeTruthy()
-  rerender(<HistoryList team="a" window="all" title="Recent" record={false} />)
-  expect(screen.queryByText(/^Won/)).toBeNull()
 })

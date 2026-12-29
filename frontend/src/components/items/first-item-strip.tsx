@@ -39,8 +39,8 @@ export function FirstItemStrip({ players }: { players: PlayerItems[] }) {
   const timed = players.filter((p) => p.first_item_clock_s !== null)
   if (timed.length === 0) return <Note>Too few games to time a first item.</Note>
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-(--g) xl:grid-cols-2">
-      <div className="min-w-0 [--label:6.5rem] xl:pt-0.5">
+    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-(--g) @3xl:grid-cols-2">
+      <div className="min-w-0 [--label:6.5rem]">
         <TimeDots
           label="First item times"
           format={clock}

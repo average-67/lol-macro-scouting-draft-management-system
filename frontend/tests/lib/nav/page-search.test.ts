@@ -47,10 +47,10 @@ it('keeps an opponent that drafts itself and the open view on Draft, and the pas
   expect(searchFor('forecast', all)).toEqual({ vs: 'b', series: 's1' })
 })
 
-it('keeps the league card of Start and the opened draft step of a match, numbers too', () => {
-  const all = { league: 'LCS', patch: 26.9, match: 'k', game: 2, step: 12 }
-  expect(searchFor(undefined, all)).toEqual({ league: 'LCS', patch: '26.9', game: 2 })
-  expect(searchFor('match', all)).toEqual({ match: 'k', game: 2, step: '12' })
+it('keeps the league card of Champions and the tab of a match, numbers too', () => {
+  const all = { league: 'LCS', patch: 26.9, match: 'k', game: 2, tab: 'calls' }
+  expect(searchFor('champions', all)).toEqual({ league: 'LCS', patch: '26.9' })
+  expect(searchFor('match', all)).toEqual({ match: 'k', game: 2, tab: 'calls' })
 })
 
 it('drops team from an old query', () => {

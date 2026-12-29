@@ -2,7 +2,8 @@ import { keepPreviousData } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { type HistoryParams, useHistory } from '@/api/generated'
 import { ErrorNotice } from '@/components/errors/error-notice'
-import { Select } from '@/components/filters/filter-panel'
+import { ClearAll } from '@/components/filters/filter-panel-parts'
+import { Select } from '@/components/filters/select'
 import { Block, Note } from '@/components/shared/layout'
 import { useLinks } from '@/hooks/use-links'
 import { usePageSearch, useTeamList } from '@/hooks/use-teams'
@@ -11,7 +12,6 @@ import { errorOf, ok } from '@/lib/query/api'
 import { type HistoryOptions, historyOptions } from '@/lib/text/history-text'
 import { SeriesCards } from './series-cards'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Button } from '@/components/ui/button'
 
 type Cut = Pick<PageSearch, 'matchVs' | 'matchPick'>
 const NO_CUT: Cut = { matchVs: undefined, matchPick: undefined }
@@ -77,8 +77,7 @@ export function HistoryList({
   const filtered = offered.opponents.length > 1 || offered.champions.length > 1 || cuts
   return (
     <Block
-      className="mt-(--g)"
-      mark="sword"
+      mark="nexus"
       busy={q.isPlaceholderData}
       title={title}
       aside={
@@ -130,7 +129,6 @@ function HistoryFilters({ cut, options }: HistoryFiltersProps) {
       {options.opponents.length > 1 && (
         <Select
           label="Opponent"
-          any="Any opponent"
           value={cut.matchVs ?? ''}
           options={options.opponents.map((o) => ({ value: o, label: name(o) }))}
           onChange={(v) => setCut({ matchVs: v || undefined })}
@@ -139,21 +137,12 @@ function HistoryFilters({ cut, options }: HistoryFiltersProps) {
       {options.champions.length > 1 && (
         <Select
           label="Champion"
-          any="Any champion"
           value={cut.matchPick ?? ''}
           options={options.champions.map((c) => ({ value: c, label: c }))}
           onChange={(v) => setCut({ matchPick: v || undefined })}
         />
       )}
-      {Object.values(cut).some(Boolean) && (
-        <Button
-          onClick={() => setCut(NO_CUT)}
-          variant="outline"
-          className="min-h-8 px-3 text-label max-md:min-h-11"
-        >
-          Clear
-        </Button>
-      )}
+      {Object.values(cut).some(Boolean) && <ClearAll onClear={() => setCut(NO_CUT)} />}
     </>
   )
 }

@@ -1,4 +1,3 @@
-import { GLYPHS, type GlyphName } from '@/lib/game/glyphs'
 import type { AccuracyKind, ObjectivesOut, Share } from '@/api/generated'
 
 export const FIRST = {
@@ -51,24 +50,10 @@ export type EarlyMark = { label: string; seconds: number; sample: Share; league:
 /** First turret, herald, dragon and grubs with the league's median beside; each needs 2 takes for a clock. */
 export const earlyMarks = (o: ObjectivesOut): EarlyMark[] =>
   [
-    {
-      label: 'First turret',
-      clock: o.first_turret.clock_s,
-      league: o.first_turret.league_clock_s,
-      sample: o.first_turret.took,
-    },
-    ...o.first_takes.map((s) => ({
-      label: `First ${FIRST[s.first]}`,
-      clock: s.clock_s,
-      league: s.league_clock_s,
-      sample: s.took,
-    })),
+    { label: 'First turret', ...o.first_turret },
+    ...o.first_takes.map((s) => ({ label: `First ${FIRST[s.first]}`, ...s })),
   ].flatMap((m) =>
-    m.clock == null
+    m.clock_s == null
       ? []
-      : [{ label: m.label, seconds: m.clock, sample: m.sample, league: m.league }],
+      : [{ label: m.label, seconds: m.clock_s, sample: m.took, league: m.league_clock_s }],
   )
-
-/** Our mark for an objective, from its name; not every objective has one. */
-export const markOf = (label: string) =>
-  (Object.keys(GLYPHS) as GlyphName[]).find((g) => label.toLowerCase().includes(g))

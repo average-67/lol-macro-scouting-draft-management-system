@@ -11,10 +11,12 @@ vi.mock('@/hooks/use-lineup', () => ({
   }),
 }))
 vi.mock('@/hooks/use-teams', () => ({ useTeamName: () => 'Fnatic' }))
+vi.mock('@/hooks/use-five', () => ({ useFive: () => [], mainOf: () => undefined }))
 vi.mock('@tanstack/react-router', () => ({
   Link: ({ to, children }: { to: string; children: ReactNode }) => <a href={to}>{children}</a>,
 }))
 
+vi.mock('@/components/shared/champion-icon', () => ({ useSplash: () => '' }))
 vi.mock('@/components/shared/holds', () => ({ Holds: () => null }))
 
 afterEach(cleanup)

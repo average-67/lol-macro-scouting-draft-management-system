@@ -7,6 +7,7 @@ import { isSmall } from '@/lib/stats/shapes'
 import { gapLine, pointsLine, tip } from '@/lib/stats/tip'
 import { sampleText } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
+import { atEdge } from './known-for'
 
 type Look = { label: string; unit: string; digits: number; scale?: number; signed?: boolean }
 
@@ -32,9 +33,6 @@ const shown = (v: number, { unit, digits, scale = 1, signed }: Look) => {
   })
   return `${text}${unit}`
 }
-
-/** Top or bottom three of the role: the only ranks the traits test covers. */
-const atEdge = (t: Trait) => t.rank <= 3 || t.rank > t.ranked - 3
 
 /** Place on the role line, 0 = lowest in the role, 100 = highest. */
 export const rankPos = (t: Pick<Trait, 'rank' | 'ranked'>) =>
@@ -81,7 +79,7 @@ function Strip({ t, look, label, named, room }: StripProps) {
       </span>
       <div className="flex flex-wrap items-baseline gap-x-2">
         <span className="font-medium tabular-nums">{text(t.value)}</span>
-        {t.ranked >= 8 && atEdge(t) && <Holds kind={t.kind} />}
+        {atEdge(t) && <Holds kind={t.kind} />}
       </div>
       <div className="text-caption text-muted-foreground tabular-nums">
         {!look.signed && <span className="block">role {text(t.league)}</span>}
@@ -98,21 +96,21 @@ const leadOf = (traits: Trait[], of: string, minute: number) =>
   traits.find((x) => x.trait === `${of}_diff_${minute}`)
 
 function Leads({ traits, named }: { traits: Trait[]; named?: Trait }) {
-  const grid = 'grid grid-cols-3 gap-x-4 gap-y-1 sm:grid-cols-[6rem_repeat(3,minmax(0,1fr))]'
+  const grid = 'grid grid-cols-3 gap-x-4 gap-y-1 @md:grid-cols-[6rem_repeat(3,minmax(0,1fr))]'
   return (
     <section aria-label="Against the lane opponent">
       <SubHead>Lead over the lane opponent, bar: rank in the role in their league</SubHead>
       <div className="grid gap-3">
         <div className={cn(grid, 'font-medium')}>
           {MINUTES.map((m, i) => (
-            <span key={m} className={i === 0 ? 'sm:col-start-2' : undefined}>
+            <span key={m} className={i === 0 ? '@md:col-start-2' : undefined}>
               {m}:00
             </span>
           ))}
         </div>
         {LEADS.map(({ of, name, digits }) => (
           <div key={of} className={grid}>
-            <span className="font-medium max-sm:col-span-full">{name}</span>
+            <span className="font-medium @max-md:col-span-full">{name}</span>
             {MINUTES.map((m) => {
               const t = leadOf(traits, of, m)
               const label = `${name} lead at ${m}:00`
@@ -144,7 +142,7 @@ export function TraitList({ traits }: { traits: Trait[] }) {
     LEADS.flatMap(({ of }) => MINUTES.map((m) => leadOf(traits, of, m))).find(Boolean) ??
     rates[0]?.t
   return (
-    <div aria-label="Traits" className="grid gap-x-12 gap-y-6 lg:grid-cols-[3fr_2fr]">
+    <div aria-label="Traits" className="grid gap-x-12 gap-y-6 @3xl:grid-cols-[3fr_2fr]">
       <Leads traits={traits} named={named} />
       <section aria-label="Over the game">
         <SubHead>Over the game, bar: rank in the role in their league</SubHead>

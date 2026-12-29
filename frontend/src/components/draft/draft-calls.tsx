@@ -29,7 +29,7 @@ export function FearlessStrip({ rows, of }: FearlessStripProps) {
     <Table
       label="Taken when open, by game of the series"
       className="table-fixed"
-      style={{ minWidth: 128 + 132 * GAMES.length }}
+      style={{ minWidth: 128 + 88 * GAMES.length }}
     >
       <thead>
         <tr>
@@ -44,7 +44,7 @@ export function FearlessStrip({ rows, of }: FearlessStripProps) {
           <tr key={row.champion}>
             <td className="font-medium">
               <span className="flex items-center gap-2">
-                <ChampionIcon name={row.champion} size={24} />
+                <ChampionIcon name={row.champion} size={36} className="rounded-md" />
                 <ChampionName name={row.champion} of={of} />
               </span>
             </td>

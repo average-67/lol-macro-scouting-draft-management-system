@@ -1,7 +1,7 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import type { Ledger, StepOptions } from '@/api/generated'
-import { ComfortLeft, LaneAnswers, Plan } from '@/components/draft/ledger'
+import { ComfortLeft, LaneAnswers } from '@/components/draft/ledger'
 import { Replies } from '@/components/draft/replies'
 import { SeriesPools } from '@/components/draft/series-pools'
 import { WhyText } from '@/components/shared/why-text'
@@ -34,12 +34,7 @@ const ledger = {
 } as unknown as Ledger
 
 it('links each name of the lane answers to the team it belongs to', () => {
-  render(
-    <>
-      <Plan l={ledger} us="us" />
-      <LaneAnswers l={ledger} us="us" them="them" />
-    </>,
-  )
+  render(<LaneAnswers l={ledger} us="us" them="them" />)
   expect(hrefs('Azir')).toContain('/them/champions/Azir')
   expect(hrefs('Ahri')).toContain('/us/champions/Ahri')
   expect(hrefs('Zed')).toEqual(['/us/champions/Zed'])

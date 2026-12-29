@@ -4,58 +4,20 @@ import { Holds } from '@/components/shared/holds'
 import { ItemRow, PickItem } from '@/components/shared/item-icon'
 import { Hint } from '@/components/shared/hint'
 import { gamesLine, tip } from '@/lib/stats/tip'
+import { Status } from '@/components/page-head/page-head'
 import { BarList } from '@/components/shared/bars'
+import { Bento, Tile } from '@/components/shared/bento'
 import { IconShares } from '@/components/shared/icon-shares'
-import { Block, Grid2, type Line, SubHead, Verdict } from '@/components/shared/layout'
 import { GoLink } from '@/components/shared/go'
+import { Block, SubHead } from '@/components/shared/layout'
 import { PlayerFlag } from '@/components/shared/player-flag'
 import { Share } from '@/components/shared/share'
+import { useFive } from '@/hooks/use-five'
 import { usePick } from '@/hooks/use-pick'
-import { percent, shareText, solid } from '@/lib/stats/shapes'
-import { clock, sampleText } from '@/lib/text/format'
 import { FirstItemStrip } from './first-item-strip'
-
-const CLEAR_GAP = 30
+import { FirstItemHero, gapsOf, GapTile, PickedItem, UsualItem } from './items-answer'
 
 const rolePlayer = (p: PlayerItems) => `${p.role}-${p.name}`
-
-function verdict(players: PlayerItems[]): Line[] {
-  return players
-    .flatMap((p) => {
-      const { first_item_clock_s: own, league_first_item_clock_s: league } = p
-      if (own === null || league === null || !solid(p.first_item_games)) return []
-      const gap = Math.round(own - league)
-      return Math.abs(gap) < CLEAR_GAP ? [] : [{ p, own, league, gap }]
-    })
-    .sort((a, b) => Math.abs(b.gap) - Math.abs(a.gap))
-    .slice(0, 2)
-    .map(({ p, own, league, gap }) => ({
-      lead: `${p.name} finishes a first item ${Math.abs(gap)} seconds ${gap < 0 ? 'earlier' : 'later'} than the league.`,
-      rest: `${clock(own)} against ${clock(league)} for the role, ${sampleText(p.first_item_games)}.`,
-    }))
-}
-
-/** Who builds the picked item, the most often first. */
-const builders = (players: PlayerItems[], item: string): Line[] =>
-  players
-    .flatMap((p) =>
-      [
-        { name: p.name, as: 'first', built: p.first_items.find((i) => i.item === item) },
-        { name: p.name, as: 'as first boots', built: p.boots.find((i) => i.item === item) },
-        {
-          name: p.name,
-          as: 'in the first two',
-          built: p.first_two.find((t) => t.items.some((i) => i.item === item)),
-        },
-      ]
-        .filter((x) => x.built)
-        .slice(0, 1),
-    )
-    .sort((a, b) => percent(b.built!.rate) - percent(a.built!.rate))
-    .map(({ name, as, built }) => ({
-      lead: `${name} builds ${item} ${as}`,
-      rest: `in ${shareText(built!.rate, 'games')}.`,
-    }))
 
 type PlayerBuildProps = { p: PlayerItems; unbuilt: boolean }
 
@@ -154,20 +116,32 @@ function PlayerBuild({ p, unbuilt }: PlayerBuildProps) {
 
 export function ItemsBody({ i }: { i: ItemsOut }) {
   const { pick } = usePick('item')
-  const [line, ...more] = pick ? builders(i.players, pick) : verdict(i.players)
-  const unbuilt = !!pick && !line
+  const five = useFive()
+  if (!five) return <Status pending />
+  const [top, next] = gapsOf(i.players, five)
+  const usual = top?.p.first_items[0]
+  const beside = [next, usual].filter(Boolean).length
+  const unbuilt = !!pick && !i.players.some((p) => p.first_items.some((x) => x.item === pick))
   return (
-    <>
-      <Verdict
-        line={line}
-        more={more}
-        empty={
-          pick
-            ? `Nobody builds ${pick} early in this window.`
-            : "No player's first item comes 30 seconds earlier or later than the league's."
-        }
-      />
-      <div className="mt-(--g)">
+    <Bento page="items">
+      <Tile id="answer" span={beside ? 8 : 12} tall narrow="row">
+        {pick ? (
+          <PickedItem key={pick} players={i.players} item={pick} />
+        ) : (
+          <FirstItemHero top={top} />
+        )}
+      </Tile>
+      {next && (
+        <Tile id="next" span={4} tall={beside === 1}>
+          <GapTile {...next} />
+        </Tile>
+      )}
+      {usual && (
+        <Tile id="usual" span={4} tall={beside === 1}>
+          <UsualItem player={top.p.name} first={usual} />
+        </Tile>
+      )}
+      <Tile id="first" span={12}>
         <Block
           mark="potion"
           title="When is the first item finished?"
@@ -177,12 +151,16 @@ export function ItemsBody({ i }: { i: ItemsOut }) {
         >
           <FirstItemStrip players={i.players} />
         </Block>
-      </div>
-      <Grid2>
-        {i.players.map((p) => (
-          <PlayerBuild key={rolePlayer(p)} p={p} unbuilt={unbuilt} />
-        ))}
-      </Grid2>
-    </>
+      </Tile>
+      {i.players.map((p, at) => (
+        <Tile
+          key={rolePlayer(p)}
+          id={rolePlayer(p)}
+          span={at % 2 === 0 && at === i.players.length - 1 ? 12 : 6}
+        >
+          <PlayerBuild p={p} unbuilt={unbuilt} />
+        </Tile>
+      ))}
+    </Bento>
   )
 }

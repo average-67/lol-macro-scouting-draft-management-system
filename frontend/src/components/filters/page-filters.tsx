@@ -27,7 +27,6 @@ const sideField = (c: Ctx): Field => ({
   key: 'side',
   label: 'Side',
   any: 'Both sides',
-  segmented: true,
   values: c.search.side ? [c.search.side] : [],
   choices: (['blue', 'red'] as const).map((side) => ({
     value: side,

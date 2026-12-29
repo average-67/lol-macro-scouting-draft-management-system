@@ -1,17 +1,20 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { useHabits } from '@/api/generated'
+import { useFilterValues, useHabits, useHistory } from '@/api/generated'
+import { LastMatches } from '@/components/dash/last-matches'
+import { Champions, Firsts, Five, GoldAt15 } from '@/components/dash/widgets'
 import { PageHead, Status } from '@/components/page-head/page-head'
-import { HistoryList } from '@/components/history/history-list'
-import { Answer } from '@/components/start/answer'
+import { Bento, Tile } from '@/components/shared/bento'
+import { Answer, useWaits } from '@/components/start/answer'
+import { PictureTile } from '@/components/shared/hero'
 import { HeldCalls } from '@/components/start/held-calls'
-import { LeaguePresence } from '@/components/start/league-presence'
+import { StartsBlock, SwitchBlock } from '@/components/start/openings'
 import { RepeatsList } from '@/components/start/repeats'
-import { useStartSearch } from '@/components/start/start-blocks'
-import { TargetBans } from '@/components/start/habits-extra'
-import { DraftDetail } from '@/components/start/draft-detail'
-import { useRouteTeam, useTeamList } from '@/hooks/use-teams'
-import { ok } from '@/lib/query/api'
+import { useDetail, useRouteTeam, useTeamList } from '@/hooks/use-teams'
 import { pageSearch, PAGE_KEYS } from '@/lib/nav/page-search'
+import { WindowKind } from '@/lib/nav/window'
+import { ok } from '@/lib/query/api'
+import { cn } from '@/lib/utils'
+import { changesByDay } from '@/lib/stats/changes'
 
 export const Route = createFileRoute('/teams/$team/')({
   validateSearch: pageSearch(...PAGE_KEYS.start),
@@ -20,40 +23,75 @@ export const Route = createFileRoute('/teams/$team/')({
 
 function Start() {
   const team = useRouteTeam() ?? ''
-  const { window, side, game } = useStartSearch()
+  const { window = WindowKind.all, side, game } = Route.useSearch()
   const habits = useHabits(team, { window, side, game_number: game })
+  const hq = useHistory(team, { window, side })
+  const matches = ok(hq.data)?.matches ?? []
+  const news = changesByDay(ok(useFilterValues(team, { window }).data)?.markers ?? [])
   const h = ok(habits.data)
-  const name = useTeamList().name(team)
+  const waits = useWaits(team, h?.window.key ?? window)
+  const teams = useTeamList()
+  const detail = useDetail(team)
+  const loading = habits.isPending || (!!h && (!waits || hq.isPending))
+  const cut = { window: h?.window.key, side, game_number: game }
+  const [first, second] = (waits ?? []).map((w, i) => (
+    <Tile key={i} id={`waits-${i + 1}`} span={3} tall={waits?.length === 1}>
+      <PictureTile {...w} />
+    </Tile>
+  ))
   return (
     <>
       <PageHead
-        title={`Scouting ${name}`}
+        title={`Scouting ${teams.name(team)}`}
         answer={h}
         filters={['window', 'side', 'game']}
         sub="Start here: what they pick, ban and repeat, and which calls&nbsp;are&nbsp;tested."
       />
-      <Status pending={habits.isPending} res={habits.data} />
+      <Status pending={loading} res={habits.data} />
       {h && (
-        <div className="mt-(--g) grid gap-(--g)">
-          <Answer team={team} window={h.window.key} />
-          <HeldCalls team={team} window={h.window.key} cut={!!(side || game)} />
-          <RepeatsList h={h} />
-          <div className="grid grid-cols-[minmax(0,1fr)] gap-(--g) xl:grid-cols-[2fr_3fr]">
-            <TargetBans h={h} />
-            <LeaguePresence key={team} team={team} />
-          </div>
-        </div>
-      )}
-      {h && <DraftDetail h={h} />}
-      {(h || habits.isPending) && (
-        <HistoryList
-          team={team}
-          window={window}
-          side={side}
-          game={game}
-          title="Recent matches"
-          record={false}
-        />
+        <>
+          {/* drawn out of sight until its first rows are known, so that nothing jumps */}
+          <Bento page="start" className={cn(loading && 'hidden')}>
+            <Tile id="answer" span={waits?.length === 0 ? 9 : 6} tall narrow="row">
+              <Answer team={team} window={h.window.key} />
+            </Tile>
+            {first}
+            {matches.length > 0 && (
+              <Tile id="matches" span={3} tall>
+                <LastMatches mark="nexus" matches={matches} news={news} />
+              </Tile>
+            )}
+            {second}
+            {detail && (
+              <Tile id="firsts" span={6}>
+                <Firsts h={h} team={team} side={side} />
+              </Tile>
+            )}
+            {detail && (
+              <Tile id="gold" span={6}>
+                <GoldAt15 team={team} cut={cut} />
+              </Tile>
+            )}
+            <Tile id="differ" span={12}>
+              <HeldCalls team={team} window={h.window.key} cut={!!(side || game)} />
+            </Tile>
+            <Tile id="champions" span={8}>
+              <Champions h={h} team={team} />
+            </Tile>
+            <Tile id="repeats" span={4}>
+              <RepeatsList h={h} />
+            </Tile>
+            <Tile id="five" span={12}>
+              <Five team={team} cut={cut} />
+            </Tile>
+            <Tile id="starts" span={6}>
+              <StartsBlock h={h} />
+            </Tile>
+            <Tile id="sides" span={6}>
+              <SwitchBlock h={h} />
+            </Tile>
+          </Bento>
+        </>
       )}
     </>
   )

@@ -42,10 +42,8 @@ describe('accuracy data', () => {
     expect(verdictOf(row('holds_up')).text).toBe('Better than a guess')
     expect(verdictOf(row('record_only')).text).toBe('Not proven')
   })
-  it('keeps a chance out of the calls', () => {
-    const chance = { ...row('record_only'), kind: 'win_estimate' } as AccuracyRow
-    expect(verdictOf(chance).text).toBe('A chance, not a call')
-    expect(callsOf([chance, row('record_only'), row('holds_up')]).map((r) => r.better)).toEqual([
+  it('puts the calls that beat a guess first', () => {
+    expect(callsOf([row('record_only'), row('holds_up')]).map((r) => r.better)).toEqual([
       true,
       false,
     ])

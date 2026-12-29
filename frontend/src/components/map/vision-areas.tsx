@@ -33,7 +33,7 @@ export function AreaShares({
   return (
     <Block
       mark="ward"
-      title="Which area do they favour?"
+      title="Share by area"
       aside={<span className="xn ml-auto">{unitCount(games)}</span>}
       lead="Bar past the line: more than the league. Press one to filter the map."
       sub={`Share of their ${noun} by area of the map.`}
@@ -84,7 +84,6 @@ export function BusiestCells({
   const emptyPin = pinned !== null && !cells.some((c) => c.id === pinned)
   return (
     <Block
-      className="mt-(--g)"
       mark="ward"
       title="Where exactly?"
       lead={
@@ -142,7 +141,7 @@ export function BusiestCells({
                   onClick={() => onPin(c.id)}
                   onFocus={() => onHover(c.id)}
                   onBlur={() => onHover(null)}
-                  className="press rounded-sm px-2 py-0.5 focus-visible:outline-2 focus-visible:outline-ring max-md:min-h-11"
+                  className="min-h-6 pointer-coarse:min-h-10 cursor-pointer rounded-sm underline decoration-dotted underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring"
                 >
                   <span className="sr-only">Pin the {name(c)} cell at </span>
                   {Math.round(c.u * 100)}, {Math.round(c.v * 100)}

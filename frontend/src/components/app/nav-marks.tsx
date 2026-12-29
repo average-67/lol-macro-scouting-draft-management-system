@@ -7,8 +7,8 @@ type NavMarksProps = { to: string; vs?: string }
 export function NavMarks({ to, vs }: NavMarksProps) {
   const tab = tabOf(to)
   const opp = useTeamList().options.find((t) => t.slug === vs)
-  const use = tab ? USES[tab] : undefined
-  if (!use) return null
+  const use = tab && USES[tab]?.vs
+  if (!use || (!opp && use !== 'needs')) return null
   return (
     <span className="rail-fade ml-auto flex items-center gap-1">
       {opp && (
@@ -16,9 +16,7 @@ export function NavMarks({ to, vs }: NavMarksProps) {
           <TeamBadge slug={opp.slug} tag={opp.tag} className="size-5" />
         </span>
       )}
-      <span className="sr-only">
-        , {opp ? `vs ${opp.name}` : use.vs === 'needs' ? 'needs an opponent' : ''}
-      </span>
+      <span className="sr-only">, {opp ? `vs ${opp.name}` : 'needs an opponent'}</span>
     </span>
   )
 }

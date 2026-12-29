@@ -56,6 +56,8 @@ class Replays:
                         shown=r.shown,
                         played=[r.champion] if r.champion else [],
                         hit=r.hit,
+                        place=r.place,
+                        miss=r.miss,
                         running=Share(count=hits, total=scored),
                     )
                 )

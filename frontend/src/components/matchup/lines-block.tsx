@@ -16,14 +16,9 @@ import { ok } from '@/lib/query/api'
 
 type Slugs = { team: string; opponent: string }
 
-type LineListProps = {
-  lines: Line[]
-  of: string
-  fill?: string
-  chosen?: string
-}
+type LineListProps = { lines: Line[]; of: string; chosen?: string }
 
-function LineList({ lines, of, fill, chosen }: LineListProps) {
+function LineList({ lines, of, chosen }: LineListProps) {
   const links = useLinks(of)
   if (lines.length === 0) return <Note>Under 2 meetings in this window: no list.</Note>
   const gone = chosen && !lines.some((l) => l.champion === chosen)
@@ -52,7 +47,6 @@ function LineList({ lines, of, fill, chosen }: LineListProps) {
           </>
         ),
         more: l.in_pool_of && <InPool line={l} of={of} />,
-        fill,
       }))}
     />
   )
@@ -97,30 +91,28 @@ const InPool = ({ line, of }: InPoolProps) => (
   </>
 )
 
-type LinesBlockProps = { slugs: Slugs; names: Slugs; window: string; gone: string[] }
+type LinesBlockProps = {
+  slugs: Slugs
+  names: Slugs
+  window: string
+  gone: string[]
+  /** protect: what they ban against the team; target: what the team bans against them */
+  side: 'protect' | 'target'
+}
 
-/** Protect and target, a card each: every team's most frequent bans against the other; a record, no Holds badge. */
-export function LinesBlock({ slugs, names, window, gone }: LinesBlockProps) {
+/** The most frequent bans of one team against the other: a record, no Holds badge. */
+export function LinesBlock({ slugs, names, window, gone, side }: LinesBlockProps) {
   const q = useLines(slugs.team, {
     opponent: slugs.opponent,
     window,
     gone: gone.length ? gone : undefined,
   })
-  const l = ok(q.data)
+  const lines = ok(q.data)?.[side]
   const { chosen } = usePageSearch()
-  const sides = [
-    {
-      by: names.opponent,
-      on: names.team,
-      of: slugs.team,
-      lines: l?.protect,
-      fill: 'bg-chart-2',
-    },
-    { by: names.team, on: names.opponent, of: slugs.opponent, lines: l?.target, chosen },
-  ]
-  return sides.map(({ by, on, ...list }) => (
+  const of = side === 'protect' ? slugs.team : slugs.opponent
+  const [by, on] = side === 'protect' ? [names.opponent, names.team] : [names.team, names.opponent]
+  return (
     <Block
-      key={by}
       mark="ban"
       title={`What does ${by} ban against ${on}?`}
       lead="Share of their meetings, then against everyone else."
@@ -129,11 +121,11 @@ export function LinesBlock({ slugs, names, window, gone }: LinesBlockProps) {
     >
       {q.isPending ? (
         <Skeleton role="status" className="h-24" aria-label="Loading" />
-      ) : !list.lines ? (
+      ) : !lines ? (
         <FailedNote res={q.data} />
       ) : (
-        <LineList {...list} lines={list.lines} />
+        <LineList lines={lines} of={of} chosen={side === 'target' ? chosen : undefined} />
       )}
     </Block>
-  ))
+  )
 }

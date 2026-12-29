@@ -1,7 +1,7 @@
 import { useNavigate } from '@tanstack/react-router'
 import { usePageSearch } from './use-teams'
 
-type PickKey = 'pick' | 'item' | 'player' | 'area' | 'cell' | 'show' | 'step' | 'league' | 'patch'
+type PickKey = 'pick' | 'item' | 'player' | 'area' | 'cell' | 'show' | 'league' | 'patch'
 
 /** The picked champion (URL key `pick`), item, player or place on the map; setting it keeps window, vs, side and the rest. */
 export function usePick(key: PickKey = 'pick') {

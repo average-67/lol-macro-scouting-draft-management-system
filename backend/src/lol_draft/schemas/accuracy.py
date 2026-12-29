@@ -2,7 +2,14 @@ from pydantic import Field
 
 from lol_draft.core.evidence import Share
 from lol_draft.schemas.base import Out
-from lol_draft.schemas.enums import AccuracyKind, AccuracyResult, HistoryKind, SampleUnit
+from lol_draft.schemas.enums import (
+    AccuracyKind,
+    AccuracyResult,
+    HistoryKind,
+    MissReason,
+    SampleUnit,
+    StepKind,
+)
 
 
 class AccuracyRow(Out):
@@ -34,12 +41,29 @@ class AccuracyRow(Out):
     )
 
 
+class StepOutcome(Out):
+    """Where the champion a team took stood on our list, over the drafts of the latest season."""
+
+    kind: StepKind = Field(description="ban or pick.")
+    phase: int = Field(description="Draft phase, 1 or 2.")
+    miss: MissReason | None = Field(
+        description="null: among our five names; else why it was not (the `miss` of /replay)."
+    )
+    steps: Share = Field(
+        description="count = steps that ended so; total = scored steps of the kind and phase."
+    )
+
+
 class AccuracyOut(Out):
     """How sure the app is of each call, and what it shows only as a record."""
 
     rows: list[AccuracyRow] = Field(
         description="One per served call, fixed order: the draft lists, then the macro and win "
         "calls, then the research-only rows."
+    )
+    steps: list[StepOutcome] = Field(
+        description="The draft lists step by step: how often the champion was in our five, then "
+        "the misses by reason, for each kind and phase; the counts of one add up to its total."
     )
     history_only: list[HistoryKind] = Field(
         description="Served numbers shown as a record, never as a forecast, with no test."

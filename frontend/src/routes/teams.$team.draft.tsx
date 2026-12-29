@@ -32,7 +32,7 @@ function DraftHelper() {
     them: them ?? '',
     teams: teams.options,
     name: teams.name,
-    onUs: (v) => navigate(pickTarget(v, 'draft', search)),
+    onUs: (v) => navigate(pickTarget(v, 'draft', { vs: search.vs })),
     onThem: (vs) => {
       rememberMyTeam(vs)
       navigate({ to: '.', search: { ...search, vs } })
@@ -75,7 +75,6 @@ function DraftSeries({ sides, habits, window = 'all' }: DraftSeriesProps) {
         habits={ok(q.data)}
         ours={habits}
         waiting={<Status pending={q.isPending} res={q.data} />}
-        window={window}
       />
     </>
   )

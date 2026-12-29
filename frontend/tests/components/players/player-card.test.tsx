@@ -2,7 +2,7 @@ import { cleanup, render, screen } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { afterEach, expect, it, vi } from 'vitest'
 import type { Player } from '@/api/generated'
-import { PlayerCard } from '@/components/players/player-card'
+import { PoolBlock } from '@/components/players/player-card'
 
 vi.mock('@/hooks/use-links', () => ({
   useLinks: () => ({ champion: (name: string) => ({ to: `/champions/${name}` }) }),
@@ -12,7 +12,8 @@ vi.mock('@tanstack/react-router', () => ({
 }))
 vi.mock('@/components/shared/champion-icon', () => ({
   ChampionIcon: () => null,
-  LoadingArt: () => null,
+  TileArt: () => null,
+  useSplash: () => '',
 }))
 vi.mock('@/components/shared/lane-leaders', () => ({ LaneLeaders: () => null }))
 vi.mock('@/components/shared/player-flag', () => ({
@@ -31,6 +32,6 @@ const player = {
 } as unknown as Player
 
 it('a champion in the pool opens Champions', () => {
-  render(<PlayerCard p={player} />)
+  render(<PoolBlock p={player} list={player.champions} />)
   expect(screen.getByRole('link', { name: 'Azir' }).getAttribute('href')).toBe('/champions/Azir')
 })

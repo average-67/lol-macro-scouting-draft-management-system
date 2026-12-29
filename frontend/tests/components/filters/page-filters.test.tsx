@@ -67,7 +67,8 @@ const openGames = () => {
 it('puts a side in the place of a game, and a game in the place of a side', () => {
   state.search = { game: 2 }
   const { unmount } = render(<PageFilters keys={['window', 'side', 'game']} />)
-  fireEvent.click(screen.getByRole('button', { name: 'Red' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Edit side: All' }))
+  fireEvent.click(screen.getByRole('option', { name: 'Red' }))
   expect(state.navigate).toHaveBeenLastCalledWith({
     to: '.',
     search: { side: 'red', game: undefined },
@@ -87,7 +88,7 @@ it('offers a patch range between two listed patches', () => {
   state.search = { window: '2026~patches-16.14-16.16' }
   render(<PageFilters keys={['window']} />)
   openGames()
-  fireEvent.click(screen.getByRole('button', { name: 'to: 16.16' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Edit to: 16.16' }))
   fireEvent.click(screen.getByRole('option', { name: /^16\.17/ }))
   expect(state.navigate).toHaveBeenCalledWith({
     to: '.',
@@ -115,7 +116,7 @@ it('keeps the season and patch choices when the window has no data', () => {
   render(<PageFilters keys={['window']} />)
   const games = openGames()
   expect(within(games).getByRole('button', { name: /^Season 2026/ })).toBeTruthy()
-  expect(within(games).getByRole('button', { name: /^Patches from/ })).toBeTruthy()
+  expect(within(games).getByRole('button', { name: /^Edit patches from/ })).toBeTruthy()
 })
 
 it('Clear all keeps the opponent, who is chosen in the sidebar', () => {

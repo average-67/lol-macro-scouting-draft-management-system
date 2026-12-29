@@ -1,10 +1,10 @@
-import type { MatchupOut, Option, Share as ShareValue } from '@/api/generated'
+import type { MatchupOut, Option } from '@/api/generated'
 import { FailedNote } from '@/components/errors/failed-note'
 import { LaneLeaders } from '@/components/shared/lane-leaders'
 import { Holds } from '@/components/shared/holds'
 import { BarList } from '@/components/shared/bars'
 import { Block, Note, SubHead } from '@/components/shared/layout'
-import { Share } from '@/components/shared/share'
+import { Stat, Stats } from '@/components/shared/stat'
 import { HeatCell } from '@/components/shared/heat-cell'
 import { ChampionIcon } from '@/components/shared/champion-icon'
 import { ChampionName, TeamName } from '@/components/shared/names'
@@ -30,14 +30,9 @@ type OptionsProps = {
 export function Options({ options, pending, res, teams }: OptionsProps) {
   if (pending) return <Skeleton role="status" className="h-24" aria-label="Loading" />
   if (res?.status === 422)
-    return (
-      <p className="text-muted-foreground">
-        One of the teams has no recent drafts to read this from.
-      </p>
-    )
+    return <Note>One of the teams has no recent drafts to read this from.</Note>
   if (!options) return <FailedNote res={res} />
-  if (options.length === 0)
-    return <p className="text-muted-foreground">No list for this matchup.</p>
+  if (options.length === 0) return <Note>No list for this matchup.</Note>
   return (
     <ul className="divide-y divide-border">
       {options.map((o) => (
@@ -73,16 +68,16 @@ export function SideByGame({ m, opponent }: Pick<Pair, 'm' | 'opponent'>) {
   return (
     <Block
       mark="sword"
-      title={`How do ${opponent}'s side and pick order shift by game?`}
+      title={`${opponent}, game by game`}
       lead="Stronger colour: more of those games."
       sub="Over every series of theirs in this window."
     >
       <Table label="Side and first pick by game">
         <thead>
-          <tr>
-            <th>Game</th>
-            <th className="w-[38%]">On red side</th>
-            <th className="w-[38%]">Picked first</th>
+          <tr className="text-left text-label text-muted-foreground">
+            <th className="py-1.5 font-medium">Game</th>
+            <th className="w-[38%] text-center font-medium">On red side</th>
+            <th className="w-[38%] text-center font-medium">Picked first</th>
           </tr>
         </thead>
         <tbody>
@@ -117,6 +112,7 @@ export function ComfortPools({ m, opponent, slugs }: Pair) {
     share: p.rate,
     link: player(p.player),
   }))
+  if (m.empty_pools.length === 0 && bans.length === 0) return null
   return (
     <Block
       mark="ban"
@@ -154,26 +150,31 @@ export function ComfortPools({ m, opponent, slugs }: Pair) {
 
 type MeetingsProps = Omit<Pair, 'm'> & { h: NonNullable<MatchupOut['head_to_head']> }
 
-export function Meetings({ h, team, opponent, slugs }: MeetingsProps) {
-  const us = { slug: slugs.team, name: team }
-  const them = { slug: slugs.opponent, name: opponent }
-  const side = (rate: ShareValue) => <Share share={rate} unit="games" percent />
-  return (
-    <Block
-      className="mt-(--g)"
-      mark="sword"
-      title="How did their meetings go?"
-      lead="Games in this window, from the scouted team's side."
-      aside={<Holds kind={h.kind ?? 'head_to_head'} />}
-      sub=""
-    >
-      <p>
-        <TeamName slug={slugs.team} /> won {side(h.blue)} on blue and {side(h.red)} on red.
-      </p>
-      <div className="mt-4 grid gap-8 sm:grid-cols-2">
-        <Counts by={us} into={them} rows={h.team_picks} />
-        <Counts by={them} into={us} rows={h.opponent_picks} />
-      </div>
-    </Block>
-  )
-}
+export const Meetings = ({ h, team, opponent, slugs }: MeetingsProps) => (
+  <Block
+    mark="sword"
+    title="How did their meetings go?"
+    lead={`Games between the two in this window, from ${team}'s side.`}
+    aside={<Holds kind={h.kind ?? 'head_to_head'} />}
+  >
+    <Stats label="Meetings">
+      <Stat label="Games won" share={h.games} unit="games" />
+      <Stat label="Series won" share={h.series_won} unit="series" />
+      <Stat label="Picked first" share={h.first_pick} unit="games" />
+      <Stat label="Won on blue" share={h.blue} unit="games" />
+      <Stat label="Won on red" share={h.red} unit="games" />
+    </Stats>
+    <div className="mt-5 grid gap-8 @md:grid-cols-2">
+      <Counts
+        by={{ slug: slugs.team, name: team }}
+        into={{ slug: slugs.opponent, name: opponent }}
+        rows={h.team_picks}
+      />
+      <Counts
+        by={{ slug: slugs.opponent, name: opponent }}
+        into={{ slug: slugs.team, name: team }}
+        rows={h.opponent_picks}
+      />
+    </div>
+  </Block>
+)

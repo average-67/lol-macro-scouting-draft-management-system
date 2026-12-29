@@ -96,13 +96,19 @@ team_versus = Table(
     Column("k", BigInteger),
     Column("games", BigInteger),
 )
-team_recent = Table(
-    "team_recent",
+# the draft lists' fading counts (core/tally.py)
+draft_tally = Table(
+    "draft_tally",
     metadata,
-    Column("team", String),
-    Column("phase", BigInteger),
+    Column("kind", String),
+    Column("key", String),
+    Column("slot", BigInteger),
     Column("champion", String),
-    Column("share", Double),
+    Column("slow", Double),
+    Column("shut", Double),
+    Column("fast", Double),
+    Column("fast_shut", Double),
+    Column("games", BigInteger),
 )
 team_goals = Table(
     "team_goals",
@@ -224,7 +230,7 @@ COUNTERS = (
     player_pool,
     team_draft,
     team_versus,
-    team_recent,
+    draft_tally,
     team_goals,
     role_slots,
     role_answers,

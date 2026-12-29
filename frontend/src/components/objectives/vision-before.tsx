@@ -3,12 +3,11 @@ import type { VisionBefore } from '@/api/generated'
 import { BarList } from '@/components/shared/bars'
 import { unitCount } from '@/lib/text/units'
 
-export function VisionBeforeTable({ rows }: { rows: VisionBefore[] }) {
+export function VisionBeforeBlock({ rows }: { rows: VisionBefore[] }) {
   if (rows.length === 0) return null
   const left = rows[0].no_data_games
   return (
     <Block
-      className="mt-(--g)"
       mark="ward"
       title="Do they ward before they take it?"
       few="takes"

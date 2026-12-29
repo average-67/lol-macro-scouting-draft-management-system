@@ -8,15 +8,15 @@ import { windowLabel } from '@/lib/nav/window'
 import { unitCount } from '@/lib/text/units'
 import { topRepeats } from '@/lib/draft/repeats'
 
-const HOW = { pick: 'picked', ban: 'banned', first_pick: 'first_picked' } as const
+const HOW = { ban: 'banned', first_pick: 'first_picked' } as const
 
-/** Every repeat as an icon tile: the bar is the team's share, the tick the league's. */
-type RepeatsListProps = { h: HabitsOut; title?: string; of?: string }
+type RepeatsListProps = { h: HabitsOut }
 
-export function RepeatsList({ h, title = 'Which bans and picks repeat?', of }: RepeatsListProps) {
-  const links = useLinks(of)
-  if (h.repeats.length === 0) return null
-  const tiles = (kind: HabitsOut['repeats'][number]['kind']) =>
+/** Bans and first picks that repeat; what they pick most is in `Champions`. */
+export function RepeatsList({ h }: RepeatsListProps) {
+  const links = useLinks()
+  if (!h.repeats.some((r) => r.kind !== 'pick')) return null
+  const tiles = (kind: keyof typeof HOW) =>
     topRepeats(h, kind).map((r) =>
       championShare({
         champion: r.champion,
@@ -27,23 +27,22 @@ export function RepeatsList({ h, title = 'Which bans and picks repeat?', of }: R
       }),
     )
   const groups = [
-    ['Picks', tiles('pick')],
     ['Bans', tiles('ban')],
     ['First picks', tiles('first_pick')],
   ] as const
   return (
     <Block
-      mark="crown"
-      title={title}
+      mark="ban"
+      title="First bans and picks"
       aside={
         <span className="xn ml-auto">
           {windowLabel(h.window)}, {unitCount(h.games)}
         </span>
       }
       lead="Bar past the line: more often than the league."
-      sub="Picks, bans and first picks in at least 2 games."
+      sub="In at least 2 games. Pick one to see how they play it."
     >
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid gap-4 @3xl:grid-cols-2">
         {groups
           .filter(([, items]) => items.length > 0)
           .map(([name, items]) => (

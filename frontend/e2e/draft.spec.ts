@@ -62,45 +62,24 @@ test('a suggestion fills the seat of its role, and a second click locks it in', 
 
 test('the rest is behind tabs, and a ban keeps the open one', async ({ page }) => {
   const errors = await smoke(page, path, 'Draft')
-  await expect(page.getByRole('heading', { name: 'How does Team Liquid draft?' })).toBeVisible()
-  const grid = page.getByRole('table', { name: 'Team Liquid by game of the series' })
-  await expect(grid.getByRole('columnheader', { name: /^Game 1/ })).toBeVisible()
-  await expect(grid.getByText(/^\d+\/\d+$/).first()).toBeVisible()
+  await expect(
+    page.getByRole('heading', { name: 'How does Team Liquid draft from game 1 to 5?' }),
+  ).toBeVisible()
+  const cards = page.getByRole('list', { name: 'Team Liquid by game of the series' })
+  await expect(cards.getByRole('link', { name: /^Game 1/ })).toBeVisible()
+  await expect(cards.getByText(/^\d+\/\d+$/).first()).toBeVisible()
   await tab(page, 'This step')
   const effect = page
     .locator('section')
-    .filter({ has: page.getByRole('heading', { name: 'What if we ban it?' }) })
-  for (const mark of ['Won when banned', 'Won when open'])
-    await expect(effect.getByText(mark, { exact: true })).toBeVisible()
-  await expect(effect.getByRole('button').nth(1)).toContainText(/\d+\/\d+.*\d+\/\d+/)
+    .filter({ has: page.getByRole('heading', { name: 'Which ban hurts Team Liquid most?' }) })
+  await expect(effect.getByRole('button', { name: /^Ban / }).first()).toBeVisible()
+  await expect(effect.getByText(/\d+\/\d+/).first()).toBeVisible()
   await tab(page, 'Comfort picks')
   const title = page.getByRole('heading', { name: 'Which comfort picks are left?' })
   const card = await title.elementHandle()
   await page.getByRole('button', { name: 'No ban' }).click()
   await expect(step(page, 2)).toBeVisible()
   expect(await card!.evaluate((n) => n.isConnected)).toBe(true)
-  expect(errors).toEqual([])
-})
-
-test('opens a past series on the match page, with our lists', async ({ page }) => {
-  const errors = await smoke(page, path, 'Draft')
-  await tab(page, 'Past series')
-  const block = page
-    .locator('section')
-    .filter({ has: page.getByRole('heading', { name: /Would our lists have been right/ }) })
-  const card = block
-    .getByRole('listitem')
-    .filter({ has: page.getByRole('link', { name: /, (won|lost|level) / }) })
-    .first()
-  await card.click({ position: { x: 100, y: 16 } })
-  const calls = page
-    .locator('section')
-    .filter({ has: page.getByRole('heading', { name: 'Our calls' }) })
-  await expect(calls.getByText(/In our list over the whole match: \d+%/)).toBeVisible()
-  const miss = calls.getByRole('button', { name: /, not in our list/ }).first()
-  await miss.click()
-  await expect(miss).toHaveAttribute('aria-pressed', 'true')
-  await expect(calls.getByText(/ took .+, not in our list/)).toBeVisible()
   expect(errors).toEqual([])
 })
 

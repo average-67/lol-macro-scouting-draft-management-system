@@ -1,16 +1,6 @@
 import type { ObjectivesOut } from '@/api/generated'
-import { describe, expect, it } from 'vitest'
-import { macroLines, markOf } from '@/components/objectives/objective-data'
-
-describe('objectives visuals', () => {
-  it('an objective gets its own mark, blood has none', () => {
-    expect(['First dragon', 'First grubs', 'First blood'].map(markOf)).toEqual([
-      'dragon',
-      'grubs',
-      undefined,
-    ])
-  })
-})
+import { expect, it } from 'vitest'
+import { macroLines } from '@/components/objectives/objective-data'
 
 it('a measure over too few games is empty, never the league and never 0%', () => {
   const games = { count: 1, total: 1 }

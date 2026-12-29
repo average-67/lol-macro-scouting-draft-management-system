@@ -16,7 +16,6 @@ from lol_draft.evaluate.played import Played
 from lol_draft.evaluate.shrink import _season, shrink_test
 from lol_draft.evaluate.win_draft import _draft_gaps, win_draft_test
 from lol_draft.evaluate.win_estimate import win_estimate_test
-from lol_draft.schemas.drafter import Option
 from lol_draft.schemas.enums import CheckKey, EvalKind, Scope, TestStatistic
 from lol_draft.schemas.evaluation import EvalRow, TestNote
 from lol_draft.services.draft.counts import Counts
@@ -61,7 +60,7 @@ def test_evaluation_scores_every_step_against_the_league_list(
     assert all(h.hit.total > 0 for h in result.by_step)
 
 
-def test_evaluation_does_not_score_a_pick_only_shown_below_the_floor(tmp_path: Path) -> None:
+def test_a_champion_the_player_picked_once_is_on_the_list(tmp_path: Path) -> None:
     a, b, c, d = (FakeTeam.of(name) for name in ("Alpha", "Beta", "Gamma", "Delta"))
     grid = FakeGrid(tmp_path)
     grid.add(
@@ -88,7 +87,7 @@ def test_evaluation_does_not_score_a_pick_only_shown_below_the_floor(tmp_path: P
     result = evaluate(build_of(grid), start=scored_at)
 
     first_pick = next(hit for hit in result.by_step if hit.step == 7)
-    assert first_pick.hit.count == 0
+    assert first_pick.hit.count == 1
 
 
 def test_evaluation_skips_games_with_unknown_seasons(tmp_path: Path) -> None:
@@ -107,8 +106,8 @@ def test_ban_names_gone_scores_the_shown_list_when_league_list_is_short(
 ) -> None:
     monkeypatch.setattr(
         Drafter,
-        "bans",
-        lambda *_: [Option(champion="Shown", role=None, why=[], rate=Share(count=0, total=0))],
+        "ranked",
+        lambda *_: [(1.0, "Shown")],
     )
     drafter = Drafter(Counts())
     draft = [
@@ -139,14 +138,16 @@ def test_games_with_tied_start_times_are_scored_before_either_is_counted(
     grid.add("LEC - Spring 2026", START, game(a, b, A5, B5))
     grid.add("LEC - Spring 2026", START, game(c, d, A5, B5))
     seen_games = []
-    bans = Drafter.bans
+    ranked = Drafter.ranked
 
-    def observe_counts(drafter: Drafter, s: Situation, shown: int = 5) -> list[Option]:
+    def observe_counts(
+        drafter: Drafter, s: Situation, role: str | None = None
+    ) -> list[tuple[float, str]]:
         if s.seq == 1:
             seen_games.append(drafter.c.games())
-        return bans(drafter, s, shown)
+        return ranked(drafter, s, role)
 
-    monkeypatch.setattr(Drafter, "bans", observe_counts)
+    monkeypatch.setattr(Drafter, "ranked", observe_counts)
 
     evaluate(build_of(grid), start=START)
 
@@ -154,8 +155,7 @@ def test_games_with_tied_start_times_are_scored_before_either_is_counted(
 
 
 def test_role_first_counts_either_role_of_a_double_pick(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(Drafter, "bans", lambda *_: [])
-    monkeypatch.setattr(Drafter, "pick_lists", lambda *_: ({}, {}))
+    monkeypatch.setattr(Drafter, "ranked", lambda *_: [])
     monkeypatch.setattr(Drafter, "role_order", lambda *_: ["top"])
     drafter = Drafter(Counts())
     draft = []
@@ -174,8 +174,7 @@ def test_role_first_counts_either_role_of_a_double_pick(monkeypatch: pytest.Monk
 
 
 def test_role_first_ignores_a_pick_followed_by_a_ban(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(Drafter, "bans", lambda *_: [])
-    monkeypatch.setattr(Drafter, "pick_lists", lambda *_: ({}, {}))
+    monkeypatch.setattr(Drafter, "ranked", lambda *_: [])
     monkeypatch.setattr(Drafter, "role_order", lambda *_: ["top"])
     drafter = Drafter(Counts())
     draft = []
@@ -198,12 +197,11 @@ def test_scored_games_seat_each_player_by_the_role_they_drafted(
 ) -> None:
     seen_lineups = []
 
-    def observe(_: Drafter, s: Situation, _shown: int = 5) -> list[Option]:
+    def observe(_: Drafter, s: Situation, _role: str | None = None) -> list[tuple[float, str]]:
         seen_lineups.append(s.lineups)
         return []
 
-    monkeypatch.setattr(Drafter, "bans", observe)
-    monkeypatch.setattr(Drafter, "pick_lists", lambda *_: ({}, {}))
+    monkeypatch.setattr(Drafter, "ranked", observe)
     monkeypatch.setattr(Drafter, "role_order", lambda *_: [])
     draft = []
     for step in ORDER:
@@ -402,6 +400,7 @@ def test_draft_gaps_do_not_share_champion_results_at_the_same_start_time() -> No
         {
             "started_at": START + timedelta(days=i),
             "game": f"history-{i}",
+            "source": "grid",
             "series": f"history-{i}",
             "season": 2026,
             "blue": "a",
@@ -415,6 +414,7 @@ def test_draft_gaps_do_not_share_champion_results_at_the_same_start_time() -> No
         {
             "started_at": at,
             "game": game,
+            "source": "grid",
             "series": game,
             "season": 2026,
             "blue": "a",

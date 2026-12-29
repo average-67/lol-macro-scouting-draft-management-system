@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useMatchup } from '@/api/generated'
-import { HistoryList } from '@/components/history/history-list'
+import { GonePicker } from '@/components/matchup/gone-picker'
 import { MatchupBody } from '@/components/matchup/matchup-body'
 import { PageHead, Status } from '@/components/page-head/page-head'
 import { NeedOpponent } from '@/components/teams/need-opponent'
@@ -34,7 +34,9 @@ function Matchup() {
         sub="Both teams side by side: the bans aimed at each other and how they meet."
         answer={m}
         filters={opponent ? ['window'] : undefined}
-      />
+      >
+        {m && <GonePicker gone={gone ? gone.split(',') : []} />}
+      </PageHead>
       {missing && (
         <NotInData what="there is nothing to set side by side here. The match report still works without it." />
       )}
@@ -55,9 +57,6 @@ function Matchup() {
           window={window}
           gone={gone ? gone.split(',') : []}
         />
-      )}
-      {m && opponent && (
-        <HistoryList team={team} window={window} opponent={opponent} title="Past meetings" />
       )}
     </>
   )

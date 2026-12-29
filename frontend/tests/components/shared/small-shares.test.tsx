@@ -1,7 +1,6 @@
 import { render } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
 import { FearlessStrip } from '@/components/draft/draft-calls'
-import { FirstsBySide } from '@/components/objectives/first-sides'
 import { BarList, PairBars } from '@/components/shared/bars'
 import { IconShares } from '@/components/shared/icon-shares'
 import { championShare } from '@/components/start/champion-share'
@@ -25,14 +24,6 @@ it('writes no percentage for fewer than 8 games', () => {
         unit="games"
         items={[{ key: 'a', label: 'A', a: one, b: one }]}
       />
-      <FirstsBySide
-        firsts={[
-          {
-            name: 'the first dragon',
-            side: { took: one, league: { share: 1, blue: one, red: one } as never },
-          },
-        ]}
-      />
       <IconShares
         label="i"
         items={[championShare({ champion: 'Jax', share: one, league: one, how: 'picked' })]}
@@ -43,6 +34,7 @@ it('writes no percentage for fewer than 8 games', () => {
   const tips = [...container.querySelectorAll<HTMLElement>('[data-tip]')].map((e) => e.dataset.tip)
   expect(tips.length).toBeGreaterThan(0)
   expect(container.textContent + tips.join()).not.toContain('%')
-  expect(container.textContent).toContain('1/1 game')
+  expect(container.textContent).toContain('1/1')
+  expect(tips.join()).toContain('1/1 game')
   expect(shareText(one)).toBe('1/1 game')
 })
