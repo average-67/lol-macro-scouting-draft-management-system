@@ -1,11 +1,11 @@
-import type { HabitsOut } from '@/api/generated'
+import type { AccuracyRow, HabitsOut } from '@/api/generated'
 import { gamesLine } from '@/lib/stats/tip'
 import { championShare } from './champion-share'
 import { BarList } from '../shared/bars'
 import { Grid2, Block, Note, SubHead } from '../shared/layout'
 import { IconShares } from '../shared/icon-shares'
-import { Holds } from '../shared/holds'
 import { Share } from '../shared/share'
+import { useAccuracyRow } from '@/hooks/use-accuracy'
 import { useLinks } from '@/hooks/use-links'
 
 const START = (s: HabitsOut['starts'][number]) =>
@@ -40,14 +40,14 @@ function StartsBlock({ h }: { h: HabitsOut }) {
 
 type After = { when: 'win' | 'loss'; s: NonNullable<HabitsOut['after_win']> }
 
-const afterItems = ({ when, s }: After) => [
+const afterItems = ({ when, s }: After, row?: AccuracyRow) => [
   {
     key: `${when} red`,
     name: `Red side after a ${when}`,
     label: 'Play red side',
     share: s.red,
     ref: s.league_red ?? undefined,
-    note: when === 'win' && <Holds kind="after_win_red" />,
+    test: { row: when === 'win' ? row : undefined },
   },
   {
     key: `${when} first`,
@@ -59,6 +59,7 @@ const afterItems = ({ when, s }: After) => [
 ]
 
 function SwitchBlock({ after }: { after: After[] }) {
+  const row = useAccuracyRow('after_win_red')
   return (
     <Block
       mark="sword"
@@ -74,7 +75,7 @@ function SwitchBlock({ after }: { after: After[] }) {
           {after.map((a) => (
             <div key={a.when}>
               <SubHead>After a {a.when}</SubHead>
-              <BarList unit="games" items={afterItems(a)} />
+              <BarList unit="games" items={afterItems(a, row)} />
             </div>
           ))}
         </div>
