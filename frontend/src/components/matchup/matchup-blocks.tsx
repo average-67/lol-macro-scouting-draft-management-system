@@ -10,6 +10,8 @@ import { RankedList } from '@/components/viz/ranked-list'
 import { WhyText, whyTip } from '@/components/shared/why-text'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table } from '@/components/ui/table'
+import { pct } from '@/lib/stats/shapes'
+import { shareTip } from '@/lib/stats/tip'
 import { Counts } from './champion-lists'
 import { EmptyPoolRow } from './player-pools'
 
@@ -81,12 +83,18 @@ export function SideByGame({ m, opponent }: Omit<Pair, 'team'>) {
           {m.side_by_game.map((g) => (
             <tr key={g.game_number}>
               <td>Game {g.game_number}</td>
-              <HeatCell share={g.side} top={100} tip={`Game ${g.game_number}, red side`} />
-              <HeatCell
-                share={g.first_pick}
-                top={100}
-                tip={`Game ${g.game_number}, picked first`}
-              />
+              {[
+                { share: g.side, name: 'on red side' },
+                { share: g.first_pick, name: 'picked first' },
+              ].map(({ share, name }) => (
+                <td key={name}>
+                  <HeatCell
+                    share={share}
+                    depth={pct(share) / 100}
+                    tip={shareTip(`Game ${g.game_number}, ${name}`, share)}
+                  />
+                </td>
+              ))}
             </tr>
           ))}
         </tbody>

@@ -1,6 +1,7 @@
 import { render } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
-import { HeatLayer, HeatLegend } from '@/components/map/heat-layer'
+import { HeatLayer } from '@/components/map/heat-layer'
+import { HeatLegend } from '@/components/map/heat-legend'
 
 afterEach(() => {
   vi.restoreAllMocks()

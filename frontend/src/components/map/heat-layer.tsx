@@ -1,11 +1,10 @@
 import { stillMotion } from '@/lib/app/motion'
 import { useEffect, useRef } from 'react'
 import { heatDots } from './heat-dots'
+import { HEAT_RAMP } from './heat-legend'
 
 /** One weighted spot on a map, u across and v down in 0..1. */
 export type HeatPoint = { u: number; v: number; w: number }
-
-const HEAT_RAMP = ['var(--heat-1)', 'var(--heat-2)', 'var(--heat-3)', 'var(--heat-4)']
 
 /** Nearest point to (u, v) within `within` (same 0..1 units), for hover and click on a smooth layer. */
 export function nearestPoint<T extends { u: number; v: number }>(
@@ -198,36 +197,5 @@ export function HeatLayer({
       aria-hidden
       className={`pointer-events-none absolute inset-0 size-full ${className ?? ''}`}
     />
-  )
-}
-
-/** Gradient bar with the same ramp, "fewer" to "more" and the largest value in words. */
-export function HeatLegend({
-  max,
-  unit,
-  ramp = HEAT_RAMP,
-}: {
-  max: string
-  unit: string
-  ramp?: string[]
-}) {
-  const stops = ramp
-    .map(
-      (c, i) =>
-        `color-mix(in oklab, ${c} ${i === 0 ? 55 : 100}%, transparent) ${(100 * i) / (ramp.length - 1)}%`,
-    )
-    .join(', ')
-  return (
-    <div className="flex items-center gap-3 text-label text-muted-foreground">
-      <span>fewer</span>
-      <span
-        aria-hidden
-        className="h-2 w-44 rounded-full bg-track"
-        style={{ backgroundImage: `linear-gradient(90deg, ${stops})` }}
-      />
-      <span>
-        more: up to {max} {unit}
-      </span>
-    </div>
   )
 }

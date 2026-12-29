@@ -1,8 +1,11 @@
 import { useMemo, type ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 import { Landmarks } from './rift-marks'
-import { HeatLayer, HeatLegend, nearestPoint } from './heat-layer'
-import { type MapArea, MapTip, useMapZoom, ZoomFrame } from './map-zoom'
+import { Legend, Mark } from '@/components/shared/legend'
+import { HeatLayer, nearestPoint } from './heat-layer'
+import { HeatLegend } from './heat-legend'
+import { MapTip } from './map-tip'
+import { type MapArea, useMapZoom, ZoomFrame } from './map-zoom'
 import { unitCount } from '@/lib/text/units'
 
 /** A layer as the API sends it: integer rows over a square grid, cell centres in u (left to right) and v (top to bottom). */
@@ -225,17 +228,16 @@ function mergeDiff(cells: Cell[], other: Map<number, Cell> | undefined) {
 export function MapLegend({ mode, max, noun }: { mode: MapMode; max: number; noun: string }) {
   if (mode === 'difference')
     return (
-      <div className="flex flex-wrap items-center gap-4 text-label text-muted-foreground">
-        <span className="flex items-center gap-1.5">
-          <span className="size-3 rounded-full bg-chart-1" /> more than the league
-        </span>
-        <span className="flex items-center gap-1.5">
-          <span className="size-3 rounded-full bg-negative" /> fewer than the league
-        </span>
+      <Legend
+        items={[
+          { name: 'more than the league', look: 'bg-chart-1', mark: Mark.dot },
+          { name: 'fewer than the league', look: 'bg-negative', mark: Mark.dot },
+        ]}
+      >
         <span>
           Brighter is a bigger gap, up to {per(max / 2)} {noun} a game
         </span>
-      </div>
+      </Legend>
     )
   return <HeatLegend max={per(max)} unit={`${noun} a game`} />
 }

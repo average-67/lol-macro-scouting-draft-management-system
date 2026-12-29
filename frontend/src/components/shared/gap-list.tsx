@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 import { LeagueLine, LineName } from './bars'
+import { Row, Rows } from './row'
 
 export type GapItem = {
   key: string
@@ -29,6 +30,22 @@ export function gapWidths(items: Pick<GapItem, 'value' | 'league'>[], least = LE
   return gaps.map((g) => (50 * g) / full)
 }
 
+type GapBarProps = { width: number; more: boolean; small?: boolean; line?: boolean; name?: string }
+
+export const GapBar = ({ width, more, small, line = true, name }: GapBarProps) => (
+  <span aria-hidden className="relative block h-bar rounded-full bg-track">
+    <span
+      className={cn(
+        'bar-fill absolute inset-y-0 bg-bar',
+        more ? 'left-1/2 rounded-r-full' : 'right-1/2 rounded-l-full',
+        small && 'opacity-few',
+      )}
+      style={{ width: `${width}%` }}
+    />
+    {line && <LeagueLine at={50}>{name && <LineName at={50}>{name}</LineName>}</LeagueLine>}
+  </span>
+)
+
 type GapListProps = {
   items: GapItem[]
   /** What the line in the middle is. */
@@ -36,49 +53,40 @@ type GapListProps = {
   /** The smallest gap that may fill half the track, in the measure's own unit when the league is 0. */
   least?: number
   label?: string
+  stacked?: boolean
 }
 
 /** Measures that are not a share of games: the line in the middle is the league, the bar goes right for more and left for less. */
-export function GapList({ items, name = 'league', least, label }: GapListProps) {
+export function GapList({ items, name = 'league', least, label, stacked }: GapListProps) {
   const widths = gapWidths(items, least)
-  const named = items.findIndex((it) => it.league !== null)
+  const named = items.find((it) => it.league !== null)?.key
   return (
-    <ul aria-label={label} className="space-y-1 pt-3">
-      {items.map((it, i) => {
-        const more = it.league !== null && it.value >= it.league
-        return (
-          <li
-            key={it.key}
-            data-tip={it.tip}
-            className={cn(
-              'row-live grid grid-cols-[minmax(0,10rem)_1fr_8.5rem] items-center gap-3 rounded-sm px-1.5 py-1 max-sm:grid-cols-[1fr_7.75rem] max-sm:gap-x-2 max-sm:gap-y-0.5 max-sm:*:first:col-span-2',
-              i === named && 'max-sm:gap-y-3.5',
-              it.small && 'text-muted-foreground',
-            )}
-          >
-            <span className="flex min-w-0 items-center gap-2">
-              {it.icon}
-              <span className="min-w-0">{it.label}</span>
-            </span>
-            <span aria-hidden className="relative h-2 rounded-full bg-track">
-              <span
-                className={cn(
-                  'bar-fill absolute inset-y-0',
-                  more ? 'rounded-r-full' : 'rounded-l-full',
-                  it.small ? 'bg-faint' : 'bg-bar',
-                )}
-                style={{ width: `${widths[i]}%`, [more ? 'left' : 'right']: '50%' }}
-              />
-              <LeagueLine at={50}>{i === 0 && <LineName at={50}>{name}</LineName>}</LeagueLine>
-            </span>
-            <span className="text-right">
-              <span className="font-medium">{it.text}</span>
+    <Rows label={label} stacked={stacked} named={!!named}>
+      {items.map((it, i) => (
+        <Row
+          key={it.key}
+          label={<span className="line-clamp-3">{it.label}</span>}
+          icon={it.icon}
+          value={
+            <span className={cn('block', it.small && 'text-muted-foreground')}>
+              {it.text}
               {it.leagueText && <span className="xn"> league {it.leagueText}</span>}
               <span className="block text-caption text-muted-foreground">{it.games}</span>
             </span>
-          </li>
-        )
-      })}
-    </ul>
+          }
+          tip={it.tip}
+          stacked={stacked}
+          named={it.key === named}
+        >
+          <GapBar
+            width={widths[i]}
+            more={it.league !== null && it.value >= it.league}
+            small={it.small}
+            line={it.league !== null}
+            name={it.key === named ? name : undefined}
+          />
+        </Row>
+      ))}
+    </Rows>
   )
 }

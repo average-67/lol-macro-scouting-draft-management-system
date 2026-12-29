@@ -6,6 +6,7 @@
 
 @import "@fontsource-variable/inter";
 @import "@fontsource-variable/jetbrains-mono";
+@import "./widgets.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -193,8 +194,8 @@
   --chart-2: #dfc590;
   --chart-3: #2ee6c5;
   --positive: #5bd68a;
+  --chart-5: var(--ink-9);
   --ring: #dfc590;
-  --track: var(--ink-3);
   --negative: #f59896;
   --hard: #000000;
 }
