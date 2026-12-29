@@ -12,7 +12,7 @@ import { useArrival } from '@/hooks/use-arrival'
 import { usePick } from '@/hooks/use-pick'
 import { useTeamList } from '@/hooks/use-teams'
 import { FLEX_GAMES, flexPicks } from '@/lib/draft/flex'
-import { rateText, xOfN } from '@/lib/stats/shapes'
+import { fraction, isSmall, percentText, xOfN } from '@/lib/stats/shapes'
 import { gamesLine, tip } from '@/lib/stats/tip'
 import { capitalise } from '@/lib/text/format'
 import { unitCount } from '@/lib/text/units'
@@ -57,8 +57,12 @@ function RolePool({ role, list, open, onPick }: RolePoolProps) {
             share: flex ? undefined : picked,
             note: flex
               ? roles.map((x) => (
-                  <span key={x.role} className="block capitalize">
-                    {x.role} {rateText(x.picked)}
+                  <span key={x.role} className="flex flex-wrap justify-between gap-x-2">
+                    <span className="capitalize">
+                      {x.role}
+                      {!isSmall(x.picked) && ` ${percentText(x.picked)}`}
+                    </span>
+                    <span>{fraction(x.picked)}</span>
                   </span>
                 ))
               : undefined,

@@ -45,7 +45,7 @@ it('shows a champion played in two roles as flex, with the games of each role', 
     row('Rakan', 'bot', 1),
   )
   const flex = within(screen.getByRole('region', { name: 'flex' })).getAllByRole('button')
-  expect(flex.map((b) => b.textContent)).toEqual(['Jaycetop 6%mid 3%'])
+  expect(flex.map((b) => b.textContent)).toEqual(['Jaycetop 6%4/69mid 3%2/69'])
   fireEvent.click(flex[0])
   expect(state.setPick).toHaveBeenCalledWith('Jayce')
 })

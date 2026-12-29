@@ -11,6 +11,7 @@ test('loads for Cloud9', async ({ page }) => {
     page
       .getByRole('main')
       .getByText(/\d+(?: of |\/)\d+/)
+      .filter({ visible: true })
       .first(),
   ).toBeVisible()
   expect(errors).toEqual([])

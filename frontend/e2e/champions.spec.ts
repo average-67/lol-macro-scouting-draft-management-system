@@ -15,7 +15,7 @@ test('picking a champion opens its card and keeps it in the address', async ({ p
   const errors = watch(page)
   await open(page, `${APP.teamPath}/champions`)
   const jungle = page.getByRole('region', { name: 'jungle' }).getByRole('button').first()
-  const name = (await jungle.getAttribute('aria-label'))!.split(',')[0]
+  const name = (await jungle.getByRole('img').getAttribute('alt'))!
   await jungle.click()
   await expect(jungle).toHaveAttribute('aria-pressed', 'true')
   await expect(page).toHaveURL(/pick=/)
