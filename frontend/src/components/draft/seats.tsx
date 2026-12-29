@@ -105,7 +105,7 @@ function Seat({ role, side, player, taken, now, call, comfort, onChoose }: SeatP
         <span
           className={cn(
             'block truncate text-label font-semibold lg:text-section',
-            !champion && !now && 'text-foreground/85',
+            !champion && !now && 'text-foreground/95',
           )}
         >
           {champion ?? player ?? ROLES[role]}

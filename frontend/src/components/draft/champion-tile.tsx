@@ -42,9 +42,9 @@ export function ChampionTile({ name, icon, chosen, gone, note, ...button }: Cham
       </span>
       <span
         className={cn(
-          'w-full truncate text-caption leading-4',
+          'w-full text-mark hyphens-auto [overflow-wrap:anywhere]',
           chosen ? 'font-semibold text-foreground' : 'text-muted-foreground',
-          gone && 'opacity-60',
+          gone && 'line-through',
         )}
       >
         {name}
