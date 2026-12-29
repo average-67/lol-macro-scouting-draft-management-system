@@ -60,7 +60,7 @@ function LineList({ lines, of, fill, chosen }: LineListProps) {
   return (
     <>
       <p role="status" className="mb-2 text-muted-foreground">
-        {chosen} is not in the data: no meeting of these teams with these filters has a ban on it.
+        No meeting of these teams with these filters has a ban on {chosen}.
       </p>
       {list}
     </>

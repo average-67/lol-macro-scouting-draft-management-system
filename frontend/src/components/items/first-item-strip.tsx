@@ -40,7 +40,7 @@ export function FirstItemStrip({ players }: { players: PlayerItems[] }) {
   if (timed.length === 0) return <Note>Too few games to time a first item.</Note>
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-(--g) xl:grid-cols-2">
-      <div className="min-w-0 [--label:6.5rem]">
+      <div className="min-w-0 [--label:6.5rem] xl:pt-0.5">
         <TimeDots
           label="First item times"
           format={clock}
@@ -74,6 +74,7 @@ export function FirstItemStrip({ players }: { players: PlayerItems[] }) {
         </SubHead>
         <BarList
           unit="games"
+          nameLine={false}
           items={timed.map((p) => ({
             key: `${p.role}-${p.name}`,
             label: nameOf(p),

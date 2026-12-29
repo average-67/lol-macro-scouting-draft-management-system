@@ -117,12 +117,12 @@ export function Body({
   const rank = new Map(
     [...rows].sort((a, b) => b.rate.count - a.rate.count).map((r, i) => [r.area, i]),
   )
-  const listed = mineCells
-    .filter((c) => !out(c) && (pinned === null || c.id === pinned))
-    .sort(
-      (a, b) =>
-        rank.get(areaOf(a.u, a.v, grid))! - rank.get(areaOf(b.u, b.v, grid))! || b.count - a.count,
-    )
+  const inArea = mineCells.filter((c) => !out(c))
+  const held = inArea.filter((c) => c.id === pinned)
+  const listed = (held.length > 0 ? held : inArea).sort(
+    (a, b) =>
+      rank.get(areaOf(a.u, a.v, grid))! - rank.get(areaOf(b.u, b.v, grid))! || b.count - a.count,
+  )
   const shared = {
     image: MAP_IMAGE,
     alt: "Summoner's Rift map",

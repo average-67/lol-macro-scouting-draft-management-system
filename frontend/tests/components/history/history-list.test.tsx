@@ -68,6 +68,7 @@ it('drops a filter the new window does not have', () => {
   expect(asked.at(-1)?.opponent).toBe('b')
   rerender(<HistoryList team="a" window="cup" title="Recent" />)
   expect(asked.at(-1)).toMatchObject({ window: 'cup', opponent: undefined })
+  expect(screen.getByText('No series with b in this window, so that filter is off.')).toBeTruthy()
 })
 
 it('keeps the filters in the address, and opens a match on the game with the champion', () => {

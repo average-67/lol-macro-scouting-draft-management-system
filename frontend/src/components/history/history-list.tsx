@@ -35,6 +35,12 @@ const cutOf = ({ matchVs, matchPick }: Cut, options?: HistoryOptions): Cut => {
   }
 }
 
+const droppedOf = (asked: Cut, cut: Cut, name: (slug: string) => string) =>
+  [
+    asked.matchVs && !cut.matchVs && name(asked.matchVs),
+    asked.matchPick && !cut.matchPick && asked.matchPick,
+  ].filter(Boolean)
+
 export function HistoryList({
   team,
   window,
@@ -45,12 +51,14 @@ export function HistoryList({
   record = true,
 }: HistoryListProps) {
   const search = usePageSearch()
+  const { name } = useTeamList()
   const links = useLinks(team)
   const base = { window, opponent, side, game_number: game }
   const all = useHistory(team, base, KEEP)
   const known = ok(all.data)?.matches
   const options = historyOptions(known ?? [])
   const cut = cutOf(search, known && options)
+  const dropped = known ? droppedOf(search, cut, name) : []
   const q = useHistory(
     team,
     {
@@ -86,6 +94,11 @@ export function HistoryList({
       sub="Counted from the recorded results. This is history, not a forecast."
       controls={filtered && <HistoryFilters cut={cut} options={offered} />}
     >
+      {dropped.length > 0 && (
+        <p className="mb-3 text-muted-foreground">
+          No series with {dropped.join(' or ')} in this window, so that filter is off.
+        </p>
+      )}
       {q.isPending && <Skeleton role="status" aria-label="Loading" className="late-in h-40" />}
       {err && <ErrorNotice code={err.code} params={err.params} />}
       {h && h.matches.length === 0 && (

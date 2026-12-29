@@ -87,9 +87,11 @@ export function BusiestCells({
       mark="ward"
       title="Where exactly?"
       lead={
-        pinned !== null
-          ? 'Pinned cell only. Click it again to clear.'
-          : 'Point at a row to light its cell on both maps, click its cell numbers to pin it.'
+        pinned === null
+          ? 'Point at a row to light its cell on both maps, click its cell numbers to pin it.'
+          : cells.some((c) => c.id === pinned)
+            ? 'Pinned cell only. Click it again to clear.'
+            : `The pinned cell holds none of their ${noun} here, so all cells are listed.`
       }
       aside={<span className="xn ml-auto">{unitCount(games)}</span>}
       sub={`The busiest map cells${area ? ' in ' + AREA_LABEL[area].toLowerCase() : ''}, busiest first.`}

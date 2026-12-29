@@ -81,7 +81,7 @@ export const pageSearch =
   (raw: Record<string, unknown>) =>
     Object.fromEntries(keys.map((k) => [k, READ[k](raw[k])])) as Pick<PageSearch, K>
 
-export const searchFor = (page: PageName | undefined, raw: Record<string, unknown>) =>
+export const searchFor = (page: PageName | 'start' | undefined, raw: Record<string, unknown>) =>
   pageSearch(...(PAGE_KEYS[page ?? 'start'] as readonly (keyof PageSearch)[]))(raw)
 
 export const dropTeam = ({ team: _team, ...rest }: Record<string, unknown>) => rest

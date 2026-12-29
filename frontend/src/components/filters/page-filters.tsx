@@ -140,7 +140,7 @@ export function FilterBy({
         })
       }
       className={cn(
-        'rounded-sm border px-1.5 text-left hover:border-brand hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring',
+        'rounded-sm border px-1.5 text-left hover:border-brand hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring max-md:relative max-md:after:absolute max-md:after:-inset-x-2 max-md:after:-inset-y-3',
         on ? 'border-brand bg-accent-tint font-medium text-foreground' : 'border-input',
         className,
       )}

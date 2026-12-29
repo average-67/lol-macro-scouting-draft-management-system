@@ -45,14 +45,16 @@ function Start() {
         </div>
       )}
       {h && <DraftDetail h={h} />}
-      <HistoryList
-        team={team}
-        window={window}
-        side={side}
-        game={game}
-        title="Recent matches"
-        record={false}
-      />
+      {(h || habits.isPending) && (
+        <HistoryList
+          team={team}
+          window={window}
+          side={side}
+          game={game}
+          title="Recent matches"
+          record={false}
+        />
+      )}
     </>
   )
 }

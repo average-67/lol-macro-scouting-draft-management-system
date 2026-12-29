@@ -47,7 +47,7 @@ function TeamSteps({ slug, side, first, steps }: TeamStepsProps) {
         <TeamName slug={slug} />
         {' · '}
         <span className={TEXT[side]}>{side === Side.blue ? 'Blue' : 'Red'} side</span>
-        {first && ' · First selection'}
+        {first && ' · First pick'}
       </SubHead>
       <ol className="grid grid-cols-4 gap-2 sm:grid-cols-5 xl:grid-cols-10">
         {steps.map((s) => (

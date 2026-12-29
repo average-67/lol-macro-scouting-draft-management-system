@@ -2,6 +2,7 @@ import { once } from '@/lib/query/query'
 import type { SheetOut } from '@/api/generated'
 import { useChampions } from '@/api/generated'
 import { usePlanExtras } from '@/hooks/use-plan-extras'
+import { useLinks } from '@/hooks/use-links'
 import { useTeamOption } from '@/hooks/use-teams'
 import { APP } from '@/lib/game/app'
 import { NOT_IN_DATA } from '@/lib/nav/carry'
@@ -26,6 +27,7 @@ type SheetProps = {
 }
 
 export function Sheet({ s, meta, team, opponent, window }: SheetProps) {
+  const links = useLinks()
   const champions = ok(useChampions(once).data) ?? []
   const tag = useTeamOption(team)?.tag
   const forTag = useTeamOption(opponent)?.tag
@@ -49,9 +51,9 @@ export function Sheet({ s, meta, team, opponent, window }: SheetProps) {
         size,
         render: () => render(data),
       }))}
-      pool={championPool(s)}
+      pool={championPool(s, links)}
       poolLabel="champions"
-      board={sheetBoard(champions)}
+      board={sheetBoard(champions, links)}
       maps={MAP_CHOICES}
     >
       <SheetColours>

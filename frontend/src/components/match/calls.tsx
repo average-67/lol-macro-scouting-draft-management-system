@@ -125,7 +125,8 @@ function Replayed({ s, game, team }: MatchPartProps) {
   const marks = firstPicks(matches ?? [], s.key)
   const firstOf = (x: ReplayStep) =>
     x.kind === StepKind.pick ? marks.get(`${game.game_number}|${x.played[0]}`) : undefined
-  const step = steps.find((x) => String(x.step) === pick) ?? steps[0]
+  const asked = steps.find((x) => String(x.step) === pick)
+  const step = asked ?? steps[0]
   return (
     <>
       <p className="mb-3 font-medium">
@@ -143,6 +144,7 @@ function Replayed({ s, game, team }: MatchPartProps) {
           />
         ))}
       </div>
+      {pick && !asked && <Note>Step {pick} is not in the data for this game.</Note>}
       <OurList s={step} team={team} first={firstOf(step)} />
     </>
   )
