@@ -81,7 +81,9 @@ An Elo rating over results plus the side. A team's strength is its own rating an
 
 ## GRID Open Access as a second source
 
-It has about nine times as many games, without in-game detail. Its rows share the tables of the starter data and carry a `source`. The default stays `grid`, so adding them changes no answer until someone asks for it. Where both sources hold a game, results matched in 1,695 of 1,695.
+It has many more games, without in-game detail. Its rows share the tables of the starter data and carry a `source`. The default stays `grid`, so adding them changes no answer until someone asks for it. Where both sources hold a game, results matched in 1,695 of 1,695.
+
+`ingest` keeps only its games in which a team of the starter data plays, and only those teams get pages. A coach finds the teams of this hackathon, each with its whole record. The cost: a count over a league we hold only partly covers our teams' games in it.
 
 ## Running the pipeline
 

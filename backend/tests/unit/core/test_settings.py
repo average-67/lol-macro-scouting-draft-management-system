@@ -54,7 +54,7 @@ def test_the_scope_has_defaults_and_the_quick_preset(monkeypatch: pytest.MonkeyP
         monkeypatch.delenv(name, raising=False)
     found = settings.Settings.from_env()
     assert found.since == settings.SINCE
-    assert "LCK" in found.pages
+    assert found.pages == ("starter",)
     monkeypatch.setenv("LOL_DRAFT_SINCE", "")
     monkeypatch.setenv("LOL_DRAFT_PAGE_LEAGUES", "")
     found = settings.Settings.from_env()

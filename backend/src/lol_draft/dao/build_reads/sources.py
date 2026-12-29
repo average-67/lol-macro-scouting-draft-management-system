@@ -21,7 +21,8 @@ DETAIL_SOURCES = (GRID_SOURCE,)
 
 # The rows the reads below keep: the build database may hold more than the GRID starter data
 # (`source` of each row) and games from before `since`; the export and the evaluation read only
-# what `use` was given. `pages` are the leagues whose teams get team pages (empty: every team).
+# what `use` was given. `pages` says whose teams get team pages (`core/game.py`; empty:
+# every team).
 class Sources:
     chosen: tuple[str, ...] = (GRID_SOURCE,)
     since: date | None = None

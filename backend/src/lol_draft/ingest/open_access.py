@@ -1,7 +1,7 @@
 # GRID Open Access series states as a second source of the build database. A state holds the final
 # game only (draft, sides, result, patch, length, final net worth): no timeline, so the minute
-# stats, objectives, wards and positions stay empty for these rows. Series the starter data
-# already holds are not added; they are compared with it instead.
+# stats, objectives, wards and positions stay empty for these rows. Only games of a starter data
+# team are added. Series the starter data already holds are compared with it instead.
 
 import itertools
 import json
@@ -293,7 +293,8 @@ class OpenAccess:
     def rows(self, grid: dict[str, list[Row]], grid_series: set[str]) -> OpenResult:
         found = OpenStates(self.folder).games()
         known = grid_series | {g["series"] for g in grid["games"]}
-        fresh = [g for g in found if g.sid not in known]
+        ours = {g[side] for g in grid["games"] for side in ("blue", "red")}
+        fresh = [g for g in found if g.sid not in known and ours & set(g.sides.values())]
         both = [g for g in found if g.sid in known]
         prior = RolePrior()
         for p in grid["players"]:

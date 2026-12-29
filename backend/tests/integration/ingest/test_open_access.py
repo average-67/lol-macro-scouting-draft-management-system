@@ -52,7 +52,7 @@ def test_open_access_is_a_second_source(tmp_path: Path) -> None:
         assert count(engine, build_schema.games, source="open_access") == 1
         assert count(engine, build_schema.players, source="open_access") == 10
         assert count(engine, build_schema.draft, source="open_access") == 16
-        assert count(engine, build_schema.names, source="open_access") == 2
+        assert count(engine, build_schema.names, source="open_access") == 1
         with engine.connect() as db:
             roles = db.execute(
                 select(build_schema.players.c.champion, build_schema.players.c.role).where(

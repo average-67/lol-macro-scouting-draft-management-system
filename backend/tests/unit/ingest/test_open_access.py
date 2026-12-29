@@ -125,8 +125,29 @@ def test_a_game_without_a_patch_takes_the_one_of_the_nearest_earlier_game(tmp_pa
     open_access.write(folder, {"s1": ("LEC - Spring 2026 (Regular: Week 1)", games)})
     grid: dict[str, list[dict]] = {t: [] for t in ("names", "players", "draft", "games")}
     grid["games"] = [
-        {"game": day, "series": day, "patch": p, "started_at": datetime.fromisoformat(f"{day}T00Z")}
+        {"game": day, "series": day, "patch": p, "blue": "1", "red": "3"}
+        | {"started_at": datetime.fromisoformat(f"{day}T00Z")}
         for day, p in held
     ]
     added = OpenAccess(folder).rows(grid, set()).tables["games"]
     assert {g["game"]: g["patch"] for g in added} == {"g1": "16.4", "g2": "16.1", "g3": None}
+
+
+def test_only_games_of_a_starter_team_are_added(tmp_path: Path) -> None:
+    def match(gid: str, blue: str, red: str) -> dict:
+        teams = [
+            open_access.team(t, t, CHAMPIONS, side=side, won=side == "blue")
+            for t, side in ((blue, "blue"), (red, "red"))
+        ]
+        return open_access.game(gid, 1, *teams)
+
+    folder, event = tmp_path / "oa", "LEC - Spring 2026"
+    games = {"s1": match("g1", "8", "1"), "s2": match("g2", "8", "9")}
+    open_access.write(folder, {sid: (event, [g]) for sid, g in games.items()})
+    grid: dict[str, list[dict]] = {t: [] for t in ("names", "players", "draft", "games")}
+    grid["games"] = [
+        {"game": "g0", "series": "s0", "patch": "16.1", "started_at": None, "blue": "1", "red": "2"}
+    ]
+    tables = OpenAccess(folder).rows(grid, set()).tables
+    assert [g["game"] for g in tables["games"]] == ["g1"]
+    assert {n["team"] for n in tables["names"]} == {"1", "8"}

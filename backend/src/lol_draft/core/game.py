@@ -8,9 +8,10 @@ CACHED = 256  # GET answers kept in memory; the app database is read-only while 
 COUNT_NOTE = "Every share comes as count of total; grey a total under 8."  # MCP tools
 EVALUATES = "score the draft lists for the export's reference and docs/evaluation.md"
 
-# whose teams get pages: Cloud9's league and the international events for the quick preset, the
-# big regions' leagues too by default
+# whose teams get pages: the teams of the starter data by default, the leagues Cloud9 plays in for
+# the quick preset
+STARTER = "starter"
 INTERNATIONAL = ("Worlds", "MSI", "First Stand", "Americas Cup")
 C9_PAGES = ("LCS", "LTA North", "LTA Cross-Conference", *INTERNATIONAL)
-PAGES = (*C9_PAGES, "LTA South", "LCK", "LPL", "LEC", "LCP", "CBLOL")
+PAGES = (STARTER,)
 PAGES_VAR = "LOL_DRAFT_PAGE_LEAGUES"

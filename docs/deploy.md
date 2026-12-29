@@ -8,7 +8,7 @@ Everything has a default; a local run needs none of these.
 | -- | -- | -- |
 | `STL_DATA_DIR` | `../stl-hackathon-2026-grid-starter` | GRID data repo, read only |
 | `LOL_DRAFT_SINCE` | `2025-01-01` | First day `evaluate` and `export` read; empty for no limit |
-| `LOL_DRAFT_PAGE_LEAGUES` | big regions and internationals | Leagues (as in `games.league`, comma-separated) whose teams get pages, plus every team that played Cloud9; empty for every team |
+| `LOL_DRAFT_PAGE_LEAGUES` | `starter` | Whose teams get pages: `starter` for the teams of the starter data, or leagues (as in `games.league`, comma-separated) with every team that played Cloud9; empty for every team |
 | `LOL_DRAFT_QUICK` | unset | `1` for daily work: this year only, Cloud9's league and the internationals |
 | `LOL_DRAFT_SOURCES` | `grid` | Sources `evaluate` and `export` read: `grid`, `open_access` |
 | `LOL_DRAFT_APP_DB` | `backend/data/app.duckdb` | The app database `export` writes and the API reads |
@@ -52,7 +52,7 @@ An optional second source: results, drafts and patches of many more games, with 
 
 1. Register at `riot.grid.gg/register` (one account per person) and set `LOL_DRAFT_KEY` in your shell. Never put the key in a file, a log, a prompt or Railway.
 1. `uv run lol-draft open-access sync` downloads, resumes or updates; `open-access status` shows the counts.
-1. `ingest` adds the games with `source = 'open_access'`. A series already in the starter data is compared, not added.
+1. `ingest` adds the games in which a team of the starter data plays, with `source = 'open_access'`. A series already in the starter data is compared, not added.
 1. `export` ignores them until `LOL_DRAFT_SOURCES=grid,open_access`.
 
 GRID's terms for this source:

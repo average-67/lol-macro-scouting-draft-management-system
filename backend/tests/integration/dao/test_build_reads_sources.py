@@ -35,12 +35,12 @@ def test_the_reads_keep_the_grid_rows_unless_a_setting_says_otherwise(tmp_path: 
             assert len(results(db)) == 2
             assert len(team_rows(db, "all")) == 4
             assert len(player_rows(db, "all")) == 20
-            assert not {"9001", "9002"} & set(team_names(db))
+            assert "9002" not in team_names(db)
             grid_presence = champion_presence(db)
             Sources.use(("grid", "open_access"))
             assert len(seen(db).games) == 3
             assert len(results(db)) == 3
-            assert {"9001", "9002"} <= set(team_names(db))
+            assert "9002" in team_names(db)
             assert champion_presence(db) != grid_presence
     finally:
         engine.dispose()
@@ -66,6 +66,10 @@ def test_a_game_before_since_is_not_read_and_pages_keep_the_league_teams(tmp_pat
             assert page_teams(db)
             Sources.use(("grid", "open_access"), None, ("no such league",))
             assert page_teams(db) == set()
+            Sources.use(("grid", "open_access"), None, ("starter",))
+            starter = page_teams(db)
+            assert starter
+            assert starter < set(team_names(db))
             Sources.use(("grid", "open_access"))
             assert page_teams(db) is None
             assert everyone

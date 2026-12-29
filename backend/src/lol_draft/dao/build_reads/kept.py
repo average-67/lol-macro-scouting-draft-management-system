@@ -4,6 +4,8 @@ from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import and_, func, or_, select
 
+from lol_draft.core.game import STARTER
+from lol_draft.core.settings import GRID
 from lol_draft.dao import build_schema as bs
 from lol_draft.dao.build_reads.sources import Sources
 from lol_draft.dao.build_reads.units import dicts, played
@@ -76,11 +78,15 @@ def game_events(conn: Connection) -> list[Row]:
     return list(conn.execute(query.where(Sources.of(games))))
 
 
-# the teams that played a game of the page leagues, and every team that played Cloud9; None when
-# no page leagues are set (every team)
+# the teams of the starter data, or those that played a game of the page leagues and every team that
+# played Cloud9; None when no pages are set (every team)
 def page_teams(conn: Connection) -> set[str] | None:
     if not Sources.pages:
         return None
+    if STARTER in Sources.pages:
+        starter = select(bs.teams.c.team).distinct()
+        starter = starter.where(Sources.of(bs.teams), bs.teams.c.source == GRID)
+        return set(conn.execute(starter).scalars())
     cloud9 = set(conn.execute(select(bs.names.c.team).where(bs.names.c.name == CLOUD9)).scalars())
     query = select(games.c.blue, games.c.red, games.c.league).where(Sources.of(games))
     found: set[str] = set()
