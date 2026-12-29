@@ -2,6 +2,7 @@ import { type ReplayStep, StepKind, useHistory, useReplay } from '@/api/generate
 import { FailedNote } from '@/components/errors/failed-note'
 import { ChampionIcon } from '@/components/shared/champion-icon'
 import { GoPicture } from '@/components/shared/go'
+import { Holds } from '@/components/shared/holds'
 import { Note } from '@/components/shared/layout'
 import { Legend, Mark } from '@/components/shared/legend'
 import { Share } from '@/components/shared/share'
@@ -129,8 +130,18 @@ function Replayed({ s, game, team }: MatchPartProps) {
   const step = asked ?? steps[0]
   return (
     <>
-      <p className="mb-3 font-medium">
-        In our list over the whole match: <Share share={r.hit} unit="bans and picks" percent />
+      <p className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1">
+        <span className="font-medium">
+          In our list over the whole match: <Share share={r.hit} unit="bans and picks" percent />
+        </span>
+        <span className="flex gap-3 text-label text-muted-foreground">
+          <span>
+            Ban list: <Holds kind="ban_in_list" />
+          </span>
+          <span>
+            Pick list: <Holds kind="pick_in_list" />
+          </span>
+        </span>
       </p>
       <Legend items={LEGEND} />
       <div className="flex flex-wrap gap-1">

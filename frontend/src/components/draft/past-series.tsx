@@ -4,13 +4,14 @@ import { SeriesCards } from '@/components/history/series-cards'
 import { Block, Note } from '@/components/shared/layout'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useLinks } from '@/hooks/use-links'
+import { WindowKind } from '@/lib/nav/window'
 import { ok } from '@/lib/query/api'
 
-type PastSeriesProps = { team: string; name: string; window: string }
+type PastSeriesProps = { team: string; name: string }
 
-export function PastSeries({ team, name, window }: PastSeriesProps) {
+export function PastSeries({ team, name }: PastSeriesProps) {
   const links = useLinks(team)
-  const q = useHistory(team, { window })
+  const q = useHistory(team, { window: WindowKind.all })
   const matches = ok(q.data)?.matches
   const list = matches?.filter((m) => m.replay) ?? []
   return (

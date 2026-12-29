@@ -110,6 +110,7 @@ A coach sees what opens something before pointing at it. Each kind of thing has 
 - What is chosen is in the address, so a reload, Back and a shared link show the same view. The chosen row wears `.chosen` and comes into view (`useArrival`). Back returns to the place on the page the coach left (`lib/app/hold-place.ts`).
 - When the chosen thing is not in the data, the page says so and shows no other one in its place.
 - In one row a thing is a link once: its name, or its picture when there is no name. A row that is a link can hold other links; the rest of it opens the page of the row.
+- A name takes a press in an area at least 24 px high: `.go` has a padding and the same margin below zero, so no line moves. On a phone a button, a chip and a part of a switch take a tap in an area 44 px high, also where they look smaller (class `tap`).
 - No page of its own, so plain text: a league, an event, a patch, a country, an objective, a lane, a place on the map, a role, a side, a rune.
 
 ## Champions and the map

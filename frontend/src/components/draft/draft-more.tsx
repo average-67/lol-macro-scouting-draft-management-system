@@ -90,7 +90,7 @@ export function DraftMore(props: DraftMoreProps) {
           </Block>
         </>
       ),
-    past: () => <PastSeries team={them} name={name(them)} window={window} />,
+    past: () => <PastSeries team={them} name={name(them)} />,
   }
   return (
     <div data-settling={s.stale || s.ledgerStale || undefined}>

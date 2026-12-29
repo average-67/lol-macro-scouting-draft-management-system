@@ -51,7 +51,7 @@ test('a suggestion fills the seat of its role, and a second click locks it in', 
   }
   await expect(page.getByRole('heading', { name: 'Cloud9 picks' })).toBeVisible()
   await top.click()
-  const name = await top.locator('span.truncate').innerText()
+  const name = (await top.getAttribute('data-tip'))!.split('\n')[0]
   const seats = page.getByRole('region', { name: 'Cloud9, blue side' }).locator('[data-seat]')
   await expect(seats.filter({ hasText: name })).toHaveCount(1)
   await top.click()
@@ -88,10 +88,11 @@ test('opens a past series on the match page, with our lists', async ({ page }) =
   const block = page
     .locator('section')
     .filter({ has: page.getByRole('heading', { name: /Would our lists have been right/ }) })
-  await block
-    .getByRole('link', { name: /, (won|lost|level) / })
+  const card = block
+    .getByRole('listitem')
+    .filter({ has: page.getByRole('link', { name: /, (won|lost|level) / }) })
     .first()
-    .click()
+  await card.click({ position: { x: 100, y: 16 } })
   const calls = page
     .locator('section')
     .filter({ has: page.getByRole('heading', { name: 'Our calls' }) })

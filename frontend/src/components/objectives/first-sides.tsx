@@ -33,8 +33,8 @@ function item({ name, side }: Row) {
         ]
       : [],
     hint: [
-      againstLine(side.took, lg && pct(lg.blue), 'the league on blue side'),
-      againstLine(side.took, lg && pct(lg.red), 'the league on red side'),
+      againstLine(side.took, lg?.blue, 'the league on blue side'),
+      againstLine(side.took, lg?.red, 'the league on red side'),
     ]
       .filter(Boolean)
       .join('\n'),
