@@ -101,11 +101,11 @@ def test_the_expected_evidence_follows_the_sources() -> None:
     )
     try:
         accuracy.build(grid)
-        with pytest.raises(ValueError, match="win_draft is repeats"):
+        with pytest.raises(ValueError, match="proven_bans is repeats"):
             accuracy.build(both)
         Sources.use(("grid", "open_access"))
         accuracy.build(both)
-        with pytest.raises(ValueError, match="win_draft is history"):
+        with pytest.raises(ValueError, match="proven_bans is history"):
             accuracy.build(grid)
     finally:
         Sources.use(("grid",))

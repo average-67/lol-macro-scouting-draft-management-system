@@ -38,9 +38,7 @@ SERVED = {
 }
 
 SERVED_WITH_OPEN_ACCESS = SERVED | {
-    CheckKey.win_draft: Evidence.repeats,  # the drafts' strength gap adds to rating and side
     CheckKey.proven_bans: Evidence.repeats,  # with Open Access games the share repeats
-    CheckKey.ban_impact: Evidence.repeats,  # a small drop when banned, below 0 over series
     CheckKey.maps_wards: Evidence.history,  # inferred wards; the map's repeat holds 0 in 2026
 }
 

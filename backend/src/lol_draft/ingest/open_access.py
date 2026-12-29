@@ -147,7 +147,9 @@ class OpenRows:
                     "source": SOURCE,
                 }
             )
-            out["names"].append({"team": t["id"], "name": t.get("name"), "source": SOURCE})
+            out["names"].append(
+                {"team": t["id"], "name": (t.get("name") or "").strip() or None, "source": SOURCE}
+            )
         for a in actions:
             seq, team = int(a["sequenceNumber"]), a["drafter"]["id"]
             champion = a["draftable"].get("name")
@@ -199,7 +201,7 @@ class OpenRows:
         active = [
             p
             for p in team.get("players") or []
-            if p.get("participationStatus", "active") == "active"
+            if p.get("participationStatus", "active") == "active" and p.get("character")
         ]
         pairs = [(p["id"], (p.get("character") or {}).get("name")) for p in active]
         whole = [(player, champion) for player, champion in pairs if champion]
@@ -214,7 +216,7 @@ class OpenRows:
                     "game": item.game["id"],
                     "team": team["id"],
                     "player": p["id"],
-                    "name": p.get("name"),
+                    "name": (p.get("name") or "").strip() or None,
                     "champion": champion,
                     "net_worth": p.get("netWorth"),
                     "started_at": start,

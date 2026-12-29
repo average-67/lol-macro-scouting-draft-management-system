@@ -16,6 +16,7 @@ from lol_draft.ingest.event_rows import event_rows
 from lol_draft.ingest.game import parse_feed
 from lol_draft.ingest.meta import Meta
 from lol_draft.ingest.open_access import OpenAccess
+from lol_draft.ingest.players import join_players
 from lol_draft.ingest.report import IngestReport
 from lol_draft.ingest.roles import game_roles, vote
 from lol_draft.ingest.teams import liquipedia_names, rename
@@ -198,6 +199,8 @@ def assemble(meta: Meta, feeds: list[GameRows]) -> dict[str, list[Row]]:
     stats = {(p["game"], p["player"]): p for p in feed["players"]}
     players: list[Row] = []
     for position, r in enumerate(meta.rosters):
+        if r["champion"] is None:  # listed, but another player played
+            continue
         g = when[r["game"]]
         p = stats.get((r["game"], r["player"]), {})
         players.append(
@@ -306,6 +309,7 @@ def ingest(
     }
     if open_access is not None:
         _add_open_access(OpenAccess(open_access), tables, meta, rows, report)
+    join_players(rows, rows["names"])
     rows["ingest_report"] = [{**r, "source": "grid"} for r in report.rows()]
     rows = _complete(rows)
     build_store.write(rows, out)
