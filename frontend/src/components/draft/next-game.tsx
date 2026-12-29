@@ -50,7 +50,7 @@ export function NextGame({ l, name }: NextGameProps) {
                         {ROLES[s.role]}
                       </span>
                     </span>
-                    <span className="flex flex-wrap gap-1">
+                    <span className="flex flex-wrap gap-1 @3xl:gap-0.5">
                       {s.champions.map((c) => {
                         const gone = banned.includes(c)
                         return (
@@ -67,7 +67,7 @@ export function NextGame({ l, name }: NextGameProps) {
                           >
                             <ChampionIcon
                               name={c}
-                              size={32}
+                              size={30}
                               banned={gone}
                               className={cn('block', gone && 'opacity-50')}
                             />

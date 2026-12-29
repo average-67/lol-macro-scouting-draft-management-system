@@ -1,4 +1,3 @@
-import { Link } from '@tanstack/react-router'
 import {
   type FirstThing,
   type HabitsOut,
@@ -10,13 +9,14 @@ import { ChampionIcon, LoadingArt } from '@/components/shared/champion-icon'
 import { Block } from '@/components/shared/layout'
 import { GapList } from '@/components/shared/gap-list'
 import { GoLink } from '@/components/shared/go'
+import { PhotoTile } from '@/components/shared/photo-tile'
 import { Plot } from '@/components/shared/plots'
 import { Stat, Stats } from '@/components/shared/stat'
 import { useLinks } from '@/hooks/use-links'
 import type { GlyphName } from '@/lib/game/glyphs'
 import { teamTarget } from '@/lib/nav/nav'
 import { ok } from '@/lib/query/api'
-import { fraction, isSmall, live, percentText } from '@/lib/stats/shapes'
+import { fraction, isSmall, live } from '@/lib/stats/shapes'
 import { againstLine, gamesLine, tip } from '@/lib/stats/tip'
 import { capitalise, sampleText } from '@/lib/text/format'
 import { signedText } from '@/lib/text/units'
@@ -133,32 +133,25 @@ export function Five({ team, cut }: TeamProps) {
           const role = p.role ? capitalise(p.role) : 'Player'
           return (
             <li key={p.name} className="@max-md:first:col-span-2">
-              <Link
-                {...teamTarget(team, 'players', { player: p.name })}
-                data-tip={tip(
+              <PhotoTile
+                go={teamTarget(team, 'players', { player: p.name })}
+                tip={tip(
                   `${p.name}, ${role}`,
                   `${champion}: ${gamesLine(games, 'games')}`,
                   `Won: ${gamesLine(won, 'games')}`,
                 )}
-                className="press relative isolate grid h-full min-h-61 content-end overflow-hidden rounded-lg p-3 text-white no-underline! focus-visible:outline-2 focus-visible:outline-ring"
-              >
-                <LoadingArt
-                  name={champion}
-                  className="absolute inset-0 -z-10 size-full object-cover object-[50%_18%]"
-                />
-                <span className="absolute inset-0 -z-10 bg-linear-to-t from-black/90 via-black/20 to-transparent" />
-                <span className="text-caption text-white/80">{role}</span>
-                <span className="truncate font-semibold">{p.name}</span>
-                <span className="mt-1 truncate text-label">{champion}</span>
-                <span className="flex flex-wrap items-baseline gap-x-2">
-                  <span className="font-label text-xl leading-6 font-bold">
-                    {percentText(games)}
-                  </span>
-                  <span className="text-caption text-white/80">
-                    {games.count}/{games.total}
-                  </span>
-                </span>
-              </Link>
+                art={
+                  <LoadingArt
+                    name={champion}
+                    className="absolute inset-0 -z-10 size-full object-cover object-[50%_18%]"
+                  />
+                }
+                above={role}
+                name={p.name}
+                note={champion}
+                share={games}
+                className="min-h-61"
+              />
             </li>
           )
         })}

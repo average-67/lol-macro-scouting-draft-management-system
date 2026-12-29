@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { BucketRow, ChampionStat } from '@/api/generated'
 import { BanImpact } from '@/components/shared/ban-impact'
 import { fearlessSentence } from '@/components/draft/draft-calls'
-import { entries, GameGrid, markFresh } from '@/components/draft/game-grid'
+import { entries, GameCards, markFresh } from '@/components/draft/game-grid'
 import { banRows } from '@/lib/draft/ban-impact'
 
 vi.mock('@/api/generated', () => ({ useChampions: () => ({ data: undefined }) }))
@@ -31,20 +31,34 @@ describe('game grid', () => {
     ])
   })
 
-  it('shows the count behind every champion and a dash for a missing answer', () => {
+  it('leads each card with its first pick, the others and a dash for a missing answer below', () => {
     render(
-      <GameGrid
+      <GameCards
         label="By game"
         of="them"
         columns={[{ title: 'Game 1', note: '9 games' }, { title: 'Game 2' }]}
-        rows={[{ name: 'Picks', cells: [[{ champion: 'Azir', share: rate(5, 9) }], undefined] }]}
+        rows={[
+          {
+            name: 'Other picks',
+            cells: [
+              [
+                { champion: 'Azir', share: rate(5, 9) },
+                { champion: 'Vi', share: rate(1, 9) },
+              ],
+              undefined,
+            ],
+          },
+        ]}
       />,
     )
-    const cells = within(screen.getByRole('table', { name: 'By game' })).getAllByRole('cell')
-    expect(cells.map((c) => c.textContent)).toEqual(['', '5/9', '—'])
-    expect(screen.getByRole('link', { name: 'Azir' }).getAttribute('href')).toBe(
-      '/them/champions/Azir',
-    )
+    const [one, two] = [...screen.getByRole('list', { name: 'By game' }).children]
+    expect(one.textContent).toBe('Game 1 9 gamesAzir56%5/9Other picks1/9')
+    expect(two.textContent).toBe('Game 2 Other picks—')
+    expect(
+      within(one as HTMLElement)
+        .getByRole('link', { name: /Azir/ })
+        .getAttribute('href'),
+    ).toBe('/them/champions/Azir')
   })
 })
 

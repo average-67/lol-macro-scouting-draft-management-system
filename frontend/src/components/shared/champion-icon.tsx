@@ -79,6 +79,21 @@ export function LoadingArt({ name, className }: { name: string; className?: stri
   )
 }
 
+/** The wide picture as the ground of a `PhotoTile`. */
+export function WideArt({ name }: { name: string }) {
+  const src = useSplash(name)
+  return (
+    src && (
+      <img
+        src={src}
+        alt=""
+        loading="lazy"
+        className="absolute inset-0 -z-10 size-full object-cover object-[50%_20%]"
+      />
+    )
+  )
+}
+
 /** The picture of a champion in a small tile. */
 export const TileArt = ({ name }: { name: string }) => (
   <LoadingArt

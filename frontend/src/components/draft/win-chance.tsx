@@ -1,6 +1,5 @@
 import type { Board } from '@/api/generated'
-import { TeamName } from '@/components/shared/names'
-import { Share } from '@/components/shared/share'
+import { Ring } from '@/components/shared/plots'
 import { GapChart, type GapStep } from '@/components/shared/gap-chart'
 import type { Side } from '@/lib/draft/series'
 import { tip } from '@/lib/stats/tip'
@@ -49,9 +48,10 @@ function winStep(step: number, value: number, base: number): GapStep {
 type WinStepsProps = {
   win: NonNullable<Board['win']>
   side: Side
+  name: (slug: string) => string
 }
 
-export function WinSteps({ win, side }: WinStepsProps) {
+export function WinSteps({ win, side, name }: WinStepsProps) {
   const base = win.steps[0]?.[side]
   return (
     <>
@@ -63,14 +63,11 @@ export function WinSteps({ win, side }: WinStepsProps) {
           axis="Draft step"
         />
       )}
-      <ul className="mt-2 text-label text-muted-foreground">
+      <div className="mt-4 grid grid-cols-2 place-items-center gap-4 only:mt-0 only:h-full">
         {Object.entries(win.records).map(([team, record]) => (
-          <li key={team}>
-            <TeamName slug={team} /> rating built from{' '}
-            <Share share={record} unit="games won" percent />
-          </li>
+          <Ring key={team} label={`${name(team)} won`} share={record} unit="games" />
         ))}
-      </ul>
+      </div>
     </>
   )
 }

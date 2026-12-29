@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { ChampionIcon, TileArt } from '@/components/shared/champion-icon'
+import { ChampionIcon, LoadingArt, TileArt } from '@/components/shared/champion-icon'
 import type { GlyphName } from '@/lib/game/glyphs'
 import { splashOf } from '@/lib/game/head-art'
 
@@ -9,6 +9,12 @@ export const MARKS = ['sword', 'crown', 'dragon', 'gold'] as const satisfies Gly
 
 export const picture = (name: string, size: number, className?: string): ReactNode => (
   <ChampionIcon name={name} size={size} className={className} />
+)
+export const photo = (name: string): ReactNode => (
+  <LoadingArt
+    name={name}
+    className="absolute inset-0 -z-10 size-full object-cover object-[50%_18%]"
+  />
 )
 export const ROWS = [
   { name: 'Ahri', own: [31, 48], other: [22, 51] },

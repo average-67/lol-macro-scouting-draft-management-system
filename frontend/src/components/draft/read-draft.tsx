@@ -3,7 +3,7 @@ import { Block } from '@/components/shared/layout'
 import { xOfN } from '@/lib/stats/shapes'
 import { unitCount } from '@/lib/text/units'
 import { fearlessSentence, FearlessStrip } from './draft-calls'
-import { entries, GameGrid, markFresh } from './game-grid'
+import { entries, GameCards, markFresh } from './game-grid'
 
 type ReadDraftProps = { h: HabitsOut; team: string; name: string }
 
@@ -17,7 +17,7 @@ export function ReadDraft({ h, team, name }: ReadDraftProps) {
       lead="Gold frame: not seen in the earlier games."
       sub="Most picked and banned in each game of their past series. A record, not a forecast."
     >
-      <GameGrid
+      <GameCards
         label={`${name} by game of the series`}
         of={team}
         columns={games.map((g) => ({
@@ -25,7 +25,7 @@ export function ReadDraft({ h, team, name }: ReadDraftProps) {
           note: unitCount(g.games),
         }))}
         rows={[
-          { name: 'Picks', cells: markFresh(games.map((g) => entries(g.top_picks))) },
+          { name: 'Other picks', cells: markFresh(games.map((g) => entries(g.top_picks))) },
           {
             name: 'Bans',
             banned: true,

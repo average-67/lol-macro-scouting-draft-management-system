@@ -56,10 +56,10 @@ export function DraftMore(props: DraftMoreProps) {
           <Tile id="games" span={12}>
             {habits && <ReadDraft h={habits} team={them} name={name(them)} />}
           </Tile>
-          <Tile id="wanted" span={12}>
+          <Tile id="wanted" span={8}>
             {habits && <TopByGame h={habits} team={them} name={name(them)} />}
           </Tile>
-          <Tile id="proven" span={12}>
+          <Tile id="proven" span={4}>
             {habits?.fearless && <ProvenBans p={habits.fearless.proven_bans} name={name(them)} />}
           </Tile>
         </Bento>
@@ -93,10 +93,10 @@ export function DraftMore(props: DraftMoreProps) {
     series: () =>
       l && (
         <Bento page="draft-series">
-          <Tile id="plan" span={7}>
+          <Tile id="plan" span={12}>
             <SeriesPlan l={l} name={name} />
           </Tile>
-          <Tile id="stand" span={5}>
+          <Tile id="stand" span={12}>
             <Block
               mark="nexus"
               title="How does the series stand?"
@@ -215,11 +215,11 @@ function StepView({ s, us, them, name, habits }: DraftMoreProps) {
             lead={`The chance of ${name(us)} after each step.`}
             sub={
               b.win.draft_change.used
-                ? `An estimate from rating, side and picks; picks move it by a little (tested on ${unitCount(b.win.draft_change.games)}).`
-                : 'An estimate from rating and side only: the picks do not move it.'
+                ? `An estimate from rating, side and picks, the ratings from the games in the rings; picks move it by a little (tested on ${unitCount(b.win.draft_change.games)}).`
+                : 'An estimate from rating and side only: the picks do not move it. The ratings come from the games in the rings.'
             }
           >
-            <WinSteps win={b.win} side={sideOf(s.current, us)} />
+            <WinSteps win={b.win} side={sideOf(s.current, us)} name={name} />
           </Block>
         </Tile>
       )}
