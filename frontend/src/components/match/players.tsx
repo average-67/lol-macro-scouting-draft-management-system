@@ -3,7 +3,7 @@ import { Note } from '@/components/shared/layout'
 import { Table } from '@/components/ui/table'
 import { useTeamList } from '@/hooks/use-teams'
 import { useTheirMatch } from '@/hooks/use-their-match'
-import { ChampionName, PlayerName, TeamName } from './names'
+import { ChampionName, PlayerName, TeamName } from '@/components/shared/names'
 import type { MatchPartProps } from './part'
 
 const ROLES = ['Top', 'Jungle', 'Mid', 'Bot', 'Support']

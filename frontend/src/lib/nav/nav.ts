@@ -36,6 +36,8 @@ export type PageName = (typeof PAGES)[number]
 export const isPage = (v: unknown): v is PageName =>
   typeof v === 'string' && (PAGES as readonly string[]).includes(v)
 
+export const BANS_FIRST = 'bans-first'
+
 export type Use = 'needs' | 'uses'
 export const USES: Partial<Record<PageName | 'start', { vs: Use }>> = {
   draft: { vs: 'needs' },

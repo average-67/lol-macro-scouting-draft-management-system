@@ -1,4 +1,4 @@
-import { Block } from '@/components/shared/layout'
+import { Block, Note } from '@/components/shared/layout'
 import { BarList } from '@/components/shared/bars'
 import {
   Table,
@@ -28,7 +28,7 @@ export function AreaShares({
   noun: string
   games: number
   area: Area | null
-  onArea: (a: Area | null) => void
+  onArea: (a: string) => void
 }) {
   return (
     <Block
@@ -41,7 +41,7 @@ export function AreaShares({
       <BarList
         unit={noun}
         hl={area ?? undefined}
-        onPick={(a) => onArea(a === area ? null : (a as Area))}
+        onPick={onArea}
         items={rows.map((r) => ({
           key: r.area,
           label: AREA_LABEL[r.area],
@@ -140,7 +140,7 @@ export function BusiestCells({
                   aria-pressed={c.id === pinned}
                   onFocus={() => onHover(c.id)}
                   onBlur={() => onHover(null)}
-                  className="min-h-6 cursor-pointer rounded-sm underline decoration-dotted underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring"
+                  className="press rounded-sm px-2 py-0.5 focus-visible:outline-2 focus-visible:outline-ring max-md:min-h-11"
                 >
                   <span className="sr-only">Pin the {name(c)} cell at </span>
                   {Math.round(c.u * 100)}, {Math.round(c.v * 100)}
@@ -154,6 +154,7 @@ export function BusiestCells({
           ))}
         </TableBody>
       </Table>
+      {cells.length === 0 && <Note>None of their {noun} in the chosen place.</Note>}
       {toggle}
     </Block>
   )

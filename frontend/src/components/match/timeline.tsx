@@ -2,7 +2,7 @@ import { FirstThing } from '@/api/generated'
 import { Note } from '@/components/shared/layout'
 import { Table } from '@/components/ui/table'
 import { cn } from '@/lib/utils'
-import { TeamName } from './names'
+import { TeamName } from '@/components/shared/names'
 import type { MatchPartProps } from './part'
 
 const OBJECTIVE = {

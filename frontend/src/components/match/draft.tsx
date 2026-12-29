@@ -2,7 +2,7 @@ import { type HistoryStep, Side, StepKind, StepWho } from '@/api/generated'
 import { ChampionIcon } from '@/components/shared/champion-icon'
 import { Note, SubHead } from '@/components/shared/layout'
 import { TEXT } from '@/components/draft/sides'
-import { ChampionName, TeamName } from './names'
+import { ChampionName, TeamName } from '@/components/shared/names'
 import type { MatchPartProps } from './part'
 
 const OTHER = { [Side.blue]: Side.red, [Side.red]: Side.blue } as const

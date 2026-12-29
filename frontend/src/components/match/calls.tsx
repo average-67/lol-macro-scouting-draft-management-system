@@ -12,7 +12,7 @@ import { firstPicks } from '@/lib/draft/first-picks'
 import { WindowKind } from '@/lib/nav/window'
 import { ok } from '@/lib/query/api'
 import { cn } from '@/lib/utils'
-import { ChampionName, PlayerName, TeamName } from './names'
+import { ChampionName, PlayerName, TeamName } from '@/components/shared/names'
 import type { MatchPartProps } from './part'
 
 type FirstPick = { player: string; before: number }

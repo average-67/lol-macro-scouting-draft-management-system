@@ -5,7 +5,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { useAccuracyRow } from '@/hooks/use-accuracy'
 import { useTeamList } from '@/hooks/use-teams'
 import { planCalls } from '@/lib/draft/plan-calls'
-import { teamTarget } from '@/lib/nav/nav'
+import { BANS_FIRST, teamTarget } from '@/lib/nav/nav'
 import { once } from '@/lib/query/query'
 import { ok } from '@/lib/query/api'
 import { percentOf, percentText, xOfN } from '@/lib/stats/shapes'
@@ -56,14 +56,14 @@ function Plan({ them, us, window }: PlanProps) {
   const more = expect.slice(NAMED)
   const art = (...names: string[]) =>
     stripes(names.flatMap((n) => champions?.find((c) => c.name === n)?.icon ?? []))
-  const versus = (page: 'draft' | 'matchup', team = them, vs = us) => teamTarget(team, page, { vs })
+  const versus = teamTarget(them, 'matchup', { vs: us })
   const calls: { name: string; calls: Call[] }[] = [
     {
       name: 'They ban',
       calls: [
         {
           id: 'expect',
-          page: versus('matchup'),
+          page: { ...versus, hash: BANS_FIRST },
           ...art(...expect),
           title: expect.slice(0, NAMED).join(', '),
           note: `${more.length ? `Then ${more.join(' and ')}. ` : ''}How often a ban was in such a list`,
@@ -79,7 +79,7 @@ function Plan({ them, us, window }: PlanProps) {
       calls: [
         {
           id: 'ban',
-          page: versus('draft', us, them),
+          page: teamTarget(them, 'champions', { window, pick: ban.champion }),
           ...art(ban.champion),
           title: ban.champion,
           note: ban.in_pool_of
@@ -97,7 +97,7 @@ function Plan({ them, us, window }: PlanProps) {
       calls: [
         {
           id: 'ready',
-          page: versus('matchup'),
+          page: teamTarget(them, 'matchup', { vs: us, chosen: ready.line.champion }),
           ...art(ready.champion),
           title: `${ready.champion} for ${ready.line.in_pool_of}`,
           note: `They ban ${ready.line.champion} against you`,

@@ -6,6 +6,7 @@ import { Holds } from '@/components/shared/holds'
 import { PickChip } from '@/components/shared/pick-chip'
 import { Stat, Stats } from '@/components/shared/stat'
 import { WhyText } from '@/components/shared/why-text'
+import { BANS_FIRST } from '@/lib/nav/nav'
 import { ok } from '@/lib/query/api'
 import { GonePicker } from './gone-picker'
 import { BanImpact } from './ban-impact'
@@ -136,6 +137,7 @@ export function MatchupBody(props: BodyProps) {
           lead="Likeliest first, each with its reasons."
           sub="Bans at the first step, from their latest drafts, not the chosen window."
         >
+          <div id={BANS_FIRST} className="scroll-mt-52" />
           <Options options={pv?.bans} pending={preview.isPending} res={preview.data} />
         </Block>
         <Block

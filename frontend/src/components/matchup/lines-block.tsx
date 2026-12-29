@@ -1,33 +1,41 @@
 import type { Line } from '@/api/generated'
 import { useLines } from '@/api/generated'
 import { FailedNote } from '@/components/errors/failed-note'
+import { ChampionIcon } from '@/components/shared/champion-icon'
 import { Holds } from '@/components/shared/holds'
 import { gamesLine } from '@/lib/stats/tip'
 import { Share } from '@/components/shared/share'
 import { BarList } from '@/components/shared/bars'
 import { Block, Note } from '@/components/shared/layout'
 import { Skeleton } from '@/components/ui/skeleton'
-import { usePick } from '@/hooks/use-pick'
+import { useLinks } from '@/hooks/use-links'
+import { usePageSearch } from '@/hooks/use-teams'
 import { ok } from '@/lib/query/api'
-import { BannedPick } from './banned-pick'
 
 type Slugs = { team: string; opponent: string }
 
-type LineListProps = { lines: Line[]; owner: string; fill?: string }
+type LineListProps = {
+  lines: Line[]
+  owner: string
+  of: string
+  fill?: string
+  chosen?: string
+}
 
-function LineList({ lines, owner, fill }: LineListProps) {
-  const { pick } = usePick()
+function LineList({ lines, owner, of, fill, chosen }: LineListProps) {
+  const links = useLinks(of)
   if (lines.length === 0) return <Note>Under 2 meetings in this window: no list.</Note>
   return (
     <BarList
       stacked
       unit="meetings"
-      hl={pick}
+      chosen={chosen}
       items={lines.map((l) => ({
         key: l.champion,
         label: l.champion,
         name: `${l.champion}, banned in their meetings`,
-        icon: <BannedPick name={l.champion} />,
+        icon: <ChampionIcon name={l.champion} banned />,
+        link: links.champion(l.champion),
         share: l.rate,
         hint: [
           l.elsewhere && `Against everyone else: ${gamesLine(l.elsewhere)}`,
@@ -72,11 +80,18 @@ export function LinesBlock({ slugs, names, window, gone }: LinesBlockProps) {
     gone: gone.length ? gone : undefined,
   })
   const l = ok(q.data)
+  const { chosen } = usePageSearch()
   const sides = [
-    { by: names.opponent, on: names.team, lines: l?.protect, fill: 'bg-chart-2' },
-    { by: names.team, on: names.opponent, lines: l?.target },
+    {
+      by: names.opponent,
+      on: names.team,
+      of: slugs.team,
+      lines: l?.protect,
+      fill: 'bg-chart-2',
+    },
+    { by: names.team, on: names.opponent, of: slugs.opponent, lines: l?.target, chosen },
   ]
-  return sides.map(({ by, on, lines, fill }) => (
+  return sides.map(({ by, on, ...list }) => (
     <Block
       key={by}
       mark="ban"
@@ -86,10 +101,10 @@ export function LinesBlock({ slugs, names, window, gone }: LinesBlockProps) {
     >
       {q.isPending ? (
         <Skeleton role="status" className="h-24" aria-label="Loading" />
-      ) : !lines ? (
+      ) : !list.lines ? (
         <FailedNote res={q.data} />
       ) : (
-        <LineList lines={lines} owner={on} fill={fill} />
+        <LineList {...list} lines={list.lines} owner={on} />
       )}
     </Block>
   ))

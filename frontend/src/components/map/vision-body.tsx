@@ -4,7 +4,9 @@ import type { MapOut, MapPhase } from '@/api/generated'
 import { MAP_IMAGE } from '@/components/shared/champion-icon'
 import { Holds } from '@/components/shared/holds'
 import { Block, Grid2, type Line, Verdict } from '@/components/shared/layout'
-import { type Area, AREAS, areaOf } from '@/lib/map/areas'
+import { usePick } from '@/hooks/use-pick'
+import { usePageSearch } from '@/hooks/use-teams'
+import { AREAS, areaOf } from '@/lib/map/areas'
 import { type Cell, cellsOf, type MapMode, MapLegend, MapPanel, RIFT_AREAS } from './map-explorer'
 import { AreaButtons } from './map-zoom'
 import { AreaShares, BusiestCells } from './vision-areas'
@@ -94,9 +96,11 @@ export function Body({
     rate: mine.rate(a),
     league: lg.total ? (100 * lg.rate(a).count) / lg.total : undefined,
   }))
-  const [area, setArea] = useState<Area | null>(null)
+  const { area = null, cell } = usePageSearch()
+  const pinned = cell === undefined ? null : Number(cell)
+  const { toggle: pickArea } = usePick('area')
+  const { toggle: pickCell } = usePick('cell')
   const [hover, setHover] = useState<number | null>(null)
-  const [pinned, setPinned] = useState<number | null>(null)
   const [zoomArea, setZoomArea] = useState<string>()
   const mineCells = useMemo(() => cellsOf(m.team, games, side), [m, games, side])
   const leagueCells = useMemo(() => cellsOf(m.league, leagueGames, side), [m, leagueGames, side])
@@ -109,7 +113,7 @@ export function Body({
   )
   const grid = m.team.grid
   const out = (c: Cell) => area !== null && areaOf(c.u, c.v, grid) !== area
-  const pin = (id: number) => setPinned((p) => (p === id ? null : id))
+  const pin = (id: number) => void pickCell(String(id))
   const rank = new Map(
     [...rows].sort((a, b) => b.rate.count - a.rate.count).map((r, i) => [r.area, i]),
   )
@@ -184,7 +188,7 @@ export function Body({
         </div>
       </Block>
       <Grid2>
-        <AreaShares rows={rows} noun={kind.noun} games={games} area={area} onArea={setArea} />
+        <AreaShares rows={rows} noun={kind.noun} games={games} area={area} onArea={pickArea} />
         <Minutes m={m} noun={kind.noun} phase={phase} />
       </Grid2>
       <BusiestCells

@@ -1,6 +1,9 @@
 import { cleanup, render, screen } from '@testing-library/react'
+import type { ReactNode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { LinesBlock } from '@/components/matchup/lines-block'
+
+type LinkProps = { to: string; children: ReactNode }
 
 const line = (champion: string, in_pool_of: string | null) => ({
   champion,
@@ -24,7 +27,13 @@ vi.mock('@/api/generated', async (orig) => ({
 vi.mock('@/components/shared/holds', () => ({
   Holds: ({ kind }: { kind: string }) => <span>{kind}</span>,
 }))
-vi.mock('@/hooks/use-pick', () => ({ usePick: () => ({ pick: undefined, toggle: () => {} }) }))
+vi.mock('@/hooks/use-teams', () => ({ usePageSearch: () => ({}) }))
+vi.mock('@/hooks/use-links', () => ({
+  useLinks: (of: string) => ({ champion: (name: string) => ({ to: `/teams/${of}/${name}` }) }),
+}))
+vi.mock('@tanstack/react-router', () => ({
+  Link: ({ to, children }: LinkProps) => <a href={to}>{children}</a>,
+}))
 vi.mock('@/components/shared/champion-icon', () => ({ ChampionIcon: () => null }))
 
 afterEach(cleanup)
@@ -39,7 +48,7 @@ describe('LinesBlock', () => {
         gone={[]}
       />,
     )
-    expect(screen.getByText('Azir')).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Azir' }).getAttribute('href')).toBe('/teams/a/Azir')
     expect(screen.getByText(/3\/4/)).toBeTruthy()
     expect(screen.getByText(/In Faker's pool/)).toBeTruthy()
     expect(screen.getByText(/Likeliest instead: Ahri, Orianna, Syndra/)).toBeTruthy()

@@ -1,4 +1,5 @@
 import { MapKind, MapPhase } from '@/api/generated'
+import { type Area, AREAS } from '@/lib/map/areas'
 import type { PageName } from './nav'
 
 export type PageSearch = {
@@ -13,6 +14,9 @@ export type PageSearch = {
   kind?: MapKind
   view?: 'difference'
   phase?: MapPhase
+  area?: Area
+  cell?: string
+  chosen?: string
   /** on Draft: the opponent takes its steps from our lists */
   auto?: true
   /** the past series to call */
@@ -37,6 +41,9 @@ const READ: { [K in keyof PageSearch]-?: (v: unknown) => PageSearch[K] } = {
   kind: (v) => (v === MapKind.kills || v === MapKind.deaths ? v : undefined),
   view: (v) => (v === 'difference' ? v : undefined),
   phase: (v) => (typeof v === 'string' && Object.hasOwn(MapPhase, v) ? (v as MapPhase) : undefined),
+  area: (v) => AREAS.find((a) => a === v),
+  cell: (v) => (/^\d+$/.test(String(v)) ? String(v) : undefined),
+  chosen: text,
   auto: (v) => (v === true || v === 'true' ? true : undefined),
   series: text,
   match: text,
@@ -45,16 +52,16 @@ const READ: { [K in keyof PageSearch]-?: (v: unknown) => PageSearch[K] } = {
 }
 
 export const PAGE_KEYS = {
-  start: ['window', 'vs', 'side', 'game', 'pick', 'matchVs', 'matchPick'],
+  start: ['window', 'vs', 'side', 'game', 'matchVs', 'matchPick'],
   draft: ['window', 'vs', 'auto'],
-  players: ['window', 'side', 'game', 'pick', 'player'],
+  players: ['window', 'side', 'game', 'player'],
   champions: ['window', 'pick'],
   items: ['window', 'item'],
   jungle: ['window'],
   objectives: ['window', 'side'],
-  maps: ['window', 'kind', 'side', 'view', 'phase'],
+  maps: ['window', 'kind', 'side', 'view', 'phase', 'area', 'cell'],
   economy: ['window', 'side'],
-  matchup: ['window', 'vs', 'gone', 'pick', 'matchPick'],
+  matchup: ['window', 'vs', 'gone', 'chosen', 'matchPick'],
   forecast: ['vs', 'series'],
   report: ['window', 'vs'],
   match: ['window', 'match', 'game'],

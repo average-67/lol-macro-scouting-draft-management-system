@@ -1,4 +1,4 @@
-import { GoLink } from '@/components/shared/go'
+import { GoLink } from './go'
 import { useLinks } from '@/hooks/use-links'
 import { useTeamList, useTeamOption } from '@/hooks/use-teams'
 
@@ -15,14 +15,14 @@ export function TeamName({ slug, className }: TeamNameProps) {
   )
 }
 
-type ChampionNameProps = { name: string; of: string }
+type ChampionNameProps = { name: string; of?: string }
 
 export function ChampionName({ name, of }: ChampionNameProps) {
   const links = useLinks(of)
   return <GoLink go={links.champion(name)}>{name}</GoLink>
 }
 
-type PlayerNameProps = { name?: string; of: string }
+type PlayerNameProps = { name?: string; of?: string }
 
 export function PlayerName({ name, of }: PlayerNameProps) {
   const links = useLinks(of)
