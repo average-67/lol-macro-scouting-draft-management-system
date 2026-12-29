@@ -1,8 +1,9 @@
 import type { MapOut, MapPhase } from '@/api/generated'
+import { Columns } from '@/components/shared/columns'
 import { Block, Seg } from '@/components/shared/layout'
+import { scaleTo } from '@/lib/stats/scale'
 import { tip } from '@/lib/stats/tip'
 import { unitCount } from '@/lib/text/units'
-import { cn } from '@/lib/utils'
 import { PHASES } from './vision-data'
 
 export function When({
@@ -17,24 +18,23 @@ export function When({
   const drawn = PHASES.filter((x) => m.phases?.some((p) => p.phase === x.value && p.cells_kept > 0))
   if (drawn.length === 0) return null
   return (
-    <div className="mt-4">
-      <Seg
-        label="When"
-        value={phase ?? 'all'}
-        options={[
-          ['all', 'Whole game'],
-          ...drawn.map((x) => [x.value, `${x.label}, ${x.span}`] as const),
-        ]}
-        onChange={(p) => onPhase(p === 'all' ? undefined : p)}
-      />
-    </div>
+    <Seg
+      label="When"
+      value={phase ?? 'all'}
+      options={[
+        ['all', 'Whole game'],
+        ...drawn.map((x) => [x.value, `${x.label}, ${x.span}`] as const),
+      ]}
+      onChange={(p) => onPhase(p === 'all' ? undefined : p)}
+    />
   )
 }
 
 export function Minutes({ m, noun, phase }: { m: MapOut; noun: string; phase?: MapPhase }) {
   const minutes = m.minutes ?? []
   if (minutes.length === 0) return null
-  const mean = (n: number) => (n / Math.max(m.team_games, 1)).toFixed(2)
+  const games = Math.max(m.team_games, 1)
+  const mean = (n: number) => (n / games).toFixed(2)
   const top = Math.max(1, ...minutes.map((x) => x.spots))
   const peak = minutes.find((x) => x.spots === top)!
   const last = minutes[minutes.length - 1].minute
@@ -53,41 +53,23 @@ export function Minutes({ m, noun, phase }: { m: MapOut; noun: string; phase?: M
         </span>
       }
     >
-      <div
-        role="img"
-        aria-label={`${noun} per minute from minute ${minutes[0].minute} to ${last}; most at minute ${peak.minute}, ${mean(peak.spots)} a game.`}
-        className="flex h-[calc(100%-1.5rem)] min-h-28 items-end gap-px"
-      >
-        {minutes.map((x) => (
-          <span
-            key={x.minute}
-            data-tip={tip(
-              `Minute ${x.minute}: ${mean(x.spots)} ${noun} a game`,
-              unitCount(m.team_games),
-            )}
-            className="group flex h-full min-w-0 flex-1 items-end"
-          >
-            <span
-              className={cn(
-                'w-full rounded-t-[2px] group-hover:bg-foreground',
-                lit(x.minute) ? 'bg-bar' : 'bg-track',
-              )}
-              style={{ height: `${Math.max(4, (100 * x.spots) / top)}%` }}
-            />
-          </span>
-        ))}
-      </div>
-      <ul className="sr-only">
-        {minutes.map((x) => (
-          <li key={x.minute}>
-            Minute {x.minute}: {mean(x.spots)} {noun} a game
-          </li>
-        ))}
-      </ul>
-      <div className="mt-1 flex justify-between text-caption text-faint">
-        <span>{minutes[0].minute} min</span>
-        <span>{last} min</span>
-      </div>
+      <Columns
+        sm
+        label={`${noun[0].toUpperCase()}${noun.slice(1)} per minute`}
+        scale={scaleTo(top / games, 2)}
+        ends={[`${minutes[0].minute} min`, `${last} min`]}
+        steps={minutes.map((x) => ({
+          key: String(x.minute),
+          tip: tip(`Minute ${x.minute}: ${mean(x.spots)} ${noun} a game`, unitCount(m.team_games)),
+          parts: [
+            {
+              key: 'spots',
+              value: x.spots / games,
+              fill: lit(x.minute) ? 'bg-bar' : 'bg-track',
+            },
+          ],
+        }))}
+      />
     </Block>
   )
 }

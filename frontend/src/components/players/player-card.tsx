@@ -1,5 +1,5 @@
 import type { Player, PoolChampion, Share } from '@/api/generated'
-import { Dashes } from '@/components/shared/bars'
+import { ShareBar } from '@/components/shared/bars'
 import { TileArt, useSplash } from '@/components/shared/champion-icon'
 import { Hero, type HeroStat, PictureTile } from '@/components/shared/hero'
 import { Tip } from '@/components/shared/hint'
@@ -16,9 +16,8 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { usePick } from '@/hooks/use-pick'
-import { usePageSearch, useRouteTeam } from '@/hooks/use-teams'
-import { teamTarget } from '@/lib/nav/nav'
-import { live, numberOf, pct, solid } from '@/lib/stats/shapes'
+import { useLinks } from '@/hooks/use-links'
+import { live, numberOf } from '@/lib/stats/shapes'
 import { gamesLine, tip } from '@/lib/stats/tip'
 import { capitalise } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
@@ -27,14 +26,10 @@ import { PlayerName } from './player-name'
 import { TraitList } from './trait-list'
 
 const ROWS = 6
-const COLUMNS: {
-  label: string
-  fill: string
-  of: (c: PoolChampion) => Share | null | undefined
-}[] = [
-  { label: 'Games on it', fill: 'bg-gold-tone', of: (c) => c.games },
-  { label: 'Games won', fill: 'bg-green-tone', of: (c) => c.won },
-  { label: 'Picked when open', fill: 'bg-violet-tone', of: (c) => c.open_picked },
+const COLUMNS: { label: string; of: (c: PoolChampion) => Share | null | undefined }[] = [
+  { label: 'Games on it', of: (c) => c.games },
+  { label: 'Games won', of: (c) => c.won },
+  { label: 'Picked when open', of: (c) => c.open_picked },
 ]
 
 type PoolProps = { player: string; list: PoolChampion[]; elsewhere?: boolean }
@@ -42,12 +37,12 @@ type PoolProps = { player: string; list: PoolChampion[]; elsewhere?: boolean }
 function Pool({ player, list, elsewhere }: PoolProps) {
   const { pick } = usePick()
   const rows = list.slice(0, ROWS)
-  const columns = COLUMNS.filter(({ of }) => rows.some((c) => live(of(c)))).map((x) => ({
-    ...x,
-    most: Math.max(1, ...rows.map((c) => (live(x.of(c)) ? pct(x.of(c)!) : 0))),
-  }))
+  const columns = COLUMNS.filter(({ of }) => rows.some((c) => live(of(c))))
   return (
-    <Table label={`${player} champions${elsewhere ? ' for other teams' : ''}`}>
+    <Table
+      label={`${player} champions${elsewhere ? ' for other teams' : ''}`}
+      className="max-sm:[&_td]:px-1.5 max-sm:[&_th]:px-1.5"
+    >
       <TableHeader>
         <TableRow>
           <TableHead>Champion</TableHead>
@@ -74,17 +69,17 @@ function Pool({ player, list, elsewhere }: PoolProps) {
                 {c.champion}
               </span>
             </TableCell>
-            {columns.map(({ label, fill, of, most }) => {
+            {columns.map(({ label, of }) => {
               const share = of(c)
               return (
                 <TableCell key={label}>
                   {live(share) ? (
-                    <span className="inline-block w-24 text-left">
+                    <span className="inline-grid w-24 gap-1.5 text-left">
                       <ShareText share={share} unit="games" percent compact />
-                      <Dashes part={solid(share) ? pct(share) / most : 0} fill={fill} />
+                      <ShareBar share={share} sm />
                     </span>
                   ) : (
-                    '—'
+                    'â'
                   )}
                 </TableCell>
               )
@@ -118,7 +113,7 @@ export function PlayerHero({ p, main }: PlayerProps & { main?: PoolChampion }) {
     : []
   return (
     <Hero
-      mark={p.role ?? 'crown'}
+      mark="crown"
       title={p.role ? capitalise(p.role) : 'Role unknown'}
       lead="On the champion they play most."
       name={<PlayerName name={p.name} />}
@@ -157,13 +152,12 @@ const of = (s: Share) => `${s.count}/${s.total}`
 
 /** Another champion of theirs; it opens the page of that champion. */
 export function AlsoPlays({ c }: { c: PoolChampion }) {
-  const team = useRouteTeam() ?? ''
-  const { window } = usePageSearch()
+  const links = useLinks()
   return (
     <PictureTile
       name="Also plays"
       call={{
-        page: teamTarget(team, 'champions', { window, pick: c.champion }),
+        page: links.champion(c.champion),
         title: c.champion,
         ...numberOf(c.won, 'games won'),
         league: `Played ${of(c.games)}${live(c.open_picked) ? `, when open ${of(c.open_picked)}` : ''}`,

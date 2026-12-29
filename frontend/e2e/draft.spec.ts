@@ -15,7 +15,7 @@ test('asks for the opponent first', async ({ page }) => {
   const errors = await smoke(page, `${APP.teamPath}/draft`, 'Draft')
   await page
     .getByRole('main')
-    .getByRole('button', { name: /Team Liquid/ })
+    .getByRole('link', { name: /Team Liquid/ })
     .click()
   await expect(page).toHaveURL(/vs=team-liquid/)
   await expect(page.getByRole('heading', { name: 'Cloud9 bans' })).toBeVisible()
@@ -51,7 +51,7 @@ test('a suggestion fills the seat of its role, and a second click locks it in', 
   }
   await expect(page.getByRole('heading', { name: 'Cloud9 picks' })).toBeVisible()
   await top.click()
-  const name = await top.locator('span.truncate').innerText()
+  const name = await top.locator('span.text-mark').innerText()
   const seats = page.getByRole('region', { name: 'Cloud9, blue side' }).locator('[data-seat]')
   await expect(seats.filter({ hasText: name })).toHaveCount(1)
   await top.click()

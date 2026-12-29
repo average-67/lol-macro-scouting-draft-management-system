@@ -4,14 +4,14 @@ import { ItemRow, PickItem } from '@/components/shared/item-icon'
 import { Hint } from '@/components/shared/hint'
 import { gamesLine, tip } from '@/lib/stats/tip'
 import { Status } from '@/components/page-head/page-head'
+import { BarList } from '@/components/shared/bars'
 import { Bento, Tile } from '@/components/shared/bento'
-import { Block, Part } from '@/components/shared/layout'
+import { IconShares } from '@/components/shared/icon-shares'
+import { Block, SubHead } from '@/components/shared/layout'
 import { PlayerFlag } from '@/components/shared/player-flag'
 import { Share } from '@/components/shared/share'
 import { useFive } from '@/hooks/use-five'
 import { usePick } from '@/hooks/use-pick'
-import { greyClass } from '@/lib/stats/count'
-import { cn } from '@/lib/utils'
 import { FirstItemStrip } from './first-item-strip'
 import { FirstItemHero, gapsOf, GapTile, PickedItem, UsualItem } from './items-answer'
 
@@ -20,7 +20,7 @@ const rolePlayer = (p: PlayerItems) => `${p.role}-${p.name}`
 function PlayerBuild({ p }: { p: PlayerItems }) {
   return (
     <Block
-      mark={p.role ?? 'potion'}
+      mark="potion"
       title={`What does ${p.name} build?`}
       lead={
         <>
@@ -30,71 +30,66 @@ function PlayerBuild({ p }: { p: PlayerItems }) {
       }
       sub="Each count is out of the games with item detail where they finished that part."
     >
-      <div className="grid gap-x-8 gap-y-5 @md:grid-cols-2">
-        <Part title="First finished item">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(13.5rem,1fr))] content-start gap-x-4 gap-y-5">
+        <section>
+          <SubHead>First finished item</SubHead>
           <ItemRow
             label={`First items of ${p.name}`}
             items={p.first_items}
             what={`${p.name}'s first finished item`}
             pickable
           />
-        </Part>
-        <Part title="First boots">
+        </section>
+        <section>
+          <SubHead>First boots</SubHead>
           <ItemRow
             label={`Boots of ${p.name}`}
             items={p.boots}
             what={`${p.name}'s first boots`}
             pickable
           />
-        </Part>
-        <Part title="First two items">
-          <ul className="grid gap-2">
-            {p.first_two.map((t) => (
-              <li
-                key={t.items.map((i) => i.item).join()}
-                data-tip={tip(
-                  t.items.map((i) => i.item).join(', then '),
-                  gamesLine(t.rate),
-                  `${p.name}'s first two items`,
-                )}
-                className={cn(
-                  'row-live -mx-1 flex items-center gap-1.5 rounded-sm px-1 text-caption',
-                  greyClass(t.rate),
-                )}
-              >
-                {t.items.map((i) => (
-                  <PickItem key={i.item} item={i.item} icon={i.icon} size={28} />
-                ))}
-                <Share share={t.rate} unit="games" compact className="ml-1.5" />
-              </li>
-            ))}
-          </ul>
-        </Part>
+        </section>
+        <section>
+          <SubHead>First two items</SubHead>
+          <IconShares
+            label={`First two items of ${p.name}`}
+            items={p.first_two.map((t) => ({
+              key: t.items.map((i) => i.item).join(),
+              icon: (
+                <span className="flex gap-0.5">
+                  {t.items.map((i) => (
+                    <PickItem key={i.item} item={i.item} icon={i.icon} size={32} />
+                  ))}
+                </span>
+              ),
+              share: t.rate,
+              tip: tip(
+                t.items.map((i) => i.item).join(', then '),
+                gamesLine(t.rate),
+                `${p.name}'s first two items`,
+              ),
+            }))}
+          />
+        </section>
         {p.runes.length > 0 && (
-          <Part
-            title={
+          <section>
+            <SubHead>
               <Hint tip="The data has no rune pages. These three leave an item behind, so their counts are a minimum.">
                 Small runes seen
               </Hint>
-            }
-          >
-            <ul className="grid gap-1 text-label">
-              {p.runes.map((r) => (
-                <li
-                  key={r.rune}
-                  data-tip={tip(
-                    r.rune,
-                    `Seen in ${gamesLine(r.seen)}`,
-                    'A minimum, not every game',
-                  )}
-                  className="row-live -mx-1 flex justify-between gap-3 rounded-sm px-1"
-                >
-                  <span>{r.rune}</span>
-                  <Share share={r.seen} unit="games" compact />
-                </li>
-              ))}
-            </ul>
-          </Part>
+            </SubHead>
+            <BarList
+              stacked
+              unit="games"
+              items={p.runes.map((r) => ({
+                key: r.rune,
+                label: r.rune,
+                share: r.seen,
+                text: <Share share={r.seen} unit="games" percent compact />,
+                hint: 'A minimum, not every game',
+              }))}
+            />
+          </section>
         )}
       </div>
     </Block>
@@ -132,7 +127,7 @@ export function ItemsBody({ i }: { i: ItemsOut }) {
           mark="potion"
           title="When is the first item finished?"
           aside={<Holds kind="first_item_clock" />}
-          lead="Dot left of the line: earlier than the league in the role."
+          lead="Filled dot left of the hollow one: earlier than the league in the role."
           sub="Median game clock of the first finished item, 1,500 gold or more."
         >
           <FirstItemStrip players={i.players} />

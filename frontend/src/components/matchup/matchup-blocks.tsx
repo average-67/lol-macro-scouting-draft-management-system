@@ -1,15 +1,17 @@
-import { Table } from '@/components/ui/table'
 import type { MatchupOut, Option } from '@/api/generated'
 import { FailedNote } from '@/components/errors/failed-note'
 import { LaneLeaders } from '@/components/shared/lane-leaders'
 import { Holds } from '@/components/shared/holds'
 import { BarList } from '@/components/shared/bars'
-import { Block, Note, Part } from '@/components/shared/layout'
-import { StatTile } from '@/components/shared/plots'
+import { Block, Note, SubHead } from '@/components/shared/layout'
+import { Stat, Stats } from '@/components/shared/stat'
 import { HeatCell } from '@/components/shared/heat-cell'
 import { PickIcon } from '@/components/shared/pick-icon'
 import { WhyText, whyTip } from '@/components/shared/why-text'
 import { Skeleton } from '@/components/ui/skeleton'
+import { Table } from '@/components/ui/table'
+import { pct } from '@/lib/stats/shapes'
+import { shareTip } from '@/lib/stats/tip'
 import { Counts } from './champion-lists'
 import { EmptyPoolRow } from './player-pools'
 
@@ -76,12 +78,18 @@ export function SideByGame({ m, opponent }: Omit<Pair, 'team'>) {
           {m.side_by_game.map((g) => (
             <tr key={g.game_number}>
               <td>Game {g.game_number}</td>
-              <HeatCell share={g.side} top={100} tip={`Game ${g.game_number}, red side`} />
-              <HeatCell
-                share={g.first_pick}
-                top={100}
-                tip={`Game ${g.game_number}, picked first`}
-              />
+              {[
+                { share: g.side, name: 'on red side' },
+                { share: g.first_pick, name: 'picked first' },
+              ].map(({ share, name }) => (
+                <td key={name}>
+                  <HeatCell
+                    share={share}
+                    depth={pct(share) / 100}
+                    tip={shareTip(`Game ${g.game_number}, ${name}`, share)}
+                  />
+                </td>
+              ))}
             </tr>
           ))}
         </tbody>
@@ -114,9 +122,16 @@ export function ComfortPools({ m, team, opponent }: Pair) {
         </ul>
       )}
       {bans.length > 0 && (
-        <Part title={`Meetings where ${team} banned from the pool`} className="mt-4">
-          <BarList items={bans} unit="meetings" />
-        </Part>
+        <>
+          <div className="mt-4">
+            <SubHead>Meetings where {team} banned from the pool</SubHead>
+          </div>
+          <BarList
+            label="Meetings with a ban on the pool, by player"
+            items={bans}
+            unit="meetings"
+          />
+        </>
       )}
     </Block>
   )
@@ -135,13 +150,13 @@ export const Meetings = ({ h, team, opponent }: MeetingsProps) => (
     lead={`Games between the two in this window, from ${team}'s side.`}
     aside={<Holds kind={h.kind ?? 'head_to_head'} />}
   >
-    <ul className="grid grid-cols-2 gap-2 @md:grid-cols-3">
-      <StatTile label="Games won" share={h.games} unit="games" />
-      <StatTile label="Series won" share={h.series_won} unit="series" />
-      <StatTile label="Picked first" share={h.first_pick} unit="games" />
-      <StatTile label="Won on blue" share={h.blue} unit="games" />
-      <StatTile label="Won on red" share={h.red} unit="games" />
-    </ul>
+    <Stats label="Meetings">
+      <Stat label="Games won" share={h.games} unit="games" />
+      <Stat label="Series won" share={h.series_won} unit="series" />
+      <Stat label="Picked first" share={h.first_pick} unit="games" />
+      <Stat label="Won on blue" share={h.blue} unit="games" />
+      <Stat label="Won on red" share={h.red} unit="games" />
+    </Stats>
     <div className="mt-5 grid gap-8 @md:grid-cols-2">
       <Counts title={`${team} picks`} rows={h.team_picks} />
       <Counts title={`${opponent} picks`} rows={h.opponent_picks} />

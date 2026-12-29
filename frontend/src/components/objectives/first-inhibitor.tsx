@@ -1,6 +1,7 @@
 import type { FirstInhibitor as Inhibitor, Share } from '@/api/generated'
 import { PairBars } from '@/components/shared/bars'
-
+import { Note } from '@/components/shared/layout'
+import { Stat, Stats } from '@/components/shared/stat'
 import { Share as ShareText } from '@/components/shared/share'
 import { GREY_UNDER, xOfN } from '@/lib/stats/shapes'
 import { tip } from '@/lib/stats/tip'
@@ -17,36 +18,39 @@ type FactProps = {
 
 function Fact({ name, tone, share, seconds, league }: FactProps) {
   const small = share.count < GREY_UNDER
+  const gap = !small && clockGap(seconds, league)
   return (
-    <div
-      data-tip={tip(
+    <Stat
+      label={name}
+      value={<span className={cn(small && 'text-muted-foreground')}>{clock(seconds)}</span>}
+      art={
+        <span
+          aria-hidden
+          className={cn('size-mark shrink-0 rounded-full', tone, small && 'opacity-few')}
+        />
+      }
+      note={
+        <>
+          {gap && <span className="block">{gap}</span>}
+          <ShareText share={share} unit="games" percent className="block" />
+        </>
+      }
+      tip={tip(
         `${name} in ${xOfN(share)}`,
         seconds !== null &&
           `Usually at ${clock(seconds)}${small || league === null ? '' : `, ${clockGap(seconds, league)}`}`,
         league !== null && `League ${clock(league)}, either team`,
       )}
-      className={cn('row-live -m-1.5 rounded-sm p-1.5', small && 'text-muted-foreground')}
-    >
-      <dt className="flex items-center gap-1.5 text-label text-muted-foreground">
-        <span aria-hidden className={cn('size-2.5 rounded-full', tone, small && 'opacity-40')} />
-        {name}
-      </dt>
-      <dd>
-        <span className="text-kpi leading-tight font-semibold tabular-nums">{clock(seconds)}</span>{' '}
-        {!small && clockGap(seconds, league)}
-        <ShareText share={share} unit="games" percent className="block" />
-      </dd>
-    </div>
+    />
   )
 }
 
 export function FirstInhibitor({ first }: { first: Inhibitor }) {
   const { took, lost, lanes } = first
-  if (took.total === 0)
-    return <p className="text-muted-foreground">No inhibitor fell in this window.</p>
+  if (took.total === 0) return <Note>No inhibitor fell in this window.</Note>
   return (
     <div className="grid gap-5">
-      <dl className="grid grid-cols-2 gap-4">
+      <Stats label="First inhibitor">
         <Fact
           name="They take it"
           tone="bg-chart-1"
@@ -61,7 +65,7 @@ export function FirstInhibitor({ first }: { first: Inhibitor }) {
           seconds={first.lost_clock_s}
           league={first.league_clock_s}
         />
-      </dl>
+      </Stats>
       <PairBars
         legend={false}
         unit="games"

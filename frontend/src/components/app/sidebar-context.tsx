@@ -1,27 +1,17 @@
-import { Link, useLocation, useMatches } from '@tanstack/react-router'
+import { Link, useLocation } from '@tanstack/react-router'
 import { ChevronsUpDown, Swords } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useFilterValues } from '@/api/generated'
 import { Flag } from '@/components/shared/player-flag'
 import { TeamBadge } from '@/components/teams/team-badge'
+import { useCarriedSearch } from '@/hooks/use-carried-search'
 import { usePageSearch, useTeamList } from '@/hooks/use-teams'
-import { useCarry } from '@/lib/nav/carry'
 import { pageOf, tabOf, USES } from '@/lib/nav/nav'
 import { ok } from '@/lib/query/api'
 import { teamPlace } from '@/lib/teams/team-info'
 import { unitCount } from '@/lib/text/units'
 import { cn } from '@/lib/utils'
 import { SidebarGroup } from '@/components/ui/sidebar'
-
-/** The next opponent: the page's own, else the one chosen before. Filters never leave the page they are set on. */
-export function useOpponent(team?: string, shown = false) {
-  const { vs } = usePageSearch()
-  const kept = useCarry((s) => s.vs)
-  // the leaf route's own search lists every key it takes, set or not
-  const own = useMatches({ select: (m) => 'vs' in (m.at(-1)?.search ?? {}) })
-  const opponent = shown && own ? vs : (vs ?? kept)
-  return opponent === team ? undefined : opponent
-}
 
 type RowProps = {
   team: string
@@ -82,8 +72,8 @@ type ContextProps = { team: string; rail?: boolean }
 
 export function SidebarContext({ team, rail = false }: ContextProps) {
   const search = usePageSearch()
-  const vs = useOpponent(team, true)
-  const next = useOpponent(team)
+  const vs = useCarriedSearch(team, true).vs
+  const next = useCarriedSearch(team).vs
   const page = useLocation({ select: (l) => pageOf(l.pathname) })
   const tab = useLocation({ select: (l) => tabOf(l.pathname) })
   const use = tab && USES[tab]
@@ -129,7 +119,7 @@ export function SidebarContext({ team, rail = false }: ContextProps) {
                 </span>
               </span>
             ) : (
-              <span className={caption}>Choose the next opponent</span>
+              <span className={caption}>Pick an opponent</span>
             )
           }
         />

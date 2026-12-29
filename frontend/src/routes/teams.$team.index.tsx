@@ -2,7 +2,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useFilterValues, useHabits, useHistory } from '@/api/generated'
 import { LastMatches } from '@/components/dash/last-matches'
-import { Champions, Firsts, Five, GoldAt15 } from '@/components/dash/widgets'
+import { Firsts, Five, GoldAt15 } from '@/components/dash/widgets'
 import { SeriesDetail } from '@/components/history/series-row'
 import { PageHead, Status } from '@/components/page-head/page-head'
 import { Bento, Tile } from '@/components/shared/bento'
@@ -106,10 +106,7 @@ function Start() {
             <Tile id="differ" span={12}>
               <HeldCalls team={team} window={h.window.key} cut={!!(side || game)} />
             </Tile>
-            <Tile id="champions" span={7}>
-              <Champions h={h} team={team} />
-            </Tile>
-            <Tile id="repeats" span={5}>
+            <Tile id="repeats" span={12}>
               <RepeatsList h={h} />
             </Tile>
             <Tile id="five" span={12}>

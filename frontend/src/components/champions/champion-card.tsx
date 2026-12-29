@@ -6,42 +6,20 @@ import { Holds } from '@/components/shared/holds'
 import { ItemRow } from '@/components/shared/item-icon'
 import { LaneLeaders } from '@/components/shared/lane-leaders'
 import { Block, Part } from '@/components/shared/layout'
-import { StatTile } from '@/components/shared/plots'
 import { PlayerFlag } from '@/components/shared/player-flag'
-import { Share, ShareStack } from '@/components/shared/share'
+import { BarList } from '@/components/shared/bars'
+import { ICON_SIZE, IconShares } from '@/components/shared/icon-shares'
+import { Figure, Stat, Stats } from '@/components/shared/stat'
+import { useLinks } from '@/hooks/use-links'
+import { usePageSearch } from '@/hooks/use-teams'
 import { teamTarget } from '@/lib/nav/nav'
 import { ok } from '@/lib/query/api'
 import { once } from '@/lib/query/query'
-import { numberOf, pct, xOfN } from '@/lib/stats/shapes'
-import { usePageSearch } from '@/hooks/use-teams'
-import { greyClass } from '@/lib/stats/count'
+import { numberOf, xOfN } from '@/lib/stats/shapes'
 import { shareTip, tip } from '@/lib/stats/tip'
 import { capitalise, clock } from '@/lib/text/format'
 import { unitCount } from '@/lib/text/units'
 import { cn } from '@/lib/utils'
-
-function SeriesBars({ games }: { games: TeamChampion['by_game_number'] }) {
-  return (
-    <ol className="flex max-w-sm gap-3">
-      {games.map((g, i) => (
-        <li
-          key={i}
-          data-tip={shareTip(`Game ${i + 1} of a series`, g)}
-          className={cn(
-            'row-live grid flex-1 gap-1 rounded-sm text-center text-caption',
-            greyClass(g),
-          )}
-        >
-          <span className="flex h-16 items-end rounded-sm bg-track">
-            <span className="w-full rounded-sm bg-bar" style={{ height: `${pct(g)}%` }} />
-          </span>
-          <span>Game {i + 1}</span>
-          <Share share={g} unit="games" compact />
-        </li>
-      ))}
-    </ol>
-  )
-}
 
 const laneOf = (c: TeamChampion) => (c.role ? capitalise(c.role) : 'Role unknown')
 
@@ -50,7 +28,7 @@ export function ChampionHero({ c }: { c: TeamChampion }) {
   const [first, second] = c.players
   return (
     <Hero
-      mark={c.role ?? 'crown'}
+      mark="crown"
       title={laneOf(c)}
       sub="From their own games in this window."
       name={c.champion}
@@ -118,60 +96,62 @@ type ChampionCardProps = {
 /** All the rest of it. */
 export function ChampionCard({ c, shown = 0, other }: ChampionCardProps) {
   const mates = c.played_with.slice(shown)
+  const links = useLinks()
   return (
     <Block
-      mark={c.role ?? 'crown'}
+      mark="crown"
       title={`How do they play ${c.champion}${other ? ` ${c.role}` : ''}?`}
       sub="From their own games in this window."
     >
       <div className="grid gap-6">
         {other && (
-          <ul className="grid grid-cols-2 gap-2 @md:grid-cols-4">
+          <Stats label={`${c.champion} in numbers`}>
             {SPLIT.map(({ label, of }) => (
-              <StatTile key={label} label={label} share={c[of]} unit="games" />
+              <Stat key={label} label={label} share={c[of]} />
             ))}
-          </ul>
+          </Stats>
         )}
         <div className="grid gap-x-10 gap-y-6 @xl:grid-cols-2 @5xl:grid-cols-3">
           <Part title="Picked in which game of a series">
-            <SeriesBars games={c.by_game_number} />
+            <BarList
+              stacked
+              unit="games"
+              items={c.by_game_number.map((g, i) => ({
+                key: String(i),
+                label: `Game ${i + 1}`,
+                name: `Game ${i + 1} of a series`,
+                share: g,
+              }))}
+            />
           </Part>
           {c.players.length > 1 && (
             <Part title="Who plays it">
-              <ul className="grid gap-1">
-                {c.players.map((p) => (
-                  <li
-                    key={p.name}
-                    data-tip={shareTip(`${p.name} on ${c.champion}`, p.rate)}
-                    className="row-live -mx-1.5 flex items-baseline justify-between gap-3 rounded-sm px-1.5"
-                  >
-                    <span className="font-medium">
-                      <PlayerFlag handle={p.name} />
-                      {p.name}
-                    </span>
-                    <Share share={p.rate} unit="games" percent compact />
-                  </li>
-                ))}
-              </ul>
+              <BarList
+                stacked
+                unit="games"
+                items={c.players.map((p) => ({
+                  key: p.name,
+                  label: p.name,
+                  name: `${p.name} on ${c.champion}`,
+                  icon: <PlayerFlag handle={p.name} />,
+                  share: p.rate,
+                }))}
+              />
             </Part>
           )}
           {mates.length > 0 && (
             <Part title={shown ? 'Also picked with' : 'Picked with'}>
-              <ul className="flex flex-wrap gap-4">
-                {mates.map((p) => (
-                  <li
-                    key={p.champion}
-                    data-tip={shareTip(`${c.champion} with ${p.champion}`, p.rate)}
-                    className={cn(
-                      'row-live -m-1 grid justify-items-center gap-1 rounded-sm p-1 text-caption',
-                      greyClass(p.rate),
-                    )}
-                  >
-                    <ChampionIcon name={p.champion} size={40} />
-                    <ShareStack share={p.rate} />
-                  </li>
-                ))}
-              </ul>
+              <IconShares
+                label={`Picked with ${c.champion}`}
+                items={mates.map((p) => ({
+                  key: p.champion,
+                  icon: <ChampionIcon name={p.champion} size={ICON_SIZE} />,
+                  name: p.champion,
+                  share: p.rate,
+                  tip: shareTip(`${c.champion} with ${p.champion}`, p.rate),
+                  link: links.champion(p.champion),
+                }))}
+              />
             </Part>
           )}
           {c.ultimates_per_game !== null && (
@@ -184,8 +164,10 @@ export function ChampionCard({ c, shown = 0, other }: ChampionCardProps) {
                 className="row-live flex items-center gap-3 rounded-sm"
               >
                 <Spells name={c.champion} size={40} ultimate />
-                <span className="text-kpi leading-none font-semibold">{c.ultimates_per_game}</span>
-                <span className="xn">a game, {unitCount(c.detail_games)}</span>
+                <Figure
+                  value={c.ultimates_per_game}
+                  sample={`a game, ${unitCount(c.detail_games)}`}
+                />
               </p>
             </Part>
           )}

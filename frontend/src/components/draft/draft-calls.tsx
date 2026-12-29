@@ -1,6 +1,8 @@
 import type { BucketRow } from '@/api/generated'
+import { Table } from '@/components/ui/table'
 import { ChampionIcon } from '../shared/champion-icon'
-import { solid, isSmall, rankOf, percent } from '@/lib/stats/shapes'
+import { HeatCell } from '../shared/heat-cell'
+import { solid, rankOf } from '@/lib/stats/shapes'
 import { gamesLine, tip } from '@/lib/stats/tip'
 
 /** Their top champion in game 1 and games 3 to 5, over the games where it was still open. Under 8 of those: left out. */
@@ -16,61 +18,50 @@ export function fearlessSentence(rows: BucketRow[]) {
   return said.length ? `Their most picked or banned champion: ${said.join(', ')}.` : ''
 }
 
-/** Game 1 to 5 as five small cells per champion: shade is the share, the text is x/n; hover for the sentence. */
+const GAMES = [1, 2, 3, 4, 5]
+
+/** Game 1 to 5 as five cells per champion: shade is the share, the text is x/n; hover for the sentence. */
 export function FearlessStrip({ rows }: { rows: BucketRow[] }) {
   return (
-    <div className="space-y-1.5">
-      <div className="grid grid-cols-5 gap-1.5 text-center text-caption text-faint @md:grid-cols-[7.5rem_repeat(5,1fr)]">
-        <span className="hidden @md:block" />
-        {[1, 2, 3, 4, 5].map((g) => (
-          <span key={g}>Game {g}</span>
-        ))}
-      </div>
-      {rows.map((row) => (
-        <div
-          key={row.champion}
-          className="grid grid-cols-5 items-center gap-1.5 @md:grid-cols-[7.5rem_repeat(5,1fr)]"
-        >
-          <span className="col-span-5 flex min-w-0 items-center gap-2 @md:col-span-1">
-            <ChampionIcon name={row.champion} size={24} />
-            <span className="truncate">{row.champion}</span>
-          </span>
-          {row.team.map((r, i) => {
-            const empty = r.total === 0
-            return (
-              <span
-                key={i}
-                data-tip={tip(
-                  `${row.champion}, game ${i + 1}`,
-                  empty ? 'Not open in this window' : `Taken in ${gamesLine(r)} where it was open`,
-                )}
-                className="relative grid h-9 place-items-center overflow-hidden rounded-[4px] bg-track text-caption leading-tight tabular-nums"
-              >
-                {!empty && (
-                  <span
-                    className="absolute inset-0 bg-chart-1"
-                    style={{ opacity: isSmall(r) ? 0.12 : 0.1 + 0.35 * (r.count / r.total) }}
-                  />
-                )}
-                <span className="relative text-foreground">
-                  {empty ? (
-                    '—'
-                  ) : (
-                    <>
-                      {!isSmall(r) && (
-                        <>
-                          {percent(r)}%<br />
-                        </>
-                      )}
-                      {r.count}/{r.total}
-                    </>
-                  )}
-                </span>
+    <Table
+      label="Taken when open, by game of the series"
+      className="table-fixed"
+      style={{ minWidth: 128 + 132 * GAMES.length }}
+    >
+      <thead>
+        <tr>
+          <th className="w-32">Champion</th>
+          {GAMES.map((g) => (
+            <th key={g}>Game {g}</th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((row) => (
+          <tr key={row.champion}>
+            <td className="font-medium">
+              <span className="flex items-center gap-2">
+                <ChampionIcon name={row.champion} size={24} />
+                {row.champion}
               </span>
-            )
-          })}
-        </div>
-      ))}
-    </div>
+            </td>
+            {row.team.map((r, i) => (
+              <td key={GAMES[i]}>
+                <HeatCell
+                  share={r}
+                  depth={r.total === 0 ? 0 : r.count / r.total}
+                  tip={tip(
+                    `${row.champion}, game ${GAMES[i]}`,
+                    r.total === 0
+                      ? 'Not open in this window'
+                      : `Taken in ${gamesLine(r)} where it was open`,
+                  )}
+                />
+              </td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </Table>
   )
 }

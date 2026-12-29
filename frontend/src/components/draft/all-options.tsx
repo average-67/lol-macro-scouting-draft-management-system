@@ -4,6 +4,7 @@ import { Share } from '@/components/shared/share'
 import { LaneLeaders } from '@/components/shared/lane-leaders'
 import { WhyText } from '@/components/shared/why-text'
 import { RoleSplit } from './role-split'
+import { SubHead } from '@/components/shared/layout'
 import { ROLES } from '@/lib/draft/series'
 
 export function AllOptions({
@@ -29,9 +30,7 @@ export function AllOptions({
     <div>
       {groups.map((g) => (
         <div key={g.title} className="mb-4">
-          {o.kind === 'pick' && (
-            <h3 className="mb-1 text-label text-muted-foreground">{g.title}</h3>
-          )}
+          {o.kind === 'pick' && <SubHead>{g.title}</SubHead>}
           <ul className="border-t border-border">
             {g.items.map((x) => (
               <li

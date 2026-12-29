@@ -41,8 +41,8 @@ describe('flags text', () => {
   })
   it('signs a lead and gives it no league number', () => {
     const lead: Flag = { ...base, kind: 'gd15', value: -312, league_value: 4 }
-    expect([flagValue(lead), flagLeague(lead)]).toEqual(['−312', undefined])
-    expect(flagValue({ ...lead, value: 1077 })).toBe('+1077')
+    expect([flagValue(lead), flagLeague(lead)]).toEqual(['-312', undefined])
+    expect(flagValue({ ...lead, value: 1077 })).toBe('+1,077')
     expect(flagValue({ ...lead, value: -0.2 })).toBe('0')
   })
   it('writes a share and its league in percent, and measures the gap', () => {

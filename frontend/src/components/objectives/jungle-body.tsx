@@ -4,8 +4,7 @@ import { Bento, Tile } from '@/components/shared/bento'
 import { ChampionIcon, TileArt } from '@/components/shared/champion-icon'
 import { Hero, PictureTile } from '@/components/shared/hero'
 import { Block, Note } from '@/components/shared/layout'
-import { usePageSearch, useRouteTeam } from '@/hooks/use-teams'
-import { teamTarget } from '@/lib/nav/nav'
+import { useLinks } from '@/hooks/use-links'
 import { GREY_UNDER, numberOf, percentOf, solid } from '@/lib/stats/shapes'
 import { tip } from '@/lib/stats/tip'
 import { clock } from '@/lib/text/format'
@@ -94,13 +93,12 @@ function StartHero({ j }: { j?: Jungle }) {
 
 /** One jungle champion and when it clears its first camp. */
 function ClearPicture({ name, c }: { name: string; c: Timed }) {
-  const team = useRouteTeam() ?? ''
-  const { window } = usePageSearch()
+  const links = useLinks()
   return (
     <PictureTile
       name={name}
       call={{
-        page: teamTarget(team, 'champions', { window, pick: c.champion }),
+        page: links.champion(c.champion),
         title: c.champion,
         value: clock(c.median_s),
         sample: 'first scuttle or grub',
@@ -131,13 +129,12 @@ const FirstClears = ({ list }: { list: Timed[] }) => (
 )
 
 function ClearTile({ c }: { c: Timed }) {
-  const team = useRouteTeam() ?? ''
-  const { window } = usePageSearch()
+  const links = useLinks()
   const few = c.games < GREY_UNDER
   return (
     <li>
       <Link
-        {...teamTarget(team, 'champions', { window, pick: c.champion })}
+        {...links.champion(c.champion)}
         data-tip={tip(
           `First camp on ${c.champion}: ${clock(c.median_s)}`,
           `Median of ${unitCount(c.games)}`,

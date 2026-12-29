@@ -38,7 +38,7 @@ export function SeriesPools({ l, name }: { l: Ledger; name: (s: string) => strin
                         {p.games[g].count}/{p.games[g].total} <span className="xn">picks open</span>
                       </span>
                     ) : (
-                      '–'
+                      '—'
                     )}
                   </TableCell>
                 ))}

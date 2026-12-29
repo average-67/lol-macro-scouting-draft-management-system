@@ -32,7 +32,7 @@ function DraftHelper() {
     them: them ?? '',
     teams: teams.options,
     name: teams.name,
-    onUs: (v) => navigate(pickTarget(v, 'draft', search.vs)),
+    onUs: (v) => navigate(pickTarget(v, 'draft', { vs: search.vs })),
     onThem: (vs) => {
       rememberMyTeam(vs)
       navigate({ to: '.', search: { ...search, vs } })

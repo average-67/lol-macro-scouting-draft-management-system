@@ -4,7 +4,8 @@ import { ChampionIcon } from '@/components/shared/champion-icon'
 import { Bento, Tile } from '@/components/shared/bento'
 import { Tip } from '@/components/shared/hint'
 import { PictureTile } from '@/components/shared/hero'
-import { Block } from '@/components/shared/layout'
+import { Block, SubHead } from '@/components/shared/layout'
+import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useMedia } from '@/hooks/use-media'
 import { usePick } from '@/hooks/use-pick'
@@ -31,7 +32,9 @@ function RolePool({ role, list, open, onPick }: RolePoolProps) {
   const shown = useMedia('(min-width: 1024px)') ? 12 : 8
   return (
     <section aria-label={role} className="grid gap-2 @md:grid-cols-[5rem_minmax(0,1fr)]">
-      <h3 className="pt-2 text-label font-medium text-muted-foreground capitalize">{role}</h3>
+      <div className="pt-2 capitalize">
+        <SubHead>{role}</SubHead>
+      </div>
       <ul className="flex flex-wrap gap-1.5">
         {(all ? list : list.slice(0, shown)).map((roles) => {
           const { champion, picked } = roles[0]
@@ -49,8 +52,8 @@ function RolePool({ role, list, open, onPick }: RolePoolProps) {
                   aria-label={`${champion}, ${often.join(' ')}, ${role}, ${games}`}
                   onClick={() => onPick(champion)}
                   className={cn(
-                    'grid press justify-items-center gap-1 rounded-md p-1.5 text-caption hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring',
-                    open === champion && 'bg-accent-tint',
+                    'grid press justify-items-center gap-1 rounded-md border border-transparent p-1.5 text-caption hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring',
+                    open === champion && 'border-brand bg-accent-tint',
                     greyClass(picked),
                   )}
                 >
@@ -67,14 +70,9 @@ function RolePool({ role, list, open, onPick }: RolePoolProps) {
         })}
         {list.length > shown && (
           <li className="self-center">
-            <button
-              type="button"
-              aria-expanded={all}
-              onClick={() => setAll(!all)}
-              className="px-2 py-1.5 pointer-coarse:min-h-10 text-label text-brand-2 underline-offset-2 hover:underline"
-            >
+            <Button variant="outline" size="touch" aria-expanded={all} onClick={() => setAll(!all)}>
               {all ? 'Fewer' : `${list.length - shown} more`}
-            </button>
+            </Button>
           </li>
         )}
       </ul>

@@ -12,6 +12,7 @@ import type { BlockRow } from '@/lib/report/csv'
 import { solid, rankOf, xOfN } from '@/lib/stats/shapes'
 import { flagLabel, flagMeasure, heldFlags } from '@/lib/text/flags'
 import { capitalise } from '@/lib/text/format'
+import { signedText } from '@/lib/text/units'
 
 /**
  * The one place the planner reads the API. Blocks take `PlanData` only, so a change in the API's fields changes only this file.
@@ -93,7 +94,6 @@ function calls(s: SheetOut, aimed: Counted, opponent: string): Entry[] {
 }
 
 const live = (r?: Share | null): r is Share => !!r && r.total > 0
-const gold = (v: number) => `${v > 0 ? '+' : ''}${Math.round(v)} gold`
 
 function seriesEntries(st: SeriesState | undefined, team: string, opponent: string): Entry[] {
   if (!st || (st.locked.length === 0 && !Object.values(st.wins).some(Boolean))) return []
@@ -150,7 +150,9 @@ function economyEntries(e?: EconomyOut): Entry[] {
             key: 'eco:gd15',
             name: 'Gold at 15:00',
             detail:
-              e.gd15.gold_at_15 === null ? 'ahead in' : `${gold(e.gd15.gold_at_15)}, ahead in`,
+              e.gd15.gold_at_15 === null
+                ? 'ahead in'
+                : `${signedText(e.gd15.gold_at_15)} gold, ahead in`,
             ...asShare(e.gd15.ahead_in),
           },
         ]

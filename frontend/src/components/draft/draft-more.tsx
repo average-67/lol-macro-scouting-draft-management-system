@@ -54,10 +54,10 @@ export function DraftMore(props: DraftMoreProps) {
           <Tile id="games" span={12}>
             {habits && <ReadDraft h={habits} name={name(them)} />}
           </Tile>
-          <Tile id="wanted" span={7}>
+          <Tile id="wanted" span={12}>
             {habits && <TopByGame h={habits} name={name(them)} />}
           </Tile>
-          <Tile id="proven" span={5}>
+          <Tile id="proven" span={12}>
             {habits?.fearless && <ProvenBans p={habits.fearless.proven_bans} name={name(them)} />}
           </Tile>
         </Bento>

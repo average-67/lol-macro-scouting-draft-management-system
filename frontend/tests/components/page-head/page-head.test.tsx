@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react'
+import type { ReactNode } from 'react'
 import { beforeEach, expect, it, vi } from 'vitest'
 import type { Share } from '@/api/generated'
 import { PageHead, Status } from '@/components/page-head/page-head'
@@ -29,7 +30,12 @@ const state = vi.hoisted(() => ({
 
 vi.mock('@/components/page-head/head-art', () => ({ HeadArt: () => null }))
 vi.mock('@/components/app/winter/scenes', () => ({ HeadWinter: () => null }))
+type LinkProps = { to: string; params: { team: string }; children: ReactNode }
+
 vi.mock('@tanstack/react-router', () => ({
+  Link: ({ to, params, children }: LinkProps) => (
+    <a href={to.replace('$team', params.team)}>{children}</a>
+  ),
   useMatch: () => ({ fullPath: state.path }),
   useMatches: () => [],
   useNavigate: () => vi.fn(),

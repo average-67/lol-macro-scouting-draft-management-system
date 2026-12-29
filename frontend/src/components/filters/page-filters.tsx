@@ -139,8 +139,8 @@ export function FilterBy({
         })
       }
       className={cn(
-        'cursor-pointer rounded-sm text-left underline decoration-dotted decoration-1 underline-offset-4 hover:text-foreground hover:decoration-solid focus-visible:outline-2 focus-visible:outline-ring',
-        on && 'font-medium text-foreground decoration-solid',
+        'rounded-sm border px-1.5 text-left hover:border-brand hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring',
+        on ? 'border-brand bg-accent-tint font-medium text-foreground' : 'border-input',
         className,
       )}
     >

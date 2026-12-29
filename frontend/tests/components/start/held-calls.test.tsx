@@ -56,6 +56,6 @@ it('opens the page that shows the same number', () => {
   const hrefOf = (name: string) => screen.getAllByRole('link', { name })[0].getAttribute('href')
   // told by a tile of its own on the same page
   expect(screen.queryByRole('link', { name: 'Plays red less often after a win' })).toBeNull()
-  expect(hrefOf('Vision score per minute')).toBe('/teams/$team/objectives {"window":"all"}')
+  expect(hrefOf('Vision score a minute')).toBe('/teams/$team/objectives {"window":"all"}')
   expect(hrefOf('Hans Sama')).toBe('/teams/$team/players {"window":"all","player":"Hans Sama"}')
 })

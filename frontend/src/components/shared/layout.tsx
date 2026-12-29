@@ -1,11 +1,11 @@
 import { type ReactNode, useLayoutEffect, useRef } from 'react'
 import { Info } from 'lucide-react'
 import type { GlyphName } from '@/lib/game/glyphs'
-import { TONE } from '@/lib/game/tones'
 import { cn } from '@/lib/utils'
 import { TileTools } from './bento'
 import { Glyph } from './glyph'
 import { Hint } from './hint'
+import { fewKey } from './legend'
 import { Card } from '@/components/ui/card'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 
@@ -13,7 +13,7 @@ type TitleTipProps = { tip?: ReactNode; children: ReactNode }
 
 export const TitleTip = ({ tip, children }: TitleTipProps) =>
   tip ? (
-    <Hint side="right" tip={tip}>
+    <Hint side="right" tip={tip} plain>
       {children}
       <Info aria-hidden className="ml-2 inline size-3.5 shrink-0 text-faint" />
     </Hint>
@@ -30,6 +30,7 @@ type BlockProps = {
   children: ReactNode
   className?: string
   aside?: ReactNode
+  controls?: ReactNode
   busy?: boolean
   /** a picture behind all of it */
   art?: ReactNode
@@ -43,6 +44,7 @@ export function Block({
   children,
   className,
   aside,
+  controls,
   busy,
   art,
 }: BlockProps) {
@@ -57,14 +59,13 @@ export function Block({
     )
   const heading = (
     <h2 className="flex min-w-0 gap-2.5 text-lg leading-6 font-bold max-md:items-center">
-      <Glyph name={mark} className="size-[18px] shrink-0 text-tone md:mt-[3px]" />
+      <Glyph name={mark} className="size-[18px] shrink-0 text-brand md:mt-[3px]" />
       <TitleTip tip={tip}>{title}</TitleTip>
     </h2>
   )
   return (
     <Card
       asChild
-      data-tone={TONE[mark]}
       data-settling={busy || undefined}
       aria-busy={busy}
       className={cn(
@@ -83,7 +84,10 @@ export function Block({
           {aside}
           <TileTools title={title} />
         </div>
-        <div className="@container mt-3.5 grow">{children}</div>
+        {controls && <div className="mt-3.5 flex flex-wrap items-center gap-2">{controls}</div>}
+        <div data-few={fewKey()} className={cn('@container grow', controls ? 'mt-4' : 'mt-3.5')}>
+          {children}
+        </div>
       </section>
     </Card>
   )
@@ -105,6 +109,10 @@ export const Part = ({ title, note, children, className }: PartProps) => (
 type NoteProps = { children: ReactNode }
 
 export const Note = ({ children }: NoteProps) => <p className="text-muted-foreground">{children}</p>
+
+export const SubHead = ({ children }: NoteProps) => (
+  <h3 className="mb-2 text-label font-medium text-muted-foreground">{children}</h3>
+)
 
 type SegProps<T extends string> = {
   label: string

@@ -4,7 +4,6 @@ import { Block } from '@/components/shared/layout'
 import { TeamBadge } from '@/components/teams/team-badge'
 import { usePageSearch, useRouteTeam, useTeamList } from '@/hooks/use-teams'
 import type { GlyphName } from '@/lib/game/glyphs'
-import { TONE } from '@/lib/game/tones'
 import { ok } from '@/lib/query/api'
 import { tip } from '@/lib/stats/tip'
 import { capitalise } from '@/lib/text/format'
@@ -45,8 +44,7 @@ export function EarlyGoals() {
               ),
             )}
             className={cn(
-              'row-live grid grid-rows-[auto_1fr_auto] justify-items-center gap-3 rounded-md bg-linear-to-t to-transparent to-45% px-1 py-3',
-              g.won ? 'from-positive/25' : 'from-negative/25',
+              'row-live grid grid-rows-[auto_1fr_auto] justify-items-center gap-3 rounded-md bg-raised px-1 py-3',
             )}
           >
             <TeamBadge
@@ -54,14 +52,13 @@ export function EarlyGoals() {
               tag={options.find((o) => o.slug === g.opponent)?.tag ?? g.opponent.slice(0, 3)}
               className="size-9"
             />
-            <ul className="grid content-evenly gap-2">
+            <ul className="flex flex-wrap content-center justify-center gap-2">
               {g.early.map((e) => (
                 <li
                   key={e.first}
-                  data-tone={TONE[e.first as GlyphName]}
                   className={cn(
                     'grid size-11 place-items-center rounded-md',
-                    e.happened ? 'bg-tone/20 text-tone' : 'bg-foreground/4 text-foreground/20',
+                    e.happened ? 'bg-accent-tint text-brand' : 'bg-raised text-foreground/25',
                   )}
                 >
                   <Glyph name={e.first as GlyphName} className="size-[27px]" />
@@ -71,9 +68,16 @@ export function EarlyGoals() {
                 </li>
               ))}
             </ul>
-            <span className="font-label font-bold">
+            <span
+              className={cn(
+                'text-center font-label font-bold',
+                g.won ? 'text-positive' : 'text-negative',
+              )}
+            >
               {g.won ? 'Won' : 'Lost'}
-              <span className="xn block font-sans font-normal">Game {g.game_number}</span>
+              <span className="xn block font-sans font-normal text-muted-foreground">
+                Game {g.game_number}
+              </span>
             </span>
           </li>
         ))}

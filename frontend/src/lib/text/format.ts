@@ -1,3 +1,9 @@
+import type { Share } from '@/api/generated'
+import { xOfN } from '@/lib/stats/shapes'
+import { unitCount } from './units'
+
+export const sampleText = (s: Share) => (s.count === s.total ? unitCount(s.total) : xOfN(s))
+
 /** Game clock in seconds as m:ss; a dash when the API has none. */
 export const clock = (seconds: number | null | undefined) => {
   if (seconds == null) return '—'

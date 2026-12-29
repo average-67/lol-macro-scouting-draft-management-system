@@ -1,14 +1,26 @@
 import { unitCount } from '@/lib/text/units'
 import type { ObjectivesOut } from '@/api/generated'
-import { GapList, type GapItem } from '@/components/shared/gap-list'
-import { Holds } from '@/components/shared/holds'
+import { BarList } from '@/components/shared/bars'
 import { Bento, Tile } from '@/components/shared/bento'
+import { GapList, type GapItem } from '@/components/shared/gap-list'
+import { Glyph } from '@/components/shared/glyph'
+import { Holds } from '@/components/shared/holds'
 import { Block } from '@/components/shared/layout'
-import { StatTile } from '@/components/shared/plots'
+import { LEAGUE_DOT } from '@/components/shared/legend'
+import { Against } from '@/components/shared/row'
+import { Stat, Stats } from '@/components/shared/stat'
+import { TimeDots, type TimeRow } from '@/components/shared/time-dots'
+import { useTeamName } from '@/hooks/use-teams'
 import { isSmall, xOfN } from '@/lib/stats/shapes'
 import { gapLine, tip } from '@/lib/stats/tip'
-import { clock } from '@/lib/text/format'
-import { type MacroLine, macroLines } from './objective-data'
+import { clock, clockGap, sampleText } from '@/lib/text/format'
+import {
+  dragonsAGame,
+  type EarlyMark,
+  earlyMarks,
+  type MacroLine,
+  macroLines,
+} from './objective-data'
 import { EarlyGoals } from './early-goals'
 import { FirstHero, firstsOf, FirstTile } from './firsts'
 import { VisionBeforeBlock } from './vision-before'
@@ -16,10 +28,33 @@ import { FirstInhibitor } from './first-inhibitor'
 import { Timeline } from './timeline'
 import { TurretMap } from './turret-map'
 
+const earlyRow = (m: EarlyMark): TimeRow => ({
+  key: m.label,
+  label: m.label,
+  value: (
+    <Against
+      text={<span className="font-medium">{clock(m.seconds)}</span>}
+      league={m.league === null ? undefined : clock(m.league)}
+      sample={xOfN(m.sample)}
+      few={isSmall(m.sample)}
+    />
+  ),
+  dots: [
+    { key: 'league', seconds: m.league },
+    { key: 'team', seconds: m.seconds },
+  ],
+  few: isSmall(m.sample),
+  tip: tip(
+    `${m.label} at ${clock(m.seconds)}`,
+    m.league !== null && `${clockGap(m.seconds, m.league)}, league ${clock(m.league)}`,
+    `They took it first in ${xOfN(m.sample)}`,
+  ),
+})
+
 function macroGap(l: MacroLine): GapItem[] {
   if (l.team === null) return []
-  const own = l.teamText ?? l.fmt(l.team)
-  const n = xOfN(l.games, l.unit)
+  const own = l.fmt(l.team)
+  const n = sampleText(l.games)
   return [
     {
       key: l.name,
@@ -32,14 +67,37 @@ function macroGap(l: MacroLine): GapItem[] {
       league: l.league,
       text: own,
       leagueText: l.league === null ? undefined : l.fmt(l.league),
-      games: l.note ?? n,
+      games: n,
       small: isSmall(l.games),
-      tip: tip(`${l.name}: ${own}`, !l.teamText && gapLine(l.team, l.league, l.fmt), n),
+      tip: tip(`${l.name}: ${own}`, gapLine(l.team, l.league, l.fmt), n),
     },
   ]
 }
 
+function DragonShare({ o }: { o: ObjectivesOut }) {
+  return (
+    <BarList
+      unit="dragons"
+      items={[
+        {
+          key: 'dragons',
+          name: 'Dragon share',
+          label: (
+            <>
+              Dragon share <Holds kind="dragon_share" />
+            </>
+          ),
+          note: dragonsAGame(o),
+          share: o.dragon_share.dragons,
+          ref: o.dragon_share.league,
+        },
+      ]}
+    />
+  )
+}
+
 export function Body({ o }: { o: ObjectivesOut }) {
+  const team = useTeamName()
   const [top, ...others] = firstsOf(o)
   const beside = others.slice(0, 2)
   const rest = others.slice(2)
@@ -53,42 +111,51 @@ export function Body({ o }: { o: ObjectivesOut }) {
           <FirstTile f={f} />
         </Tile>
       ))}
+      <Tile id="times" span={7}>
+        <Block
+          mark="herald"
+          title="How early do they take the first ones?"
+          lead="Filled dot left of the hollow one: earlier than the league."
+          sub="Median time, over the games of 10:00 or longer where they took it first."
+        >
+          <TimeDots
+            label="Median time of each first objective"
+            format={clock}
+            few="games"
+            marks={[
+              { key: 'team', name: team, look: 'bg-bar' },
+              { key: 'league', name: 'League', look: LEAGUE_DOT },
+            ]}
+            rows={earlyMarks(o).map(earlyRow)}
+          />
+        </Block>
+      </Tile>
       <Tile id="firsts" span={5}>
         <Block
-          mark={rest[0]?.mark ?? 'dragon'}
+          mark="dragon"
           title="What else do they take early?"
           lead="Bar past the line: more often than the league."
-          sub="Out of the games where one fell. The line is the league for their mix of sides. The time is the median of those games."
+          sub="Out of the games where one fell. The line is the league for their mix of sides."
         >
-          <ul className="grid h-full auto-rows-fr gap-2">
-            {rest.map(({ name, mark, side, clock_s, league_clock_s }) => (
-              <StatTile
+          <Stats label="Other first objectives">
+            {rest.map(({ name, mark, side }) => (
+              <Stat
                 key={name}
-                mark={mark}
-                foot={
-                  clock_s !== null && (
-                    <>
-                      at <b className="text-foreground">{clock(clock_s)}</b>
-                      {league_clock_s !== null && `, league ${clock(league_clock_s)}`}
-                    </>
-                  )
-                }
                 label={`First ${name}`}
                 share={side.took}
                 league={side.league ? 100 * side.league.share : undefined}
-                unit="games"
+                art={<Glyph name={mark} className="size-6 shrink-0 text-brand" />}
               />
             ))}
-            <StatTile
+            <Stat
               label="Herald, grubs or dragon by 9:00"
               share={o.first_epic_by_9.took}
               league={o.first_epic_by_9.league}
-              unit="games"
             />
-          </ul>
+          </Stats>
         </Block>
       </Tile>
-      <Tile id="early" span={7}>
+      <Tile id="early" span={12}>
         <EarlyGoals />
       </Tile>
       <Tile id="map" span={12}>
@@ -106,7 +173,7 @@ export function Body({ o }: { o: ObjectivesOut }) {
           </div>
         </Block>
       </Tile>
-      <Tile id="inhibitor" span={4}>
+      <Tile id="inhibitor" span={6} tall>
         <Block
           mark="inhibitor"
           title="Who breaks the first inhibitor?"
@@ -116,17 +183,18 @@ export function Body({ o }: { o: ObjectivesOut }) {
           <FirstInhibitor first={o.first_inhibitor} />
         </Block>
       </Tile>
-      <Tile id="macro" span={4}>
+      <Tile id="macro" span={6}>
         <Block
           mark="ward"
           title="Where do they differ on dragons and vision?"
-          lead="Right of the line: more than the league."
+          lead="Past the line: more than the league."
           sub="Their average per game against the league's."
         >
+          <DragonShare o={o} />
           <GapList items={macroLines(o).flatMap(macroGap)} />
         </Block>
       </Tile>
-      <Tile id="wards" span={4}>
+      <Tile id="wards" span={6}>
         <VisionBeforeBlock rows={o.vision_before ?? []} />
       </Tile>
     </Bento>

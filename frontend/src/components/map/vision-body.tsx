@@ -1,4 +1,4 @@
-import { isSmall, numberOf, pct } from '@/lib/stats/shapes'
+import { countText, isSmall, numberOf, pct } from '@/lib/stats/shapes'
 import { useMemo, useState } from 'react'
 import type { MapOut, MapPhase } from '@/api/generated'
 import { MAP_IMAGE } from '@/components/shared/champion-icon'
@@ -176,22 +176,20 @@ export function Body({
         <Block
           mark="ward"
           title={`Where are their ${kind.noun}?`}
-          sub={`${mine.total} ${kind.noun} on a grid of ${grid} by ${grid} cells. Areas are rough bands of the map; a cell across an edge is split between them. Hover a cell for its numbers, click to pin it.`}
+          sub={`${countText(mine.total)} ${kind.noun} on a grid of ${grid} by ${grid} cells. Areas are rough bands of the map; a cell across an edge is split between them. Hover a cell for its numbers, click to pin it.`}
           lead={note}
-          aside={
+          aside={kind.value === 'wards' && <Holds kind="maps_wards" />}
+          controls={
             <>
-              {kind.value === 'wards' && <Holds kind="maps_wards" />}
-              <span className="ml-auto">
-                <MapLegend mode={mode} max={max} noun={kind.noun} />
-              </span>
+              <When m={m} phase={phase} onPhase={onPhase} />
+              <AreaButtons
+                zoom={{ areas: RIFT_AREAS, area: zoomArea, setArea: setZoomArea }}
+                className="mb-0"
+              />
             </>
           }
         >
-          <When m={m} phase={phase} onPhase={onPhase} />
-          <AreaButtons
-            zoom={{ areas: RIFT_AREAS, area: zoomArea, setArea: setZoomArea }}
-            className="mt-4"
-          />
+          <MapLegend mode={mode} max={max} noun={kind.noun} />
           <div className="grid items-stretch gap-(--g) @[54rem]:grid-cols-2">
             <MapPanel
               {...shared}
@@ -218,10 +216,10 @@ export function Body({
           </div>
         </Block>
       </Tile>
-      <Tile id="minutes" span={5}>
+      <Tile id="minutes" span={12}>
         <Minutes m={m} noun={kind.noun} phase={phase} />
       </Tile>
-      <Tile id="cells" span={7}>
+      <Tile id="cells" span={12}>
         <BusiestCells
           cells={listed}
           league={leagueById}

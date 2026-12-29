@@ -8,9 +8,9 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { useTop } from '@/hooks/use-top'
+import { useTop } from '@/components/shared/use-top'
 import { type Area, areaOf } from '@/lib/map/areas'
-import { isSmall, percent } from '@/lib/stats/shapes'
+import { isSmall } from '@/lib/stats/shapes'
 import { gapLine, tip } from '@/lib/stats/tip'
 import { unitCount } from '@/lib/text/units'
 import { cn } from '@/lib/utils'
@@ -47,12 +47,9 @@ export function AreaShares({
           label: AREA_LABEL[r.area],
           share: r.rate,
           ref: r.league,
-          text: isSmall(r.rate) ? undefined : (
-            <>
-              {percent(r.rate)}%{' '}
-              <span className="xn">{(r.rate.count / Math.max(games, 1)).toFixed(1)} a game</span>
-            </>
-          ),
+          note: isSmall(r.rate)
+            ? undefined
+            : `${(r.rate.count / Math.max(games, 1)).toFixed(1)} a game`,
         }))}
       />
     </Block>
@@ -82,8 +79,8 @@ export function BusiestCells({
   onHover: (id: number | null) => void
   onPin: (id: number) => void
 }) {
-  const shown = useTop(cells, 8)
   const name = (c: Cell) => AREA_LABEL[areaOf(c.u, c.v, grid)]
+  const { rows, toggle } = useTop(cells, 8)
   return (
     <Block
       mark="ward"
@@ -96,7 +93,10 @@ export function BusiestCells({
       aside={<span className="xn ml-auto">{unitCount(games)}</span>}
       sub={`The busiest map cells${area ? ' in ' + AREA_LABEL[area].toLowerCase() : ''}, busiest first.`}
     >
-      <Table label="Busiest cells table" className="min-w-[420px]">
+      <Table
+        label="Busiest cells table"
+        className="max-sm:[&_td]:px-1.5 max-sm:[&_th]:px-1.5 sm:min-w-[420px]"
+      >
         <TableHeader>
           <TableRow>
             <TableHead>Area</TableHead>
@@ -108,7 +108,7 @@ export function BusiestCells({
           </TableRow>
         </TableHeader>
         <TableBody>
-          {shown.rows.map((c, i) => (
+          {rows.map((c, i) => (
             <TableRow
               key={c.id}
               data-tip={tip(
@@ -119,7 +119,7 @@ export function BusiestCells({
               )}
               className={cn(
                 'row-live cursor-pointer',
-                (c.id === pinned || c.id === hover) && 'bg-accent',
+                (c.id === pinned || c.id === hover) && 'bg-accent-tint',
               )}
               onMouseEnter={() => onHover(c.id)}
               onMouseLeave={() => onHover(null)}
@@ -153,7 +153,7 @@ export function BusiestCells({
           ))}
         </TableBody>
       </Table>
-      {shown.toggle}
+      {toggle}
     </Block>
   )
 }

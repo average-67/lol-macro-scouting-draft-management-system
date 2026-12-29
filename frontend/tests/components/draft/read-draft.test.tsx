@@ -37,7 +37,7 @@ describe('game grid', () => {
       />,
     )
     const cells = within(screen.getByRole('table', { name: 'By game' })).getAllByRole('cell')
-    expect(cells.map((c) => c.textContent)).toEqual(['', '5/9', '–'])
+    expect(cells.map((c) => c.textContent)).toEqual(['', '5/9', '—'])
   })
 })
 

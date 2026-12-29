@@ -1,8 +1,15 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
+import type { ReactNode } from 'react'
 import { TeamList } from '@/components/teams/team-list'
+import { teamTarget } from '@/lib/nav/nav'
 import type { TeamOption } from '@/lib/teams/team-option'
 
+type LinkProps = { params: { team: string }; children: ReactNode }
+
+vi.mock('@tanstack/react-router', () => ({
+  Link: ({ params, children }: LinkProps) => <a href={params.team}>{children}</a>,
+}))
 vi.mock('@/components/teams/team-badge', () => ({ TeamBadge: () => null }))
 vi.mock('@/hooks/use-stagger', () => ({ useStagger: () => undefined }))
 vi.mock('@/hooks/use-stuck', () => ({ useStuck: () => false }))
@@ -32,15 +39,27 @@ class Observer {
 vi.stubGlobal('ResizeObserver', Observer)
 Element.prototype.scrollIntoView = () => {}
 
+it('a team that cannot be chosen is no link and says why', () => {
+  const [first, ...rest] = teams
+  render(
+    <TeamList
+      teams={[{ ...first, off: 'No games in this window' }, ...rest]}
+      linkOf={(slug) => teamTarget(slug)}
+    />,
+  )
+  expect(screen.getAllByRole('link')).toHaveLength(2)
+  expect(screen.getByText('No games in this window').closest('a')).toBeNull()
+})
+
 describe('TeamList filters', () => {
   it('shows region, league and country as chips and narrows the list', () => {
-    render(<TeamList teams={teams} onPick={() => {}} />)
+    render(<TeamList teams={teams} linkOf={(slug) => teamTarget(slug)} />)
     expect(screen.getByRole('button', { name: /Edit region: All/ })).toBeTruthy()
     expect(screen.getByRole('button', { name: /Edit league: All/ })).toBeTruthy()
     expect(screen.getByRole('button', { name: /Edit country: All/ })).toBeTruthy()
-    expect(screen.getAllByRole('button', { name: /games/ })).toHaveLength(3)
+    expect(screen.getAllByRole('link', { name: /games/ })).toHaveLength(3)
     fireEvent.click(screen.getByRole('button', { name: /Edit region/ }))
     fireEvent.click(screen.getByRole('option', { name: /Americas/ }))
-    expect(screen.getAllByRole('button', { name: /games/ })).toHaveLength(1)
+    expect(screen.getAllByRole('link', { name: /games/ })).toHaveLength(1)
   })
 })

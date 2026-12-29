@@ -3,6 +3,7 @@ import { Holds } from '@/components/shared/holds'
 import { whyTip } from '@/components/shared/why-text'
 import { Skeleton } from '@/components/ui/skeleton'
 import { suggested } from '@/lib/draft/suggested'
+import { fraction } from '@/lib/stats/shapes'
 import { ChampionTile } from './champion-tile'
 
 type SuggestionsProps = {
@@ -42,7 +43,7 @@ export function Suggestions(props: SuggestionsProps) {
                 onClick={() => (x.champion === chosen ? onLock : onChoose)(x.champion)}
                 note={
                   <span className="text-caption leading-4 text-muted-foreground tabular-nums">
-                    {x.rate.count}/{x.rate.total}
+                    {fraction(x.rate)}
                   </span>
                 }
               />

@@ -1,5 +1,6 @@
 import { once } from '@/lib/query/query'
 import { useQuery } from '@tanstack/react-query'
+import { X } from 'lucide-react'
 import { useChampions } from '@/api/generated'
 import { CDN } from '@/lib/game/ddragon'
 import { splashOf, tileOf } from '@/lib/game/head-art'
@@ -45,9 +46,9 @@ export function ChampionIcon({
       {banned && !quiet && (
         <span
           aria-hidden
-          className="absolute right-0 bottom-0 grid size-[45%] min-h-2.5 min-w-2.5 place-items-center rounded-tl-sm bg-background/90 text-[0.7em] leading-none font-bold text-negative"
+          className="absolute right-0 bottom-0 grid size-[45%] min-h-2.5 min-w-2.5 place-items-center rounded-tl-sm bg-background text-negative"
         >
-          ×
+          <X strokeWidth={4} className="size-3/4" />
         </span>
       )}
     </span>

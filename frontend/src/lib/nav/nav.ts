@@ -181,5 +181,5 @@ export const chooseTarget = (page?: PageName, search: Record<string, unknown> = 
 })
 
 /** Another team on the same page: the opponent stays, the filters go. */
-export const pickTarget = (team: string, page?: PageName, vs?: string) =>
+export const pickTarget = (team: string, page: PageName | undefined, { vs }: { vs?: string }) =>
   teamTarget(team, page, vs === team ? {} : { vs })

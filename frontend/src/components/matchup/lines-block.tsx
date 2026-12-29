@@ -2,14 +2,14 @@ import type { Line } from '@/api/generated'
 import { useLines } from '@/api/generated'
 import { FailedNote } from '@/components/errors/failed-note'
 import { Holds } from '@/components/shared/holds'
-import { gamesLine, tip } from '@/lib/stats/tip'
+import { gamesLine } from '@/lib/stats/tip'
 import { Share } from '@/components/shared/share'
+import { BarList } from '@/components/shared/bars'
 import { Block, Note } from '@/components/shared/layout'
-import { PickIcon } from '@/components/shared/pick-icon'
 import { Skeleton } from '@/components/ui/skeleton'
 import { usePick } from '@/hooks/use-pick'
 import { ok } from '@/lib/query/api'
-import { Track } from '@/components/shared/bars'
+import { PickIcon } from '@/components/shared/pick-icon'
 
 type Slugs = { team: string; opponent: string }
 
@@ -17,50 +17,49 @@ type LineListProps = { lines: Line[]; owner: string }
 
 function LineList({ lines, owner }: LineListProps) {
   const { pick } = usePick()
+  if (lines.length === 0) return <Note>Under 2 meetings in this window: no list.</Note>
   return (
-    <div className="min-w-0">
-      {lines.length === 0 ? (
-        <Note>Under 2 meetings in this window: no list.</Note>
-      ) : (
-        <ul className="divide-y divide-border">
-          {lines.map((l) => (
-            <li
-              key={l.champion}
-              data-tip={tip(
-                l.champion,
-                `Banned in ${gamesLine(l.rate, 'meetings')}`,
-                l.elsewhere && `Against everyone else: ${gamesLine(l.elsewhere)}`,
-                l.instead.length > 0 && `Likeliest instead: ${l.instead.join(', ')}`,
-              )}
-              className={`row-live -mx-1.5 rounded-sm px-1.5 py-2 ${pick === l.champion ? 'bg-accent-tint' : ''}`}
-            >
-              <div className="flex flex-wrap items-center gap-x-2.5">
-                <PickIcon kind="champion" name={l.champion} banned />
-                <span className="w-20 shrink-0 font-medium @max-md:flex-1">{l.champion}</span>
-                <Track share={l.rate} className="min-w-8 flex-1 @max-md:hidden" />
-                <Share share={l.rate} compact unit="games" percent />
-                <span className="w-28 text-right @max-md:w-auto text-muted-foreground">
-                  {l.elsewhere ? <Share share={l.elsewhere} compact unit="games" percent /> : '—'}
-                </span>
-              </div>
-              {l.in_pool_of && (
-                <p className="mt-0.5 pl-9 text-label text-muted-foreground">
-                  In {l.in_pool_of}&apos;s pool ({owner}).
-                  {l.instead.length > 0 && (
-                    <>
-                      {' '}
-                      Likeliest instead: {l.instead.join(', ')}. <Holds kind="instead_in_list" />
-                    </>
-                  )}
-                </p>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
+    <BarList
+      stacked
+      unit="meetings"
+      hl={pick}
+      items={lines.map((l) => ({
+        key: l.champion,
+        label: l.champion,
+        name: `${l.champion}, banned in their meetings`,
+        icon: <PickIcon kind="champion" name={l.champion} banned />,
+        share: l.rate,
+        hint: [
+          l.elsewhere && `Against everyone else: ${gamesLine(l.elsewhere)}`,
+          l.instead.length > 0 && `Likeliest instead: ${l.instead.join(', ')}`,
+        ]
+          .filter(Boolean)
+          .join('\n'),
+        note: (
+          <>
+            Against everyone else{' '}
+            {l.elsewhere ? <Share share={l.elsewhere} compact unit="games" percent /> : '—'}
+          </>
+        ),
+        more: l.in_pool_of && <InPool line={l} owner={owner} />,
+      }))}
+    />
   )
 }
+
+type InPoolProps = { line: Line; owner: string }
+
+const InPool = ({ line, owner }: InPoolProps) => (
+  <>
+    In {line.in_pool_of}&apos;s pool ({owner}).
+    {line.instead.length > 0 && (
+      <>
+        {' '}
+        Likeliest instead: {line.instead.join(', ')}. <Holds kind="instead_in_list" />
+      </>
+    )}
+  </>
+)
 
 type LinesBlockProps = {
   slugs: Slugs
@@ -84,7 +83,7 @@ export function LinesBlock({ slugs, names, window, gone, side }: LinesBlockProps
     <Block
       mark="ban"
       title={`What does ${by} ban against ${on}?`}
-      lead="Left: in their meetings. Right: against everyone else."
+      lead="Share of their meetings, then against everyone else."
       sub="History only, not a forecast."
     >
       {q.isPending ? (

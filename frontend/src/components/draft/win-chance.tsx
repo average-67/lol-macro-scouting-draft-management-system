@@ -1,7 +1,8 @@
 import type { Board } from '@/api/generated'
 import { Share } from '@/components/shared/share'
-import { StepLine } from '@/components/viz/step-line'
+import { GapChart, type GapStep } from '@/components/shared/gap-chart'
 import type { Side } from '@/lib/draft/series'
+import { tip } from '@/lib/stats/tip'
 import { FILL } from './sides'
 
 /** The estimate is ours for the side we are on, so theirs is the rest. */
@@ -24,6 +25,26 @@ export function WinLine({ win }: { win?: Record<Side, number> }) {
   )
 }
 
+function againstBase(gap: number, base: number) {
+  const size = `${Math.abs(gap)} ${Math.abs(gap) === 1 ? 'point' : 'points'}`
+  const than = gap === 0 ? 'Same as' : `${size} ${gap > 0 ? 'more' : 'less'} than`
+  return `${than} before the draft (${base}%)`
+}
+
+const signed = (gap: number) => (gap > 0 ? `+${gap}` : String(gap).replace('-', '\u2212'))
+
+function winStep(step: number, value: number, base: number): GapStep {
+  const gap = value - base
+  return {
+    key: String(step),
+    label: step,
+    gap,
+    text: signed(gap),
+    amount: `${value}%`,
+    tip: tip(`Step ${step}: ${value}%`, againstBase(gap, base)),
+  }
+}
+
 type WinStepsProps = {
   win: NonNullable<Board['win']>
   side: Side
@@ -31,10 +52,17 @@ type WinStepsProps = {
 }
 
 export function WinSteps({ win, side, name }: WinStepsProps) {
-  const points = win.steps.map((s) => ({ label: String(s.step), value: s[side] }))
+  const base = win.steps[0]?.[side]
   return (
     <>
-      {points.length > 1 && <StepLine points={points} base={points[0].value} />}
+      {win.steps.length > 1 && (
+        <GapChart
+          names={['Win chance', 'Before the draft']}
+          steps={win.steps.map((s) => winStep(s.step, s[side], base))}
+          least={10}
+          axis="Draft step"
+        />
+      )}
       <ul className="mt-2 text-label text-muted-foreground">
         {Object.entries(win.records).map(([team, record]) => (
           <li key={team}>

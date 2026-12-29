@@ -1,27 +1,17 @@
 import { useState } from 'react'
-import type { LevelClock } from '@/api/generated'
 import { FearlessStrip } from '@/components/draft/draft-calls'
 import { RiftMap } from '@/components/map/rift-marks'
 import { Bento, Tile } from '@/components/shared/bento'
 import { ChampionIcon, Spells } from '@/components/shared/champion-icon'
-import { GapList } from '@/components/shared/gap-list'
 import { HeatCell } from '@/components/shared/heat-cell'
 import { ItemRow } from '@/components/shared/item-icon'
 import { Part, Seg } from '@/components/shared/layout'
-import { LevelTimes } from '@/components/shared/level-times'
 import { Table, TableBody, TableCell, TableRow } from '@/components/ui/table'
-import { CheckpointLine } from '@/components/viz/checkpoint-line'
 import { gamesLine, tip } from '@/lib/stats/tip'
-import { pct, xOfN } from '@/lib/stats/shapes'
+import { pct } from '@/lib/stats/shapes'
 import { picture, ROWS } from './sample'
 import { Spec, useSample } from './spec'
 
-const GOLD = [
-  ['Top', 320, 0],
-  ['Mid', 610, 0],
-  ['Bot', -280, 0],
-] as const
-const MINUTES = [5, 10, 15, 20]
 const ITEMS = [
   { item: 'Trinity Force', icon: 3078, share: [21, 48] },
   { item: "Rabadon's Deathcap", icon: 3089, share: [14, 48] },
@@ -32,70 +22,19 @@ const PLACES = [
   { name: 'Baron', x: 34, y: 30, share: [18, 48] },
   { name: 'Mid', x: 50, y: 50, share: [9, 48] },
 ] as const
-const signed = (n: number) => `${n > 0 ? '+' : ''}${n}`
 
 /** The parts only this game has. */
 export function GameKit() {
   const of = useSample()
-  const games = of([48, 48])
   const [place, setPlace] = useState<string>(PLACES[0].name)
-  const levels: LevelClock[] = [6, 11, 16].map((level, i) => ({
-    level,
-    clock_s: 380 + i * 330,
-    league_clock_s: 400 + i * 335,
-    games,
-  }))
   return (
     <Bento page="design-game">
-      <Tile id="gap" span={5}>
-        <Spec
-          mark="gold"
-          title="How far from the league?"
-          needs
-          part="GapList"
-          use="A measure that is no share: gold, minutes, wards."
-        >
-          <GapList
-            label="Gold at 15:00"
-            items={GOLD.map(([lane, value, league]) => ({
-              key: lane,
-              label: lane,
-              value,
-              league,
-              text: signed(value),
-              games: xOfN(games),
-              tip: tip(`${lane}: ${signed(value)} gold`, gamesLine(games)),
-              small: games.total < 8,
-            }))}
-          />
-        </Spec>
-      </Tile>
-      <Tile id="line" span={7}>
-        <Spec
-          mark="gold"
-          title="How does it grow over the game?"
-          needs
-          part="CheckpointLine"
-          use="One measure at four or more minutes."
-        >
-          <CheckpointLine
-            unit=" gold"
-            team={MINUTES.map((minute, i) => ({
-              minute,
-              value: [120, 380, 790, 1240][i],
-              label: '',
-              sample: games,
-            }))}
-            league={MINUTES.map((minute) => ({ minute, value: 0 }))}
-          />
-        </Spec>
-      </Tile>
       <Tile id="heat" span={7}>
         <Spec
           mark="sword"
           title="Where is it high?"
           part="HeatCell"
-          use="A table to scan by colour. It takes the colour of its block."
+          use="A table to scan by colour."
         >
           <Table label="Example by game">
             <TableBody>
@@ -110,12 +49,9 @@ export function GameKit() {
                   {[1, 0.7, 0.4, 0.2].map((part) => {
                     const share = of([Math.round(r.own[0] * part), r.own[1]])
                     return (
-                      <HeatCell
-                        key={part}
-                        share={share}
-                        top={65}
-                        tip={tip(r.name, gamesLine(share))}
-                      />
+                      <TableCell key={part}>
+                        <HeatCell share={share} depth={part} tip={tip(r.name, gamesLine(share))} />
+                      </TableCell>
                     )
                   })}
                 </TableRow>
@@ -157,17 +93,6 @@ export function GameKit() {
           </RiftMap>
         </Spec>
       </Tile>
-      <Tile id="time" span={7}>
-        <Spec
-          mark="level"
-          title="When do they level?"
-          needs
-          part="LevelTimes"
-          use="Each level against the league."
-        >
-          <LevelTimes label="Example levels" rows={[{ key: 'Mid', name: 'Mid', levels }]} />
-        </Spec>
-      </Tile>
       <Tile id="champions" span={5}>
         <Spec
           mark="crown"
@@ -199,7 +124,7 @@ export function GameKit() {
           </div>
         </Spec>
       </Tile>
-      <Tile id="series" span={7}>
+      <Tile id="series" span={12}>
         <Spec
           mark="sword"
           title="What changes from game to game?"

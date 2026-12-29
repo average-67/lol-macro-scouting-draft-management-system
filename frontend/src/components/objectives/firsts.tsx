@@ -2,12 +2,11 @@ import type { FirstSide, ObjectivesOut } from '@/api/generated'
 import { MAP_IMAGE } from '@/components/shared/champion-icon'
 import { Glyph } from '@/components/shared/glyph'
 import { Hero, PictureTile } from '@/components/shared/hero'
-import { gap } from '@/components/shared/plots'
 import { usePageSearch, useRouteTeam } from '@/hooks/use-teams'
 import type { GlyphName } from '@/lib/game/glyphs'
-import { TONE } from '@/lib/game/tones'
 import { teamTarget } from '@/lib/nav/nav'
 import { numberOf, percent, solid } from '@/lib/stats/shapes'
+import { gapPoints } from '@/lib/stats/tip'
 import { clock } from '@/lib/text/format'
 import { FIRST } from './objective-data'
 
@@ -38,9 +37,9 @@ export const firstsOf = (o: ObjectivesOut): First[] =>
 
 /** The mark of an objective, large, over the map. */
 const MarkArt = ({ mark, size }: { mark: GlyphName; size: string }) => (
-  <span data-tone={TONE[mark]} className="absolute inset-0 grid place-items-center">
+  <span className="absolute inset-0 grid place-items-center">
     <img src={MAP_IMAGE} alt="" className="absolute inset-0 size-full object-cover opacity-35" />
-    <Glyph name={mark} className={`relative text-tone ${size}`} />
+    <Glyph name={mark} className={`relative text-brand ${size}`} />
   </span>
 )
 
@@ -93,7 +92,11 @@ export function FirstTile({ f }: FirstProps) {
   const { window, side } = usePageSearch()
   return (
     <PictureTile
-      name={f.side.league ? `${gap(gapOf(f))} vs league` : 'Also'}
+      name={
+        gapOf(f) && f.side.league
+          ? `${gapPoints(percent(f.side.took), 100 * f.side.league.share)} vs league`
+          : 'Same as the league'
+      }
       call={{
         page: teamTarget(team, 'maps', { window, side }),
         title: `First ${f.name}`,

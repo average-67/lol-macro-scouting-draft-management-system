@@ -1,4 +1,5 @@
 import type { EconomyOut, Share } from '@/api/generated'
+import { GapChart } from '@/components/shared/gap-chart'
 import { GapList, type GapItem } from '@/components/shared/gap-list'
 import { useSplash } from '@/components/shared/champion-icon'
 import { Hero } from '@/components/shared/hero'
@@ -6,13 +7,12 @@ import { Holds } from '@/components/shared/holds'
 import { Bento, Tile } from '@/components/shared/bento'
 import { Block } from '@/components/shared/layout'
 import { LevelTimes } from '@/components/shared/level-times'
-import { CheckpointLine } from '@/components/viz/checkpoint-line'
-import { GREY_UNDER, numberOf, percent, solid, xOfN } from '@/lib/stats/shapes'
+import { countText, GREY_UNDER, numberOf, percent, solid, xOfN } from '@/lib/stats/shapes'
 import { gapLine, tip } from '@/lib/stats/tip'
-import { capitalise } from '@/lib/text/format'
+import { capitalise, sampleText } from '@/lib/text/format'
 import { mainOf, useFive } from '@/hooks/use-five'
-import { gold } from './gold'
-import { unitCount } from '@/lib/text/units'
+import { useTeamName } from '@/hooks/use-teams'
+import { gapInThousands, signedText, unitCount } from '@/lib/text/units'
 
 const two = (v: number) => v.toFixed(2)
 const EVEN = 5 // percentage points either side of half
@@ -37,7 +37,7 @@ function GoldHero({ e }: { e: EconomyOut }) {
       title="How is their early gold?"
       lead="Mean gold lead at 15:00. The league's is 0."
       sub="Plates and wards are averages over the games with a value, beside the league's."
-      name={gd15?.gold_at_15 != null ? `${gold(gd15.gold_at_15)} gold` : 'Too few games'}
+      name={gd15?.gold_at_15 != null ? `${signedText(gd15.gold_at_15)} gold` : 'Too few games'}
       note={gd15 && `at 15:00, mean of ${xOfN(gd15.games)}`}
       test={gd15 && <Holds kind={gd15.kind ?? 'gd15'} />}
       ground={useSplash(mainOf(five, best?.role))}
@@ -78,23 +78,28 @@ function GoldHero({ e }: { e: EconomyOut }) {
   )
 }
 
-function Ladder({ ladder }: { ladder: EconomyOut['ladder'] }) {
-  const rows = ladder.filter((l) => l.gold_diff !== null && l.league_gold_diff !== null)
-  return (
-    <>
-      <CheckpointLine
-        unit=""
-        team={rows.map((l) => ({
-          minute: l.minute,
-          label: '',
-          value: Math.round(l.gold_diff!),
-          sample: l.games,
-        }))}
-        league={rows.map((l) => ({ minute: l.minute, value: Math.round(l.league_gold_diff!) }))}
-      />
-    </>
-  )
-}
+const goldSteps = (ladder: EconomyOut['ladder']) =>
+  ladder.flatMap((l) => {
+    if (l.gold_diff === null || l.league_gold_diff === null) return []
+    const own = Math.round(l.gold_diff)
+    const league = Math.round(l.league_gold_diff)
+    const gap = own - league
+    return [
+      {
+        key: String(l.minute),
+        label: `${l.minute} min`,
+        gap,
+        text: gapInThousands(gap),
+        amount: countText(l.games.count),
+        few: l.games.count < GREY_UNDER,
+        tip: tip(
+          `${l.minute} min: ${signedText(own)} gold`,
+          gapLine(own, league, countText),
+          sampleText(l.games),
+        ),
+      },
+    ]
+  })
 
 const laneGaps = (roles: EconomyOut['roles']): GapItem[] =>
   roles.flatMap((r) =>
@@ -106,12 +111,12 @@ const laneGaps = (roles: EconomyOut['roles']): GapItem[] =>
             label: <span className="capitalize">{r.role}</span>,
             value: r.gold_diff_15,
             league: 0,
-            text: gold(r.gold_diff_15),
+            text: signedText(r.gold_diff_15),
             games: unitCount(r.games),
             small: r.games < GREY_UNDER,
             tip: tip(
               `${capitalise(r.role)} lane`,
-              `${gold(r.gold_diff_15)} gold on the lane opponent at 15:00`,
+              `${signedText(r.gold_diff_15)} gold on the lane opponent at 15:00`,
               `Mean of ${unitCount(r.games)}`,
             ),
           },
@@ -147,6 +152,7 @@ const farmGaps = (players: EconomyOut['players']): GapItem[] =>
   })
 
 export function EconomyBody({ e }: { e: EconomyOut }) {
+  const team = useTeamName()
   return (
     <Bento page="economy">
       <Tile id="answer" span={8} tall narrow="row">
@@ -179,10 +185,17 @@ export function EconomyBody({ e }: { e: EconomyOut }) {
             mark="gold"
             title="How does their gold lead grow?"
             aside={e.gd15 && <Holds kind={e.gd15.kind ?? 'gd15'} />}
-            lead="Solid: them. Dashed: the league. Point at a dot for its games."
+            lead="Dot above the line: ahead. Point at a dot for its games."
             sub="Mean gold lead at each checkpoint. Checkpoints under 2 games are left out."
           >
-            <Ladder ladder={e.ladder} />
+            <GapChart
+              names={[team, 'League']}
+              steps={goldSteps(e.ladder)}
+              least={400}
+              caption={`Games with a value, of ${countText(e.ladder[0].games.total)}`}
+              axis="Minute of the game"
+              few="games"
+            />
           </Block>
         </Tile>
       )}
