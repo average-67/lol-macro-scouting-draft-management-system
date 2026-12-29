@@ -71,22 +71,25 @@ type InPoolProps = { line: Line; of: string }
 
 const InPool = ({ line, of }: InPoolProps) => (
   <>
-    In <PlayerName name={line.in_pool_of!} of={of} />
-    &apos;s pool (<TeamName slug={of} />
-    ).
-    {line.instead.length > 0 && (
-      <>
-        {' '}
-        Likeliest instead:{' '}
-        {line.instead.map((c, i) => (
-          <Fragment key={c}>
-            {i > 0 && ', '}
-            <ChampionName name={c} of={of} />
-          </Fragment>
-        ))}
-        . <Holds kind="instead_in_list" />
-      </>
-    )}
+    <span className="relative z-1">
+      In <PlayerName name={line.in_pool_of!} of={of} />
+      &apos;s pool (<TeamName slug={of} />
+      ).
+      {line.instead.length > 0 && (
+        <>
+          {' '}
+          Likeliest instead:{' '}
+          {line.instead.map((c, i) => (
+            <Fragment key={c}>
+              {i > 0 && ', '}
+              <ChampionName name={c} of={of} />
+            </Fragment>
+          ))}
+          .{' '}
+        </>
+      )}
+    </span>
+    {line.instead.length > 0 && <Holds kind="instead_in_list" />}
   </>
 )
 

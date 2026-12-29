@@ -81,21 +81,25 @@ export function BusiestCells({
 }) {
   const name = (c: Cell) => AREA_LABEL[areaOf(c.u, c.v, grid)]
   const { rows, toggle } = useTop('cells', cells, 8)
+  const emptyPin = pinned !== null && !cells.some((c) => c.id === pinned)
   return (
     <Block
       className="mt-(--g)"
       mark="ward"
       title="Where exactly?"
       lead={
-        pinned === null
+        pinned === null || emptyPin
           ? 'Point at a row to light its cell on both maps, click its cell numbers to pin it.'
-          : cells.some((c) => c.id === pinned)
-            ? 'Pinned cell only. Click it again to clear.'
-            : `The pinned cell holds none of their ${noun} here, so all cells are listed.`
+          : 'Pinned cell only. Click it again to clear.'
       }
       aside={<span className="xn ml-auto">{unitCount(games)}</span>}
       sub={`The busiest map cells${area ? ' in ' + AREA_LABEL[area].toLowerCase() : ''}, busiest first.`}
     >
+      {emptyPin && (
+        <p className="mb-3 text-muted-foreground">
+          The pinned cell holds none of their {noun} here, so all cells are listed.
+        </p>
+      )}
       <Table
         label="Busiest cells table"
         className="max-sm:[&_td]:px-1.5 max-sm:[&_th]:px-1.5 sm:min-w-[420px]"

@@ -22,7 +22,7 @@ export function useHeadArt(): HeadPicture | undefined {
   const byPlayer = page === 'players'
   const names = ok(useChampions(once).data)
   const { name } = useTeamList()
-  const rival = (page && USES[page]?.vs && search.vs) || ''
+  const rival = (page && USES[page]?.vs && search.vs !== slug && search.vs) || ''
   const ours = useHabits(slug, { window }, { query: { enabled: !!slug } })
   const theirs = useHabits(rival, { window }, { query: { enabled: !!rival } })
   const roster = usePlayers(
