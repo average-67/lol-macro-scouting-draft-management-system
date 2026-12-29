@@ -101,7 +101,7 @@ export function DraftMore(props: DraftMoreProps) {
               mark="nexus"
               title="How does the series stand?"
               lead="Sides and first picks so far."
-              sub="Who has First Selection chooses the side or the pick order."
+              sub="The team that chooses the start takes the side or the pick order."
             >
               <SeriesStart l={l} name={name} />
             </Block>
@@ -142,7 +142,7 @@ function LaneView({ s, us, them }: DraftMoreProps) {
           title="Who answers each pick?"
           test={<Holds kind="lane_flag" />}
           lead="Champions expected to lead that lane by 250 gold or more at 15:00."
-          sub="From the lane gold of both champions in the role, and their meetings."
+          sub="From the lane gold of both champions in the role, and the games in which they met."
         >
           {l && <LaneAnswers l={l} us={us} them={them} />}
         </Block>

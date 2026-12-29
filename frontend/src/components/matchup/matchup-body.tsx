@@ -124,11 +124,11 @@ export function MatchupBody({ m, team, opponent, slugs, window, gone }: BodyProp
       <Tile id="sides" span={4}>
         <SideByGame m={m} opponent={opponent} />
       </Tile>
-      <Tile id="pools" span={m.head_to_head ? 6 : 12}>
+      <Tile id="pools" span={12}>
         <ComfortPools m={m} team={team} opponent={opponent} slugs={slugs} />
       </Tile>
       {m.head_to_head && (
-        <Tile id="meetings" span={6}>
+        <Tile id="meetings" span={12}>
           <Meetings h={m.head_to_head} team={team} opponent={opponent} slugs={slugs} />
         </Tile>
       )}

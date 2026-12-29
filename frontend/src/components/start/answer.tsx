@@ -1,4 +1,10 @@
-import { type AccuracyRow, useChampions, useForecastRoute, useLines } from '@/api/generated'
+import {
+  type AccuracyRow,
+  type Line,
+  useChampions,
+  useForecastRoute,
+  useLines,
+} from '@/api/generated'
 import type { Call } from '@/components/shared/call-cards'
 import { Hero } from '@/components/shared/hero'
 import { Holds } from '@/components/shared/holds'
@@ -10,29 +16,34 @@ import { splashOf } from '@/lib/game/head-art'
 import { BANS_FIRST, teamTarget } from '@/lib/nav/nav'
 import { once } from '@/lib/query/query'
 import { ok } from '@/lib/query/api'
-import { percentOf, percentText, xOfN } from '@/lib/stats/shapes'
+import { isSmall, numberOf, percentOf, rateText, shareText } from '@/lib/stats/shapes'
+import { unitCount } from '@/lib/text/units'
 import { stripes } from './stripes'
 import { useUs } from './use-us'
 
 const NAMED = 3
 
+export const banLine = ({ champion, elsewhere }: Line) =>
+  `They ban ${champion}${elsewhere ? ` (${rateText(elsewhere)} against others)` : ''}`
+
 const listed = (names: string[]) => [names.slice(0, -1).join(', '), names.at(-1)].join(' and ')
 
-type AnswerProps = { team: string; window: string }
+type AnswerProps = { team: string; window: string; games: number }
 
 /** The first thing on Start: what to do about this opponent, in one name and one sentence. */
-export function Answer({ team, window }: AnswerProps) {
+export function Answer({ team, window, games }: AnswerProps) {
   const us = useUs(team)
-  return us ? <Plan key={`${team}|${us}`} them={team} us={us} window={window} /> : null
+  return us ? (
+    <Plan key={`${team}|${us}`} them={team} us={us} window={window} games={games} />
+  ) : null
 }
 
 /** How often a list like ours held the real ban, beside the plain guess. */
 const oddsOf = (row?: AccuracyRow) => ({
-  value: row?.ours ? percentText(row.ours) : '',
-  sample: row?.ours ? xOfN(row.ours, 'bans') : '',
+  ...(row?.ours ? numberOf(row.ours, 'bans') : { value: '', sample: '' }),
   ...(row?.ours &&
     row.guess && {
-      league: `Plain guess ${percentText(row.guess)}`,
+      league: `plain guess ${rateText(row.guess)}`,
       versus: { own: percentOf(row.ours), league: percentOf(row.guess), percent: true },
     }),
 })
@@ -61,7 +72,6 @@ export function useWaits(them: string, window: string) {
   if (!plan) return undefined
   const { expect, ready, next } = plan
   if (expect.length === 0) return []
-  const more = expect.slice(NAMED)
   const art = (...names: string[]) =>
     stripes(names.flatMap((n) => champions?.find((c) => c.name === n)?.icon ?? []))
   const calls: { name: string; call: Call }[] = [
@@ -72,7 +82,6 @@ export function useWaits(them: string, window: string) {
         page: { ...teamTarget(them, 'matchup', { vs: us }), hash: BANS_FIRST },
         ...art(...expect.slice(0, NAMED)),
         title: expect.slice(0, NAMED).join(', '),
-        note: `${more.length ? `Then ${more.join(' and ')}. ` : ''}How often a ban was in such a list`,
         ...oddsOf(list),
         test: <Holds kind="ban_in_list" />,
       },
@@ -86,10 +95,8 @@ export function useWaits(them: string, window: string) {
         page: teamTarget(them, 'matchup', { vs: us, chosen: ready.line.champion }),
         ...art(ready.champion),
         title: `${ready.champion} for ${ready.line.in_pool_of}`,
-        note: `They ban ${ready.line.champion} against you`,
-        value: percentText(ready.line.rate),
-        league: ready.line.elsewhere ? `Others ${percentText(ready.line.elsewhere)}` : undefined,
-        sample: xOfN(ready.line.rate, 'meetings'),
+        ...numberOf(ready.line.rate, 'games'),
+        league: banLine(ready.line),
         test: <Holds kind="instead_in_list" />,
       },
     })
@@ -101,18 +108,17 @@ export function useWaits(them: string, window: string) {
         page: teamTarget(us, 'draft', { vs: them }),
         ...art(next.champion),
         title: next.in_pool_of ? `${next.champion}, ${next.in_pool_of} plays it` : next.champion,
-        note: `${name(them)} may leave it open`,
-        value: percentText(next.rate),
-        sample: xOfN(next.rate, 'games'),
+        league: `${name(them)} may leave it open`,
+        ...numberOf(next.rate, 'games'),
         test: <Holds kind="ban_in_list" />,
       },
     })
   return calls
 }
 
-type PlanProps = { them: string; us: string; window: string }
+type PlanProps = { them: string; us: string; window: string; games: number }
 
-function Plan({ them, us, window }: PlanProps) {
+function Plan({ them, us, window, games }: PlanProps) {
   const { name } = useTeamList()
   const plan = usePlan(them, us, window)
   const champions = ok(useChampions(once).data)
@@ -130,7 +136,7 @@ function Plan({ them, us, window }: PlanProps) {
       name={ban ? `Ban ${lead}` : lead}
       note={
         ban
-          ? `${ban.in_pool_of ? `${ban.in_pool_of} plays it` : 'They may leave it open'}: ${percentText(ban.rate)} (${xOfN(ban.rate)})`
+          ? `${ban.in_pool_of ? `${ban.in_pool_of} plays it` : 'They may leave it open'}: ${shareText(ban.rate)}`
           : 'The name they ban most'
       }
       test={<Holds kind="ban_in_list" />}
@@ -140,7 +146,8 @@ function Plan({ them, us, window }: PlanProps) {
         { label: 'Beat the forecast', to: teamTarget(them, 'forecast', { vs: us }) },
       ]}
     >
-      Expect {name(them)} to ban {listed(expect.slice(0, NAMED))}.
+      {isSmall({ count: 0, total: games }) ? `Only ${unitCount(games)} so far: expect` : 'Expect'}{' '}
+      {name(them)} to ban {listed(expect.slice(0, NAMED))}.
       {ready && ` Have ${ready.champion} ready for ${ready.line.in_pool_of}.`}
     </Hero>
   )

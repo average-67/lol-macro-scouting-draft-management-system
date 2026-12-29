@@ -1,5 +1,5 @@
 import type { AccuracyKind, AccuracyRow, Flag, Player, Trait } from '@/api/generated'
-import { percentOf, percentText } from '@/lib/stats/shapes'
+import { percentOf, rateText } from '@/lib/stats/shapes'
 
 const MEASURE: Partial<Record<AccuracyKind, { label: string; unit?: '%'; digits?: number }>> = {
   gd15: { label: 'Gold lead at 15:00', digits: 0 },
@@ -46,11 +46,13 @@ export function flagMeasure(f: Flag) {
   }
 }
 
+export const fieldOf = (t: Pick<Trait, 'rank' | 'ranked'>) => Math.max(t.rank, t.ranked)
+
 const isLead = (kind: AccuracyKind) => kind === 'gd15' || kind.includes('_diff_')
 
 export function flagValue(f: Flag) {
   const m = flagMeasure(f)
-  if (!m) return percentText(f)
+  if (!m) return rateText(f)
   const text = m.value.toLocaleString('en-US', {
     minimumFractionDigits: m.digits,
     signDisplay: isLead(f.kind) ? 'exceptZero' : 'auto',
@@ -81,7 +83,7 @@ export const isEarly = (f: Flag) => /^trait_(cs|xp|gold)_/.test(f.kind)
 export type PlayerCall = { flag: Flag; player?: Player; trait?: Trait }
 
 const fromEdge = ({ trait }: PlayerCall) =>
-  trait ? Math.min(trait.rank - 1, trait.ranked - trait.rank) : Infinity
+  trait ? Math.min(trait.rank - 1, fieldOf(trait) - trait.rank) : Infinity
 
 export function playerCalls(flags: Flag[], players: Player[]): PlayerCall[] {
   const best = new Map<string, PlayerCall>()

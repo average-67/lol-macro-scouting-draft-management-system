@@ -14,7 +14,10 @@ function Accuracy() {
   const { q, data } = useAccuracyTable()
   return (
     <>
-      <PageHead title="Accuracy" />
+      <PageHead
+        title="Accuracy"
+        sub="How often our calls were right on later games they had not seen."
+      />
       <Status pending={q.isPending} res={q.data} />
       {data && <Body r={data} />}
     </>

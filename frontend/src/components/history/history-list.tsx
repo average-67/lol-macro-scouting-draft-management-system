@@ -1,7 +1,6 @@
 import { keepPreviousData } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { type HistoryParams, useHistory } from '@/api/generated'
-import { ErrorNotice } from '@/components/errors/error-notice'
 import { FailedNote } from '@/components/errors/failed-note'
 import { ClearAll } from '@/components/filters/filter-panel-parts'
 import { Select } from '@/components/filters/select'
@@ -10,6 +9,7 @@ import { useTop } from '@/components/shared/use-top'
 import { useLinks } from '@/hooks/use-links'
 import { usePageSearch, useTeamList } from '@/hooks/use-teams'
 import type { PageSearch } from '@/lib/nav/page-search'
+import { WindowKind } from '@/lib/nav/window'
 import { errorOf, ok } from '@/lib/query/api'
 import { type HistoryOptions, historyOptions } from '@/lib/text/history-text'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -19,6 +19,16 @@ type Cut = Pick<PageSearch, 'matchVs' | 'matchPick'>
 const NO_CUT: Cut = { matchVs: undefined, matchPick: undefined }
 const KEEP = { query: { placeholderData: keepPreviousData } }
 const LATEST = 6
+
+type EmptyLine = { filtered: boolean; team: string; opponent?: string; ever: boolean }
+
+const emptyLine = ({ filtered, team, opponent, ever }: EmptyLine) => {
+  if (filtered) return 'No series match this filter in this window.'
+  if (!opponent) return 'No series in this window.'
+  return ever
+    ? `${team} and ${opponent} have not met.`
+    : `No series against ${opponent} in this window.`
+}
 
 type HistoryListProps = {
   team: string
@@ -100,13 +110,15 @@ export function HistoryList({
         </p>
       )}
       {q.isPending && <Skeleton role="status" aria-label="Loading" className="late-in h-40" />}
-      {err && <ErrorNotice code={err.code} params={err.params} />}
-      {!h && !err && q.isError && <FailedNote />}
+      {!h && (err || q.isError) && <FailedNote res={q.data} />}
       {h && h.matches.length === 0 && (
         <Note>
-          {oneGame || cuts
-            ? 'No series match this filter in this window.'
-            : `No series${opponent ? ` against ${name(opponent)}` : ''} in this window.`}
+          {emptyLine({
+            filtered: oneGame || cuts,
+            team: name(team),
+            opponent: opponent && name(opponent),
+            ever: !window || window === WindowKind.all,
+          })}
         </Note>
       )}
       <ul className="grid gap-1.5 @lg:grid-cols-2 @[54rem]:grid-cols-3">

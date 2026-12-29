@@ -2,15 +2,16 @@ import type { AccuracyKind, Flag, Player } from '@/api/generated'
 import { useChampions, useFlags, usePlayers } from '@/api/generated'
 import { type Call, CallCards, type CallPage, pictured } from '@/components/shared/call-cards'
 import { Holds } from '@/components/shared/holds'
-import { Block } from '@/components/shared/layout'
+import { Block, Note } from '@/components/shared/layout'
 import { Skeleton } from '@/components/ui/skeleton'
 import { stripes } from './stripes'
 import { useAccuracyTable } from '@/hooks/use-accuracy'
 import { splashOf } from '@/lib/game/head-art'
 import { teamTarget } from '@/lib/nav/nav'
 import { ok } from '@/lib/query/api'
-import { xOfN } from '@/lib/stats/shapes'
+import { isSmall, xOfN } from '@/lib/stats/shapes'
 import {
+  fieldOf,
   flagGap,
   flagLabel,
   flagLeague,
@@ -39,7 +40,8 @@ const teamCall = (f: Flag, icons: string[], page: CallPage): Call => {
     title: flagLabel(f),
     note: NOTE[f.kind],
     value: flagValue(f),
-    league: league && `League ${league.text}`,
+    few: f.value === null && isSmall(f),
+    league: league && `league ${league.text}`,
     versus: league?.versus,
     sample: xOfN(f),
     test: <Holds kind={f.kind} />,
@@ -53,7 +55,7 @@ const playerCall = (
 ): Call => {
   const role = flagLeague(flag)
   const label = flagLabel({ ...flag, subject: null })
-  const rank = trait && `rank ${Math.min(trait.rank, trait.ranked)} of ${trait.ranked}`
+  const rank = trait && `rank ${trait.rank} of ${fieldOf(trait)}`
   return {
     id: `${flag.kind}${flag.subject}`,
     page,
@@ -61,7 +63,7 @@ const playerCall = (
     title: flag.subject ?? '',
     note: rank ? `${label}, ${rank} in ${player?.role}` : label,
     value: flagValue(flag),
-    league: role && `Role ${role.text}`,
+    league: role && `role ${role.text}`,
     versus: role?.versus,
     sample: xOfN(flag),
     test: <Holds kind={flag.kind} />,
@@ -117,7 +119,7 @@ export function HeldCalls({ team, window, cut }: HeldCallsProps) {
       ),
     },
   ]
-  if (groups.every((g) => g.calls.length === 0)) return null
+  const none = groups.every((g) => g.calls.length === 0)
   return (
     <Block
       mark="sword"
@@ -125,7 +127,11 @@ export function HeldCalls({ team, window, cut }: HeldCallsProps) {
       lead={`Only what kept coming back in later games.${cut ? ' Both sides, every game of a series.' : ''}`}
       sub="Only calls that beat a plain guess on later games. A line on the bar is the league."
     >
-      <CallCards groups={groups} />
+      {none ? (
+        <Note>Nothing they do differs from the league and kept coming back.</Note>
+      ) : (
+        <CallCards groups={groups} />
+      )}
     </Block>
   )
 }

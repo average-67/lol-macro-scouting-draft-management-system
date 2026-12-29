@@ -1,6 +1,7 @@
 import { Fragment } from 'react'
+import { Hint } from '@/components/shared/hint'
 import { Block } from '@/components/shared/layout'
-import type { Board, Ledger, PlanCard, PlanGoal } from '@/api/generated'
+import type { Board, Ledger, Option, PlanCard, PlanGoal } from '@/api/generated'
 import { ChampionPicture } from '@/components/shared/champion-picture'
 import { ChampionName, PlayerName, TeamName } from '@/components/shared/names'
 import { Share } from '@/components/shared/share'
@@ -18,7 +19,7 @@ export const Lanes = ({ lanes }: LanesProps) => (
     mark="sword"
     title="Who is ahead in the lanes picked so far?"
     lead="Plus: the first team of the series leads the lane."
-    sub="Expected gold at 15:00, and the meetings of the two champions in that lane."
+    sub="Expected gold at 15:00, and the games in which the two champions met in that lane."
   >
     <Table label="Lanes table">
       <tbody>
@@ -28,7 +29,7 @@ export const Lanes = ({ lanes }: LanesProps) => (
             data-tip={tip(
               `${ROLES[ln.role]}: ${Object.values(ln.champions).join(' against ')}`,
               `${signedText(ln.edge_gold)} gold at 15:00, expected`,
-              `Met: ${gamesLine(ln.met)}`,
+              `Ahead when they met: ${gamesLine(ln.met)}`,
             )}
           >
             <td className="w-24">{ROLES[ln.role]}</td>
@@ -70,7 +71,11 @@ export function SeriesStart({ l, name }: { l: Ledger; name: (s: string) => strin
               <th>Game</th>
               <th>Blue side</th>
               <th>First pick</th>
-              <th>First Selection</th>
+              <th>
+                <Hint tip="The team with the choice takes the side or the place in the pick order.">
+                  Chose the start
+                </Hint>
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -127,6 +132,17 @@ const Thinnest = ({ cards, of }: ThinnestProps) =>
       </Fragment>
     ))
 
+const ofLeague = (o: Option) => !!o.why.find((w) => w.rate)?.code.startsWith('league')
+
+const bySource = (name: string, lists: Option[][], banned?: boolean) =>
+  [false, true]
+    .map((league) => ({
+      name: `${name}, ${league ? 'by league games' : 'by their own games'}`,
+      banned,
+      cells: lists.map((list) => optionEntries(list.filter((o) => ofLeague(o) === league))),
+    }))
+    .filter((row) => row.cells.some((cell) => cell.length > 0))
+
 type SeriesPlanProps = { l: Ledger; name: (s: string) => string }
 
 export function SeriesPlan({ l, name }: SeriesPlanProps) {
@@ -144,11 +160,15 @@ export function SeriesPlan({ l, name }: SeriesPlanProps) {
         label="Plan for the games left"
         columns={teams.map(([team]) => ({ title: name(team), team }))}
         rows={[
-          {
-            name: 'Other first picks',
-            cells: next.map((c) => optionEntries(c.forecast.first_picks)),
-          },
-          { name: 'Bans', banned: true, cells: next.map((c) => optionEntries(c.forecast.bans)) },
+          ...bySource(
+            'Other first picks',
+            next.map((c) => c.forecast.first_picks),
+          ),
+          ...bySource(
+            'Bans',
+            next.map((c) => c.forecast.bans),
+            true,
+          ),
           { name: 'Takes first', cells: next.map((c) => c.goals.map(goalText).join(', ')) },
           {
             name: 'Thinnest pool',

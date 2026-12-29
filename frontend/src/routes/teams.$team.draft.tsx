@@ -46,7 +46,7 @@ function DraftHelper() {
       <>
         <PageHead
           answer={habits}
-          sub={`Pick the opponent to plan the series of ${teams.name(us)}: what is locked, and what to ban and pick next.`}
+          sub={`Choose the opponent to plan the series of ${teams.name(us)}: what is locked, and what to ban and pick next.`}
         />
         {!pending && <NeedOpponent />}
       </>

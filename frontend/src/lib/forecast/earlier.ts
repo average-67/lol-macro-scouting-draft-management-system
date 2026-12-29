@@ -24,10 +24,11 @@ export function earlier(
   ].slice(0, LATEST)
   if (!before.length) return undefined
   const [did, taking] = DID[step.kind]
-  const times = (champion: string) =>
-    `${before.filter((g) => g[taking].includes(champion)).length}/${before.length}`
+  const count = (champion: string) => before.filter((g) => g[taking].includes(champion)).length
+  const times = (champion: string) => `${count(champion)}/${before.length}`
   const [took] = taken
   const first = step.kind === 'pick' && firstPicks(matches, key).get(`${game}|${took}`)
+  if (!first && !count(took)) return undefined
   const line = first
     ? `The first ${took} by ${first.player} for this team, after ${first.before} games`
     : `${team} ${did} ${took} in ${times(took)} games before this one`

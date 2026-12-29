@@ -2,7 +2,7 @@ import type { Player, PoolChampion, Share } from '@/api/generated'
 import { Dashes } from '@/components/shared/bars'
 import { ChampionIcon, TileArt, useSplash } from '@/components/shared/champion-icon'
 import { Hero, type HeroStat, PictureTile } from '@/components/shared/hero'
-import { Tip } from '@/components/shared/hint'
+import { Hint } from '@/components/shared/hint'
 import { LaneLeaders } from '@/components/shared/lane-leaders'
 import { Block } from '@/components/shared/layout'
 import { ChampionName } from '@/components/shared/names'
@@ -29,8 +29,8 @@ const COLUMNS: {
   label: string
   of: (c: PoolChampion) => Share | null | undefined
 }[] = [
-  { label: 'Games on it', of: (c) => c.games },
-  { label: 'Games won', of: (c) => c.won },
+  { label: 'Picked', of: (c) => c.games },
+  { label: 'Won', of: (c) => c.won },
   { label: 'Picked when open', of: (c) => c.open_picked },
 ]
 
@@ -61,7 +61,7 @@ function Pool({ player, list, elsewhere }: PoolProps) {
             key={c.champion}
             data-tip={tip(
               `${player} on ${c.champion}`,
-              `Played: ${gamesLine(c.games)}`,
+              `Picked: ${gamesLine(c.games)}`,
               `Won: ${gamesLine(c.won)}`,
               live(c.open_picked) && `Picked when open: ${gamesLine(c.open_picked)}`,
             )}
@@ -120,21 +120,20 @@ export function PlayerHero({ p, main }: PlayerProps & { main?: PoolChampion }) {
       title={p.role ? capitalise(p.role) : 'Role unknown'}
       lead="On the champion they play most."
       name={<PlayerName name={p.name} />}
-      note={main && `Most on ${main.champion}`}
+      note={
+        main && (
+          <>
+            Most on <ChampionName name={main.champion} />
+          </>
+        )
+      }
       ground={useSplash(main?.champion)}
       stats={stats}
     >
-      <ul className="flex flex-wrap gap-1.5">
+      <ul className="flex flex-wrap gap-x-4 gap-y-1.5">
         {known.map((k) => (
-          <li key={k.label}>
-            <Tip tip={k.why}>
-              <span
-                tabIndex={0}
-                className="inline-block rounded-sm bg-foreground/12 px-2.5 py-1 text-label font-medium"
-              >
-                {k.label}
-              </span>
-            </Tip>
+          <li key={k.label} className="self-center text-label font-medium">
+            <Hint tip={k.why}>{k.label}</Hint>
           </li>
         ))}
         {main && (
@@ -163,7 +162,7 @@ export function AlsoPlays({ c }: { c: PoolChampion }) {
         page: links.champion(c.champion),
         title: c.champion,
         ...numberOf(c.won, 'games won'),
-        league: `Played ${of(c.games)}${live(c.open_picked) ? `, when open ${of(c.open_picked)}` : ''}`,
+        league: `Picked ${of(c.games)}${live(c.open_picked) ? `, when open ${of(c.open_picked)}` : ''}`,
         art: <TileArt name={c.champion} />,
       }}
     />

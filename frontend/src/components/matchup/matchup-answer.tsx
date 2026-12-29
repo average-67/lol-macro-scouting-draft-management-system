@@ -2,9 +2,10 @@ import type { HabitsOut, MatchupOut } from '@/api/generated'
 import { TileArt, useSplash } from '@/components/shared/champion-icon'
 import { Hero, PictureTile } from '@/components/shared/hero'
 import { Holds } from '@/components/shared/holds'
-import type { usePlan } from '@/components/start/answer'
+import { banLine, type usePlan } from '@/components/start/answer'
 import { teamTarget } from '@/lib/nav/nav'
-import { numberOf, percentText, xOfN } from '@/lib/stats/shapes'
+import { numberOf } from '@/lib/stats/shapes'
+import { capitalise } from '@/lib/text/format'
 
 export type Slugs = { team: string; opponent: string }
 
@@ -33,8 +34,8 @@ export function strengthOf({ m, team, opponent, slugs }: StrengthProps) {
     return { name: better, line: `${better} has the edge on season record${but}.` }
   if (s.word === 'close') return { name: 'Close', line: `The two season records are close${but}.` }
   return {
-    name: 'Side by side',
-    line: `${s.reason ? `No verdict: ${REASONS[s.reason]}` : 'No verdict on the season records'}${but}.`,
+    name: 'No verdict',
+    line: `${s.reason ? capitalise(REASONS[s.reason]) : 'The season records give no answer'}${but}.`,
   }
 }
 
@@ -97,8 +98,7 @@ export function BanTile({ plan: { ban }, slugs }: PlanTilesProps) {
       call={{
         page: teamTarget(slugs.team, 'draft', { vs: slugs.opponent }),
         title: ban.champion,
-        value: percentText(ban.rate),
-        sample: xOfN(ban.rate),
+        ...numberOf(ban.rate),
         league: ban.in_pool_of ? `${ban.in_pool_of} plays it` : 'They may leave it open',
         test: <Holds kind="ban_in_list" />,
         art: <TileArt name={ban.champion} />,
@@ -115,9 +115,8 @@ export function ReadyTile({ plan: { ready, next }, slugs }: PlanTilesProps) {
         call={{
           page: teamTarget(slugs.team, 'players', { player: ready.line.in_pool_of }),
           title: ready.champion,
-          value: percentText(ready.line.rate),
-          sample: xOfN(ready.line.rate, 'meetings'),
-          league: `They ban ${ready.line.champion}`,
+          ...numberOf(ready.line.rate),
+          league: banLine(ready.line),
           test: <Holds kind="instead_in_list" />,
           art: <TileArt name={ready.champion} />,
         }}
@@ -130,8 +129,7 @@ export function ReadyTile({ plan: { ready, next }, slugs }: PlanTilesProps) {
         call={{
           page: teamTarget(slugs.team, 'draft', { vs: slugs.opponent }),
           title: next.champion,
-          value: percentText(next.rate),
-          sample: xOfN(next.rate),
+          ...numberOf(next.rate),
           league: next.in_pool_of ? `${next.in_pool_of} plays it` : undefined,
           test: <Holds kind="ban_in_list" />,
           art: <TileArt name={next.champion} />,

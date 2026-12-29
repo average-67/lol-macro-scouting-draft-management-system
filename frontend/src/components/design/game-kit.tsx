@@ -8,7 +8,7 @@ import { ItemRow } from '@/components/shared/item-icon'
 import { Part, Seg } from '@/components/shared/layout'
 import { Table, TableBody, TableCell, TableRow } from '@/components/ui/table'
 import { gamesLine, tip } from '@/lib/stats/tip'
-import { pct } from '@/lib/stats/shapes'
+import { rateText } from '@/lib/stats/shapes'
 import { picture, ROWS } from './sample'
 import { Spec, useSample } from './spec'
 
@@ -86,7 +86,7 @@ export function GameKit() {
                   className="absolute grid size-11 -translate-1/2 place-items-center rounded-full bg-brand/40 text-caption font-bold ring-foreground hover:bg-brand/70 focus-visible:ring-2 aria-pressed:ring-2"
                   style={{ left: `${p.x}%`, top: `${p.y}%` }}
                 >
-                  {share.total < 8 ? `${share.count}/${share.total}` : `${Math.round(pct(share))}%`}
+                  {rateText(share)}
                 </button>
               )
             })}
@@ -98,7 +98,7 @@ export function GameKit() {
           mark="crown"
           title="Champions and items"
           part="ChampionIcon, Spells, ItemRow"
-          use="Always with the name, or the name on hover."
+          use="Always with the name, or the name when you point at it."
         >
           <div className="grid gap-5">
             <ul className="flex flex-wrap gap-4 text-caption text-muted-foreground">

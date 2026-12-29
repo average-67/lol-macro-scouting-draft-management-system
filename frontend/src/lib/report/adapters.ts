@@ -132,7 +132,7 @@ function objectiveEntries(o?: ObjectivesOut): Entry[] {
       ? [
           {
             key: 'obj:dragons',
-            name: 'Dragons taken',
+            name: 'Dragon share',
             unit: 'dragons',
             ...asShare(o.dragon_share.dragons),
           },
@@ -148,11 +148,10 @@ function economyEntries(e?: EconomyOut): Entry[] {
       ? [
           {
             key: 'eco:gd15',
-            name: 'Gold lead at 15:00',
-            detail:
-              e.gd15.gold_at_15 === null
-                ? 'ahead in'
-                : `${signedText(e.gd15.gold_at_15)}, ahead in`,
+            name: 'Ahead in gold at 15:00',
+            ...(e.gd15.gold_at_15 !== null && {
+              detail: `Gold lead at 15:00: ${signedText(e.gd15.gold_at_15)}`,
+            }),
             ...asShare(e.gd15.ahead_in),
           },
         ]

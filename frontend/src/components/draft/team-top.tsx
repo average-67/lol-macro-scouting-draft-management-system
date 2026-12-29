@@ -77,10 +77,10 @@ export function TeamTop({ game, side, team, win, tested, turn }: TeamTopProps) {
           </p>
         </div>
         {win !== undefined && (
-          <p className="text-caption text-muted-foreground max-lg:hidden">
+          <div className="text-caption text-muted-foreground max-lg:hidden">
             <strong className="block text-xl leading-6 text-foreground tabular-nums">{win}%</strong>
-            {tested ? <Holds kind="win_draft" /> : 'to win'}
-          </p>
+            <span className="whitespace-nowrap">to win {tested && <Holds kind="win_draft" />}</span>
+          </div>
         )}
       </div>
       <Bans game={game} slug={slug} side={side} turn={turn?.kind === 'ban' ? turn : undefined} />

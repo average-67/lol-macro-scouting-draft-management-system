@@ -9,7 +9,7 @@ const url = await vi.hoisted(async () => {
 })
 type Go = { search: (now: object) => Record<string, unknown> }
 type MatchRowProps = { go: (string | number | undefined)[] }
-const byWindow: Record<string, string[]> = { all: ['b', 'c'], cup: ['c'] }
+const byWindow: Record<string, string[]> = { all: ['b', 'c'], cup: ['c'], none: [] }
 
 vi.mock('@tanstack/react-router', () => ({
   useNavigate:
@@ -71,4 +71,13 @@ it('keeps the filters in the address, and opens a match on the game with the cha
   expect(rows()).toEqual(['b game 2', 'c game 2'])
   fireEvent.click(screen.getByRole('button', { name: 'Clear all' }))
   expect(Object.values(url.getState()).some(Boolean)).toBe(false)
+})
+
+it('says that two teams have not met instead of blaming a filter', () => {
+  render(<HistoryList team="a" window="none" opponent="d" title="Past" />)
+  expect(screen.getByText('No series against d in this window.')).toBeTruthy()
+  cleanup()
+  byWindow.all = []
+  render(<HistoryList team="a" window="all" opponent="d" title="Past" />)
+  expect(screen.getByText('a and d have not met.')).toBeTruthy()
 })

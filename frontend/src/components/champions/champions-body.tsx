@@ -1,24 +1,21 @@
 import type { ChampionsOut, TeamChampion } from '@/api/generated'
 import { ChampionIcon } from '@/components/shared/champion-icon'
 import { Bento, Tile } from '@/components/shared/bento'
-import { Tip } from '@/components/shared/hint'
 import { PictureTile } from '@/components/shared/hero'
+import { PickTiles } from '@/components/shared/pick-tiles'
 import { Block, SubHead } from '@/components/shared/layout'
 import { EmptyState } from '@/components/shared/section'
-import { Button } from '@/components/ui/button'
+import { useTop } from '@/components/shared/use-top'
 import { Skeleton } from '@/components/ui/skeleton'
-import { useKept } from '@/hooks/use-kept'
 import { useMedia } from '@/hooks/use-media'
 import { useArrival } from '@/hooks/use-arrival'
 import { usePick } from '@/hooks/use-pick'
 import { useTeamList } from '@/hooks/use-teams'
 import { FLEX_GAMES, flexPicks } from '@/lib/draft/flex'
 import { rateText, xOfN } from '@/lib/stats/shapes'
-import { greyClass } from '@/lib/stats/count'
 import { gamesLine, tip } from '@/lib/stats/tip'
 import { capitalise } from '@/lib/text/format'
 import { unitCount } from '@/lib/text/units'
-import { cn } from '@/lib/utils'
 import { ChampionCard, ChampionHero, useBeside } from './champion-card'
 import { LeaguePresence } from './league-presence'
 import { PatchMoves } from './patch-moves'
@@ -32,75 +29,49 @@ type RolePoolProps = {
   onPick: (champion: string) => void
 }
 
+const SHOWN = 6
+const STRETCHED = 4
+
 function RolePool({ role, list, open, onPick }: RolePoolProps) {
-  const [all, setAll] = useKept(`all ${role}`, false)
-  const shown = useMedia('(min-width: 1024px)') ? 12 : 8
+  const top = useTop(role, list, SHOWN)
+  const wide = useMedia('(min-width: 1024px)')
+  const chosen = list.find((roles) => roles[0].champion === open)
+  const rows = chosen && !top.rows.includes(chosen) ? [...top.rows, chosen] : top.rows
   return (
-    <section aria-label={role} className="grid gap-2 @md:grid-cols-[5rem_minmax(0,1fr)]">
-      <div className="pt-2 capitalize">
+    <section aria-label={role} className="min-w-0">
+      <div className="capitalize">
         <SubHead>{role}</SubHead>
       </div>
-      <ul
-        className={cn(
-          'grid gap-1.5',
-          role === 'flex'
-            ? 'grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))]'
-            : 'grid-cols-[repeat(auto-fill,minmax(4.1rem,1fr))]',
-        )}
-      >
-        {(all ? list : list.slice(0, shown)).map((roles) => {
+      <PickTiles
+        label={role}
+        value={open}
+        onPick={onPick}
+        beside={wide && list.length <= STRETCHED}
+        tiles={rows.map((roles) => {
           const { champion, picked } = roles[0]
           const flex = roles.length > 1
-          const games = flex
-            ? `${roles.map((x) => `${x.role} ${x.picked.count}`).join(', ')} of ${unitCount(picked.total)}`
-            : xOfN(picked)
-          const often = roles.map((x) => (flex ? `${x.role} ` : '') + rateText(x.picked))
-          return (
-            <li key={champion}>
-              <Tip
-                tip={tip(
-                  champion,
-                  ...roles.map(
-                    (x) =>
-                      `${flex && x.role ? capitalise(x.role) : 'Picked'}: ${gamesLine(x.picked)}`,
-                  ),
-                )}
-              >
-                <button
-                  type="button"
-                  aria-pressed={open === champion}
-                  aria-label={`${champion}, ${often.join(' ')}, ${role}, ${games}`}
-                  onClick={() => onPick(champion)}
-                  className={cn(
-                    'grid w-full press justify-items-center gap-1 rounded-md p-1.5 text-caption hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring',
-                    greyClass(picked),
-                  )}
-                >
-                  <ChampionIcon name={champion} size={44} />
-                  {often.map((line) => (
-                    <span key={line} className="capitalize">
-                      {line}
-                    </span>
-                  ))}
-                </button>
-              </Tip>
-            </li>
-          )
+          return {
+            key: champion,
+            name: champion,
+            image: <ChampionIcon name={champion} size={36} />,
+            share: flex ? undefined : picked,
+            note: flex
+              ? roles.map((x) => (
+                  <span key={x.role} className="block capitalize">
+                    {x.role} {rateText(x.picked)}
+                  </span>
+                ))
+              : undefined,
+            tip: tip(
+              champion,
+              ...roles.map(
+                (x) => `${flex && x.role ? capitalise(x.role) : 'Picked'}: ${gamesLine(x.picked)}`,
+              ),
+            ),
+          }
         })}
-        {list.length > shown && (
-          <li className="self-center">
-            <Button
-              variant="outline"
-              size="touch"
-              className="w-full px-1"
-              aria-expanded={all}
-              onClick={() => setAll(!all)}
-            >
-              {all ? 'Fewer' : `${list.length - shown} more`}
-            </Button>
-          </li>
-        )}
-      </ul>
+      />
+      {top.toggle}
     </section>
   )
 }
@@ -146,8 +117,8 @@ export function ChampionsBody({ c, team }: ChampionsBodyProps) {
         <Block
           mark="crown"
           title="What do they play?"
-          lead="Pick a champion to see it above and below."
-          sub={`Under each icon: how often they pick it.${flex.length > 0 ? ` Flex: two roles or more, at least ${FLEX_GAMES} games in each.` : ''}`}
+          lead="Press a champion to see it above and below."
+          sub={`Under each name: how often they pick it.${flex.length > 0 ? ` Flex: two roles or more, at least ${FLEX_GAMES} games in each.` : ''}`}
           aside={unitCount(c.games)}
         >
           <div className="grid gap-4">

@@ -20,17 +20,17 @@ type LineListProps = { lines: Line[]; of: string; chosen?: string }
 
 function LineList({ lines, of, chosen }: LineListProps) {
   const links = useLinks(of)
-  if (lines.length === 0) return <Note>Under 2 meetings in this window: no list.</Note>
+  if (lines.length === 0) return <Note>Under 2 games in this window: no list.</Note>
   const gone = chosen && !lines.some((l) => l.champion === chosen)
   const list = (
     <BarList
       stacked
-      unit="meetings"
+      unit="games"
       chosen={chosen}
       items={lines.map((l) => ({
         key: l.champion,
         label: l.champion,
-        name: `${l.champion}, banned in their meetings`,
+        name: `${l.champion}, banned in their games`,
         icon: <ChampionIcon name={l.champion} banned />,
         link: links.champion(l.champion),
         share: l.rate,
@@ -54,7 +54,7 @@ function LineList({ lines, of, chosen }: LineListProps) {
   return (
     <>
       <p role="status" className="mb-2 text-muted-foreground">
-        No meeting of these teams with these filters has a ban on {chosen}.
+        No game of these two teams with these filters has a ban on {chosen}.
       </p>
       {list}
     </>
@@ -115,9 +115,9 @@ export function LinesBlock({ slugs, names, window, gone, side }: LinesBlockProps
     <Block
       mark="ban"
       title={`What does ${by} ban against ${on}?`}
-      lead="Share of their meetings, then against everyone else."
+      lead="Share of the games between them, then against everyone else."
       sub="History only, not a forecast."
-      few="meetings"
+      few="games"
     >
       {q.isPending ? (
         <Skeleton role="status" className="h-24" aria-label="Loading" />

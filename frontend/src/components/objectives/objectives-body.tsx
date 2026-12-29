@@ -157,7 +157,7 @@ export function Body({ o }: { o: ObjectivesOut }) {
         <Block
           mark="turret"
           title="What falls, and when?"
-          lead="Red: enemy turrets they take. Blue: their own that fall."
+          lead="The enemy turrets they take, and their own that fall."
           sub={`How often each turret fell in ${unitCount(o.turrets[0]?.took.total ?? 0)}, and its median time. Drawn from their base, on either side.`}
         >
           <div className="grid items-center gap-x-10 gap-y-6 @3xl:grid-cols-2">

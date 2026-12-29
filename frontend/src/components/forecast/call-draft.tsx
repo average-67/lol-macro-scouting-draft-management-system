@@ -6,6 +6,7 @@ import { StageArt } from '@/components/draft/stage-art'
 import { ChampionIcon } from '@/components/shared/champion-icon'
 import { Holds } from '@/components/shared/holds'
 import { Note } from '@/components/shared/layout'
+import { ChampionName } from '@/components/shared/names'
 import { type Calls, useCalls } from '@/hooks/use-calls'
 import { useLinks } from '@/hooks/use-links'
 import { ROLES } from '@/lib/draft/series'
@@ -97,7 +98,7 @@ export function CallDraft({ replay, series, matches, team, teams, vs }: CallDraf
           {said ? (
             <Outcome
               title={took(turn, teams[0])}
-              taken={turn.taken[0]}
+              taken={<ChampionName name={turn.taken[0]} />}
               said={[
                 { who: 'You said', name: said.name, art: art(said.name), right: said.you },
                 {
@@ -217,7 +218,7 @@ function Steps({ turns, calls, team, why }: StepsProps) {
             Game {turn.game}: {took(turn, team)}
           </p>
           <h3 className="font-heading text-[calc(32px*var(--fs,1))] leading-10 font-bold">
-            {turn.taken[0]}
+            <ChampionName name={turn.taken[0]} />
           </h3>
           <p className="text-pretty">{why(turn)}</p>
           {you && (

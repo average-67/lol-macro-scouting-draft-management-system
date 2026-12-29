@@ -31,7 +31,7 @@ export function GonePicker({ gone }: { gone: string[] }) {
           type="button"
           aria-label={`Put ${c} back`}
           onClick={() => set(gone.filter((g) => g !== c))}
-          className="flex min-h-8 items-center gap-1.5 rounded-md border border-input pr-2 pl-1 text-label hover:border-brand hover:bg-accent-tint focus-visible:outline-2 focus-visible:outline-ring"
+          className="tap flex min-h-8 items-center gap-1.5 rounded-md border border-input pr-2 pl-1 text-label hover:border-brand hover:bg-accent-tint focus-visible:outline-2 focus-visible:outline-ring"
         >
           <ChampionIcon name={c} size={24} banned />
           {c}

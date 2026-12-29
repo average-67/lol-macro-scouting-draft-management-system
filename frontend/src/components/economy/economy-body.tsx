@@ -9,9 +9,9 @@ import { Bento, Tile } from '@/components/shared/bento'
 import { Block } from '@/components/shared/layout'
 import { LevelTimes } from '@/components/shared/level-times'
 import { sampleLine } from '@/lib/stats/count'
-import { countText, GREY_UNDER, numberOf, percent, solid, xOfN } from '@/lib/stats/shapes'
+import { countText, GREY_UNDER, numberOf, percent, solid } from '@/lib/stats/shapes'
 import { fewNote, gapLine, tip } from '@/lib/stats/tip'
-import { capitalise } from '@/lib/text/format'
+import { capitalise, sampleText } from '@/lib/text/format'
 import { mainOf, useFive } from '@/hooks/use-five'
 import { useLineup } from '@/hooks/use-lineup'
 import { useTeamName } from '@/hooks/use-teams'
@@ -39,9 +39,9 @@ function GoldHero({ e }: { e: EconomyOut }) {
       mark="gold"
       title="How is their early gold?"
       lead="Mean gold lead at 15:00. The league's is 0."
-      sub="Plates and wards are averages over the games with a value, beside the league's."
+      sub="Turret plates and control wards are averages over the games with a value, beside the league's."
       name={gd15?.gold_at_15 != null ? `${signedText(gd15.gold_at_15)} gold` : 'Too few games'}
-      note={gd15 && `at 15:00, mean of ${xOfN(gd15.games)}`}
+      note={gd15 && `at 15:00, mean of ${sampleText(gd15.games)}`}
       test={gd15 && <Holds kind={gd15.kind ?? 'gd15'} />}
       ground={useSplash(mainOf(five, best?.role))}
       stats={[
@@ -49,22 +49,22 @@ function GoldHero({ e }: { e: EconomyOut }) {
         ...(plates?.plates_per_game != null
           ? [
               {
-                label: 'Plates a game',
+                label: 'Turret plates a game',
                 value: two(plates.plates_per_game),
                 test: <Holds kind={plates.kind ?? 'outer_plates'} />,
-                sample: `league ${plates.league_plates_per_game == null ? '—' : two(plates.league_plates_per_game)}`,
-                tip: `Turret plates before 14:00, all three lanes, ${xOfN(plates.games)}`,
+                league: `league ${plates.league_plates_per_game == null ? '—' : two(plates.league_plates_per_game)}`,
+                tip: `Turret plates before 14:00, all three lanes, ${sampleText(plates.games)}`,
               },
             ]
           : []),
         ...(wards?.buys_per_min != null
           ? [
               {
-                label: 'Wards a minute',
+                label: 'Control wards a minute',
                 value: two(wards.buys_per_min),
                 test: <Holds kind={wards.kind ?? 'control_wards'} />,
-                sample: `league ${wards.league_buys_per_min == null ? '—' : two(wards.league_buys_per_min)}`,
-                tip: `Control wards bought, ${xOfN(wards.games)}`,
+                league: `league ${wards.league_buys_per_min == null ? '—' : two(wards.league_buys_per_min)}`,
+                tip: `Control wards bought, ${sampleText(wards.games)}`,
               },
             ]
           : []),
@@ -98,6 +98,17 @@ const goldSteps = (ladder: EconomyOut['ladder']): GapStep[] =>
     ]
   })
 
+type RoleNameProps = { name: string; role: string }
+
+const RoleName = ({ name, role }: RoleNameProps) => (
+  <>
+    {name}
+    <span className="inline-block whitespace-pre text-muted-foreground capitalize">
+      {` ${role}`}
+    </span>
+  </>
+)
+
 type Lineup = ReturnType<typeof useLineup>
 
 const laneGaps = (roles: EconomyOut['roles'], { lineup, player }: Lineup): GapItem[] =>
@@ -109,7 +120,11 @@ const laneGaps = (roles: EconomyOut['roles'], { lineup, player }: Lineup): GapIt
           {
             key: r.role,
             link: laner && player(laner.name),
-            label: <span className="capitalize">{r.role}</span>,
+            label: laner ? (
+              <RoleName name={laner.name} role={r.role} />
+            ) : (
+              <span className="capitalize">{r.role}</span>
+            ),
             value: r.gold_diff_15,
             league: 0,
             text: signedText(r.gold_diff_15),
@@ -133,14 +148,7 @@ const farmGaps = (players: EconomyOut['players'], to: Lineup['player']): GapItem
       {
         key: p.role,
         link: to(p.name),
-        label: (
-          <>
-            {p.name}
-            <span className="inline-block whitespace-pre text-muted-foreground capitalize">
-              {` ${p.role}`}
-            </span>
-          </>
-        ),
+        label: <RoleName name={p.name} role={p.role} />,
         value: own,
         league,
         text: cs(own),

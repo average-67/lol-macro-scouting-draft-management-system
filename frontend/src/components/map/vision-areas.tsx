@@ -88,7 +88,7 @@ export function BusiestCells({
       title="Where exactly?"
       lead={
         pinned === null || emptyPin
-          ? 'Point at a row to light its cell on both maps, press its cell numbers to pin it.'
+          ? 'Point at a row to light its cell on both maps. Press its cell numbers to pin it.'
           : 'Pinned cell only. Press it again to clear.'
       }
       aside={unitCount(games)}
@@ -106,7 +106,10 @@ export function BusiestCells({
         <TableHeader>
           <TableRow>
             <TableHead>Area</TableHead>
-            <TableHead data-tip="Across from the left edge and down from the top of the map">
+            <TableHead
+              tabIndex={0}
+              data-tip="Across from the left edge and down from the top of the map"
+            >
               Cell, % across and down
             </TableHead>
             <TableHead>They, a game</TableHead>

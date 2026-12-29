@@ -1,15 +1,18 @@
+import { Fragment } from 'react'
 import type { ItemCount, PlayerItems } from '@/api/generated'
 import { TileArt, useSplash } from '@/components/shared/champion-icon'
 import { Hero, PictureTile } from '@/components/shared/hero'
 import { Holds } from '@/components/shared/holds'
 import { ItemIcon } from '@/components/shared/item-icon'
 import { PlayerName } from '@/components/players/player-name'
+import { PlayerName as PlayerLink } from '@/components/shared/names'
 import { mainOf, useFive } from '@/hooks/use-five'
 import { usePageSearch, useRouteTeam } from '@/hooks/use-teams'
 import { itemImage } from '@/lib/game/ddragon'
 import { teamTarget } from '@/lib/nav/nav'
-import { numberOf, percent, solid, xOfN } from '@/lib/stats/shapes'
-import { capitalise, clock } from '@/lib/text/format'
+import { numberOf, percent, solid } from '@/lib/stats/shapes'
+import { capitalise, clock, clockGap, sampleText } from '@/lib/text/format'
+import { unitCount } from '@/lib/text/units'
 
 const CLEAR_GAP = 30 // seconds
 
@@ -43,14 +46,24 @@ const buildersOf = (players: PlayerItems[], item: string) =>
     })
     .sort((a, b) => percent(b.rate) - percent(a.rate))
 
+type Builder = { name: string; as: string }
+
 /** "B builds it first. A, C build it in the first two." */
-const buildLine = (builders: { name: string; as: string }[]) =>
-  [...new Set(builders.map((b) => b.as))]
-    .map((as) => {
-      const names = builders.filter((b) => b.as === as).map((b) => b.name)
-      return `${names.join(', ')} ${names.length > 1 ? 'build' : 'builds'} it ${as}.`
-    })
-    .join(' ')
+const BuildLine = ({ builders }: { builders: Builder[] }) =>
+  [...new Set(builders.map((b) => b.as))].map((as) => {
+    const names = builders.filter((b) => b.as === as).map((b) => b.name)
+    return (
+      <Fragment key={as}>
+        {names.map((name, i) => (
+          <Fragment key={name}>
+            {i > 0 && ', '}
+            <PlayerLink name={name} />
+          </Fragment>
+        ))}{' '}
+        {names.length > 1 ? 'build' : 'builds'} it {as}.{' '}
+      </Fragment>
+    )
+  })
 
 type PickedProps = { players: PlayerItems[]; item: string }
 
@@ -75,18 +88,19 @@ export function PickedItem({ players, item }: PickedProps) {
       stats={builders.slice(0, 3).map((b) => ({ label: b.name, ...numberOf(b.rate) }))}
       actions={[{ label: 'All items', to: teamTarget(team, 'items', { window }) }]}
     >
-      {first ? buildLine(builders) : `Nobody builds ${item} early in this window.`}
+      {first ? <BuildLine builders={builders} /> : `Nobody builds ${item} early in this window.`}
     </Hero>
   )
 }
 
 /** The player whose first item stands out. */
-export function FirstItemHero({ top }: { top?: Gap }) {
+export function FirstItemHero({ top, games }: { top?: Gap; games: number }) {
   const ground = useSplash(mainOf(useFive(), top?.p.name))
   if (!top)
     return (
       <Hero mark="potion" title="Whose first item stands out?" name="Too few games">
-        No first item can be timed in this window.
+        No player can be compared with the league yet: the most anyone has with item detail is{' '}
+        {unitCount(games)}.
       </Hero>
     )
   const { p, own, league, gap } = top
@@ -96,25 +110,33 @@ export function FirstItemHero({ top }: { top?: Gap }) {
       title="Whose first item stands out?"
       lead="The widest gap to the league in the same role."
       sub="Median game clock of the first finished item, 1,500 gold or more."
-      name={<PlayerName name={p.name} />}
+      name={
+        <PlayerName name={p.name}>
+          <PlayerLink name={p.name} />
+        </PlayerName>
+      }
       note={capitalise(p.role)}
       test={<Holds kind="first_item_clock" />}
       ground={ground}
       stats={[
-        { label: 'Usual time', value: clock(own), sample: xOfN(p.first_item_games) },
-        { label: 'League', value: clock(league), sample: 'same role' },
+        {
+          label: 'Usual time',
+          value: clock(own),
+          sample: sampleText(p.first_item_games),
+          league: `league ${clock(league)}`,
+        },
         { label: 'By 12:00', ...numberOf(p.first_item_by_12) },
       ]}
     >
       {Math.abs(gap) < CLEAR_GAP
-        ? 'No first item of theirs comes 30 seconds earlier or later than the league’s.'
-        : `Finishes a first item ${Math.abs(gap)} seconds ${gap < 0 ? 'earlier' : 'later'} than the league.`}
+        ? `No first item of theirs comes ${clock(CLEAR_GAP)} earlier or later than the league’s.`
+        : `Finishes a first item ${clockGap(own, league)} than the league.`}
     </Hero>
   )
 }
 
 /** Another player off the league's time. */
-export function GapTile({ p, own, league, gap }: Gap) {
+export function GapTile({ p, own, league }: Gap) {
   const team = useRouteTeam() ?? ''
   const { window } = usePageSearch()
   const champion = mainOf(useFive(), p.name)
@@ -124,9 +146,9 @@ export function GapTile({ p, own, league, gap }: Gap) {
       call={{
         page: teamTarget(team, 'players', { window, player: p.name }),
         title: p.name,
-        value: `${gap < 0 ? '−' : '+'}${Math.abs(gap)} s`,
+        value: clockGap(own, league) ?? clock(own),
         sample: `${clock(own)}, league ${clock(league)}`,
-        league: xOfN(p.first_item_games),
+        league: sampleText(p.first_item_games),
         art: champion && <TileArt name={champion} />,
       }}
     />

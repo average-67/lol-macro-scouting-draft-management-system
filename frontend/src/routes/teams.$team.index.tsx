@@ -53,7 +53,7 @@ function Start() {
           {/* drawn out of sight until its first rows are known, so that nothing jumps */}
           <Bento page="start" className={cn(loading && 'hidden')}>
             <Tile id="answer" span={waits?.length === 0 ? 9 : 6} tall narrow="row">
-              <Answer team={team} window={h.window.key} />
+              <Answer team={team} window={h.window.key} games={h.games} />
             </Tile>
             {first}
             {matches.length > 0 && (

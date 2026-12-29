@@ -110,7 +110,7 @@ export function SidebarContext({ team, rail = false }: ContextProps) {
           title={opp ? `vs ${opp.name}` : 'No opponent set'}
           lines={
             vsState === 'need' ? (
-              <span className={need}>Pick an opponent</span>
+              <span className={need}>Choose one</span>
             ) : opp ? (
               <span className="mt-0.5 flex items-center gap-1.5 text-caption text-muted-foreground">
                 {place?.flag && <Flag src={place.flag} />}
@@ -121,7 +121,7 @@ export function SidebarContext({ team, rail = false }: ContextProps) {
                 </span>
               </span>
             ) : (
-              <span className={caption}>Pick an opponent</span>
+              <span className={caption}>Choose one</span>
             )
           }
         />

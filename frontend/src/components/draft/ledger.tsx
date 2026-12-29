@@ -16,7 +16,6 @@ import { Holds } from '@/components/shared/holds'
 import { openComfort } from '@/lib/draft/series'
 import { xOfN } from '@/lib/stats/shapes'
 import { gamesLine, tip } from '@/lib/stats/tip'
-import { cn } from '@/lib/utils'
 import { signedText, unitCount } from '@/lib/text/units'
 
 type ChampionsProps = { names: string[]; of: string }
@@ -64,14 +63,7 @@ export function ComfortLeft({ l }: { l: Ledger }) {
                     <span className="w-20 shrink-0 truncate font-medium">
                       <PlayerName name={p.player} of={team} />
                     </span>
-                    <span
-                      className={cn(
-                        'w-12 shrink-0 text-label',
-                        p.open.length <= 1 && 'text-negative',
-                      )}
-                    >
-                      {p.open.length} left
-                    </span>
+                    <span className="w-12 shrink-0 text-label">{p.open.length} left</span>
                     <span className="flex min-w-0 flex-wrap gap-1">
                       {p.open.map((c) => (
                         <ChampionPicture key={c} of={team} name={c} size={26} />
@@ -132,16 +124,14 @@ export function LaneAnswers({ l, us, them }: SidesProps) {
                           `${o.champion} into ${a.champion}: ${signedText(o.edge_gold)} gold at 15:00`,
                           `${unitCount(o.lane_games)} of ${o.champion} in the role`,
                           o.met.total > 0
-                            ? `${a.champion} behind in ${gamesLine(o.met, 'meetings')}`
+                            ? `${a.champion} behind when they met: ${gamesLine(o.met)}`
                             : 'Never met',
                         )}
                       >
                         <ChampionIcon name={o.champion} size={20} />
                         <ChampionName name={o.champion} of={other(a.team)} />{' '}
                         <span className="font-medium">{signedText(o.edge_gold)}</span>
-                        <span className="xn">
-                          {o.met.total > 0 ? xOfN(o.met, 'meetings') : 'never met'}
-                        </span>
+                        <span className="xn">{o.met.total > 0 ? xOfN(o.met) : 'never met'}</span>
                       </li>
                     ))}
                     {a.open.length === 0 && <li className="text-faint">none open</li>}

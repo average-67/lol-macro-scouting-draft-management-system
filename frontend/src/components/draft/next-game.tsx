@@ -3,6 +3,7 @@ import type { Ledger } from '@/api/generated'
 import { ChampionIcon } from '@/components/shared/champion-icon'
 import { Holds } from '@/components/shared/holds'
 import { Block, Part } from '@/components/shared/layout'
+import { PlayerName } from '@/components/shared/names'
 import { Button } from '@/components/ui/button'
 import { ROLES } from '@/lib/draft/series'
 import { cn } from '@/lib/utils'
@@ -39,12 +40,11 @@ export function NextGame({ l, name }: NextGameProps) {
               {seats.map((s) => {
                 const left = s.champions.filter((c) => !banned.includes(c)).slice(0, LIKELIEST)
                 return (
-                  <li
-                    key={s.role}
-                    className="row-live flex items-center gap-3 py-2 @max-md:flex-wrap"
-                  >
+                  <li key={s.role} className="flex items-center gap-3 py-2 @max-md:flex-wrap">
                     <span className="w-22 shrink-0">
-                      <span className="block truncate font-medium">{s.player}</span>
+                      <span className="block font-medium break-words">
+                        <PlayerName name={s.player} of={team} />
+                      </span>
                       <span className="block text-caption text-muted-foreground">
                         {ROLES[s.role]}
                       </span>
@@ -58,6 +58,7 @@ export function NextGame({ l, name }: NextGameProps) {
                             type="button"
                             aria-pressed={gone}
                             aria-label={`Ban ${c}`}
+                            data-tip={gone ? `${c} banned` : c}
                             onClick={() => flip(c)}
                             className={cn(
                               'press rounded-md p-0.5 hover:bg-foreground/15 focus-visible:outline-2 focus-visible:outline-ring',

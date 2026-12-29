@@ -58,6 +58,6 @@ describe('LinesBlock', () => {
 
   it('says why the other side has no list', () => {
     show('target')
-    expect(screen.getByText(/Under 2 meetings/)).toBeTruthy()
+    expect(screen.getByText(/Under 2 games/)).toBeTruthy()
   })
 })

@@ -58,7 +58,7 @@ function Cell({ level, at, who, named, room }: CellProps) {
       <div className="font-medium tabular-nums">{clock(at?.clock_s)}</div>
       {!small && <div>{clockGap(at.clock_s, at.league_clock_s)}</div>}
       <div className="text-caption text-muted-foreground tabular-nums">
-        <span className="sr-only">League {clock(at?.league_clock_s)}, </span>
+        <span className="block">league {clock(at?.league_clock_s)}</span>
         {at && sampleText(at.games)}
       </div>
     </div>

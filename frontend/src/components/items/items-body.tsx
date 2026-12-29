@@ -124,11 +124,14 @@ export function ItemsBody({ i }: { i: ItemsOut }) {
   const unbuilt = !!pick && !i.players.some((p) => p.first_items.some((x) => x.item === pick))
   return (
     <Bento page="items">
-      <Tile id="answer" span={beside ? 8 : 12} tall narrow="row">
+      <Tile id="answer" span={beside ? 8 : 12} tall={!!(pick || top)} narrow="row">
         {pick ? (
           <PickedItem key={pick} players={i.players} item={pick} />
         ) : (
-          <FirstItemHero top={top} />
+          <FirstItemHero
+            top={top}
+            games={Math.max(0, ...i.players.map((p) => p.first_item_games.total))}
+          />
         )}
       </Tile>
       {next && (

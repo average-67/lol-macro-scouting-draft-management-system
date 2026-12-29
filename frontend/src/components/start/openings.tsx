@@ -2,7 +2,7 @@ import type { HabitsOut } from '@/api/generated'
 import { useAccuracyRow } from '@/hooks/use-accuracy'
 import { gamesLine } from '@/lib/stats/tip'
 import { BarList } from '../shared/bars'
-import { Block, Part } from '../shared/layout'
+import { Block, Note, Part } from '../shared/layout'
 import type { TestedCall } from '../shared/holds-up'
 
 const START = (s: HabitsOut['starts'][number]) =>
@@ -12,7 +12,7 @@ const START = (s: HabitsOut['starts'][number]) =>
 export function StartsBlock({ h }: { h: HabitsOut }) {
   return (
     <Block
-      mark="turret"
+      mark="nexus"
       title="Which start do they take?"
       lead="Bar past the line: more often than the league."
       sub="Side and pick order at the start of each game, out of all their games."
@@ -58,15 +58,15 @@ export function SwitchBlock({ h }: { h: HabitsOut }) {
     { when: 'win' as const, s: h.after_win },
     { when: 'loss' as const, s: h.after_loss },
   ].flatMap(({ when, s }) => (s ? [{ when, s }] : []))
-  if (after.length === 0) return null
   return (
     <Block
-      mark="level"
+      mark="nexus"
       title="Do they change sides in a series?"
       lead="Their next game after a win and after a loss."
       sub="Out of their games after a win or a loss in the same series."
     >
       <div className="grid gap-4">
+        {after.length === 0 && <Note>No second game of a series in these games.</Note>}
         {after.map((a) => (
           <Part key={a.when} title={`After a ${a.when}`}>
             <BarList unit="games" items={afterItems(a, tested)} />

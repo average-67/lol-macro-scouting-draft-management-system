@@ -18,7 +18,7 @@ export const Mark = ({ right }: { right: boolean }) => {
 type OutcomeProps = {
   /** who took what */
   title: string
-  taken: string
+  taken: ReactNode
   said: Said[]
   /** what earlier series show for it */
   why?: string

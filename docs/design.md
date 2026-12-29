@@ -35,7 +35,7 @@ One ladder of twelve greys (`--ink-1` to `--ink-12`), the same in both apps, and
 | `side-1` | `#0397ab` | `#005a82` | blue side |
 | `side-2` | `#0be0cf` | `#006a76` | red side |
 | `chart-1` | `#0be0cf` | `#007f8e` | first series |
-| `chart-2` | `#dfc590` | `#a37c2c` | second series |
+| `chart-2` | `#dfc590` | `#735520` | second series |
 | `chart-3` | `#2ee6c5` | `#086456` | third series |
 | `chart-5` | `#7a8a9e` | `#4c5662` | the rest, the dots of the league |
 | `positive` | `#5bd68a` | `#0f6037` | win |

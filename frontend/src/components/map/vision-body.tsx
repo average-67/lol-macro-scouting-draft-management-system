@@ -1,4 +1,5 @@
-import { countText, isSmall, numberOf, pct } from '@/lib/stats/shapes'
+import { countText, isSmall, numberOf, pct, shareText, wholePercent } from '@/lib/stats/shapes'
+import { pointsLine, tip } from '@/lib/stats/tip'
 import { useMemo, useState } from 'react'
 import type { MapOut, MapPhase } from '@/api/generated'
 import { MAP_IMAGE } from '@/components/shared/champion-icon'
@@ -71,17 +72,20 @@ function AreaHero({ rows, noun, games, leagueGames, points, grid }: AreaHeroProp
       }
       stats={
         top && [
-          { label: 'Their share', ...numberOf(top.rate, noun) },
+          {
+            label: 'Their share',
+            ...numberOf(top.rate, noun),
+            league: top.league === undefined ? undefined : `league ${wholePercent(top.league)}`,
+            tip:
+              top.league === undefined
+                ? undefined
+                : tip(
+                    `Share of their ${noun}: ${AREA_LABEL[top.area]}`,
+                    shareText(top.rate, noun),
+                    pointsLine(pct(top.rate), top.league, 'the league', unitCount(leagueGames)),
+                  ),
+          },
           { label: 'A game', value: perGame(top.rate.count, games), sample: unitCount(games) },
-          ...(top.league === undefined
-            ? []
-            : [
-                {
-                  label: 'League',
-                  value: `${Math.round(top.league)}%`,
-                  sample: unitCount(leagueGames),
-                },
-              ]),
         ]
       }
     >

@@ -8,7 +8,7 @@ import { Share as ShareText } from './share'
 import { Holds } from './holds'
 import { Seg } from './layout'
 import { capitalise } from '@/lib/text/format'
-import { unitCount } from '@/lib/text/units'
+import { signedText, unitCount } from '@/lib/text/units'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useCarriedSearch } from '@/hooks/use-carried-search'
 import { useLinks } from '@/hooks/use-links'
@@ -27,7 +27,7 @@ export function LaneLeaders({
 }) {
   return (
     <Popover.Root>
-      <Popover.Trigger className="cursor-pointer rounded-md border border-input px-2 py-0.5 pointer-coarse:min-h-10 text-label text-muted-foreground hover:text-foreground">
+      <Popover.Trigger className="tap cursor-pointer rounded-md border border-input px-2 py-0.5 text-label text-muted-foreground hover:text-foreground">
         {label}
       </Popover.Trigger>
       <Popover.Portal>
@@ -79,7 +79,7 @@ function Leaders({ champion, role: start }: { champion: string; role?: Role | nu
               <span className="flex-1">
                 <GoLink go={links.champion(l.champion)}>{l.champion}</GoLink>
               </span>
-              <span className="font-medium">+{l.edge_gold}</span>
+              <span className="font-medium">{signedText(l.edge_gold)}</span>
               <span className="xn" data-tip="Meetings where the asked champion was behind at 15:00">
                 {l.met.total > 0 ? <ShareText share={l.met} unit="games" compact /> : 'never met'}
               </span>

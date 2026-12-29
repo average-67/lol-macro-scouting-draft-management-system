@@ -1,12 +1,14 @@
-import { PlayerFlag, PlayerRegion } from '@/components/shared/player-flag'
+import type { ReactNode } from 'react'
+import { PlayerFlag } from '@/components/shared/player-flag'
 
 /** A player as the name of a hero, with where they are from. */
-export const PlayerName = ({ name }: { name: string }) => (
+type PlayerNameProps = { name: string; children?: ReactNode }
+
+export const PlayerName = ({ name, children = name }: PlayerNameProps) => (
   <span className="flex flex-wrap items-center gap-x-3">
-    {name}
+    {children}
     <span className="flex items-center text-section tracking-normal">
       <PlayerFlag handle={name} />
-      <PlayerRegion handle={name} />
     </span>
   </span>
 )

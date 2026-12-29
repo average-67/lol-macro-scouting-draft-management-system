@@ -39,7 +39,7 @@ const READ: { [K in keyof PageSearch]-?: (v: unknown) => PageSearch[K] } = {
   window: textOrNumber,
   vs: text,
   side: (v) => (v === 'blue' || v === 'red' ? v : undefined),
-  game: (v) => ([1, 2, 3, 4, 5].includes(Number(v)) ? Number(v) : undefined),
+  game: (v) => (Number.isInteger(Number(v)) && Number(v) > 0 ? Number(v) : undefined),
   gone: text,
   pick: text,
   item: text,

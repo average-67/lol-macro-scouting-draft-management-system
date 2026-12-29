@@ -1,17 +1,17 @@
 import type { Share, Turret } from '@/api/generated'
 import { Note } from '@/components/shared/layout'
 import { LEAGUE_DOT } from '@/components/shared/legend'
-import { Against } from '@/components/shared/row'
 import { TimeDots } from '@/components/shared/time-dots'
-import { isSmall, xOfN } from '@/lib/stats/shapes'
+import { fraction, isSmall } from '@/lib/stats/shapes'
 import { gamesLine, tip } from '@/lib/stats/tip'
 import { clock, clockLine } from '@/lib/text/format'
+import { cn } from '@/lib/utils'
 import { TURRET } from './objective-data'
 
 const MARKS = [
-  { key: 'take', name: 'Enemy turret they take', look: 'bg-rift-red' },
+  { key: 'take', name: 'Enemy turret they take', look: 'bg-chart-1' },
   { key: 'league', name: 'League', look: LEAGUE_DOT },
-  { key: 'lose', name: 'Own turret they lose', look: 'bg-rift-blue' },
+  { key: 'lose', name: 'Own turret they lose', look: 'bg-chart-2' },
 ]
 
 const dot = (key: string, what: string, sec: number | null, r: Share) => ({
@@ -19,6 +19,15 @@ const dot = (key: string, what: string, sec: number | null, r: Share) => ({
   seconds: r.total > 0 ? sec : null,
   tip: tip(`${what} at ${clock(sec)}`, gamesLine(r)),
 })
+
+type ClockProps = { what: string; seconds: number | null; games: Share }
+
+const Clock = ({ what, seconds, games }: ClockProps) => (
+  <span className={cn('block whitespace-nowrap', isSmall(games) && 'text-muted-foreground')}>
+    {what} <span className="font-medium">{clock(seconds)}</span>{' '}
+    <span className="xn">{fraction(games)}</span>
+  </span>
+)
 
 function row(t: Turret) {
   const name = TURRET(t.turret)
@@ -32,12 +41,13 @@ function row(t: Turret) {
     key: t.turret,
     label: name.replace(' turret', '').replace(' lane, ', ' '),
     value: (
-      <Against
-        text={<span className="font-medium">{clock(t.clock_s)}</span>}
-        league={t.league_clock_s === null ? undefined : clock(t.league_clock_s)}
-        sample={xOfN(t.took)}
-        few={few}
-      />
+      <>
+        <Clock what="take" seconds={t.clock_s} games={t.took} />
+        <Clock what="lose" seconds={t.lost_clock_s} games={t.lost} />
+        {t.league_clock_s !== null && (
+          <span className="xn block">league {clock(t.league_clock_s)}</span>
+        )}
+      </>
     ),
     dots,
     few,

@@ -21,6 +21,8 @@ export const at = ({ u, v }: { u: number; v: number }) => ({
 })
 export const PLATE = 'rounded-xs bg-background/80 px-1 text-mark whitespace-nowrap'
 
+const BASE = 'absolute bg-background'
+
 export function Landmarks({ skip }: { skip?: (m: Landmark) => boolean }) {
   return (
     <span aria-hidden className="pointer-events-none absolute inset-0">
@@ -60,8 +62,8 @@ export const RiftMap = ({ skip, className, children }: RiftMapProps) => (
       className="size-full opacity-60 saturate-50 [[data-theme=light]_&]:opacity-40"
     />
     <Landmarks skip={skip} />
-    <span className={cn(PLATE, 'absolute bottom-0 left-0', SIDES.blue)}>Their base</span>
-    <span className={cn(PLATE, 'absolute top-0 right-0', SIDES.red)}>Enemy base</span>
+    <span className={cn(PLATE, BASE, 'bottom-0 left-0', SIDES.blue)}>Their base</span>
+    <span className={cn(PLATE, BASE, 'top-0 right-0', SIDES.red)}>Enemy base</span>
     {children}
   </div>
 )

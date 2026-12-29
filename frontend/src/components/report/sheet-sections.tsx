@@ -180,13 +180,13 @@ export const BLOCKS: SheetBlock[] = [
     'head-to-head',
     'Head to head',
     (d) => d.headToHead,
-    'Fewer than 2 meetings in this window.',
+    'Fewer than 2 games against each other in this window.',
   ),
   facts('held', 'Tested calls', (d) => d.held, 'No tested call for them in this window.'),
 ]
 
 export const LAYOUTS: ReadyLayout[] = [
-  { id: 'full', label: 'Full' },
+  { id: 'full', label: 'Full report' },
   { id: 'page', label: 'One page', sections: ['tendencies', 'lineup', 'objectives'] },
   { id: 'draft', label: 'Draft', sections: ['lineup', 'plan', 'series', 'head-to-head'] },
 ]

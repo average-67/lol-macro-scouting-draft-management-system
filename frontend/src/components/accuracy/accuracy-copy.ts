@@ -143,8 +143,8 @@ const TESTS: Record<AccuracyKind, Test> = {
   },
   vision: team('Vision score a minute'),
   wards_cleared: team('Wards cleared a minute'),
-  dragon_share: team('Share of the dragons'),
-  outer_plates: team('Outer-turret plates'),
+  dragon_share: team('Dragon share'),
+  outer_plates: team('Turret plates'),
   control_wards: team('Control wards bought'),
   fresh_picks: {
     name: 'Champions played for the first time',

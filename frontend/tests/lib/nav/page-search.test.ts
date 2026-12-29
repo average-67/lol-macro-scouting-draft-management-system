@@ -10,10 +10,11 @@ it('keeps only the keys a page names and reads an empty window as none', () => {
   expect(read({ window: 2026, side: 'green' })).toEqual({ window: '2026', side: undefined })
 })
 
-it('reads the game in the series as a number from 1 to 5', () => {
+it('reads the game in the series as a whole number over 0', () => {
   const read = pageSearch('game')
   expect(read({ game: '3' })).toEqual({ game: 3 })
-  expect(read({ game: 9 })).toEqual({ game: undefined })
+  expect(read({ game: 9 })).toEqual({ game: 9 })
+  expect(read({ game: 1.5 })).toEqual({ game: undefined })
   expect(read({ game: '' })).toEqual({ game: undefined })
 })
 

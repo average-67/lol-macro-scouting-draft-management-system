@@ -30,7 +30,7 @@ export function Counts({ rows, by, into }: CountsProps) {
             {rows.map((r) => (
               <TableRow
                 key={r.champion}
-                data-tip={shareTip(r.champion, r.rate, undefined, 'meetings')}
+                data-tip={shareTip(r.champion, r.rate, undefined, 'games')}
               >
                 <TableCell>
                   <span className="flex items-center gap-2.5">

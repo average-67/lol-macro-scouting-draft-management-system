@@ -9,12 +9,12 @@ import { tip } from '@/lib/stats/tip'
 const HIT = 'hit'
 const NAME = { [HIT]: 'In our five names', ...MISS } as const
 const FILL = {
-  [HIT]: 'bg-chart-1 text-card',
-  close: 'bg-blue-tone text-card',
-  new_to_player: 'bg-gold-tone text-card',
-  rare_ban: 'bg-orange-tone text-card',
-  unseen: 'bg-pink-tone text-card',
-  other: 'bg-foreground/25',
+  [HIT]: 'bg-chart-1 text-primary-foreground',
+  close: 'bg-chart-2 text-background',
+  new_to_player: 'bg-chart-5 text-primary-foreground',
+  rare_ban: 'bg-chart-1/40 text-foreground',
+  unseen: 'bg-chart-2/40 text-foreground',
+  other: 'bg-chart-5/40 text-foreground',
 } as const
 const ENDS = [HIT, ...missReasons] as const
 

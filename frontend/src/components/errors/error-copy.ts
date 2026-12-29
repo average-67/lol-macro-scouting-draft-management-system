@@ -41,7 +41,7 @@ export const CODES: Record<string, { text: string; fix: ErrorFix }> = {
     fix: ErrorFix.reset,
   },
   map_not_found: { text: "That map isn't in the data. Pick another map.", fix: ErrorFix.reset },
-  map_required: { text: 'Pick a map first.', fix: ErrorFix.none },
+  map_required: { text: 'Choose a map first.', fix: ErrorFix.none },
   invalid_request: {
     text: "That filter combination isn't valid. Reset the filters.",
     fix: ErrorFix.reset,
@@ -76,7 +76,7 @@ export const CODES: Record<string, { text: string; fix: ErrorFix }> = {
   },
   not_found: { text: "We couldn't find that. Go back to Start.", fix: ErrorFix.start },
   method_not_allowed: {
-    text: 'The data server refused that request. Reload the page; if it keeps happening, copy the details and send them to us.',
+    text: 'The data server refused that request. Reload the page.',
     fix: ErrorFix.retry,
   },
   rate_limited: {
@@ -95,6 +95,6 @@ export const CUTS: { param: string; key: string[]; label: string; team?: boolean
   { param: 'side', key: ['side'], label: 'Side' },
 ]
 export const REASONS: Record<string, string> = {
-  same_team: 'It is the scouted team: pick a different one.',
+  same_team: 'It is the scouted team: choose a different one.',
   no_games_in_window: 'It has no games in this window.',
 }

@@ -196,14 +196,14 @@ export function MapPanel(p: MapProps) {
               max={diffMax}
               radius={heatRadius(p.grid)}
               detail={zoom.detail}
-              ramp={['var(--chart-2)', 'var(--chart-1)', 'var(--foreground)']}
+              ramp={['var(--chart-1)', 'var(--chart-1)', 'var(--foreground)']}
             />
             <HeatLayer
               points={fewer}
               max={diffMax}
               radius={heatRadius(p.grid)}
               detail={zoom.detail}
-              ramp={['var(--negative)', 'var(--negative)', 'var(--foreground)']}
+              ramp={['var(--chart-2)', 'var(--chart-2)', 'var(--foreground)']}
               contours={false}
             />
           </>
@@ -231,7 +231,7 @@ export function MapLegend({ mode, max, noun }: { mode: MapMode; max: number; nou
       <Legend
         items={[
           { name: 'more than the league', look: 'bg-chart-1', mark: Mark.dot },
-          { name: 'fewer than the league', look: 'bg-negative', mark: Mark.dot },
+          { name: 'fewer than the league', look: 'bg-chart-2', mark: Mark.dot },
         ]}
       >
         <span>

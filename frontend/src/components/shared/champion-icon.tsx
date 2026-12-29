@@ -32,7 +32,10 @@ export function ChampionIcon({
         className,
       )}
       style={{ width: size, height: size }}
-      title={banned ? `${name} banned` : quiet ? `${name}, locked` : name}
+      ref={(el) => {
+        if (el && !el.parentElement?.closest('[data-tip]'))
+          el.dataset.tip = banned ? `${name} banned` : quiet ? `${name}, locked` : name
+      }}
     >
       {/* a ban keeps the portrait recognisable in both themes: half grey, no fade, a red corner mark; a locked champion fades */}
       {icon && (
@@ -133,7 +136,7 @@ export function Spells({ name, size = 28, ultimate }: SpellsProps) {
           key={s.src}
           src={s.src}
           alt={s.name}
-          title={`${s.key}: ${s.name}`}
+          data-tip={`${s.key}: ${s.name}`}
           width={size}
           height={size}
           className="rounded-sm"

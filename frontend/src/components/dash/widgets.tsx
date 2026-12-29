@@ -6,7 +6,7 @@ import {
   usePlayers,
 } from '@/api/generated'
 import { ChampionIcon, LoadingArt } from '@/components/shared/champion-icon'
-import { Block } from '@/components/shared/layout'
+import { Block, Note } from '@/components/shared/layout'
 import { GapList } from '@/components/shared/gap-list'
 import { GoLink } from '@/components/shared/go'
 import { PhotoTile } from '@/components/shared/photo-tile'
@@ -28,7 +28,8 @@ type OverviewProps = { h: HabitsOut; team: string }
 
 /** The first objectives of the game, each a way into Objectives; how often they win stands in the page head. */
 export function Firsts({ h, team, side }: OverviewProps & Pick<Cut, 'side'>) {
-  const o = ok(useObjectives(team, { window: h.window.key, side }).data)
+  const window = h.window.key
+  const o = ok(useObjectives(team, { window, side }).data)
   if (!o) return null
   const tiles = [
     { mark: 'turret' as const, label: 'First turret', take: o.first_turret },
@@ -43,6 +44,9 @@ export function Firsts({ h, team, side }: OverviewProps & Pick<Cut, 'side'>) {
       lead="Bar past the line: more often than the league. Press one to open Objectives."
       sub="Games they took it first, out of the games where one fell."
     >
+      {tiles.every(({ take }) => !live(take.took)) && (
+        <Note>No first objective fell in these games.</Note>
+      )}
       <Stats label="First objectives">
         {tiles
           .filter(({ take }) => live(take.took))
@@ -50,7 +54,7 @@ export function Firsts({ h, team, side }: OverviewProps & Pick<Cut, 'side'>) {
             <Stat
               key={label}
               label={
-                <GoLink go={teamTarget(team, 'objectives', { side })} whole>
+                <GoLink go={teamTarget(team, 'objectives', { window, side })} whole>
                   {label}
                 </GoLink>
               }
@@ -85,13 +89,13 @@ export function Champions({ h, team }: OverviewProps) {
     .filter((c) => c.picked.count > 0)
     .toSorted((a, b) => b.picked.count - a.picked.count)
     .slice(0, CHAMPIONS)
-  if (top.length === 0) return null
   return (
     <Block
       mark="crown"
       title="Which champions do they pick most?"
       lead="Press one to see how they play it."
     >
+      {top.length === 0 && <Note>No champion picked in these games.</Note>}
       <Plot
         label="Champions they pick most"
         bars={COUNTS}
@@ -120,11 +124,12 @@ type TeamProps = { team: string; cut: Cut }
 
 /** The five as pictures: each on the champion they play most. */
 export function Five({ team, cut }: TeamProps) {
-  const players = ok(usePlayers(team, cut).data)?.players ?? []
-  const each = players.flatMap((p) => p.champions.slice(0, 1).map((top) => ({ p, top })))
-  if (each.length === 0) return null
+  const data = ok(usePlayers(team, cut).data)
+  if (!data) return null
+  const each = data.players.flatMap((p) => p.champions.slice(0, 1).map((top) => ({ p, top })))
   return (
     <Block mark="crown" title="Who plays what most" lead="Press a player to see how they play.">
+      {each.length === 0 && <Note>No champion of a player in these games.</Note>}
       <ul className="grid h-full grid-cols-2 gap-2 @md:grid-cols-5">
         {each.map(({ p, top: { champion, games, won } }) => {
           const role = p.role ? capitalise(p.role) : 'Player'
@@ -134,7 +139,7 @@ export function Five({ team, cut }: TeamProps) {
                 go={teamTarget(team, 'players', { player: p.name })}
                 tip={tip(
                   `${p.name}, ${role}`,
-                  `${champion}: ${gamesLine(games, 'games')}`,
+                  `Picked ${champion}: ${gamesLine(games, 'games')}`,
                   `Won: ${gamesLine(won, 'games')}`,
                 )}
                 art={
@@ -160,8 +165,9 @@ export function Five({ team, cut }: TeamProps) {
 /** Gold against the lane opponent at 15 minutes: to the right is ahead. */
 export function GoldAt15({ team, cut }: TeamProps) {
   const links = useLinks(team)
-  const players = ok(usePlayers(team, cut).data)?.players ?? []
-  const items = players.flatMap((p) => {
+  const data = ok(usePlayers(team, cut).data)
+  if (!data) return null
+  const items = data.players.flatMap((p) => {
     const t = p.traits?.find((x) => x.trait === 'gold_diff_15')
     if (!t) return []
     const text = signedText(t.value)
@@ -179,10 +185,13 @@ export function GoldAt15({ team, cut }: TeamProps) {
       },
     ]
   })
-  if (items.length === 0) return null
   return (
     <Block mark="gold" title="Gold lead at 15:00" lead="Right of the line: ahead of their lane.">
-      <GapList name="even" least={200} items={items} />
+      {items.length === 0 ? (
+        <Note>No game with a gold lead at 15:00.</Note>
+      ) : (
+        <GapList name="even" least={200} items={items} />
+      )}
     </Block>
   )
 }

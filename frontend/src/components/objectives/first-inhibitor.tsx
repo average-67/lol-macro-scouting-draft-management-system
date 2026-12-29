@@ -6,6 +6,7 @@ import { Share as ShareText } from '@/components/shared/share'
 import { GREY_UNDER, shareText } from '@/lib/stats/shapes'
 import { fewNote, tip } from '@/lib/stats/tip'
 import { capitalise, clock, clockGap, clockLine } from '@/lib/text/format'
+import { unitCount } from '@/lib/text/units'
 import { cn } from '@/lib/utils'
 
 type FactProps = {
@@ -32,7 +33,11 @@ function Fact({ name, tone, share, seconds, league }: FactProps) {
       note={
         <>
           {gap && <span className="block">{gap}</span>}
-          <ShareText share={share} unit="games" percent className="block" />
+          {share.count === 0 ? (
+            <span className="block">None of {unitCount(share.total)}</span>
+          ) : (
+            <ShareText share={share} unit="games" percent className="block" />
+          )}
         </>
       }
       tip={tip(
@@ -78,7 +83,7 @@ export function FirstInhibitor({ first }: { first: Inhibitor }) {
         }))}
       />
       <p className="text-caption text-muted-foreground">
-        League {clock(first.league_clock_s)}, either team
+        league {clock(first.league_clock_s)}, either team
       </p>
     </div>
   )

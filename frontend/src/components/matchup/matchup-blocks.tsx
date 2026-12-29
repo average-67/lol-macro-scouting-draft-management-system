@@ -71,13 +71,14 @@ export function SideByGame({ m, opponent }: Pick<Pair, 'm' | 'opponent'>) {
       title={`${opponent}, game by game`}
       lead="Stronger colour: more of those games."
       sub="Over every series of theirs in this window."
+      few="games"
     >
       <Table label="Side and first pick by game">
         <thead>
-          <tr className="text-left text-label text-muted-foreground">
-            <th className="py-1.5 font-medium">Game</th>
-            <th className="w-[38%] text-center font-medium">On red side</th>
-            <th className="w-[38%] text-center font-medium">Picked first</th>
+          <tr>
+            <th>Game</th>
+            <th className="w-[38%]">On red side</th>
+            <th className="w-[38%]">Picked first</th>
           </tr>
         </thead>
         <tbody>
@@ -118,8 +119,8 @@ export function ComfortPools({ m, opponent, slugs }: Pair) {
       mark="ban"
       title={`Can bans empty ${opponent}'s comfort pools?`}
       lead="Lit: still open. Players with one champion left or none come first."
-      sub="A player's pool is their recent champions, weighted. Then how often a ban hit the pool in the meetings: a record, not a forecast. Champions marked as gone still count here."
-      few="meetings"
+      sub="A player's pool is their recent champions, weighted. Then how often a ban hit the pool in the games between them: a record, not a forecast. Champions marked as gone still count here."
+      few="games"
     >
       {m.empty_pools.length === 0 ? (
         <Note>No player is down to one comfort champion or none.</Note>
@@ -134,14 +135,10 @@ export function ComfortPools({ m, opponent, slugs }: Pair) {
         <>
           <div className="mt-4">
             <SubHead>
-              Meetings where <TeamName slug={slugs.team} /> banned from the pool
+              Games where <TeamName slug={slugs.team} /> banned from the pool
             </SubHead>
           </div>
-          <BarList
-            label="Meetings with a ban on the pool, by player"
-            items={bans}
-            unit="meetings"
-          />
+          <BarList label="Games with a ban on the pool, by player" items={bans} unit="games" />
         </>
       )}
     </Block>
@@ -153,11 +150,11 @@ type MeetingsProps = Omit<Pair, 'm'> & { h: NonNullable<MatchupOut['head_to_head
 export const Meetings = ({ h, team, opponent, slugs }: MeetingsProps) => (
   <Block
     mark="sword"
-    title="How did their meetings go?"
+    title="How did they do against each other?"
     lead={`Games between the two in this window, from ${team}'s side.`}
     test={<Holds kind={h.kind ?? 'head_to_head'} />}
   >
-    <Stats label="Meetings">
+    <Stats label="Head to head">
       <Stat label="Games won" share={h.games} unit="games" />
       <Stat label="Series won" share={h.series_won} unit="series" />
       <Stat label="Picked first" share={h.first_pick} unit="games" />

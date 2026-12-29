@@ -28,7 +28,7 @@ export function TeamFields({ sides, locked }: TeamFieldsProps) {
     <>
       <Select
         label="Us"
-        idle="Pick a team"
+        idle="Choose a team"
         required
         value={us}
         options={options(them)}
@@ -37,7 +37,7 @@ export function TeamFields({ sides, locked }: TeamFieldsProps) {
       />
       <Select
         label="Them"
-        idle="Pick a team"
+        idle="Choose a team"
         required
         value={them}
         options={options(us)}

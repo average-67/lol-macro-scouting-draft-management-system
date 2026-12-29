@@ -1,5 +1,5 @@
 import type { Turret } from '@/api/generated'
-import { at, PLATE, RiftMap, SIDES } from '@/components/map/rift-marks'
+import { at, PLATE, RiftMap } from '@/components/map/rift-marks'
 import { Glyph } from '@/components/shared/glyph'
 import { type Landmark, STRUCTURES } from '@/lib/map/rift'
 import { isSmall, rateText } from '@/lib/stats/shapes'
@@ -7,6 +7,8 @@ import { againstLine, gamesLine, tip } from '@/lib/stats/tip'
 import { clock, clockLine } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
 import { TURRET } from './objective-data'
+
+const LOW = 0.88
 
 const own = (m: Landmark) => m.kind === 'turret' && !!m.id
 
@@ -41,12 +43,21 @@ export function TurretMap({ turrets }: TurretMapProps) {
               key={`${m.side}${m.id}`}
               data-tip={turretTip(t, took)}
               className={cn(
-                'absolute flex -translate-x-1/2 -translate-y-2 flex-col items-center',
-                isSmall(share) ? 'text-muted-foreground' : SIDES[m.side!],
+                'absolute flex items-center',
+                m.v > LOW
+                  ? '-translate-x-2 -translate-y-1/2'
+                  : '-translate-x-1/2 -translate-y-2 flex-col',
+                took ? 'text-chart-1' : 'text-chart-2',
               )}
               style={at(m)}
             >
-              <Glyph name="turret" className="size-4 drop-shadow-[0_0_1px_var(--background)]" />
+              <Glyph
+                name="turret"
+                className={cn(
+                  'size-4 drop-shadow-[0_0_1px_var(--background)]',
+                  isSmall(share) && 'opacity-few',
+                )}
+              />
               <span className={cn(PLATE, 'font-semibold text-foreground tabular-nums')}>
                 <span className="sr-only">
                   {took ? 'They take' : 'They lose'} the {TURRET(t.turret)}:{' '}

@@ -5,6 +5,7 @@ import { SubHead } from '@/components/shared/layout'
 import { greyClass, sampleLine } from '@/lib/stats/count'
 import { isSmall } from '@/lib/stats/shapes'
 import { gapLine, pointsLine, tip } from '@/lib/stats/tip'
+import { fieldOf } from '@/lib/text/flags'
 import { sampleText } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
 import { atEdge } from './known-for'
@@ -35,8 +36,10 @@ const shown = (v: number, { unit, digits, scale = 1, signed }: Look) => {
 }
 
 /** Place on the role line, 0 = lowest in the role, 100 = highest. */
-export const rankPos = (t: Pick<Trait, 'rank' | 'ranked'>) =>
-  t.ranked > 1 ? (100 * (t.ranked - t.rank)) / (t.ranked - 1) : 50
+export const rankPos = (t: Pick<Trait, 'rank' | 'ranked'>) => {
+  const field = fieldOf(t)
+  return field > 1 ? (100 * (field - t.rank)) / (field - 1) : 50
+}
 
 function gapToRole({ value, league }: Trait, look: Look) {
   if (look.signed) return undefined
@@ -55,7 +58,7 @@ function Strip({ t, look, label, named, room }: StripProps) {
       data-tip={tip(
         `${look.label}: ${text(t.value)}`,
         gapToRole(t, look),
-        `Rank ${t.rank} of ${t.ranked} in the role`,
+        `Rank ${t.rank} of ${fieldOf(t)} in the role`,
         sampleLine(t.played),
       )}
       tabIndex={0}
@@ -67,7 +70,7 @@ function Strip({ t, look, label, named, room }: StripProps) {
       {label && <span>{label}</span>}
       <span
         role="img"
-        aria-label={`${look.label}: rank ${t.rank} of ${t.ranked} in the role`}
+        aria-label={`${look.label}: rank ${t.rank} of ${fieldOf(t)} in the role`}
         className={cn('my-1.5 block', room && 'pt-3.5')}
       >
         <GapBar
@@ -84,7 +87,7 @@ function Strip({ t, look, label, named, room }: StripProps) {
       <div className="text-caption text-muted-foreground tabular-nums">
         {!look.signed && <span className="block">role {text(t.league)}</span>}
         <span className="block">
-          rank {t.rank} of {t.ranked}
+          rank {t.rank} of {fieldOf(t)}
         </span>
         <span className="block">{sampleText(t.played)}</span>
       </div>

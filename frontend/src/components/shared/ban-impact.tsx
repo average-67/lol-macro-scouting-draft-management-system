@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import type { ChampionStat } from '@/api/generated'
 import { useLinks } from '@/hooks/use-links'
 import { banRows, type Gone } from '@/lib/draft/ban-impact'
+import { isSmall } from '@/lib/stats/shapes'
 import { PairBars } from './bars'
 import { ChampionIcon } from './champion-icon'
 import { Holds } from './holds'
@@ -29,13 +30,15 @@ export function BanImpact({ champions, name, of, gone, onBan, waiting }: BanImpa
       mark="ban"
       title={`Which ban hurts ${name} most?`}
       test={<Holds kind="ban_impact" />}
-      lead={`The bigger the drop from open to banned, the more the ban hurts.${onBan ? ' Click an icon to ban it.' : ''}`}
+      lead={`The bigger the drop from open to banned, the more the ban hurts.${onBan ? ' Press an icon to ban it.' : ''}`}
       sub="Games won when the champion was banned against them, beside games won when it stayed open. One team's record: across the league a ban changes little."
     >
       {!champions ? (
         waiting
       ) : rows.length === 0 ? (
         <Note>No champion of theirs was banned against them in this window.</Note>
+      ) : rows.every(({ impact }) => isSmall(impact.banned) && isSmall(impact.open)) ? (
+        <Note>Every champion has fewer than 8 games, banned or open: too few to compare.</Note>
       ) : (
         <PairBars
           unit="games"

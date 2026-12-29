@@ -13,8 +13,9 @@ import { EmptyState } from '@/components/shared/section'
 import { useArrival } from '@/hooks/use-arrival'
 import { usePick } from '@/hooks/use-pick'
 import { useTeamName } from '@/hooks/use-teams'
-import { xOfN } from '@/lib/stats/shapes'
+import { gamesLine, tip } from '@/lib/stats/tip'
 import { capitalise } from '@/lib/text/format'
+import { unitCount } from '@/lib/text/units'
 
 const TILES = 2 // champions beside the hero
 
@@ -39,12 +40,17 @@ export function Body({ players: p }: { players: PlayersOut }) {
           tiles={p.players.map((pl) => ({
             key: pl.name,
             name: pl.name,
+            tip: tip(
+              pl.name,
+              `Played: ${gamesLine(pl.played)}`,
+              pl.champions[0] && `Picked most: ${pl.champions[0].champion}`,
+            ),
             image: pl.champions[0] && <ChampionIcon name={pl.champions[0].champion} size={72} />,
             note: (
               <>
                 {capitalise(pl.role ?? 'player')}
                 <br />
-                {xOfN(pl.played)}
+                {unitCount(pl.played.count)}
               </>
             ),
           }))}

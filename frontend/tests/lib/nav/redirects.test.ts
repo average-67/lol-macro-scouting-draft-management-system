@@ -127,7 +127,7 @@ it('/ opens on Cloud9 against the opponent it met most, once both are known', as
 
 describe('a URL that stays as it is', () => {
   it.each([
-    ['/teams/a/players?game=9&side=green&window=', '/teams/$team/players'],
+    ['/teams/a/players?game=0&side=green&window=', '/teams/$team/players'],
     ['/teams/a/draft/', '/teams/$team/draft'],
     ['/accuracy?team=a', '/accuracy'],
     ['/about?team=a', '/about'],

@@ -1,6 +1,7 @@
 import type { Player, Trait, TraitKey } from '@/api/generated'
 import { isSmall, percentOf, shareText, solid, xOfN } from '@/lib/stats/shapes'
 import { tip } from '@/lib/stats/tip'
+import { fieldOf } from '@/lib/text/flags'
 
 /** What the top and the bottom of a role is called, and what was ranked. */
 const EDGES: Partial<Record<TraitKey, { top: string; bottom?: string; what: string }>> = {
@@ -30,7 +31,7 @@ export function knownFor(p: Player) {
       ? [
           {
             label,
-            why: tip(`${words.what}: rank ${t.rank} of ${t.ranked} in the role`, xOfN(t.played)),
+            why: tip(`${words.what}: rank ${t.rank} of ${fieldOf(t)} in the role`, xOfN(t.played)),
           },
         ]
       : []

@@ -47,7 +47,7 @@ it('reads the opponent from vs and calls it the opponent on Head to head', () =>
   matched = '/teams/$team/matchup'
   show('invalid_opponent', { team: 'b', reason: 'no_games_in_window' })
   expect(screen.getByText('Beta: It has no games in this window.')).toBeTruthy()
-  fireEvent.click(screen.getByRole('button', { name: 'Remove Opponent: Beta' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Remove Beta as opponent' }))
   expect(navigate.mock.calls[0][0].search).toEqual({ vs: undefined })
 })
 

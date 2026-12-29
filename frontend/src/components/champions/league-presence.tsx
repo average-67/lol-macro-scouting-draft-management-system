@@ -2,13 +2,14 @@ import { useLinks } from '@/hooks/use-links'
 import { useFilterValues, usePresence } from '@/api/generated'
 import { ok } from '@/lib/query/api'
 import { BarList } from '../shared/bars'
+import { Share } from '../shared/share'
 import { ChampionIcon } from '../shared/champion-icon'
 import { Block, Note } from '../shared/layout'
 import { Select } from '@/components/filters/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { usePick } from '@/hooks/use-pick'
 import { NONE } from '@/lib/stats/shapes'
-import { unitCount } from '@/lib/text/units'
+import { gamesLine } from '@/lib/stats/tip'
 
 const EVERY = 'all'
 
@@ -33,6 +34,7 @@ export function LeaguePresence({ team }: { team: string }) {
       (a, b) => b.picked + b.banned - (a.picked + a.banned) || a.champion.localeCompare(b.champion),
     )
     .slice(0, 6)
+    .sort((a, b) => b.picked - a.picked)
   const games = (n: number) => ({ count: n, total: p?.games ?? 0 })
   return (
     <Block
@@ -69,10 +71,16 @@ export function LeaguePresence({ team }: { team: string }) {
             items={rows.map((c) => ({
               key: c.champion,
               label: c.champion,
+              name: `${c.champion}, picked`,
+              hint: `Banned: ${gamesLine(games(c.banned))}`,
               link: links.champion(c.champion),
               icon: <ChampionIcon name={c.champion} size={24} />,
               share: games(c.picked),
-              note: `banned in ${c.banned}/${unitCount(p.games)}`,
+              note: (
+                <>
+                  Banned: <Share share={games(c.banned)} unit="games" percent compact />
+                </>
+              ),
             }))}
           />
         </div>

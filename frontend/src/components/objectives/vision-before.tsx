@@ -12,7 +12,7 @@ export function VisionBeforeBlock({ rows }: { rows: VisionBefore[] }) {
       title="Do they ward before they take it?"
       few="takes"
       lead="Takes with a Control Ward there in time."
-      sub={`Control Wards only. A record, not a forecast. Games from 2026-01 to 2026-06 are left out${left > 0 ? `: ${unitCount(left)} left out, placements undercounted` : ''}`}
+      sub={`Control Wards only. A record, not a forecast. ${left > 0 ? `${unitCount(left)}` : 'Games'} from January to June 2026 ${left === 1 ? 'is' : 'are'} left out: placements were undercounted.`}
     >
       <BarList
         unit="takes"

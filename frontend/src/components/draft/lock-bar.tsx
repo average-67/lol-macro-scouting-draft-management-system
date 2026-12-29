@@ -2,6 +2,7 @@ import type { ChampionEntry, Option } from '@/api/generated'
 import { WhyText, whyTip } from '@/components/shared/why-text'
 import { Button } from '@/components/ui/button'
 import { type PoolEffect, ROLES } from '@/lib/draft/series'
+import { unitCount } from '@/lib/text/units'
 import { cn } from '@/lib/utils'
 
 type LockBarProps = {
@@ -16,7 +17,7 @@ type LockBarProps = {
 }
 
 const later = (e: NonNullable<PoolEffect>) =>
-  `Locked for both teams after this game: ${e.later} later ${e.later === 1 ? 'game starts' : 'games start'} with ${e.after} of ${e.open} champions open`
+  `Locked for both teams after this game: ${unitCount(e.later, 'later games')} ${e.later === 1 ? 'starts' : 'start'} with ${e.after} of ${e.open} champions open`
 
 /** The name of the chosen champion, the first reason for it, and the one button that takes it. */
 export function LockBar({ kind, chosen, option, effect, busy, onLock, onSkip }: LockBarProps) {

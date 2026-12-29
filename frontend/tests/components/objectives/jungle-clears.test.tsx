@@ -8,6 +8,7 @@ vi.mock('@tanstack/react-router', async () => (await import('../links-mock')).ro
 vi.mock('@/components/shared/champion-icon', () => ({
   ChampionIcon: () => null,
   TileArt: () => null,
+  WideArt: () => null,
 }))
 
 afterEach(cleanup)

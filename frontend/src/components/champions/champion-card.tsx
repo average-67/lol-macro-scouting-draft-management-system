@@ -6,6 +6,7 @@ import { Holds } from '@/components/shared/holds'
 import { ItemRow } from '@/components/shared/item-icon'
 import { LaneLeaders } from '@/components/shared/lane-leaders'
 import { Block, Part } from '@/components/shared/layout'
+import { PlayerName } from '@/components/shared/names'
 import { PlayerFlag } from '@/components/shared/player-flag'
 import { BarList } from '@/components/shared/bars'
 import { ICON_SIZE, IconShares } from '@/components/shared/icon-shares'
@@ -16,11 +17,10 @@ import { usePageSearch } from '@/hooks/use-teams'
 import { teamTarget } from '@/lib/nav/nav'
 import { ok } from '@/lib/query/api'
 import { once } from '@/lib/query/query'
-import { numberOf, xOfN } from '@/lib/stats/shapes'
+import { numberOf, shareText, xOfN } from '@/lib/stats/shapes'
 import { fewNote, shareTip, tip } from '@/lib/stats/tip'
 import { capitalise, clock } from '@/lib/text/format'
-import { unitCount } from '@/lib/text/units'
-import { cn } from '@/lib/utils'
+import { signedText, unitCount } from '@/lib/text/units'
 
 const laneOf = (c: TeamChampion) => (c.role ? capitalise(c.role) : 'Role unknown')
 
@@ -33,7 +33,7 @@ export function ChampionHero({ c }: { c: TeamChampion }) {
       title={laneOf(c)}
       sub="From their own games in this window."
       name={c.champion}
-      note={`Picked in ${numberOf(c.picked).value} (${xOfN(c.picked)})`}
+      note={`Picked in ${shareText(c.picked)}`}
       test={<LaneLeaders champion={c.champion} role={c.role} label="Who beats it in lane?" />}
       ground={useSplash(c.champion)}
       stats={[
@@ -42,7 +42,17 @@ export function ChampionHero({ c }: { c: TeamChampion }) {
         { label: 'First pick', ...numberOf(c.first_pick) },
       ]}
     >
-      {first && `${first.name} plays it${second ? `, ${second.name} too` : ''}.`}
+      {first && (
+        <>
+          <PlayerName name={first.name} /> plays it
+          {second && (
+            <>
+              , <PlayerName name={second.name} /> too
+            </>
+          )}
+          .
+        </>
+      )}
     </Hero>
   )
 }
@@ -50,6 +60,7 @@ export function ChampionHero({ c }: { c: TeamChampion }) {
 /** The two tiles beside it: who it is picked with, and who is hard for it in lane; undefined while that loads. */
 export function useBeside(c: TeamChampion, team: string) {
   const { window } = usePageSearch()
+  const links = useLinks()
   const lane = useLaneCounters(c.champion, c.role ? { role: c.role } : undefined, once)
   const hard = ok(lane.data)?.stronger[0]
   const mates = c.played_with.slice(0, hard || lane.isPending ? 1 : 2)
@@ -67,11 +78,11 @@ export function useBeside(c: TeamChampion, team: string) {
     tiles.push({
       name: 'Hard to lane against',
       call: {
-        page: teamTarget(team, 'draft'),
+        page: links.champion(hard.champion),
         title: hard.champion,
-        value: `+${hard.edge_gold}`,
+        value: signedText(hard.edge_gold),
         sample: `gold at 15:00, ${unitCount(hard.own_games)}`,
-        league: hard.met.total ? `Ahead in ${xOfN(hard.met, 'meetings')}` : 'Never met',
+        league: hard.met.total ? `When they met: ahead in ${xOfN(hard.met)}` : 'Never met',
         test: <Holds kind="lane_flag" />,
         art: <TileArt name={hard.champion} />,
       },
@@ -80,10 +91,10 @@ export function useBeside(c: TeamChampion, team: string) {
 }
 
 const SPLIT = [
-  { label: 'Games picked', of: 'picked' },
+  { label: 'Picked', of: 'picked' },
   { label: 'Won', of: 'won' },
-  { label: 'On blue side', of: 'blue' },
-  { label: 'As their first pick', of: 'first_pick' },
+  { label: 'On blue', of: 'blue' },
+  { label: 'First pick', of: 'first_pick' },
 ] as const
 
 type ChampionCardProps = {
@@ -113,8 +124,8 @@ export function ChampionCard({ c, shown = 0, other }: ChampionCardProps) {
             ))}
           </Stats>
         )}
-        <div className="grid gap-x-10 gap-y-6 @xl:grid-cols-2 @5xl:grid-cols-3">
-          <Part title="Picked in which game of a series" className="@xl:row-span-2">
+        <div className="gap-x-10 *:mb-6 *:break-inside-avoid *:last:mb-0 @xl:columns-2 @5xl:columns-3">
+          <Part title="Picked in which game of a series">
             <BarList
               stacked
               unit="games"
@@ -164,7 +175,8 @@ export function ChampionCard({ c, shown = 0, other }: ChampionCardProps) {
                   `${c.ultimates_per_game} ultimates a game`,
                   `Mean of ${unitCount(c.detail_games)} with in-game detail${fewNote(c.detail_games)}`,
                 )}
-                className="flex items-center gap-3 rounded-sm"
+                tabIndex={0}
+                className="flex items-center gap-3 rounded-sm focus-visible:outline-2 focus-visible:outline-ring"
               >
                 <Spells name={c.champion} size={40} ultimate />
                 <Figure
@@ -191,10 +203,7 @@ export function ChampionCard({ c, shown = 0, other }: ChampionCardProps) {
             </Part>
           )}
           {c.items.length > 0 && (
-            <Part
-              title="Items bought in the game"
-              className={cn(c.players.length > 1 && '@5xl:col-span-3')}
-            >
+            <Part title="Items bought in the game">
               <ItemRow
                 label={`Items on ${c.champion}`}
                 items={c.items}

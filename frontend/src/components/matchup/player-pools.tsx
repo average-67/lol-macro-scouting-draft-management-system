@@ -39,7 +39,6 @@ export function EmptyPoolRow({ p, of }: EmptyPoolRowProps) {
               className={cn(!open.has(c) && 'opacity-45 grayscale')}
             />
           ))}
-          {names.length === 0 && <span className="text-muted-foreground">none open</span>}
         </span>
         <span className="text-label text-muted-foreground">
           {p.left === 0 ? 'No comfort champion open' : `${p.left} of ${names.length} open`}

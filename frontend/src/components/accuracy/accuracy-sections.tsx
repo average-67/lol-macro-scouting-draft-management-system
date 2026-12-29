@@ -4,6 +4,7 @@ import type { HistoryKind } from '@/api/generated'
 import { Pair } from '@/components/shared/bars'
 import { Block } from '@/components/shared/layout'
 import { Legend } from '@/components/shared/legend'
+import { APP } from '@/lib/game/app'
 import {
   type CallRow,
   callsOf,
@@ -21,7 +22,7 @@ import { cn } from '@/lib/utils'
 
 const Mark = ({ good }: { good: boolean }) =>
   good ? (
-    <Check aria-hidden className="size-4 shrink-0 text-chart-1" strokeWidth={3} />
+    <Check aria-hidden className="size-4 shrink-0 text-positive" strokeWidth={3} />
   ) : (
     <Minus aria-hidden className="size-4 shrink-0 text-faint" />
   )
@@ -61,7 +62,7 @@ function Call({ rows, test }: CallProps) {
       )}
     >
       <div>
-        <h3 className="font-sans font-medium tracking-normal">{test.name}</h3>
+        <h3 className="text-section font-semibold">{test.name}</h3>
         <p>{test.right}</p>
         <p className="mt-1 text-label text-muted-foreground">{tested(rows, test)}</p>
       </div>
@@ -143,7 +144,7 @@ export function TabGroup({ tab, rows }: TabGroupProps) {
               { name: 'We', look: 'bg-chart-1' },
               { name: 'Guess', look: 'bg-chart-2' },
             ]}
-            few={paired.some(isFaded) && 'cases'}
+            few={paired.some(isFaded) && APP.unit}
           />
         )}
         <ul className="divide-y divide-border">

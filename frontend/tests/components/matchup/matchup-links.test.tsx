@@ -103,7 +103,7 @@ it('links the lanes, the sides of the series and the plan', () => {
       them: [
         {
           game_number: 2,
-          forecast: { bans: [{ champion: 'Bard', rate }], first_picks: [] },
+          forecast: { bans: [{ champion: 'Bard', rate, why: [] }], first_picks: [] },
           goals: [],
           pressure: { player: 'Faker', open: rate },
         },
