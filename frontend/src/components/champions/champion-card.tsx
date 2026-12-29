@@ -13,8 +13,6 @@ import { ICON_SIZE, IconShares } from '@/components/shared/icon-shares'
 import { Figure, Stat, Stats } from '@/components/shared/stat'
 import { useLineup } from '@/hooks/use-lineup'
 import { useLinks } from '@/hooks/use-links'
-import { usePageSearch } from '@/hooks/use-teams'
-import { teamTarget } from '@/lib/nav/nav'
 import { ok } from '@/lib/query/api'
 import { once } from '@/lib/query/query'
 import { numberOf, shareText } from '@/lib/stats/shapes'
@@ -58,8 +56,7 @@ export function ChampionHero({ c }: { c: TeamChampion }) {
 }
 
 /** The two tiles beside it: who it is picked with, and who is hard for it in lane; undefined while that loads. */
-export function useBeside(c: TeamChampion, team: string) {
-  const { window } = usePageSearch()
+export function useBeside(c: TeamChampion) {
   const links = useLinks()
   const lane = useLaneCounters(c.champion, c.role ? { role: c.role } : undefined, once)
   const hard = ok(lane.data)?.stronger[0]
@@ -67,7 +64,7 @@ export function useBeside(c: TeamChampion, team: string) {
   const tiles: (ComponentProps<typeof PictureTile> | undefined)[] = mates.map((mate) => ({
     name: 'Picked with',
     call: {
-      page: teamTarget(team, 'champions', { window, pick: mate.champion }),
+      page: links.champion(mate.champion),
       title: mate.champion,
       ...numberOf(mate.rate),
       art: <TileArt name={mate.champion} />,

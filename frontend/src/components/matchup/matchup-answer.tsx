@@ -5,6 +5,7 @@ import { Holds } from '@/components/shared/holds'
 import { TeamName } from '@/components/shared/names'
 import { banLine, type usePlan } from '@/components/start/answer'
 import { useLinks } from '@/hooks/use-links'
+import { usePageSearch } from '@/hooks/use-teams'
 import { teamTarget } from '@/lib/nav/nav'
 import { numberOf } from '@/lib/stats/shapes'
 import { capitalise } from '@/lib/text/format'
@@ -46,6 +47,7 @@ type MatchupHeroProps = StrengthProps & { theirs?: HabitsOut }
 /** Both teams on their records this season, over what the opponent plays most. */
 export function MatchupHero({ theirs, ...both }: MatchupHeroProps) {
   const { m, team, opponent, slugs } = both
+  const pair = { vs: slugs.opponent, window: usePageSearch().window }
   const s = m.strength
   const { name, line } = strengthOf(both)
   const most = theirs?.champions.toSorted((a, b) => b.picked.count - a.picked.count)[0]
@@ -81,8 +83,8 @@ export function MatchupHero({ theirs, ...both }: MatchupHeroProps) {
           : []),
       ]}
       actions={[
-        { label: 'Try the draft', to: teamTarget(slugs.team, 'draft', { vs: slugs.opponent }) },
-        { label: 'Match report', to: teamTarget(slugs.team, 'report', { vs: slugs.opponent }) },
+        { label: 'Try the draft', to: teamTarget(slugs.team, 'draft', pair) },
+        { label: 'Match report', to: teamTarget(slugs.team, 'report', pair) },
       ]}
     >
       {line}

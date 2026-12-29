@@ -25,7 +25,7 @@ function Start() {
   const team = useRouteTeam() ?? ''
   const { window = WindowKind.all, side, game } = Route.useSearch()
   const habits = useHabits(team, { window, side, game_number: game })
-  const hq = useHistory(team, { window, side })
+  const hq = useHistory(team, { window, side, game_number: game })
   const matches = ok(hq.data)?.matches ?? []
   const news = changesByDay(ok(useFilterValues(team, { window }).data)?.markers ?? [])
   const h = ok(habits.data)
@@ -64,7 +64,7 @@ function Start() {
             {second}
             {detail && (
               <Tile id="firsts" span={6}>
-                <Firsts h={h} team={team} side={side} />
+                <Firsts h={h} team={team} side={side} everyGame={!!game} />
               </Tile>
             )}
             {detail && (

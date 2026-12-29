@@ -89,7 +89,7 @@ export function ChampionsBody({ c, team }: ChampionsBodyProps) {
   const missing = !!pick && !c.champions.some((x) => x.champion === pick)
   const open = c.champions.find((x) => x.champion === pick) ?? c.champions[0]
   const others = c.champions.filter((x) => x.champion === open.champion && x !== open)
-  const { tiles, mates } = useBeside(open, team)
+  const { tiles, mates } = useBeside(open)
   const flex = flexPicks(c.champions)
   const groups = [
     { role: 'flex', list: flex },

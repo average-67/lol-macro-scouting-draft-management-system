@@ -80,7 +80,7 @@ export function useWaits(them: string, window: string) {
       name: 'They ban',
       call: {
         id: 'expect',
-        page: { ...teamTarget(them, 'matchup', { vs: us }), hash: BANS_FIRST },
+        page: { ...teamTarget(them, 'matchup', { vs: us, window }), hash: BANS_FIRST },
         ...art(...expect.slice(0, NAMED)),
         title: expect.slice(0, NAMED).join(', '),
         ...oddsOf(list),
@@ -93,7 +93,7 @@ export function useWaits(them: string, window: string) {
       name: 'Have ready',
       call: {
         id: 'ready',
-        page: teamTarget(them, 'matchup', { vs: us, chosen: ready.line.champion }),
+        page: teamTarget(them, 'matchup', { vs: us, window, chosen: ready.line.champion }),
         ...art(ready.champion),
         title: `${ready.champion} for ${ready.line.in_pool_of}`,
         ...numberOf(ready.line.rate, 'games'),
@@ -106,7 +106,7 @@ export function useWaits(them: string, window: string) {
       name: 'Then ban',
       call: {
         id: 'next',
-        page: teamTarget(us, 'draft', { vs: them }),
+        page: teamTarget(us, 'draft', { vs: them, window }),
         ...art(next.champion),
         title: next.in_pool_of ? `${next.champion}, ${next.in_pool_of} plays it` : next.champion,
         league: `${name(them)} may leave it open`,
@@ -159,7 +159,7 @@ function Plan({ them, us, window, games }: PlanProps) {
       test={<Holds kind="ban_in_list" />}
       ground={icon ? splashOf(icon) : ''}
       actions={[
-        { label: 'Try the draft', to: teamTarget(us, 'draft', { vs: them, auto: true }) },
+        { label: 'Try the draft', to: teamTarget(us, 'draft', { vs: them, window, auto: true }) },
         { label: 'Beat the forecast', to: teamTarget(them, 'forecast', { vs: us }) },
       ]}
     >

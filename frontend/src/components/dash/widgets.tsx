@@ -25,9 +25,10 @@ import { signedText } from '@/lib/text/units'
 /** The filters of the page, as the endpoints take them. */
 type Cut = PlayersParams
 type OverviewProps = { h: HabitsOut; team: string }
+type FirstsProps = OverviewProps & Pick<Cut, 'side'> & { everyGame?: boolean }
 
 /** The first objectives of the game, each a way into Objectives; how often they win stands in the page head. */
-export function Firsts({ h, team, side }: OverviewProps & Pick<Cut, 'side'>) {
+export function Firsts({ h, team, side, everyGame }: FirstsProps) {
   const window = h.window.key
   const o = ok(useObjectives(team, { window, side }).data)
   if (!o) return null
@@ -43,6 +44,7 @@ export function Firsts({ h, team, side }: OverviewProps & Pick<Cut, 'side'>) {
       title="What do they take first?"
       lead="Bar past the line: more often than the league. Press one to open Objectives."
       sub="Games they took it first, out of the games where one fell."
+      aside={everyGame && 'Every game of a series'}
     >
       {tiles.every(({ take }) => !live(take.took)) && (
         <Note>No first objective fell in these games.</Note>
@@ -124,6 +126,7 @@ type TeamProps = { team: string; cut: Cut }
 
 /** The five as pictures: each on the champion they play most. */
 export function Five({ team, cut }: TeamProps) {
+  const links = useLinks(team)
   const data = ok(usePlayers(team, cut).data)
   if (!data) return null
   const each = data.players.flatMap((p) => p.champions.slice(0, 1).map((top) => ({ p, top })))
@@ -136,7 +139,7 @@ export function Five({ team, cut }: TeamProps) {
           return (
             <li key={p.name} className="@max-md:first:col-span-2">
               <PhotoTile
-                go={teamTarget(team, 'players', { player: p.name })}
+                go={links.player(p.name)}
                 tip={tip(
                   `${p.name}, ${role}`,
                   `Picked ${champion}: ${gamesLine(games, 'games')}`,
