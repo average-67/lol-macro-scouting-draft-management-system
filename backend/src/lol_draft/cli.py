@@ -10,7 +10,7 @@ from pathlib import Path
 
 from lol_draft.api.app import contract, create_app, warm
 from lol_draft.core.game import EVALUATES, GAME, NAME, PORT, TITLE
-from lol_draft.core.settings import CONTRACT, EVALUATION_MD, LOOPBACK, Settings
+from lol_draft.core.settings import CONTRACT, EVALUATION_MD, Settings
 from lol_draft.dao.catalog import Catalog
 from lol_draft.dao.engine import connect
 
@@ -41,9 +41,6 @@ def run_openapi(args: argparse.Namespace) -> int:
 
 def run_serve(args: argparse.Namespace) -> int:
     settings = Settings.from_env()
-    if not settings.password and args.host not in LOOPBACK:
-        sys.stderr.write(f"set LOL_DRAFT_PASSWORD: without it {args.host} is open to everyone\n")
-        return 1
     if args.data:
         settings = dataclasses.replace(settings, app_db=args.data)
     if not settings.app_db.is_file():
