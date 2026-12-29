@@ -127,7 +127,7 @@ export function OurCalls({ s, game, team }: MatchPartProps) {
           mark="crown"
           title="How many did we call?"
           lead="Bans and picks of the whole match that were among our five names."
-          sub="Each list was made from earlier games only."
+          sub="Each list counts earlier games only. The marks below open its test on games it never saw."
         >
           <div className="grid content-start gap-5">
             <div className="grid grid-cols-2 justify-items-center gap-3">
