@@ -28,7 +28,7 @@ it('marks an average so the report never prints its sample as a percentage', () 
     expect.objectContaining({
       name: 'Vision score a minute',
       value: '9.0',
-      detail: 'league 8.8',
+      detail: 'League 8.8',
     }),
   ])
 })

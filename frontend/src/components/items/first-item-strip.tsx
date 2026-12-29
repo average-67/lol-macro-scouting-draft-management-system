@@ -9,8 +9,9 @@ import { Against } from '@/components/shared/row'
 import { Share } from '@/components/shared/share'
 import { TimeDots } from '@/components/shared/time-dots'
 import { isSmall } from '@/lib/stats/shapes'
+import { sampleLine } from '@/lib/stats/count'
 import { againstLine, gamesLine, tip } from '@/lib/stats/tip'
-import { capitalise, clock, clockGap, sampleText } from '@/lib/text/format'
+import { capitalise, clock, clockLine, sampleText } from '@/lib/text/format'
 
 const MARKS = [
   { key: 'player', name: 'Player', look: 'bg-bar' },
@@ -27,9 +28,8 @@ const nameOf = (p: PlayerItems) => (
 const rowTip = (p: PlayerItems) =>
   tip(
     `${p.name}: first item at ${clock(p.first_item_clock_s)}`,
-    p.league_first_item_clock_s !== null &&
-      `${clockGap(p.first_item_clock_s, p.league_first_item_clock_s)}, league ${clock(p.league_first_item_clock_s)}`,
-    sampleText(p.first_item_games),
+    clockLine(p.first_item_clock_s, p.league_first_item_clock_s),
+    sampleLine(p.first_item_games),
     `Done by 12:00: ${gamesLine(p.first_item_by_12)}`,
     againstLine(p.first_item_by_12, p.league_first_item_by_12),
   )

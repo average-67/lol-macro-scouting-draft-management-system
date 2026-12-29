@@ -12,6 +12,8 @@ import { useRouteTeam, useTeamList } from '@/hooks/use-teams'
 import { FLEX_GAMES, flexPicks } from '@/lib/draft/flex'
 import { rateText, xOfN } from '@/lib/stats/shapes'
 import { greyClass } from '@/lib/stats/count'
+import { gamesLine, tip } from '@/lib/stats/tip'
+import { capitalise } from '@/lib/text/format'
 import { unitCount } from '@/lib/text/units'
 import { cn } from '@/lib/utils'
 import { ChampionCard } from './champion-card'
@@ -43,15 +45,22 @@ function RolePool({ role, list, open, onPick }: RolePoolProps) {
           const often = roles.map((x) => (flex ? `${x.role} ` : '') + rateText(x.picked))
           return (
             <li key={champion}>
-              <Tip tip={`${champion}: ${flex ? games : `picked in ${games}`}`}>
+              <Tip
+                tip={tip(
+                  champion,
+                  ...roles.map(
+                    (x) =>
+                      `${flex && x.role ? capitalise(x.role) : 'Picked'}: ${gamesLine(x.picked)}`,
+                  ),
+                )}
+              >
                 <button
                   type="button"
                   aria-pressed={open === champion}
                   aria-label={`${champion}, ${often.join(' ')}, ${role}, ${games}`}
                   onClick={() => onPick(champion)}
                   className={cn(
-                    'grid press justify-items-center gap-1 rounded-md border border-transparent p-1.5 text-caption hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring',
-                    open === champion && 'border-brand bg-accent-tint',
+                    'grid press justify-items-center gap-1 rounded-md p-1.5 text-caption hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring',
                     greyClass(picked),
                   )}
                 >

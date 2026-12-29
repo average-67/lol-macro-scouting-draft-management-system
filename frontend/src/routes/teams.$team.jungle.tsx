@@ -16,8 +16,8 @@ import { clock } from '@/lib/text/format'
 import { unitCount } from '@/lib/text/units'
 import { pageSearch, PAGE_KEYS } from '@/lib/nav/page-search'
 import { ok } from '@/lib/query/api'
-import { GREY_UNDER, solid, percent } from '@/lib/stats/shapes'
-import { tip } from '@/lib/stats/tip'
+import { GREY_UNDER, percentText, solid } from '@/lib/stats/shapes'
+import { fewNote, tip } from '@/lib/stats/tip'
 
 export const Route = createFileRoute('/teams/$team/jungle')({
   validateSearch: pageSearch(...PAGE_KEYS.jungle),
@@ -67,8 +67,7 @@ function clearRow(c: FirstClear, link: Go) {
     few: isFew(c),
     tip: tip(
       `First camp on ${c.champion}: ${c.median_s === null ? 'no clock' : time}`,
-      `Median of ${unitCount(c.games)}`,
-      isFew(c) && 'Few games: no verdict',
+      `Median of ${unitCount(c.games)}${fewNote(c.games)}`,
     ),
   }
 }
@@ -120,7 +119,7 @@ function Body({ j }: { j: JungleOut }) {
         line={
           solid(j.team)
             ? {
-                lead: `Their jungler started on the top half in ${percent(j.team)}% of games.`,
+                lead: `Their jungler started on the top half in ${percentText(j.team)} of games.`,
                 rest: (
                   <>
                     Top-half starts: <Share share={j.team} unit="games" percent />. Past games did

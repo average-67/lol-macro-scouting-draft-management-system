@@ -8,8 +8,9 @@ import { Block, Grid2, type Line, Verdict } from '@/components/shared/layout'
 import { LevelTimes } from '@/components/shared/level-times'
 import { Share } from '@/components/shared/share'
 import { useTeamName } from '@/hooks/use-teams'
-import { countText, GREY_UNDER, isSmall, solid, percent } from '@/lib/stats/shapes'
-import { gapLine, tip } from '@/lib/stats/tip'
+import { countText, GREY_UNDER, isSmall, percentText, solid } from '@/lib/stats/shapes'
+import { sampleLine } from '@/lib/stats/count'
+import { fewNote, gapLine, tip } from '@/lib/stats/tip'
 import { capitalise, sampleText } from '@/lib/text/format'
 import { gapInThousands, signedText, unitCount } from '@/lib/text/units'
 
@@ -17,7 +18,7 @@ function verdictLines({ gd15 }: EconomyOut) {
   const items: Line[] = []
   if (gd15 && gd15.gold_at_15 !== null && solid(gd15.ahead_in))
     items.push({
-      lead: `They are ahead in gold at 15:00 in ${percent(gd15.ahead_in)}% of games.`,
+      lead: `They are ahead in gold at 15:00 in ${percentText(gd15.ahead_in)} of games.`,
       rest: (
         <>
           Mean gold lead at 15:00{' '}
@@ -46,7 +47,7 @@ const goldSteps = (ladder: EconomyOut['ladder']) =>
         tip: tip(
           `${l.minute} min: ${signedText(own)} gold`,
           gapLine(own, league, countText),
-          sampleText(l.games),
+          sampleLine(l.games, l.games.count),
         ),
       },
     ]
@@ -70,9 +71,9 @@ const laneGaps = (roles: EconomyOut['roles'], { lineup, player }: Lineup): GapIt
             games: unitCount(r.games),
             small: r.games < GREY_UNDER,
             tip: tip(
-              `${capitalise(r.role)} lane`,
+              capitalise(r.role),
               `${signedText(r.gold_diff_15)} gold on the lane opponent at 15:00`,
-              `Mean of ${unitCount(r.games)}`,
+              `Mean of ${unitCount(r.games)}${fewNote(r.games)}`,
             ),
           },
         ]
@@ -102,9 +103,9 @@ const farmGaps = (players: EconomyOut['players'], to: Lineup['player']): GapItem
         games: unitCount(p.games),
         small: p.games < GREY_UNDER,
         tip: tip(
-          `${p.name}: ${cs(own)} creeps a minute at 15:00`,
+          `${p.name}: ${cs(own)} creeps a minute to 15:00`,
           gapLine(own, league, cs),
-          `Mean of ${unitCount(p.games)}`,
+          `Mean of ${unitCount(p.games)}${fewNote(p.games)}`,
         ),
       },
     ]
@@ -147,7 +148,7 @@ function wardsAndPlates({ control_wards: wards, outer_plates: plates }: EconomyO
             tip: tip(
               `${x.name}: ${two(x.value)}`,
               gapLine(x.value, x.league, two),
-              sampleText(x.games),
+              sampleLine(x.games),
             ),
           },
         ],
@@ -173,7 +174,7 @@ function EconomyBlocks({ e }: { e: EconomyOut }) {
         title="Who farms more than the league?"
         aside={<Holds kind="cs15" />}
         lead="Creeps a minute. Right of the line: more than the league in the role."
-        sub="Creeps a minute at 15:00, each role's main player. Roles with under 2 games are left out."
+        sub="Creeps a minute to 15:00, each role's main player. Roles with under 2 games are left out."
       >
         <GapList items={farmGaps(e.players, lineup.player)} />
       </Block>

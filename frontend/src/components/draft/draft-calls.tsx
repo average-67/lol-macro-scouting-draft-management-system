@@ -55,9 +55,7 @@ export function FearlessStrip({ rows, of }: FearlessStripProps) {
                   depth={r.total === 0 ? 0 : r.count / r.total}
                   tip={tip(
                     `${row.champion}, game ${GAMES[i]}`,
-                    r.total === 0
-                      ? 'Not open in this window'
-                      : `Taken in ${gamesLine(r)} where it was open`,
+                    r.total === 0 ? 'Not open in this window' : `Taken when open: ${gamesLine(r)}`,
                   )}
                 />
               </td>

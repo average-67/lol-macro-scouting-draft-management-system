@@ -32,5 +32,5 @@ export const championShare = ({
   share,
   league,
   link,
-  tip: tip(champion, `${VERB[how]} in ${gamesLine(share)}`, againstLine(share, league)),
+  tip: tip(champion, `${VERB[how]}: ${gamesLine(share)}`, againstLine(share, league)),
 })

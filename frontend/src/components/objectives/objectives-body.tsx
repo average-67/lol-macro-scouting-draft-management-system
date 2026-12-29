@@ -13,8 +13,9 @@ import { TimeDots, type TimeRow } from '@/components/shared/time-dots'
 import { useAccuracyRow } from '@/hooks/use-accuracy'
 import { useTeamName } from '@/hooks/use-teams'
 import { solid, isSmall, percent, xOfN } from '@/lib/stats/shapes'
-import { gapLine, tip } from '@/lib/stats/tip'
-import { clock, clockGap, sampleText } from '@/lib/text/format'
+import { sampleLine } from '@/lib/stats/count'
+import { gamesLine, gapLine, tip } from '@/lib/stats/tip'
+import { clock, clockLine, sampleText } from '@/lib/text/format'
 import {
   dragonsAGame,
   type EarlyMark,
@@ -73,15 +74,14 @@ const earlyRow = (m: EarlyMark): TimeRow => ({
   few: isSmall(m.sample),
   tip: tip(
     `${m.label} at ${clock(m.seconds)}`,
-    m.league !== null && `${clockGap(m.seconds, m.league)}, league ${clock(m.league)}`,
-    `They took it first in ${xOfN(m.sample)}`,
+    clockLine(m.seconds, m.league),
+    `They took it first: ${gamesLine(m.sample)}`,
   ),
 })
 
 function macroGap(l: MacroLine): GapItem[] {
   if (l.team === null) return []
   const own = l.fmt(l.team)
-  const n = sampleText(l.games)
   return [
     {
       key: l.name,
@@ -91,9 +91,9 @@ function macroGap(l: MacroLine): GapItem[] {
       league: l.league,
       text: own,
       leagueText: l.league === null ? undefined : l.fmt(l.league),
-      games: n,
+      games: sampleText(l.games),
       small: isSmall(l.games),
-      tip: tip(`${l.name}: ${own}`, gapLine(l.team, l.league, l.fmt), n),
+      tip: tip(`${l.name}: ${own}`, gapLine(l.team, l.league, l.fmt), sampleLine(l.games)),
     },
   ]
 }
@@ -222,7 +222,7 @@ export function Body({ o }: { o: ObjectivesOut }) {
           mark="dragon"
           title="Where do they differ on dragons and vision?"
           lead="Past the line: more than the league."
-          sub="Their average per game against the league's."
+          sub="Their average a game against the league's."
         >
           <DragonShare o={o} />
           <GapList name="" items={macroLines(o).flatMap(macroGap)} />

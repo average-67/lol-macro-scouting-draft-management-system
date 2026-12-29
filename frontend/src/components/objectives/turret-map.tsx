@@ -4,7 +4,7 @@ import { Glyph } from '@/components/shared/glyph'
 import { type Landmark, PITS, STRUCTURES } from '@/lib/map/rift'
 import { isSmall, rateText } from '@/lib/stats/shapes'
 import { againstLine, gamesLine, tip } from '@/lib/stats/tip'
-import { capitalise, clock, clockGap } from '@/lib/text/format'
+import { capitalise, clock, clockLine } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
 import { FIRST, TURRET } from './objective-data'
 
@@ -21,8 +21,8 @@ const turretTip = (t: Turret, took: boolean) =>
         `They take: ${TURRET(t.turret)}`,
         gamesLine(t.took),
         againstLine(t.took, t.league),
-        t.clock_s !== null &&
-          `Usually at ${clock(t.clock_s)}, ${clockGap(t.clock_s, t.league_clock_s)}`,
+        t.clock_s !== null && `Usually at ${clock(t.clock_s)}`,
+        clockLine(t.clock_s, t.league_clock_s),
       )
     : tip(
         `They lose: ${TURRET(t.turret)}`,
@@ -52,7 +52,7 @@ export function TurretMap({ turrets, firsts }: TurretMapProps) {
               style={at(m)}
             >
               <Glyph name="turret" className="size-4 drop-shadow-[0_0_1px_var(--background)]" />
-              <span className={cn(PLATE, 'text-foreground tabular-nums')}>
+              <span className={cn(PLATE, 'font-semibold text-foreground tabular-nums')}>
                 <span className="sr-only">
                   {took ? 'They take' : 'They lose'} the {TURRET(t.turret)}:{' '}
                 </span>
@@ -76,9 +76,9 @@ export function TurretMap({ turrets, firsts }: TurretMapProps) {
                     data-tip={tip(
                       `They take the first ${FIRST[name]}`,
                       gamesLine(f.took),
-                      f.league && `League ${Math.round(f.league.share * 100)}%`,
+                      againstLine(f.took, f.league && 100 * f.league.share),
                     )}
-                    className={cn(PLATE, 'flex items-center gap-1 tabular-nums')}
+                    className={cn(PLATE, 'flex items-center gap-1 font-semibold tabular-nums')}
                   >
                     <Glyph name={name} className="size-3.5" />
                     <span className="sr-only">First </span>

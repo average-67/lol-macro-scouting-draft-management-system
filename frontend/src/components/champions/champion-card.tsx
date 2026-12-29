@@ -12,7 +12,7 @@ import { Figure, Stat, Stats } from '@/components/shared/stat'
 import { Card } from '@/components/ui/card'
 import { useLinks } from '@/hooks/use-links'
 import { xOfN } from '@/lib/stats/shapes'
-import { shareTip, tip } from '@/lib/stats/tip'
+import { fewNote, shareTip, tip } from '@/lib/stats/tip'
 import { clock } from '@/lib/text/format'
 import { unitCount } from '@/lib/text/units'
 import { cn } from '@/lib/utils'
@@ -113,7 +113,7 @@ export function ChampionCard({ c }: { c: TeamChampion }) {
                   <p
                     data-tip={tip(
                       `${c.ultimates_per_game} ultimates a game`,
-                      `Mean of ${unitCount(c.detail_games)} with in-game detail`,
+                      `Mean of ${unitCount(c.detail_games)} with in-game detail${fewNote(c.detail_games)}`,
                     )}
                     tabIndex={0}
                     className="flex items-center gap-3 rounded-sm focus-visible:outline-2 focus-visible:outline-ring"

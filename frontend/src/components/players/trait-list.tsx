@@ -2,9 +2,9 @@ import type { Trait, TraitKey } from '@/api/generated'
 import { GapBar } from '@/components/shared/gap-list'
 import { Holds } from '@/components/shared/holds'
 import { SubHead } from '@/components/shared/layout'
-import { greyClass } from '@/lib/stats/count'
+import { greyClass, sampleLine } from '@/lib/stats/count'
 import { isSmall } from '@/lib/stats/shapes'
-import { gapLine, tip } from '@/lib/stats/tip'
+import { gapLine, pointsLine, tip } from '@/lib/stats/tip'
 import { sampleText } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
 
@@ -40,6 +40,13 @@ const atEdge = (t: Trait) => t.rank <= 3 || t.rank > t.ranked - 3
 export const rankPos = (t: Pick<Trait, 'rank' | 'ranked'>) =>
   t.ranked > 1 ? (100 * (t.ranked - t.rank)) / (t.ranked - 1) : 50
 
+function gapToRole({ value, league }: Trait, look: Look) {
+  if (look.signed) return undefined
+  return look.unit === '%'
+    ? pointsLine(100 * value, 100 * league, 'the role')
+    : gapLine(value, league, (v) => shown(v, look), 'the role')
+}
+
 type StripProps = { t: Trait; look: Look; label?: string; named?: Trait; room?: boolean }
 
 function Strip({ t, look, label, named, room }: StripProps) {
@@ -49,9 +56,9 @@ function Strip({ t, look, label, named, room }: StripProps) {
     <div
       data-tip={tip(
         `${look.label}: ${text(t.value)}`,
-        look.signed ? undefined : gapLine(t.value, t.league, text, 'the role'),
+        gapToRole(t, look),
         `Rank ${t.rank} of ${t.ranked} in the role`,
-        sampleText(t.played),
+        sampleLine(t.played),
       )}
       tabIndex={0}
       className={cn(

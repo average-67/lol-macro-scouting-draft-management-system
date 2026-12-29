@@ -19,4 +19,14 @@ export const clockGap = (seconds: number | null | undefined, league: number | nu
   return `${clock(Math.abs(gap))} ${gap < 0 ? 'earlier' : 'later'}`
 }
 
+export const clockLine = (
+  seconds: number | null | undefined,
+  league: number | null | undefined,
+) => {
+  const gap = clockGap(seconds, league)
+  if (!gap) return undefined
+  const line = gap.startsWith('same') ? capitalise(gap) : `${gap} than the league`
+  return `${line} (${clock(league)})`
+}
+
 export const capitalise = (a: string) => a.replace(/^./, (c) => c.toUpperCase())

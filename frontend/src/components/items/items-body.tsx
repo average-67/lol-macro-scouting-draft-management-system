@@ -30,7 +30,7 @@ function verdict(players: PlayerItems[]): Line[] {
     .sort((a, b) => Math.abs(b.gap) - Math.abs(a.gap))
     .slice(0, 2)
     .map(({ p, own, league, gap }) => ({
-      lead: `${p.name} finishes a first item ${Math.abs(gap)} seconds ${gap < 0 ? 'sooner' : 'later'} than the league.`,
+      lead: `${p.name} finishes a first item ${Math.abs(gap)} seconds ${gap < 0 ? 'earlier' : 'later'} than the league.`,
       rest: `${clock(own)} against ${clock(league)} for the role, ${sampleText(p.first_item_games)}.`,
     }))
 }
@@ -164,7 +164,7 @@ export function ItemsBody({ i }: { i: ItemsOut }) {
         empty={
           pick
             ? `Nobody builds ${pick} early in this window.`
-            : "No player's first item comes 30 seconds sooner or later than the league's."
+            : "No player's first item comes 30 seconds earlier or later than the league's."
         }
       />
       <div className="mt-(--g)">

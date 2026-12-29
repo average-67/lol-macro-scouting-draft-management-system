@@ -42,8 +42,8 @@ function Pool({ player, list, open, elsewhere }: PoolProps) {
             key={c.champion}
             data-tip={tip(
               `${player} on ${c.champion}`,
-              `Played in ${gamesLine(c.games)}`,
-              `Won ${gamesLine(c.won)}`,
+              `Played: ${gamesLine(c.games)}`,
+              `Won: ${gamesLine(c.won)}`,
               !!c.open_picked?.total && `Picked when open: ${gamesLine(c.open_picked)}`,
             )}
           >

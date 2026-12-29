@@ -19,7 +19,7 @@ export const at = ({ u, v }: { u: number; v: number }) => ({
   left: `${u * 100}%`,
   top: `${v * 100}%`,
 })
-export const PLATE = 'rounded-xs bg-card/85 px-1 text-caption leading-4 whitespace-nowrap'
+export const PLATE = 'rounded-xs bg-background/80 px-1 text-mark whitespace-nowrap'
 
 export function Landmarks({ skip }: { skip?: (m: Landmark) => boolean }) {
   return (

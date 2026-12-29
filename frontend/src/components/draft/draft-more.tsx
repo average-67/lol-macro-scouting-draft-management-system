@@ -167,7 +167,7 @@ function StepView({ s, us, them, name, habits }: DraftMoreProps) {
         }
         sub={
           open
-            ? `Step ${next.step}, ${b.state.next_team === us ? 'our options, best first' : 'a forecast of what they will do, from their counted habits'}. A click takes the champion.`
+            ? `Step ${next.step}, ${b.state.next_team === us ? 'our options, best first' : 'a forecast of what they will do, from their counted habits'}. Press a champion to take it.`
             : ''
         }
       >

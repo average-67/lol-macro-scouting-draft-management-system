@@ -41,10 +41,7 @@ function StepIcon({ s, first, on, onClick }: StepIconProps) {
       aria-pressed={on}
       aria-label={label}
       onClick={onClick}
-      className={cn(
-        'grid min-w-11 justify-items-center gap-1 rounded-md border border-border p-1 hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring',
-        on && 'border-brand bg-accent-tint',
-      )}
+      className="grid min-w-11 press justify-items-center gap-1 rounded-md p-1 hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring"
     >
       {champion ? (
         <ChampionIcon

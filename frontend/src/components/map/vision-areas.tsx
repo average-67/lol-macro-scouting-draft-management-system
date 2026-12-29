@@ -35,7 +35,7 @@ export function AreaShares({
       mark="ward"
       title="Which area do they favour?"
       aside={<span className="xn ml-auto">{unitCount(games)}</span>}
-      lead="Bar past the line: more than the league. Click one to filter the map."
+      lead="Bar past the line: more than the league. Press one to filter the map."
       sub={`Share of their ${noun} by area of the map.`}
     >
       <BarList
@@ -89,8 +89,8 @@ export function BusiestCells({
       title="Where exactly?"
       lead={
         pinned === null || emptyPin
-          ? 'Point at a row to light its cell on both maps, click its cell numbers to pin it.'
-          : 'Pinned cell only. Click it again to clear.'
+          ? 'Point at a row to light its cell on both maps, press its cell numbers to pin it.'
+          : 'Pinned cell only. Press it again to clear.'
       }
       aside={<span className="xn ml-auto">{unitCount(games)}</span>}
       sub={`The busiest map cells${area ? ' in ' + AREA_LABEL[area].toLowerCase() : ''}, busiest first.`}

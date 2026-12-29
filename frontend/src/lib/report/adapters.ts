@@ -10,7 +10,7 @@ import type {
 } from '@/api/generated'
 import type { BlockRow } from '@/lib/report/csv'
 import { solid, rankOf, xOfN } from '@/lib/stats/shapes'
-import { flagLabel, flagMeasure, heldFlags } from '@/lib/text/flags'
+import { flagLabel, flagMeasure, flagValue, heldFlags } from '@/lib/text/flags'
 import { capitalise } from '@/lib/text/format'
 import { signedText } from '@/lib/text/units'
 
@@ -148,11 +148,11 @@ function economyEntries(e?: EconomyOut): Entry[] {
       ? [
           {
             key: 'eco:gd15',
-            name: 'Gold at 15:00',
+            name: 'Gold lead at 15:00',
             detail:
               e.gd15.gold_at_15 === null
                 ? 'ahead in'
-                : `${signedText(e.gd15.gold_at_15)} gold, ahead in`,
+                : `${signedText(e.gd15.gold_at_15)}, ahead in`,
             ...asShare(e.gd15.ahead_in),
           },
         ]
@@ -183,15 +183,14 @@ function heldEntries(
   const held = heldFlags(f?.flags, accuracy).filter((x) => x.total > 0)
   return [...new Map(held.map((x) => [x.subject || x.kind, x])).values()].map((x) => {
     const m = flagMeasure(x)
-    const unit = m?.unit && (m.unit === '%' ? '%' : ` ${m.unit}`)
     const label = flagLabel({ ...x, subject: null })
     return {
       key: `held:${x.kind}:${x.subject || ''}`,
       name: x.subject || label,
       ...(x.subject && { detail: label, champion: mainOf(x.subject) }),
       ...(m && {
-        value: `${m.value.toFixed(m.digits)}${unit}`,
-        ...(Number(m.league) && !x.subject && { detail: `league ${m.league}` }),
+        value: flagValue(x),
+        ...(Number(m.league) && !x.subject && { detail: `League ${m.league}` }),
       }),
       share: { count: x.count, total: x.total },
     }

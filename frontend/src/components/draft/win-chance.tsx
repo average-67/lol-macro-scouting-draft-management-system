@@ -4,7 +4,8 @@ import { Share } from '@/components/shared/share'
 import { GapChart, type GapStep } from '@/components/shared/gap-chart'
 import { Note } from '@/components/shared/layout'
 import type { Side } from '@/lib/draft/series'
-import { tip } from '@/lib/stats/tip'
+import { pointsLine, tip } from '@/lib/stats/tip'
+import { signedText } from '@/lib/text/units'
 import { FILL } from './sides'
 
 /** The estimate is ours for the side we are on, so theirs is the rest. */
@@ -27,23 +28,15 @@ export function WinLine({ win }: { win?: Record<Side, number> }) {
   )
 }
 
-function againstBase(gap: number, base: number) {
-  const size = `${Math.abs(gap)} ${Math.abs(gap) === 1 ? 'point' : 'points'}`
-  const than = gap === 0 ? 'Same as' : `${size} ${gap > 0 ? 'more' : 'less'} than`
-  return `${than} before the draft (${base}%)`
-}
-
-const signed = (gap: number) => (gap > 0 ? `+${gap}` : String(gap).replace('-', '\u2212'))
-
 function winStep(step: number, value: number, base: number): GapStep {
   const gap = value - base
   return {
     key: String(step),
     label: step,
     gap,
-    text: signed(gap),
+    text: signedText(gap),
     amount: `${value}%`,
-    tip: tip(`Step ${step}: ${value}%`, againstBase(gap, base)),
+    tip: tip(`Step ${step}: ${value}%`, pointsLine(value, base, 'before the draft')),
   }
 }
 

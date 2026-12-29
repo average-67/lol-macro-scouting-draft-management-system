@@ -103,9 +103,9 @@ export function ComfortLeft({ l }: { l: Ledger }) {
         {Object.entries(l.comfort_left).map(([team, players]) => (
           <div key={team}>
             <h3 className="mb-1 text-section font-semibold">
-              <TeamName slug={team} />
+              <TeamName slug={team} />{' '}
               {l.coverage[team] && (
-                <span className="ml-2 xn">
+                <span className="ml-1 xn">
                   {l.coverage[team].filled} of {l.coverage[team].total} slots covered
                 </span>
               )}

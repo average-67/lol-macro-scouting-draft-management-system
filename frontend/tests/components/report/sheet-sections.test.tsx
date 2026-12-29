@@ -113,7 +113,7 @@ test('new blocks give rows with x of n', () => {
     share: { count: 9, total: 12 },
   })
   expect(rowsOf('objectives').at(-1)).toMatchObject({
-    detail: [{ text: undefined }, { text: '+320 gold, ahead in' }, { text: undefined }],
+    detail: [{ text: undefined }, { text: '+320, ahead in' }, { text: undefined }],
     share: { count: 8, total: 12 },
   })
   expect(rowsOf('head-to-head').map((r) => r.item)).not.toContain('Picked first')
@@ -122,7 +122,7 @@ test('new blocks give rows with x of n', () => {
     { item: 'Plays red after a win', share: { count: 6, total: 10 } },
     {
       item: 'Gold lead at 15:00',
-      detail: [{}, {}, { text: '300 gold' }],
+      detail: [{}, {}, { text: '+300' }],
       share: { count: 5, total: 10 },
     },
   ])
@@ -133,7 +133,7 @@ test('data line is in the csv', () => {
     BLOCKS.map((b) => [b.id, { title: b.title, rows: b.rows(data) }]),
   )
   const csv = sheetCsv(emptyDraft(), ['objectives'], known, dataLine())
-  expect(csv).toContain('Gold at 15:00')
+  expect(csv).toContain('Gold lead at 15:00')
   expect(csv).toContain(`Source,${GRID_LINE}`)
 })
 

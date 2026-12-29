@@ -5,9 +5,9 @@ import { Note } from '@/components/shared/layout'
 import { Stat } from '@/components/shared/stat'
 import { type Landmark, type RiftSide, STRUCTURES } from '@/lib/map/rift'
 import { Share as ShareText } from '@/components/shared/share'
-import { GREY_UNDER, isSmall, live, rateText, xOfN } from '@/lib/stats/shapes'
-import { shareTip, tip } from '@/lib/stats/tip'
-import { capitalise, clock, clockGap } from '@/lib/text/format'
+import { GREY_UNDER, isSmall, live, rateText, shareText } from '@/lib/stats/shapes'
+import { fewNote, shareTip, tip } from '@/lib/stats/tip'
+import { capitalise, clock, clockGap, clockLine } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
 
 const inhibitor = (m: Landmark) => m.kind === 'inhibitor'
@@ -37,7 +37,11 @@ function Mark({ m, share }: { m: Landmark; share: Share }) {
     >
       <Glyph name="inhibitor" className="size-5 drop-shadow-[0_0_1px_var(--background)]" />
       <span
-        className={cn(PLATE, 'absolute text-foreground tabular-nums', PLACE[LABEL_AT[side][lane]])}
+        className={cn(
+          PLATE,
+          'absolute font-semibold text-foreground tabular-nums',
+          PLACE[LABEL_AT[side][lane]],
+        )}
       >
         <span className="sr-only">{label}: </span>
         {capitalise(lane)} {rateText(share)}
@@ -74,10 +78,10 @@ function Fact({ name, tone, share, seconds, league }: FactProps) {
         </>
       }
       tip={tip(
-        `${name} in ${xOfN(share)}`,
-        seconds !== null &&
-          `Usually at ${clock(seconds)}${small || league === null ? '' : `, ${clockGap(seconds, league)}`}`,
-        league !== null && `League ${clock(league)}, either team`,
+        name,
+        `${shareText(share)}${fewNote(share.count)}`,
+        seconds !== null && `Usually at ${clock(seconds)}`,
+        small ? league !== null && `The league: ${clock(league)}` : clockLine(seconds, league),
       )}
     />
   )

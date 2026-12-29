@@ -1,5 +1,5 @@
 import type { AccuracyRow } from '@/api/generated'
-import { countText, fraction, percentOf } from '@/lib/stats/shapes'
+import { countText, fraction, percentText } from '@/lib/stats/shapes'
 
 const UNIT = {
   games: 'games',
@@ -18,6 +18,6 @@ export function heldLine(
   row: Partial<Pick<AccuracyRow, 'ours' | 'guess' | 'sample' | 'sample_unit'>>,
 ) {
   if (!row.ours) return sampleText(row) && `tested on ${sampleText(row)}`
-  const held = `on later games right in ${percentOf(row.ours)}% (${fraction(row.ours)})`
-  return row.guess ? `${held}, a plain guess in ${percentOf(row.guess)}%` : held
+  const held = `on later games right in ${percentText(row.ours)} (${fraction(row.ours)})`
+  return row.guess ? `${held}, a plain guess in ${percentText(row.guess)}` : held
 }

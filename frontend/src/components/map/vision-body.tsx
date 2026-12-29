@@ -1,4 +1,4 @@
-import { countText, isSmall, pct, percent } from '@/lib/stats/shapes'
+import { countText, isSmall, pct, percentText, wholePercent } from '@/lib/stats/shapes'
 import { useMemo, useState } from 'react'
 import type { MapOut, MapPhase } from '@/api/generated'
 import { MAP_IMAGE } from '@/components/shared/champion-icon'
@@ -19,7 +19,7 @@ const perGame = (n: number, games: number) => (n / Math.max(games, 1)).toFixed(1
 function areaLines(rows: AreaRow[], noun: string, games: number): Line[] {
   const mean = (s: AreaRow['rate']) => (
     <>
-      {percent(s)}%, {perGame(s.count, games)} a game
+      {percentText(s)}, {perGame(s.count, games)} a game
     </>
   )
   const top = [...rows].sort((a, b) => b.rate.count - a.rate.count)[0]
@@ -31,7 +31,7 @@ function areaLines(rows: AreaRow[], noun: string, games: number): Line[] {
   const league = (r: { league?: number }) =>
     r.league !== undefined && (
       <>
-        , the league {Math.round(r.league)}%. {unitCount(games)}.
+        , the league {wholePercent(r.league)}. {unitCount(games)}.
       </>
     )
   const gapHere = gap && Math.abs(gap.diff) >= 8 ? gap : undefined
@@ -148,7 +148,7 @@ export function Body({
         className="mt-(--g)"
         mark="ward"
         title={`Where are their ${kind.noun}?`}
-        sub={`${countText(mine.total)} ${kind.noun} on a grid of ${grid} by ${grid} cells. Areas are rough bands of the map; a cell across an edge is split between them. Hover a cell for its numbers, click to pin it.`}
+        sub={`${countText(mine.total)} ${kind.noun} on a grid of ${grid} by ${grid} cells. Areas are rough bands of the map; a cell across an edge is split between them. Point at a cell for its numbers, press to pin it.`}
         lead={note}
         aside={kind.value === 'wards' && <Holds kind="maps_wards" />}
         controls={

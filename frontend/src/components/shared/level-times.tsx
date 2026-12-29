@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react'
 import type { LevelClock } from '@/api/generated'
 import { GREY_UNDER } from '@/lib/stats/shapes'
+import { sampleLine } from '@/lib/stats/count'
 import { tip } from '@/lib/stats/tip'
-import { clock, clockGap, sampleText } from '@/lib/text/format'
+import { clock, clockGap, clockLine, sampleText } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
 import { GapBar } from './gap-list'
 import { Holds } from './holds'
@@ -31,9 +32,8 @@ function Cell({ level, at, who, named, room }: CellProps) {
         at &&
         tip(
           `${who}, level ${level}: ${clock(at.clock_s)}`,
-          both && `${clockGap(at.clock_s, at.league_clock_s)}, league ${clock(at.league_clock_s)}`,
-          sampleText(at.games),
-          small && 'Few games: no verdict',
+          clockLine(at.clock_s, at.league_clock_s),
+          sampleLine(at.games, at.games.count),
         )
       }
       tabIndex={at ? 0 : undefined}

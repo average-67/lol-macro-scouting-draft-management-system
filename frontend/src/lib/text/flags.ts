@@ -1,23 +1,23 @@
 import type { AccuracyKind, AccuracyRow, Flag, Player, Trait } from '@/api/generated'
 import { percentOf, percentText } from '@/lib/stats/shapes'
 
-const MEASURE: Partial<Record<AccuracyKind, { label: string; unit: string; digits?: number }>> = {
-  gd15: { label: 'Gold lead at 15:00', unit: 'gold', digits: 0 },
-  vision: { label: 'Vision score a minute', unit: '' },
-  wards_cleared: { label: 'Wards cleared a minute', unit: '', digits: 2 },
-  trait_vision_per_min: { label: 'Vision score a minute', unit: '', digits: 2 },
-  trait_wards_cleared_per_min: { label: 'Wards cleared a minute', unit: '', digits: 2 },
+const MEASURE: Partial<Record<AccuracyKind, { label: string; unit?: '%'; digits?: number }>> = {
+  gd15: { label: 'Gold lead at 15:00', digits: 0 },
+  vision: { label: 'Vision score a minute' },
+  wards_cleared: { label: 'Wards cleared a minute', digits: 2 },
+  trait_vision_per_min: { label: 'Vision score a minute', digits: 2 },
+  trait_wards_cleared_per_min: { label: 'Wards cleared a minute', digits: 2 },
   trait_damage_share: { label: 'Share of team damage', unit: '%', digits: 0 },
-  trait_cs_per_min_15: { label: 'Creeps a minute to 15:00', unit: '' },
-  trait_cs_diff_10: { label: 'Creeps lead at 10:00', unit: 'creeps', digits: 0 },
-  trait_cs_diff_15: { label: 'Creeps lead at 15:00', unit: 'creeps', digits: 0 },
-  trait_cs_diff_20: { label: 'Creeps lead at 20:00', unit: 'creeps', digits: 0 },
-  trait_xp_diff_10: { label: 'Experience lead at 10:00', unit: 'xp', digits: 0 },
-  trait_xp_diff_15: { label: 'Experience lead at 15:00', unit: 'xp', digits: 0 },
-  trait_xp_diff_20: { label: 'Experience lead at 20:00', unit: 'xp', digits: 0 },
-  trait_gold_diff_10: { label: 'Gold lead at 10:00', unit: 'gold', digits: 0 },
-  trait_gold_diff_15: { label: 'Gold lead at 15:00', unit: 'gold', digits: 0 },
-  trait_gold_diff_20: { label: 'Gold lead at 20:00', unit: 'gold', digits: 0 },
+  trait_cs_per_min_15: { label: 'Creeps a minute to 15:00' },
+  trait_cs_diff_10: { label: 'Creeps lead at 10:00' },
+  trait_cs_diff_15: { label: 'Creeps lead at 15:00' },
+  trait_cs_diff_20: { label: 'Creeps lead at 20:00' },
+  trait_xp_diff_10: { label: 'Experience lead at 10:00', digits: 0 },
+  trait_xp_diff_15: { label: 'Experience lead at 15:00', digits: 0 },
+  trait_xp_diff_20: { label: 'Experience lead at 20:00', digits: 0 },
+  trait_gold_diff_10: { label: 'Gold lead at 10:00', digits: 0 },
+  trait_gold_diff_15: { label: 'Gold lead at 15:00', digits: 0 },
+  trait_gold_diff_20: { label: 'Gold lead at 20:00', digits: 0 },
 }
 
 /** The flags whose test held up on unseen games: the one rule behind Start's and the report's "Calls that held up". */

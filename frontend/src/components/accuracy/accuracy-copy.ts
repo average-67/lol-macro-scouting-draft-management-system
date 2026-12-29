@@ -135,7 +135,7 @@ const TESTS: Record<AccuracyKind, Test> = {
   },
   gd15: team('Gold lead at 15:00'),
   cs15: {
-    name: 'Creeps a minute at 15:00',
+    name: 'Creeps a minute to 15:00',
     right: 'Held when a player above or below their role in earlier games stayed so in later ones.',
     on: 'games of one player',
     guess: SAME_RECORD.replace('teams', 'players of teams'),

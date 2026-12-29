@@ -26,7 +26,7 @@ function StartsBlock({ h }: { h: HabitsOut }) {
           label: START(s),
           share: s.rate,
           ref: s.league,
-          hint: s.won.total > 0 ? `Won ${gamesLine(s.won)}` : undefined,
+          hint: s.won.total > 0 ? `Won: ${gamesLine(s.won)}` : undefined,
           note: s.won.total > 0 && (
             <>
               won <Share share={s.won} compact unit="games" percent />
