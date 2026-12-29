@@ -33,6 +33,7 @@ import { LateFooter } from './late-footer'
 import { useCarriedSearch } from '@/hooks/use-carried-search'
 import { SidebarContext } from './sidebar-context'
 import { CardWinter, SidebarSky, SidebarWinter } from './winter/scenes'
+import { useCarryOpponent } from '@/hooks/use-carry-opponent'
 import { useDetail, useRouteTeam, useTeamList } from '@/hooks/use-teams'
 import { APP } from '@/lib/game/app'
 
@@ -265,6 +266,7 @@ function PhoneNav() {
 }
 
 export function AppShell() {
+  useCarryOpponent()
   const team = useNavTeam()
   const { rail, width } = useRail()
   const settling = useSettling()

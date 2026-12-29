@@ -3,7 +3,7 @@ import { Block } from '@/components/shared/layout'
 import { Legend } from '@/components/shared/legend'
 import { Stack } from '@/components/shared/stack'
 import { MISS, missReasons } from '@/lib/forecast/miss'
-import { fraction, percentText } from '@/lib/stats/shapes'
+import { fraction, percentText, shareText } from '@/lib/stats/shapes'
 import { tip } from '@/lib/stats/tip'
 
 const HIT = 'hit'
@@ -62,7 +62,7 @@ export function WhereWeMiss({ steps }: Pick<AccuracyOut, 'steps'>) {
                       count: x.steps.count,
                       fill: FILL[end],
                       text,
-                      tip: tip(NAME[end], `${text} · ${fraction(x.steps)} ${g.name.toLowerCase()}`),
+                      tip: tip(NAME[end], shareText(x.steps, g.name.toLowerCase())),
                     },
                   ]
                 })}

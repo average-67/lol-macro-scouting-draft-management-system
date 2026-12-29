@@ -137,12 +137,8 @@ export function OurCalls({ s, game, team }: MatchPartProps) {
             </div>
             <WhyMissed sides={sides} />
             <p className="flex flex-wrap gap-x-4 gap-y-1 text-label text-muted-foreground">
-              <span>
-                Ban list: <Holds kind="ban_in_list" />
-              </span>
-              <span>
-                Pick list: <Holds kind="pick_in_list" />
-              </span>
+              <Holds kind="ban_in_list" label="Bans" />
+              <Holds kind="pick_in_list" label="Picks" />
             </p>
           </div>
         </Block>

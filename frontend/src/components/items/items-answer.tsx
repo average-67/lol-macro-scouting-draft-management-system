@@ -142,7 +142,7 @@ export function GapTile({ p, own, league }: Gap) {
   const champion = mainOf(useFive(), p.name)
   return (
     <PictureTile
-      name="First item"
+      name="First finished item"
       call={{
         page: teamTarget(team, 'players', { window, player: p.name }),
         title: p.name,

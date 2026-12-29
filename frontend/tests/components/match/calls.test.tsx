@@ -40,7 +40,9 @@ vi.mock('@/components/shared/names', () => ({
   TeamName: ({ slug }: { slug: string }): ReactNode => slug,
 }))
 vi.mock('@/components/shared/champion-icon', () => ({ ChampionIcon: () => null }))
-vi.mock('@/components/shared/holds', () => ({ Holds: ({ kind }: { kind: string }) => kind }))
+vi.mock('@/components/shared/holds', () => ({
+  Holds: ({ kind, label }: { kind: string; label: string }) => <i>{`${label}: ${kind}`}</i>,
+}))
 vi.mock('@/hooks/use-links', () => ({ useLinks: () => ({ champion: () => undefined }) }))
 vi.mock('@/hooks/use-teams', () => ({
   useTeamList: () => ({ name: (s: string) => s, options: [{ slug: 'lyon' }] }),
@@ -76,8 +78,8 @@ it('shows every step of both teams, with the place on our list', () => {
 
 it('says how far each list was tested', () => {
   render(<OurCalls {...props} />)
-  expect(screen.getByText('Ban list: ban_in_list')).toBeTruthy()
-  expect(screen.getByText('Pick list: pick_in_list')).toBeTruthy()
+  expect(screen.getByText('Bans: ban_in_list')).toBeTruthy()
+  expect(screen.getByText('Picks: pick_in_list')).toBeTruthy()
 })
 
 it('says who picked first, not who had First Selection', () => {

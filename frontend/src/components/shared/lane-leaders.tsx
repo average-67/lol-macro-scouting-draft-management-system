@@ -3,6 +3,7 @@ import { Popover } from 'radix-ui'
 import { useState } from 'react'
 import type { Role } from '@/api/generated'
 import { useLaneCounters } from '@/api/generated'
+import { FailedNote } from '@/components/errors/failed-note'
 import { ChampionIcon } from './champion-icon'
 import { Share as ShareText } from './share'
 import { Holds } from './holds'
@@ -27,7 +28,7 @@ export function LaneLeaders({
 }) {
   return (
     <Popover.Root>
-      <Popover.Trigger className="tap cursor-pointer rounded-md border border-input px-2 py-0.5 text-label text-muted-foreground hover:text-foreground">
+      <Popover.Trigger className="tap h-8 cursor-pointer rounded-md border border-input px-3 text-label text-muted-foreground hover:text-foreground">
         {label}
       </Popover.Trigger>
       <Popover.Portal>
@@ -50,8 +51,9 @@ function Leaders({ champion, role: start }: { champion: string; role?: Role | nu
   const team = useRouteTeam() ?? ''
   const links = useLinks(useCarriedSearch(team).vs)
   if (q.isPending) return <Skeleton role="status" aria-label="Loading" className="h-40" />
-  if (q.data?.status !== 200)
+  if (q.data?.status === 404)
     return <p className="text-label text-faint">No lane answers for {champion}.</p>
+  if (q.data?.status !== 200) return <FailedNote res={q.data} />
   const { stronger: leaders, role: r } = q.data.data
   return (
     <>
