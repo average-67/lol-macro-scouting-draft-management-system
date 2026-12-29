@@ -50,7 +50,9 @@ A number is a flag only if it holds on later games and says more than the team's
 
 ## Draft lists
 
-- Phase-1 bans also count how often others ban the champion against this opponent, and this team's own recent bans. Phase 2 and picks do not: the same terms made phase-2 bans worse.
+- Every open champion gets a chance from about 15 counts (18 for bans): what the player, the team, the league and the opponent did with it. A count is a share of the games where the champion was open, because a champion nobody took says something only then. A player's own picks lose half their weight in 25 games and in 5, both counted. The counts of every league together fade by days (80 and 12), because Open Access adds five games for each starter game, and a count by games would then forget in two days what it was meant to keep for two weeks.
+- Hand-set weights are gone. `scripts/fit_draft_lists.py` learns them from the starter games of 2025, one set per part of the draft. It reads no Open Access rows, because GRID's terms allow no fitting on them.
+- What a list cannot see is a champion new to the player, or a ban nobody has made lately. The match page names that reason for every miss.
 - The lists are tested against the league's list and against the team's own last 15 games.
 - The next-game shortlist and "what they pick instead" run the same code in the app and in the test, so the published number is the rule's own.
 
@@ -62,7 +64,7 @@ The opponent in the draft room plays our likeliest open name, always the first o
 
 ## Win chance
 
-An Elo rating over results plus the side. Head to head puts it beside the season records, because the two can disagree: a record does not say who was played. It shows only when both teams have 10 rated games, and `export` refuses it if the test no longer finds a gain over the side alone.
+An Elo rating over results plus the side. A team's strength is its own rating and the mean rating of its latest five, so a new player brings what they won elsewhere. The scale, the side and the weight of the draft are fitted on starter games only. The size of a win (gold, kills) added nothing. Head to head puts it beside the season records, because the two can disagree: a record does not say who was played. It shows only when both teams have 10 rated games, and `export` refuses it if the test no longer finds a gain over the side alone.
 
 ## Data checks on every ingest
 

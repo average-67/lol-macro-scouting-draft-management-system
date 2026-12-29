@@ -47,12 +47,7 @@ const TAB_OF: Partial<Record<AccuracyKind, TabKey>> = {
 export const tabOfKind = (kind: AccuracyKind): TabKey =>
   TAB_OF[kind] ?? (kind.startsWith('trait_') ? 'players' : 'draft')
 
-// a chance in percent is no call: it is neither right nor wrong
-const CHANCES: AccuracyKind[] = ['win_estimate']
-const isChance = (r: AccuracyRow) => CHANCES.includes(r.kind)
-
 export function verdictOf(r: AccuracyRow): { text: string; good: boolean } {
-  if (isChance(r)) return { text: 'A chance, not a call', good: false }
   if (r.better) return { text: 'Better than a guess', good: true }
   if (!r.ours || !r.guess) return { text: 'Not proven', good: false }
   const gap = r.ours.count / r.ours.total - r.guess.count / r.guess.total
@@ -67,7 +62,7 @@ export function verdictOf(r: AccuracyRow): { text: string; good: boolean } {
 
 /** The calls of a tab, the ones that beat the guess first. */
 export const callsOf = (rows: AccuracyRow[]) =>
-  rows.filter((r) => !isChance(r)).toSorted((a, b) => Number(b.better) - Number(a.better))
+  rows.toSorted((a, b) => Number(b.better) - Number(a.better))
 
 export const tally = (rows: AccuracyRow[]) => {
   const calls = callsOf(rows)

@@ -11,6 +11,7 @@ import { useLinks } from '@/hooks/use-links'
 import { ROLES } from '@/lib/draft/series'
 import { type DraftTurn, draftTurns, goneBefore } from '@/lib/draft/turns'
 import { earlier } from '@/lib/forecast/earlier'
+import { stood } from '@/lib/forecast/miss'
 import { APP } from '@/lib/game/app'
 import { splashOf } from '@/lib/game/head-art'
 import { ok } from '@/lib/query/api'
@@ -43,6 +44,9 @@ const OurFive = ({ turn }: { turn: DraftTurn }) => (
         className={cn('rounded-md', turn.taken.includes(c) && 'outline-2 outline-positive')}
       />
     ))}
+    <span>
+      {turn.taken[0]}: {stood(turn.call)}
+    </span>
     <Holds kind={turn.step.kind === 'ban' ? 'ban_in_list' : 'pick_in_list'} />
   </p>
 )

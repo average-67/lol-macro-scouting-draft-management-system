@@ -42,7 +42,7 @@ def seen(conn: Connection, as_of: datetime | None = None) -> Seen:
             if as_of is None
             else and_(Sources.of(table), table.c.started_at < as_of)
         )
-        columns = [c for c in table.c if c.name != "source"]
+        columns = [c for c in table.c if table is games or c.name != "source"]
         query = select(*columns).where(cut).order_by(*order)
         return dicts(conn, query)
 

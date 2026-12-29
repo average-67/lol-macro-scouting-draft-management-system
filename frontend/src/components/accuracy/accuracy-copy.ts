@@ -15,7 +15,7 @@ export const GAMES = [
   {
     title: 'Results and drafts',
     size: 'About 12,000 games',
-    text: 'LCK, LPL, LEC, LCS, LTA, Worlds, MSI and the leagues below them. We chose two settings of the ban and pick lists on 2026 games, so their numbers may be a little high.',
+    text: 'LCK, LPL, LEC, LCS, LTA, Worlds, MSI and the leagues below them. The ban and pick lists learned from 2025 games and are checked on 2026 ones.',
   },
   {
     title: 'Gold, wards, items and levels',
@@ -105,9 +105,10 @@ const TESTS: Record<AccuracyKind, Test> = {
     guess: 'the blue side wins',
   },
   win_estimate: {
-    name: 'Chance to win the game',
-    right: 'A percent, not a yes or no. It came closer to the results than the side alone.',
+    name: 'Who wins the game',
+    right: 'Right when the team we gave the better chance won.',
     on: 'games',
+    guess: 'the side that has won more games wins again',
   },
   win_draft: {
     name: 'What the draft adds to that chance',

@@ -48,6 +48,8 @@ def win_estimate_test(build: Engine) -> TestNote:
             cell[1] += 1
             band_games[key].add(c.game)
     favourite = Share(count=sum((c.p_blue > EVEN) == c.blue_won for c in scored), total=n)
+    # the plain guess: the side that had won more games before
+    plain = Share(count=sum((c.side_only > EVEN) == c.blue_won for c in scored), total=n)
     score, baseline = round(sum(miss) / n, 4), round(sum(side) / n, 4)
     calibrated = span is not None and span[0] > 0
     return TestNote(
@@ -60,6 +62,7 @@ def win_estimate_test(build: Engine) -> TestNote:
         baseline=baseline,
         score=score,
         hit=favourite,
+        league=plain,
         season=latest,
         bands=[
             TestBand(

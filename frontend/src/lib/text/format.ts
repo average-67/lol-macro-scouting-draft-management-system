@@ -20,3 +20,9 @@ export const clockGap = (seconds: number | null | undefined, league: number | nu
 }
 
 export const capitalise = (a: string) => a.replace(/^./, (c) => c.toUpperCase())
+
+const TEEN = [11, 12, 13]
+const ENDS = ['th', 'st', 'nd', 'rd']
+
+/** 1st, 2nd, 3rd, 11th, 21st */
+export const nth = (n: number) => `${n}${(!TEEN.includes(n % 100) && ENDS[n % 10]) || 'th'}`

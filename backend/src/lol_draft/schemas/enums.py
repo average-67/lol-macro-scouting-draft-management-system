@@ -175,6 +175,16 @@ class SuggestionAction(StrEnum):
 
 
 # a draft step: a ban or a pick
+class MissReason(StrEnum):
+    """Why a champion was not among the five names of a step's list."""
+
+    close = "close"
+    new_to_player = "new_to_player"
+    rare_ban = "rare_ban"
+    unseen = "unseen"
+    other = "other"
+
+
 class StepKind(StrEnum):
     ban = "ban"
     pick = "pick"

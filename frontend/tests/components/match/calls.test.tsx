@@ -1,25 +1,33 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, render, screen } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { afterEach, expect, it, vi } from 'vitest'
 import type { MatchPartProps } from '@/components/match/part'
-
-const url = await vi.hoisted(async () => {
-  const { create } = await import('zustand')
-  return create<{ step?: string }>(() => ({}))
-})
 
 vi.mock('@/api/generated', async (load) => ({
   ...(await load<object>()),
   useHistory: () => ({ data: { status: 200, data: { matches: [] } } }),
   useReplay: () => {
-    const step = (n: number, champion: string) => ({
-      step: n,
-      kind: 'ban',
-      played: [champion],
-      shown: [],
-      hit: null,
-    })
-    const games = [{ game_number: 1, steps: [step(1, 'Gnar'), step(3, 'Vi')] }]
+    const steps = [
+      {
+        step: 1,
+        kind: 'ban',
+        played: ['Gnar'],
+        shown: ['Gnar', 'Azir'],
+        hit: true,
+        place: 1,
+        miss: null,
+      },
+      {
+        step: 3,
+        kind: 'ban',
+        played: ['Vi'],
+        shown: ['Azir'],
+        hit: false,
+        place: 8,
+        miss: 'close',
+      },
+    ]
+    const games = [{ game_number: 1, steps }]
     return {
       isPending: false,
       data: { status: 200, data: { hit: { count: 1, total: 2 }, games } },
@@ -34,11 +42,11 @@ vi.mock('@/components/shared/names', () => ({
 vi.mock('@/components/shared/champion-icon', () => ({ ChampionIcon: () => null }))
 vi.mock('@/components/shared/holds', () => ({ Holds: ({ kind }: { kind: string }) => kind }))
 vi.mock('@/hooks/use-links', () => ({ useLinks: () => ({ champion: () => undefined }) }))
-vi.mock('@/hooks/use-pick', () => ({
-  usePick: () => ({ pick: url().step, setPick: (step: string) => url.setState({ step }) }),
+vi.mock('@/hooks/use-teams', () => ({
+  useTeamList: () => ({ name: (s: string) => s, options: [{ slug: 'lyon' }] }),
 }))
 
-import { Calls } from '@/components/match/calls'
+import { OurCalls } from '@/components/match/calls'
 import { Draft } from '@/components/match/draft'
 
 const game = {
@@ -59,21 +67,15 @@ const props = {
 
 afterEach(cleanup)
 
-it('opens the step of the address, and says when the game did not have it', () => {
-  url.setState({ step: '3' })
-  render(<Calls {...props} />)
-  expect(screen.getByText('Our list, ban step 3')).toBeTruthy()
-  expect(screen.queryByText(/is not in the data/)).toBeNull()
-  cleanup()
-  url.setState({ step: '99' })
-  render(<Calls {...props} />)
-  expect(screen.getByText('Step 99 is not in the data for this game.')).toBeTruthy()
-  fireEvent.click(screen.getByRole('button', { name: /^Ban Vi/ }))
-  expect(screen.queryByText(/is not in the data/)).toBeNull()
+it('shows every step of both teams, with the place on our list', () => {
+  render(<OurCalls {...props} />)
+  expect(screen.getAllByText('Ban, step 1: 1st on our list')).toHaveLength(2)
+  expect(screen.getAllByText('Ban, step 3: 8th on our list')).toHaveLength(2)
+  expect(screen.getByText('6th to 10th on our list')).toBeTruthy()
 })
 
 it('says how far each list was tested', () => {
-  render(<Calls {...props} />)
+  render(<OurCalls {...props} />)
   expect(screen.getByText('Ban list: ban_in_list')).toBeTruthy()
   expect(screen.getByText('Pick list: pick_in_list')).toBeTruthy()
 })

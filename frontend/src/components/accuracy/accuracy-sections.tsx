@@ -99,11 +99,10 @@ function Call({ rows, test }: CallProps) {
   )
 }
 
-// the calls, then the chances; the calls of one family share a row
+// the calls of one family share a row
 function grouped(rows: CallRow[]) {
-  const calls = callsOf(rows)
   const out = new Map<string, CallRow[]>()
-  for (const r of [...calls, ...rows.filter((x) => !calls.includes(x))]) {
+  for (const r of callsOf(rows)) {
     const key = testOf(r.kind).family ?? r.kind
     out.set(key, [...(out.get(key) ?? []), r])
   }

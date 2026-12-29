@@ -2,7 +2,7 @@ from pydantic import Field
 
 from lol_draft.core.evidence import Share
 from lol_draft.schemas.base import Out
-from lol_draft.schemas.enums import StepKind
+from lol_draft.schemas.enums import MissReason, StepKind
 
 
 class ReplayStep(Out):
@@ -22,6 +22,16 @@ class ReplayStep(Out):
     hit: bool | None = Field(
         description="True when `shown` holds the champion in `played`; null when the step was "
         "not scored."
+    )
+    place: int | None = Field(
+        description="Place of `played` on our whole list, 1 the likeliest; null when the step "
+        "was not scored or the champion was not on it.",
+    )
+    miss: MissReason | None = Field(
+        description="Why it was not in the five; null when it was, or the step was not "
+        "scored. close: 6th to 10th on our list; new_to_player: the player had not picked it "
+        "before; rare_ban: not banned in the phase in the last 60 games; unseen: never picked "
+        "or banned before; other: further down our list.",
     )
     running: Share = Field(
         description="count = scored steps hit so far in the series, this step included; total = "

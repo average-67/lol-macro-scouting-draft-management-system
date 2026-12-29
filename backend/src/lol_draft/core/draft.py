@@ -18,7 +18,6 @@ SHOWN_GAMES = 20  # the player's games counted in the shown x/n
 DRAFT_LEAGUE_GAMES = 60  # league games the draft lists count, not the meta window (core/windows.py)
 META_WEIGHT = 16.0  # games' worth of role meta added to a player's own games
 TEAM_GAMES = 15
-RECENT_HALF_LIFE = 5.0  # games, the team's phase-1 bans
 PRESENCE_WEIGHT = 0.4
 # game ages (newest 0) the stored player pool is counted in; an exact half-life weight per game
 # would give back each game's position

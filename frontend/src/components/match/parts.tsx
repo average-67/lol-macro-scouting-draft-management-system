@@ -1,6 +1,5 @@
 import { ChampionIcon } from '@/components/shared/champion-icon'
 import type { PickTile } from '@/components/shared/pick-tiles'
-import { Calls } from './calls'
 import { Draft } from './draft'
 import type { MatchGame, MatchParts } from './part'
 import { Players } from './players'
@@ -21,7 +20,6 @@ export const tileOf = (g: MatchGame): PickTile => ({
 
 export const RESULT = {
   mark: 'nexus',
-  span: 12,
   lead: 'Choose a game: the parts below show that one.',
   sub: 'Counted from the recorded result. This is history, not a forecast.',
 } as const
@@ -37,7 +35,7 @@ export const PARTS: MatchParts = {
   },
   players: {
     mark: 'sword',
-    span: 8,
+    span: 12,
     lead: 'Who played which champion, and who played against it.',
     sub: 'From the picks of this game.',
     ofGame: true,
@@ -50,13 +48,5 @@ export const PARTS: MatchParts = {
     sub: 'From the objective record of this game.',
     ofGame: true,
     Body: Timeline,
-  },
-  calls: {
-    mark: 'crown',
-    span: 4,
-    lead: 'Choose a step to see our list for it.',
-    sub: 'The five names our list gave before each ban and pick, from earlier games only, next to what was taken. A gold frame marks a champion the player had not picked for this team before, in 20 or more games here.',
-    ofGame: true,
-    Body: Calls,
   },
 }

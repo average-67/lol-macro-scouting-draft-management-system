@@ -1,7 +1,19 @@
-import type { HistoryGame, HistorySeries, HistoryStep, ReplayOut } from '@/api/generated'
+import type {
+  HistoryGame,
+  HistorySeries,
+  HistoryStep,
+  ReplayOut,
+  ReplayStep,
+} from '@/api/generated'
 import type { Turn } from '@/lib/forecast/score'
 
-export type DraftTurn = Turn & { game: number; step: HistoryStep; before: HistoryStep[] }
+export type DraftTurn = Turn & {
+  game: number
+  step: HistoryStep
+  before: HistoryStep[]
+  /** our list for the step, and where the champion taken stood on it */
+  call: ReplayStep
+}
 
 const picks = (g: HistoryGame) =>
   g.steps.flatMap((s) => (s.kind === 'pick' && s.champion ? [s.champion] : []))
@@ -19,6 +31,7 @@ export const draftTurns = (r: ReplayOut, series: HistorySeries): DraftTurn[] =>
           game: g.game_number,
           taken: [step.champion],
           list: s.shown,
+          call: s,
           step,
           before: steps.filter((x) => x.step < s.step),
         },

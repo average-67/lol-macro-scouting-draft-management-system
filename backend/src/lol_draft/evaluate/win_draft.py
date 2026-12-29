@@ -1,6 +1,7 @@
 # The test of the draft's part in the win chance: one term is added to the rating's chance, the gap
 # of the two drafts' champions, each a shrunk win rate from the games before. Its weight is fitted
-# on the seasons before the latest and scored on the latest, so the window is held out.
+# on the starter games of the seasons before the latest and scored on the latest, so the window is
+# held out.
 
 from collections import defaultdict
 from itertools import groupby
@@ -8,7 +9,7 @@ from typing import TYPE_CHECKING
 
 from lol_draft.core.draft_strength import draft_chance, draft_strength
 from lol_draft.core.evidence import Evidence
-from lol_draft.core.rating import Called, walk
+from lol_draft.core.rating import FIT_SOURCE, Called, walk
 from lol_draft.dao.build_reads.drafts import picks
 from lol_draft.dao.build_reads.results import results
 from lol_draft.evaluate.bootstrap import cluster_bootstrap
@@ -58,7 +59,7 @@ def win_draft_test(build: Engine) -> TestNote:
     with build.connect() as conn:
         seen = _draft_gaps(results(conn), picks(conn))
     latest = max((c.season for c, _ in seen if c.season), default=None)
-    fitted = [(c, d) for c, d in seen if c.season != latest]
+    fitted = [(c, d) for c, d in seen if c.season != latest and c.source == FIT_SOURCE]
     scored = [(c, d) for c, d in seen if c.season == latest]
     if not fitted or not scored:
         return TestNote(key=CheckKey.win_draft, evidence=Evidence.untested)

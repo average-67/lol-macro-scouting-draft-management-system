@@ -1,4 +1,5 @@
 import json
+from collections import Counter, defaultdict
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -6,14 +7,16 @@ from lol_draft.core.evidence import Evidence, Share
 from lol_draft.core.rules import ACCURACY_OF, DRAFT_LISTS, HISTORY_ONLY, TEAM_LIST, served
 from lol_draft.dao.build_reads.sources import Sources
 from lol_draft.dao.profiles import DATA
-from lol_draft.schemas.accuracy import AccuracyOut, AccuracyRow
+from lol_draft.schemas.accuracy import AccuracyOut, AccuracyRow, StepOutcome
 from lol_draft.schemas.enums import (
     AccuracyKind,
     AccuracyResult,
     CheckKey,
     EvalKind,
+    MissReason,
     SampleUnit,
     Scope,
+    StepKind,
 )
 
 if TYPE_CHECKING:
@@ -32,7 +35,7 @@ LIST_KINDS = (
 RESULT = {
     Evidence.repeats: AccuracyResult.holds_up,
     Evidence.history: AccuracyResult.record_only,
-    Evidence.estimated: AccuracyResult.record_only,
+    Evidence.estimated: AccuracyResult.holds_up,
     Evidence.untested: AccuracyResult.too_few_games,
 }
 
@@ -130,6 +133,21 @@ def _list_rows(evaluation: Evaluation) -> list[AccuracyRow]:
     return out
 
 
+def step_outcomes(evaluation: Evaluation) -> list[StepOutcome]:
+    scored = [r for r in evaluation.replay if r.hit is not None]
+    latest = max((r.season for r in scored), default=0)
+    found: dict[tuple[StepKind, int], Counter[MissReason | None]] = defaultdict(Counter)
+    for r in scored:
+        if r.season == latest:
+            found[r.kind, r.phase][r.miss] += 1
+    return [
+        StepOutcome(kind=kind, phase=phase, miss=miss, steps=Share(count=n[miss], total=n.total()))
+        for (kind, phase), n in sorted(found.items())
+        for miss in (None, *MissReason)
+        if n[miss]
+    ]
+
+
 def _note_row(note: TestNote) -> AccuracyRow:
     return _row(ACCURACY_OF[note.key], note.evidence, note.hit, note.league, note)
 
@@ -160,5 +178,6 @@ def build(evaluation: Evaluation) -> AccuracyOut:
     found = {r.kind for r in rows}
     return AccuracyOut(
         rows=[*rows, *(r for r in snapshot() if r.kind not in found)],
+        steps=step_outcomes(evaluation),
         history_only=list(HISTORY_ONLY),
     )
