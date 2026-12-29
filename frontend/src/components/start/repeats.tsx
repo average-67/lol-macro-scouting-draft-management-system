@@ -33,7 +33,7 @@ export function RepeatsList({ h }: RepeatsListProps) {
   return (
     <Block
       mark="ban"
-      title="What do they ban and pick first?"
+      title="First bans and picks"
       aside={
         <span className="xn ml-auto">
           {windowLabel(h.window)}, {unitCount(h.games)}

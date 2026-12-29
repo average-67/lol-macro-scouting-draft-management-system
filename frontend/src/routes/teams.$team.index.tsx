@@ -63,22 +63,22 @@ function Start() {
             )}
             {second}
             {detail && (
-              <Tile id="firsts" span={7}>
+              <Tile id="firsts" span={6}>
                 <Firsts h={h} team={team} side={side} />
               </Tile>
             )}
             {detail && (
-              <Tile id="gold" span={5}>
+              <Tile id="gold" span={6}>
                 <GoldAt15 team={team} cut={cut} />
               </Tile>
             )}
             <Tile id="differ" span={12}>
               <HeldCalls team={team} window={h.window.key} cut={!!(side || game)} />
             </Tile>
-            <Tile id="champions" span={7}>
+            <Tile id="champions" span={8}>
               <Champions h={h} team={team} />
             </Tile>
-            <Tile id="repeats" span={5}>
+            <Tile id="repeats" span={4}>
               <RepeatsList h={h} />
             </Tile>
             <Tile id="five" span={12}>

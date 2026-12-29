@@ -107,7 +107,7 @@ export function MatchupBody({ m, team, opponent, slugs, window, gone }: BodyProp
           />
         </Tile>
       ))}
-      <Tile id="impact" span={7}>
+      <Tile id="impact" span={8}>
         <BanImpact
           champions={theirs?.champions}
           of={slugs.opponent}
@@ -121,7 +121,7 @@ export function MatchupBody({ m, team, opponent, slugs, window, gone }: BodyProp
           }
         />
       </Tile>
-      <Tile id="sides" span={5}>
+      <Tile id="sides" span={4}>
         <SideByGame m={m} opponent={opponent} />
       </Tile>
       <Tile id="pools" span={m.head_to_head ? 6 : 12}>

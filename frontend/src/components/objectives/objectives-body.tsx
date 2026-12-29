@@ -104,7 +104,7 @@ export function Body({ o }: { o: ObjectivesOut }) {
           <FirstTile f={f} />
         </Tile>
       ))}
-      <Tile id="times" span={7}>
+      <Tile id="times" span={8}>
         <Block
           mark="herald"
           title="How early do they take the first ones?"
@@ -125,10 +125,10 @@ export function Body({ o }: { o: ObjectivesOut }) {
           </div>
         </Block>
       </Tile>
-      <Tile id="firsts" span={5}>
+      <Tile id="firsts" span={4}>
         <Block
           mark="dragon"
-          title="What else do they take early?"
+          title="Other firsts"
           lead="Bar past the line: more often than the league."
           sub="Out of the games where one fell. The line is the league for their mix of sides."
         >
@@ -181,7 +181,7 @@ export function Body({ o }: { o: ObjectivesOut }) {
       <Tile id="macro" span={6}>
         <Block
           mark="ward"
-          title="Where do they differ on dragons and vision?"
+          title="Dragons and vision"
           lead="Past the line: more than the league."
           sub="Their average per game against the league's."
         >

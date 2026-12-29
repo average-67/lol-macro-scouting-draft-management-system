@@ -33,7 +33,7 @@ export function AreaShares({
   return (
     <Block
       mark="ward"
-      title="Which area do they favour?"
+      title="Share by area"
       aside={<span className="xn ml-auto">{unitCount(games)}</span>}
       lead="Bar past the line: more than the league. Click one to filter the map."
       sub={`Share of their ${noun} by area of the map.`}

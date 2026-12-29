@@ -38,7 +38,14 @@ function RolePool({ role, list, open, onPick }: RolePoolProps) {
       <div className="pt-2 capitalize">
         <SubHead>{role}</SubHead>
       </div>
-      <ul className="flex flex-wrap gap-1.5">
+      <ul
+        className={cn(
+          'grid gap-1.5',
+          role === 'flex'
+            ? 'grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))]'
+            : 'grid-cols-[repeat(auto-fill,minmax(4.1rem,1fr))]',
+        )}
+      >
         {(all ? list : list.slice(0, shown)).map((roles) => {
           const { champion, picked } = roles[0]
           const flex = roles.length > 1
@@ -55,7 +62,7 @@ function RolePool({ role, list, open, onPick }: RolePoolProps) {
                   aria-label={`${champion}, ${often.join(' ')}, ${role}, ${games}`}
                   onClick={() => onPick(champion)}
                   className={cn(
-                    'grid press justify-items-center gap-1 rounded-md border border-transparent p-1.5 text-caption hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring',
+                    'grid w-full press justify-items-center gap-1 rounded-md border border-transparent p-1.5 text-caption hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring',
                     open === champion && 'border-brand bg-accent-tint',
                     greyClass(picked),
                   )}
@@ -73,7 +80,13 @@ function RolePool({ role, list, open, onPick }: RolePoolProps) {
         })}
         {list.length > shown && (
           <li className="self-center">
-            <Button variant="outline" size="touch" aria-expanded={all} onClick={() => setAll(!all)}>
+            <Button
+              variant="outline"
+              size="touch"
+              className="w-full px-1"
+              aria-expanded={all}
+              onClick={() => setAll(!all)}
+            >
               {all ? 'Fewer' : `${list.length - shown} more`}
             </Button>
           </li>

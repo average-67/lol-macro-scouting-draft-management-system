@@ -68,7 +68,7 @@ export function SideByGame({ m, opponent }: Pick<Pair, 'm' | 'opponent'>) {
   return (
     <Block
       mark="sword"
-      title={`How do ${opponent}'s side and pick order shift by game?`}
+      title={`${opponent}, game by game`}
       lead="Stronger colour: more of those games."
       sub="Over every series of theirs in this window."
     >

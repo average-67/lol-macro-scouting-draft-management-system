@@ -67,12 +67,12 @@ export function Body({ players: p }: { players: PlayersOut }) {
             </Tile>
           ))}
           {rest.length > 0 && (
-            <Tile id="pool" span={before ? 7 : 12}>
+            <Tile id="pool" span={before ? 8 : 12}>
               <PoolBlock key={open.name} p={open} list={rest} />
             </Tile>
           )}
           {before && (
-            <Tile id="before" span={rest.length ? 5 : 12}>
+            <Tile id="before" span={rest.length ? 4 : 12}>
               <BeforeBlock key={open.name} p={open} />
             </Tile>
           )}

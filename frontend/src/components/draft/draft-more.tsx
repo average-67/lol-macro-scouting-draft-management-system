@@ -60,7 +60,7 @@ export function DraftMore(props: DraftMoreProps) {
             {habits && <TopByGame h={habits} team={them} name={name(them)} />}
           </Tile>
           <Tile id="proven" span={4}>
-            {habits?.fearless && <ProvenBans p={habits.fearless.proven_bans} name={name(them)} />}
+            {habits?.fearless && <ProvenBans p={habits.fearless.proven_bans} />}
           </Tile>
         </Bento>
       </>
@@ -133,10 +133,10 @@ function LaneView({ s, us, them }: DraftMoreProps) {
   const l = s.ledger
   return (
     <Bento page="draft-lanes">
-      <Tile id="lanes" span={5}>
+      <Tile id="lanes" span={4}>
         {lanes.length > 0 && <Lanes lanes={lanes} />}
       </Tile>
-      <Tile id="answers" span={lanes.length > 0 ? 7 : 12}>
+      <Tile id="answers" span={lanes.length > 0 ? 8 : 12}>
         <Block
           mark="sword"
           title="Who answers each pick?"

@@ -114,7 +114,7 @@ export function ChampionCard({ c, shown = 0, other }: ChampionCardProps) {
           </Stats>
         )}
         <div className="grid gap-x-10 gap-y-6 @xl:grid-cols-2 @5xl:grid-cols-3">
-          <Part title="Picked in which game of a series">
+          <Part title="Picked in which game of a series" className="@xl:row-span-2">
             <BarList
               stacked
               unit="games"
@@ -193,7 +193,7 @@ export function ChampionCard({ c, shown = 0, other }: ChampionCardProps) {
           {c.items.length > 0 && (
             <Part
               title="Items bought in the game"
-              className={cn(c.players.length === 1 && '@5xl:col-span-2')}
+              className={cn(c.players.length > 1 && '@5xl:col-span-3')}
             >
               <ItemRow
                 label={`Items on ${c.champion}`}

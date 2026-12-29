@@ -37,7 +37,7 @@ export const PARTS: MatchParts = {
   },
   players: {
     mark: 'sword',
-    span: 7,
+    span: 8,
     lead: 'Who played which champion, and who played against it.',
     sub: 'From the picks of this game.',
     ofGame: true,
@@ -53,7 +53,7 @@ export const PARTS: MatchParts = {
   },
   calls: {
     mark: 'crown',
-    span: 5,
+    span: 4,
     lead: 'Choose a step to see our list for it.',
     sub: 'The five names our list gave before each ban and pick, from earlier games only, next to what was taken. A gold frame marks a champion the player had not picked for this team before, in 20 or more games here.',
     ofGame: true,
