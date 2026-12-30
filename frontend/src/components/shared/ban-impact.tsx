@@ -54,7 +54,7 @@ export function BanImpact({ champions, name, of, gone, onBan, waiting }: BanImpa
                 onClick={() => onBan(champion)}
                 className="press rounded-sm focus-visible:outline-2 focus-visible:outline-ring"
               >
-                <ChampionIcon name={champion} size={36} banned />
+                <ChampionIcon name={champion} size={36} banned bare />
               </button>
             ) : (
               <ChampionIcon name={champion} size={32} />

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
-import { ChampionIcon, LoadingArt, TileArt } from '@/components/shared/champion-icon'
+import { ChampionIcon, LoadingArt, MAP_IMAGE, TileArt } from '@/components/shared/champion-icon'
+import { itemImage } from '@/lib/game/ddragon'
 import type { GlyphName } from '@/lib/game/glyphs'
 import { splashOf } from '@/lib/game/head-art'
 
@@ -32,6 +33,17 @@ export const WHO = {
     { name: 'Deaths a game', value: '2.1' },
     { name: 'Assists a game', value: '6.0' },
   ],
+  player: 'Kestrel',
+  gear: {
+    name: 'Infinity Edge',
+    counted: 'First finished item',
+    unit: 'games',
+    picture: <img src={itemImage(3031)} alt="" className="size-9 rounded-md" />,
+  },
+  place: {
+    name: "Summoner's Rift",
+    picture: <img src={MAP_IMAGE} alt="" className="size-9 rounded-md object-cover" />,
+  },
 }
 export const HERO = {
   name: 'Ahri',
