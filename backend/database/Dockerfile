@@ -6,7 +6,7 @@ ENV PATH="/app/.venv/bin:$PATH" PYTHONPATH=/app/backend/src UV_FROZEN=1 HOME=/ap
 
 COPY pyproject.toml uv.lock .python-version ./
 COPY backend/pyproject.toml backend/
-RUN uv sync --only-group data-loading && python -c "import duckdb; duckdb.execute('INSTALL icu')"
+RUN uv sync --only-group grid-loader && python -c "import duckdb; duckdb.execute('INSTALL icu')"
 
 # only the parts of the app it uses; a new part must also be in the watch paths on Railway
 COPY backend/src/lol_draft/__init__.py backend/src/lol_draft/
@@ -19,4 +19,4 @@ COPY backend/src/lol_draft/schemas backend/src/lol_draft/schemas
 COPY backend/database backend/database
 
 USER nobody
-CMD ["python", "backend/database/grid_open_access_data_loading.py"]
+CMD ["python", "backend/database/grid_loader.py"]
