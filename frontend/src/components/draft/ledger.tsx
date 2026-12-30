@@ -8,14 +8,16 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { Block, Note, Part } from '@/components/shared/layout'
-import type { Ledger } from '@/api/generated'
+import type { AnswersLeft, ComfortLeft as Player, LaneCounter, Ledger } from '@/api/generated'
 import { ChampionIcon } from '@/components/shared/champion-icon'
 import { ChampionPicture } from '@/components/shared/champion-picture'
 import { ChampionName, PlayerName, TeamName } from '@/components/shared/names'
 import { Holds } from '@/components/shared/holds'
 import { openComfort } from '@/lib/draft/series'
 import { percentText } from '@/lib/stats/shapes'
-import { gamesLine, tip } from '@/lib/stats/tip'
+import { tipOn } from '@/lib/app/tips'
+import { shareRow } from '@/lib/draft/share-row'
+import type { TipCard } from '@/lib/stats/tip'
 import { signedText, unitCount } from '@/lib/text/units'
 
 type ChampionsProps = { names: string[]; of: string }
@@ -27,6 +29,28 @@ const Champions = ({ names, of }: ChampionsProps) =>
       <ChampionName name={c} of={of} />
     </Fragment>
   ))
+
+function playerTip(p: Player & { open: string[] }): TipCard {
+  const row = (name: string, gone?: boolean) => ({
+    name,
+    icon: <ChampionIcon name={name} size={20} quiet={gone} bare />,
+    note: gone ? 'gone' : undefined,
+  })
+  return {
+    title: p.player,
+    count: `${p.open.length} left`,
+    rows: [...p.open.map((c) => row(c)), ...p.denied.map((c) => row(c, true))],
+  }
+}
+
+const answerTip = (o: LaneCounter, a: AnswersLeft): TipCard => ({
+  title: `${o.champion} into ${a.champion}`,
+  sub: `Gold at 15:00 from ${unitCount(o.lane_games)} of ${o.champion} in the role`,
+  value: signedText(o.edge_gold),
+  rows: [
+    o.met.total > 0 ? shareRow(`${a.champion} behind when they met`, o.met) : { name: 'Never met' },
+  ],
+})
 
 export function ComfortLeft({ l }: { l: Ledger }) {
   return (
@@ -53,11 +77,7 @@ export function ComfortLeft({ l }: { l: Ledger }) {
                 .map((p) => (
                   <li
                     key={p.player}
-                    data-tip={tip(
-                      `${p.player}: ${p.open.length} left`,
-                      p.open.length > 0 && `Open: ${p.open.join(', ')}`,
-                      p.denied.length > 0 && `Gone: ${p.denied.join(', ')}`,
-                    )}
+                    {...tipOn<HTMLLIElement>(playerTip(p))}
                     className="flex items-center gap-3 py-1.5"
                   >
                     <span className="w-20 shrink-0 truncate font-medium">
@@ -120,13 +140,7 @@ export function LaneAnswers({ l, us, them }: SidesProps) {
                       <li
                         key={o.champion}
                         className="flex items-center gap-1.5 rounded-sm"
-                        data-tip={tip(
-                          `${o.champion} into ${a.champion}: ${signedText(o.edge_gold)} gold at 15:00`,
-                          `${unitCount(o.lane_games)} of ${o.champion} in the role`,
-                          o.met.total > 0
-                            ? `${a.champion} behind when they met: ${gamesLine(o.met)}`
-                            : 'Never met',
-                        )}
+                        {...tipOn<HTMLLIElement>(answerTip(o, a))}
                       >
                         <ChampionIcon name={o.champion} size={20} />
                         <ChampionName name={o.champion} of={other(a.team)} />{' '}

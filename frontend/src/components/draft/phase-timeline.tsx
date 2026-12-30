@@ -1,5 +1,7 @@
 import type { Game } from '@/lib/draft/series'
 import { KIND, sideOf, teamAt } from '@/lib/draft/series'
+import { tipOn } from '@/lib/app/tips'
+import { capitalise } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
 import { FILL } from './sides'
 
@@ -29,7 +31,16 @@ export function PhaseTimeline({ game, next }: PhaseTimelineProps) {
           {Array.from({ length: p.to - p.from + 1 }, (_, i) => p.from + i).map((seq) => (
             <span
               key={seq}
-              data-tip={`${p.label}, step ${seq}: ${turn(game, seq)}`}
+              {...tipOn<HTMLSpanElement>({
+                title: p.label,
+                sub: `Step ${seq} of 20`,
+                rows: [
+                  {
+                    name: capitalise(turn(game, seq)),
+                    look: FILL[sideOf(game, teamAt(game, seq))],
+                  },
+                ],
+              })}
               className="flex h-3 flex-1 items-center"
             >
               <span
