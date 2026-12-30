@@ -25,7 +25,6 @@ type Taken = Pick<FirstSide, 'took' | 'league' | 'clock_s' | 'league_clock_s'>
 
 export function firstCard(title: string, { took, league, clock_s, league_clock_s }: Taken) {
   const card = shareCard(title, took, {
-    sub: 'Games they took it first',
     league: league ? 100 * league.share : undefined,
     rows: clock_s === null ? [] : [clockRow('Usually at', clock_s, league_clock_s)],
   })
