@@ -55,7 +55,6 @@ export function FirstItemStrip({ players }: { players: PlayerItems[] }) {
           label="First item times"
           format={clock}
           few="games"
-          joined
           marks={MARKS}
           rows={timed.map((p) => ({
             key: `${p.role}-${p.name}`,

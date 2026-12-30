@@ -124,9 +124,7 @@ export function ComfortPools({ m, opponent, slugs }: Pair) {
   )
 }
 
-type MeetingsProps = Omit<Pair, 'm'> & {
-  h: NonNullable<MatchupOut['head_to_head']>
-}
+type MeetingsProps = Omit<Pair, 'm'> & { h: NonNullable<MatchupOut['head_to_head']> }
 
 export const Meetings = ({ h, team, opponent, slugs }: MeetingsProps) => (
   <Block

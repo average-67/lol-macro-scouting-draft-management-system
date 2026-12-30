@@ -175,10 +175,7 @@ export function SeriesPlan({ l, name }: SeriesPlanProps) {
             next.map((c) => c.forecast.bans),
             true,
           ),
-          {
-            name: 'Takes first',
-            cells: next.map((c) => c.goals.map(goalText).join(', ')),
-          },
+          { name: 'Takes first', cells: next.map((c) => c.goals.map(goalText).join(', ')) },
           {
             name: 'Thinnest pool',
             cells: teams.map(([team, cards]) =>

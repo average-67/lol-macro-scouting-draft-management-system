@@ -15,11 +15,7 @@ import { topRepeats } from '@/lib/draft/repeats'
 
 const HOW = { ban: 'Banned', first_pick: 'First picked' } as const
 
-type RepeatTileProps = {
-  r: HabitsOut['repeats'][number]
-  how: string
-  link?: Go
-}
+type RepeatTileProps = { r: HabitsOut['repeats'][number]; how: string; link?: Go }
 
 const RepeatTile = ({ r, how, link }: RepeatTileProps) => (
   <li

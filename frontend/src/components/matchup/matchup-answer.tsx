@@ -24,12 +24,7 @@ const EVEN = 5 // percentage points either side of half
 const favouriteOf = (chance: number, team: string, opponent: string) =>
   Math.abs(chance - 50) < EVEN ? undefined : chance > 50 ? team : opponent
 
-type StrengthProps = {
-  m: MatchupOut
-  team: string
-  opponent: string
-  slugs: Slugs
-}
+type StrengthProps = { m: MatchupOut; team: string; opponent: string; slugs: Slugs }
 
 /** Who is ahead, in the words the tests allow. */
 export function strengthOf({ m, team, opponent, slugs }: StrengthProps) {
@@ -41,10 +36,7 @@ export function strengthOf({ m, team, opponent, slugs }: StrengthProps) {
       ? `, but ${favourite} is the favourite`
       : ''
   if (s.word === 'edge')
-    return {
-      name: better,
-      line: `${better} has the edge on season record${but}.`,
-    }
+    return { name: better, line: `${better} has the edge on season record${but}.` }
   if (s.word === 'close') return { name: 'Close', line: `The two season records are close${but}.` }
   return {
     name: 'No verdict',
@@ -121,10 +113,7 @@ export function MatchupHero({ theirs, ...both }: MatchupHeroProps) {
   )
 }
 
-type PlanTilesProps = {
-  plan: NonNullable<ReturnType<typeof usePlan>>
-  slugs: Slugs
-}
+type PlanTilesProps = { plan: NonNullable<ReturnType<typeof usePlan>>; slugs: Slugs }
 
 export function BanTile({ plan: { ban }, slugs }: PlanTilesProps) {
   const theirs = useLinks(slugs.opponent)

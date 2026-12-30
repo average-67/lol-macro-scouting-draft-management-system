@@ -13,12 +13,7 @@ import { BANNER, FILL, RING, TEXT } from './sides'
 const MORE = 4 // comfort picks beside the first one
 
 /** What the side to move is about to take, and the seat it goes to. */
-export type Turn = {
-  kind: 'ban' | 'pick'
-  seq: number
-  champion?: string
-  role?: Role
-}
+export type Turn = { kind: 'ban' | 'pick'; seq: number; champion?: string; role?: Role }
 
 type SeatProps = {
   role: Role
@@ -33,9 +28,7 @@ type SeatProps = {
   onChoose?: (champion: string) => void
 }
 
-type PortraitProps = Pick<SeatProps, 'role' | 'side' | 'taken' | 'now'> & {
-  likely?: string
-}
+type PortraitProps = Pick<SeatProps, 'role' | 'side' | 'taken' | 'now'> & { likely?: string }
 
 function Portrait({ role, side, taken, now, likely }: PortraitProps) {
   const champion = taken?.champion ?? now?.champion ?? likely

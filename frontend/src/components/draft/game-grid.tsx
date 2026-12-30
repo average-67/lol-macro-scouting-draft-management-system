@@ -90,11 +90,7 @@ export function GameCards({ label, of, columns, rows }: GameCardsProps) {
             title={c.title}
             note={c.note}
             of={c.team ?? of}
-            rows={rows.map((r) => ({
-              name: r.name,
-              banned: r.banned,
-              cell: r.cells[i],
-            }))}
+            rows={rows.map((r) => ({ name: r.name, banned: r.banned, cell: r.cells[i] }))}
           />
         ))}
       </ul>

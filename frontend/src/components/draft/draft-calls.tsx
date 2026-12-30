@@ -126,10 +126,7 @@ export function FearlessStrip({ rows, of }: FearlessStripProps) {
                       {live(own) ? (
                         <Counts
                           left={own}
-                          right={{
-                            count: own.total - own.count,
-                            total: own.total,
-                          }}
+                          right={{ count: own.total - own.count, total: own.total }}
                           beside={beside}
                           narrow
                           always

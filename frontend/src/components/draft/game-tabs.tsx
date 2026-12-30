@@ -13,12 +13,7 @@ function tabTip(c: ReturnType<typeof poolColumns>[number], total: number): TipCa
     strips: c.going.length > 0 ? [championStrip('Locked', c.going)] : undefined,
   }
 }
-
-type GameTabsProps = {
-  s: Series
-  total: number
-  name: (slug: string) => string
-}
+type GameTabsProps = { s: Series; total: number; name: (slug: string) => string }
 
 /** The games of the series, each with the champions still open in it. */
 export function GameTabs({ s, total, name }: GameTabsProps) {

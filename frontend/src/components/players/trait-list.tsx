@@ -11,13 +11,7 @@ import { sampleText } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
 import { atEdge } from './known-for'
 
-type Look = {
-  label: string
-  unit: string
-  digits: number
-  scale?: number
-  signed?: boolean
-}
+type Look = { label: string; unit: string; digits: number; scale?: number; signed?: boolean }
 
 const LEADS = [
   { of: 'cs', name: 'Creeps', digits: 1 },

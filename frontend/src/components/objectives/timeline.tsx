@@ -58,7 +58,6 @@ export function Timeline({ turrets }: { turrets: Turret[] }) {
         label="Median time each turret falls"
         format={clock}
         few="games"
-        joined
         titled
         marks={[
           { key: 'team', name: VIEWS.find(([v]) => v === view)![1], look: LOOKS[view] },

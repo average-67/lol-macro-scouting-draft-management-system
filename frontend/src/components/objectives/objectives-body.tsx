@@ -123,7 +123,6 @@ export function Body({ o }: { o: ObjectivesOut }) {
               label="Median time of each first objective"
               format={clock}
               few="games"
-              joined
               marks={[
                 { key: 'team', name: team, look: 'bg-bar' },
                 { key: 'league', name: 'League', look: 'bg-muted-foreground' },
