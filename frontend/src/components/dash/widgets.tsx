@@ -18,13 +18,12 @@ import { Stat, Stats } from '@/components/shared/stat'
 import { useLinks } from '@/hooks/use-links'
 import type { GlyphName } from '@/lib/game/glyphs'
 import { teamTarget } from '@/lib/nav/nav'
-import { useFive } from '@/hooks/use-five'
 import { ok } from '@/lib/query/api'
-import { isSmall, live } from '@/lib/stats/shapes'
 import { seriesCard, shareCard } from '@/lib/stats/tip-cards'
 import { firstCard, rankRow, shareRow } from '@/lib/stats/tip-rows'
 import { capitalise, sampleText } from '@/lib/text/format'
 import { signedText, unitCount } from '@/lib/text/units'
+import { countText, isSmall, live } from '@/lib/stats/shapes'
 
 /** The filters of the page, as the endpoints take them. */
 type Cut = PlayersParams
@@ -98,7 +97,7 @@ const championCard = (c: HabitsOut['champions'][number], five: Player[]) =>
         )
         .toSorted((a, b) => b.games - a.games)
         .slice(0, 2)
-        .map((p) => ({ name: `Played by ${p.name}`, value: unitCount(p.games) })),
+        .map((p) => ({ name: `Games by ${p.name}`, value: countText(p.games) })),
     ],
   })
 
@@ -109,9 +108,9 @@ const COUNTS = [
 const CHAMPIONS = 8
 
 /** The champions they pick most, in games: picked, won, and banned against them. */
-export function Champions({ h, team }: OverviewProps) {
+export function Champions({ h, team, cut }: OverviewProps & TeamProps) {
   const links = useLinks(team)
-  const five = useFive() ?? []
+  const five = ok(usePlayers(team, cut).data)?.players ?? []
   const top = h.champions
     .filter((c) => c.picked.count > 0)
     .toSorted((a, b) => b.picked.count - a.picked.count)

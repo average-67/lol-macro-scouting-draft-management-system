@@ -3,7 +3,6 @@ import type { LevelClock } from '@/api/generated'
 import { GREY_UNDER } from '@/lib/stats/shapes'
 import { tipOn } from '@/lib/app/tips'
 import type { TipCard } from '@/lib/stats/tip'
-import { clockRow } from '@/lib/stats/tip-rows'
 import { clock, clockGap, sampleText } from '@/lib/text/format'
 import { withLeague } from '@/components/shared/league'
 import { cn } from '@/lib/utils'
@@ -34,15 +33,12 @@ function SignedGap({ gap }: { gap?: string }) {
   )
 }
 
-function cellCard(who: string, at: LevelClock, levels: LevelClock[]): TipCard {
+function cellCard(who: string, at: LevelClock): TipCard {
   return {
     title: `${who}, level ${at.level}`,
     value: clock(at.clock_s),
     count: sampleText(at.games),
     few: at.games.count < GREY_UNDER,
-    rows: levels
-      .filter((l) => l.level !== at.level)
-      .map((l) => clockRow(`Level ${l.level}`, l.clock_s, l.league_clock_s)),
   }
 }
 
@@ -50,7 +46,7 @@ type CellProps = { level: number; levels: LevelClock[]; who: string }
 
 function Cell({ level, levels, who }: CellProps) {
   const at = levels.find((l) => l.level === level)
-  const card = at && cellCard(who, at, levels)
+  const card = at && cellCard(who, at)
   const small = !at || at.games.count < GREY_UNDER
   const both = at?.clock_s != null && at.league_clock_s != null
   const pos = both ? levelPos(at.clock_s!, at.league_clock_s!) : 50

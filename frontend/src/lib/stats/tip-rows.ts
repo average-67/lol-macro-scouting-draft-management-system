@@ -1,7 +1,8 @@
 import type { FirstSide, LevelClock, Share, Trait } from '@/api/generated'
 import { fieldOf } from '@/lib/text/flags'
 import { clock } from '@/lib/text/format'
-import { numberOf } from './shapes'
+import { unitCount } from '@/lib/text/units'
+import { numberOf, wholePercent } from './shapes'
 import type { TipRow } from './tip'
 import { shareCard } from './tip-cards'
 
@@ -33,9 +34,13 @@ export const rankRow = (t: Pick<Trait, 'rank' | 'ranked'>): TipRow => ({
 
 type Taken = Pick<FirstSide, 'took' | 'league' | 'clock_s' | 'league_clock_s'>
 
-export const firstCard = (title: string, { took, league, clock_s, league_clock_s }: Taken) =>
-  shareCard(title, took, {
+export function firstCard(title: string, { took, league, clock_s, league_clock_s }: Taken) {
+  const card = shareCard(title, took, {
     sub: 'Games they took it first',
     league: league ? 100 * league.share : undefined,
     rows: clock_s === null ? [] : [clockRow('Usually at', clock_s, league_clock_s)],
   })
+  if (!league) return card
+  const count = unitCount(league.blue.total + league.red.total)
+  return { ...card, league: { value: wholePercent(100 * league.share), count } }
+}

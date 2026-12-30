@@ -6,7 +6,6 @@ import { type Area, areaOf } from '@/lib/map/areas'
 import { isSmall } from '@/lib/stats/shapes'
 import { tipOn } from '@/lib/app/tips'
 import type { TipData } from '@/lib/stats/tip'
-import { valueCard } from '@/lib/stats/tip-cards'
 import { capitalise } from '@/lib/text/format'
 import { unitCount } from '@/lib/text/units'
 import { MAP_IMAGE } from '@/components/shared/champion-icon'
@@ -171,12 +170,11 @@ export function BusiestCells({
               name={name(c)}
               league={league.get(c.id)}
               most={most}
-              tip={valueCard(name(c), c.perGame, {
-                text: (v) => v.toFixed(2),
-                league: league.get(c.id)?.perGame,
+              tip={{
+                title: name(c),
                 sub: `${capitalise(noun)} a game`,
                 count: unitCount(games),
-              })}
+              }}
               pinned={c.id === pinned}
               lit={c.id === hover}
               onHover={onHover}

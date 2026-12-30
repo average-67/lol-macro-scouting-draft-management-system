@@ -34,7 +34,7 @@ const rowTip = (p: PlayerItems): TipCard => ({
   strips: p.first_items.length
     ? [
         {
-          name: 'Builds first',
+          name: 'Most common first items',
           icons: p.first_items.slice(0, 3).map((i) => ({
             name: i.item,
             icon: <ItemIcon item={i.item} icon={i.icon} size={24} quiet />,

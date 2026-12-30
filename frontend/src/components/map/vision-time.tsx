@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import type { MapOut, MapPhase } from '@/api/generated'
 import { GapChart } from '@/components/shared/gap-chart'
 import { Block, Seg } from '@/components/shared/layout'
-import { seriesCard } from '@/lib/stats/tip-cards'
+import { valueCard } from '@/lib/stats/tip-cards'
 import { capitalise } from '@/lib/text/format'
 import { unitCount } from '@/lib/text/units'
 import { PHASES } from './vision-data'
@@ -42,23 +42,18 @@ export function Minutes({ m, noun, phase }: { m: MapOut; noun: string; phase?: M
   )
   if (minutes.length === 0) return null
   const games = Math.max(m.team_games, 1)
-  const steps = (list: Spot[]) => {
-    const points = list.map(({ title, spots }) => ({
-      name: title,
-      value: spots / games,
-      text: (spots / games).toFixed(2),
-    }))
-    return list.map(({ from, label, spots }, i) => ({
+  const steps = (list: Spot[]) =>
+    list.map(({ from, title, label, spots }) => ({
       key: String(from),
       label: <span className="flex h-lh justify-center whitespace-nowrap">{label}</span>,
       gap: spots / games,
       text: (spots / games).toFixed(1),
-      tip: seriesCard(`${capitalise(noun)} a game`, points, i, {
-        text: (v) => v.toFixed(2),
+      tip: valueCard(`${capitalise(noun)} a game`, spots / games, {
+        text: (n) => n.toFixed(2),
+        sub: title,
         count: unitCount(m.team_games),
       }),
     }))
-  }
   const single = steps(
     minutes.map(({ minute, spots }) => ({
       from: minute,

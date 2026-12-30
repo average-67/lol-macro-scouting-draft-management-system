@@ -6,7 +6,6 @@ import type { GlyphName } from '@/lib/game/glyphs'
 import { numberOf, percent, solid, wholePercent } from '@/lib/stats/shapes'
 import { firstCard } from '@/lib/stats/tip-rows'
 import { clock } from '@/lib/text/format'
-import { unitCount } from '@/lib/text/units'
 import { FIRST } from './objective-data'
 
 const THRESHOLD = 10 // points from the league that say something
@@ -27,20 +26,10 @@ const gapOf = (f: First) =>
 const leagueOf = ({ side: { league } }: First) =>
   league ? `league ${wholePercent(100 * league.share)}` : undefined
 
-function takeTip({ name, side }: First) {
-  const { league } = side
-  if (!league) return undefined
-  const card = firstCard(`First ${name}`, {
-    ...side,
-    clock_s: null,
-    league_clock_s: null,
-  })
-  const count = unitCount(league.blue.total + league.red.total)
-  return {
-    ...card,
-    league: { value: wholePercent(100 * league.share), count },
-  }
-}
+const takeTip = ({ name, side }: First) =>
+  side.league
+    ? firstCard(`First ${name}`, { ...side, clock_s: null, league_clock_s: null })
+    : undefined
 
 /** Every first of the game, the widest gap to the league first. */
 export const firstsOf = (o: ObjectivesOut): First[] =>

@@ -9,9 +9,9 @@ import { Holds } from '@/components/shared/holds'
 import { Bento, Tile } from '@/components/shared/bento'
 import { Block } from '@/components/shared/layout'
 import { LevelTimes } from '@/components/shared/level-times'
-import { GREY_UNDER, numberOf, percent, solid } from '@/lib/stats/shapes'
+import { GREY_UNDER, isSmall, numberOf, percent, solid } from '@/lib/stats/shapes'
 import type { TipCard } from '@/lib/stats/tip'
-import { seriesCard, valueCard } from '@/lib/stats/tip-cards'
+import { valueCard } from '@/lib/stats/tip-cards'
 import { rankRow } from '@/lib/stats/tip-rows'
 import { capitalise, sampleText } from '@/lib/text/format'
 import { ChampionIcon } from '@/components/shared/champion-icon'
@@ -71,12 +71,11 @@ function GoldHero({ e }: { e: EconomyOut }) {
                 value: two(plates.plates_per_game),
                 test: <Holds kind={plates.kind ?? 'outer_plates'} />,
                 league: `league ${plates.league_plates_per_game == null ? '—' : two(plates.league_plates_per_game)}`,
-                tip: valueCard('Turret plates a game', plates.plates_per_game, {
-                  text: two,
-                  league: plates.league_plates_per_game,
+                tip: {
+                  title: 'Turret plates a game',
                   sub: 'Before 14:00, all three lanes',
                   count: sampleText(plates.games),
-                }),
+                },
               },
             ]
           : []),
@@ -87,12 +86,11 @@ function GoldHero({ e }: { e: EconomyOut }) {
                 value: two(wards.buys_per_min),
                 test: <Holds kind={wards.kind ?? 'control_wards'} />,
                 league: `league ${wards.league_buys_per_min == null ? '—' : two(wards.league_buys_per_min)}`,
-                tip: valueCard('Control wards a minute', wards.buys_per_min, {
-                  text: two,
-                  league: wards.league_buys_per_min,
+                tip: {
+                  title: 'Control wards a minute',
                   sub: 'Control wards bought',
                   count: sampleText(wards.games),
-                }),
+                },
               },
             ]
           : []),
@@ -115,25 +113,21 @@ function goldSteps(ladder: EconomyOut['ladder']): GapStep[] {
           },
         ],
   )
-  const points = known.map((l) => ({
-    name: `${l.minute} min`,
-    value: l.own,
-    text: signedText(l.own),
-    few: l.games.count < GREY_UNDER,
-  }))
-  const league = known.map((l) => l.league || null)
-  return known.map((l, i) => {
+  return known.map((l) => {
     const gap = l.own - l.league
+    const few = l.games.count < GREY_UNDER
     return {
       key: String(l.minute),
       label: `${l.minute} min`,
       gap,
       text: gapInThousands(gap),
-      few: l.games.count < GREY_UNDER,
-      tip: seriesCard('Gold lead', points, i, {
-        league,
+      few,
+      tip: valueCard('Gold lead', l.own, {
         text: signedText,
+        league: l.league || null,
+        sub: `${l.minute} min`,
         count: sampleText(l.games),
+        few,
       }),
     }
   })
@@ -173,7 +167,7 @@ function laneCard(r: EconomyOut['roles'][number], name: string | undefined, five
     const t = traitOf(five, name, `gold_diff_${minute}`)
     return t ? [{ name: `At ${minute}:00`, value: signedText(t.value) }] : []
   })
-  const same = traitOf(five, name, 'gold_diff_15')?.played.total === r.games
+  const same = traitOf(five, name, 'gold_diff_15')?.played.count === r.games
   return {
     title: name ?? capitalise(r.role),
     value: signedText(r.gold_diff_15!),
@@ -192,7 +186,8 @@ function farmCard(p: EconomyOut['players'][number], five: Five): TipCard {
   }
   if (t?.played.total !== p.games) return card
   return valueCard(p.name, p.cs_per_min_15!, {
-    ...card,
+    count: sampleText(t.played),
+    few: isSmall(t.played),
     text: perMinute,
     league: p.league_cs_per_min_15,
     sub: 'Creeps per minute, first 15 minutes',

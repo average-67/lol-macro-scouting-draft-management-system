@@ -4,7 +4,6 @@ import { Legend } from '@/components/shared/legend'
 import { Stack } from '@/components/shared/stack'
 import { MISS, missReasons } from '@/lib/forecast/miss'
 import { fraction, percentText, xOfN } from '@/lib/stats/shapes'
-import { partsCard } from '@/lib/stats/tip-cards'
 
 const HIT = 'hit'
 const NAME = { [HIT]: 'In our five names', ...MISS } as const
@@ -49,10 +48,9 @@ export function WhereWeMiss({ steps }: Pick<AccuracyOut, 'steps'>) {
             const x = mine.find((y) => endOf(y) === end)
             return x ? [{ end, share: x.steps }] : []
           })
-          const parts = ends.map(({ end, share }) => ({
+          const rows = ends.map(({ end, share }) => ({
             name: NAME[end],
             look: FILL[end],
-            size: share.count,
             value: percentText(share),
           }))
           return (
@@ -63,19 +61,19 @@ export function WhereWeMiss({ steps }: Pick<AccuracyOut, 'steps'>) {
               <span className="font-medium">{g.name}</span>
               <Stack
                 total={hit.steps.total}
-                parts={ends.map(({ end, share }, at) => ({
+                parts={ends.map(({ end, share }) => ({
                   key: end,
                   count: share.count,
                   fill: FILL[end],
                   text: percentText(share),
-                  tip: partsCard(g.name, parts, {
-                    at,
-                    total: hit.steps.total,
+                  tip: {
+                    title: g.name,
+                    sub: NAME[end],
                     unit,
-                    sub: 'Where the champion stood',
                     value: percentText(share),
                     count: xOfN(share, unit),
-                  }),
+                    rows,
+                  },
                 }))}
               />
               <span className="sm:text-right">

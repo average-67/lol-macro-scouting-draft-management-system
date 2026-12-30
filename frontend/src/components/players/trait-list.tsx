@@ -6,8 +6,6 @@ import { withLeague } from '@/components/shared/league'
 import { greyClass } from '@/lib/stats/count'
 import { isSmall } from '@/lib/stats/shapes'
 import { tipOn } from '@/lib/app/tips'
-import { valueCard } from '@/lib/stats/tip-cards'
-import { rankRow } from '@/lib/stats/tip-rows'
 import { fieldOf } from '@/lib/text/flags'
 import { sampleText } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
@@ -55,14 +53,7 @@ type StripProps = { t: Trait; look: Look; label?: string }
 function Strip({ t, look, label }: StripProps) {
   const pos = rankPos(t)
   const text = (v: number) => shown(v, look)
-  const card = valueCard(look.label, t.value, {
-    text,
-    league: look.signed ? undefined : t.league,
-    against: 'the role',
-    count: sampleText(t.played),
-    few: isSmall(t.played),
-    rows: [rankRow(t)],
-  })
+  const card = { title: look.label, count: sampleText(t.played), few: isSmall(t.played) }
   return (
     <div
       {...tipOn(card)}
