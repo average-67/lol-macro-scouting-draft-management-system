@@ -34,8 +34,7 @@ type KillEvent = tuple[
 type MonsterTake = tuple[int, str, str, str]  # clock, kind, team, player
 type Trade = tuple[str, str, int, str]  # item id, team, clock, player
 type Loss = tuple[str, str, metrics.Point | None, int, str]  # item id, team, spot, clock, player
-type Plate = tuple[int, str, str]  # clock, team, lane
-type PlateTake = tuple[int, str, str, str]  # clock, team, lane, player
+type Plate = tuple[int, str, str, str | None]  # clock, team, lane, player
 
 
 def _seen(frames: Frames, team: str, at: metrics.Point | None) -> metrics.Point | None:
@@ -97,14 +96,12 @@ def _monster(kind: str) -> tuple[str, str | None] | None:
 
 
 # Every kill of a monster is a row (grubs killed together stay separate rows). A turret is one row
-# however many events named it, credited to the player when one of them did; a plate is a team
-# event, credited to the player event of the same second and lane.
+# however many events named it, credited to the player when one of them did; a plate is one event.
 def takes(
     monsters: list[MonsterTake],
     towers: list[tuple[int, str, str]],
     tower_player: dict[str, str],
     plates: list[Plate],
-    plate_players: list[PlateTake],
 ) -> list[Take]:
     out = []
     for t, kind, team, player in monsters:
@@ -117,12 +114,7 @@ def takes(
         if turret not in seen and found:
             out.append(Take(t, "tower", found[2], team, tower_player.get(turret), found[1]))
         seen.add(turret)
-    left = list(plate_players)
-    for t, team, lane in sorted(plates):
-        credit = next((p for p in left if p[:3] == (t, team, lane)), None)
-        if credit:
-            left.remove(credit)
-        out.append(Take(t, "plate", None, team, credit and credit[3], lane))
+    out += [Take(t, "plate", None, team, player, lane) for t, team, lane, player in plates]
     return sorted(out, key=lambda x: (x.t, x.kind, x.team))
 
 

@@ -57,7 +57,6 @@ class GameRowsBuilder:
                 self.game.towers,
                 self.game.tower_player,
                 self.game.plates,
-                self.game.plate_players,
             ),
             wards=timeline.wards(self.game.lost, self.game.bought, ward_ids, frames),
             level_ups=timeline.level_ups(self.game.levels),
@@ -118,7 +117,9 @@ class GameRowsBuilder:
                     objectives=metrics.objectives(self.game.monsters, tid),
                     towers=metrics.towers(self.game.towers, tid),
                     plates=[
-                        f"{lane}:{t}" for t, team, lane in sorted(self.game.plates) if team == tid
+                        f"{lane}:{t}"
+                        for t, team, lane in sorted(p[:3] for p in self.game.plates)
+                        if team == tid
                     ],
                 )
             )

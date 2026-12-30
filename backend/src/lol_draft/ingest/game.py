@@ -14,7 +14,9 @@ if TYPE_CHECKING:
     from lol_draft.ingest.metrics import Farm, Monster, Point, Worth
     from lol_draft.ingest.stream import Event, Json
 
-PLATE = "-completed-destroyTurretPlate"  # team-... or player-... event
+# a plate is one event, the player's or the team's when no player is named: both kinds together are
+# the feed's own plate count
+PLATE = "-completed-destroyTurretPlate"
 CONTROL_WARD = "Control Ward"
 PURCHASE = "player-purchased-item"
 SALE = "player-sold-item"
@@ -74,7 +76,6 @@ class GameState:
     # clock, killer team, killer, victim team, victim, victim's spot, assisting players
     kill_spots: list[tuple[int, str, str, str, str, Point, list[str]]] = field(default_factory=list)
     plates: list[timeline.Plate] = field(default_factory=list)
-    plate_players: list[timeline.PlateTake] = field(default_factory=list)
     takes: list[timeline.MonsterTake] = field(default_factory=list)
     tower_player: dict[str, str] = field(default_factory=dict)  # turret -> the player who took it
     kill_events: list[timeline.KillEvent] = field(default_factory=list)
@@ -157,19 +158,10 @@ class GameState:
 
     def _plate(self, etype: str, actor: Json, *, reversed_: bool) -> None:
         lane = etype.split(PLATE, 1)[1].lower()
-        if etype.startswith("team"):
-            plate = (self.clock, str(actor.get("id", "")), lane)
-            if reversed_:
-                _undo(self.plates, plate)
-            else:
-                self.plates.append(plate)
-            return
-        team = str((actor.get("state") or {}).get("teamId", ""))
-        credit = (self.clock, team, lane, str(actor.get("id", "")))
-        if reversed_:
-            _undo(self.plate_players, credit)
-        else:
-            self.plate_players.append(credit)
+        by_player = etype.startswith("player")
+        team = (actor.get("state") or {}).get("teamId", "") if by_player else actor.get("id", "")
+        plate = (self.clock, str(team), lane, str(actor.get("id", "")) if by_player else None)
+        _record(self.plates, plate, reversed_=reversed_)
 
     def _draft_event(self, etype: str, raw: Json, *, reversed_: bool) -> None:
         action = (

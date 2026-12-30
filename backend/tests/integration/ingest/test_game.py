@@ -344,6 +344,28 @@ def test_plates_by_lane_and_kill_assists(tmp_path: Path) -> None:
     assert blue.kill_spots[0].assists == [g.players[2].player]
 
 
+def test_a_plate_with_a_player_named_counts_like_one_without(tmp_path: Path) -> None:
+    path = _feed(tmp_path, plates=[("blue", "top", 300)], player_plates=[("blue", "top", 300)])
+    g = parse_feed(path)[0]
+    blue, red = g.teams
+    assert (blue.plates, red.plates) == (["top:300", "top:300"], [])
+    taken = [(x.team, x.player) for x in g.takes if x.kind == "plate"]
+    assert sorted(taken, key=str) == [(blue.team, g.players[1].player), (blue.team, None)]
+
+
+def test_an_undone_player_plate_does_not_count(tmp_path: Path) -> None:
+    path = _feed(tmp_path, player_plates=[("blue", "top", 300), ("blue", "bot", 400)])
+    lines = [json.loads(x) for x in zstd.open(path, "rt").read().splitlines()]
+    kind = "player-completed-destroyTurretPlateBot"
+    done = next(e for line in lines for e in line["events"] if e["type"] == kind)
+    lines[-1]["events"].append(
+        done | {"id": "undo", "type": kind.replace("-", "-!", 1), "action": "!completed"}
+    )
+    with zstd.open(path, "wt") as out:
+        out.writelines(json.dumps(line) + "\n" for line in lines)
+    assert parse_feed(path)[0].teams[0].plates == ["top:300"]
+
+
 def test_gold_at_10_from_net_worth(tmp_path: Path) -> None:
     g = parse_feed(_feed(tmp_path))[0]
     assert g.players[0].gold_10 == 500 + 300 * 10
