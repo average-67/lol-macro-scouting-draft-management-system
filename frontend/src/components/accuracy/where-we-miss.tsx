@@ -3,8 +3,8 @@ import { Block } from '@/components/shared/layout'
 import { Legend } from '@/components/shared/legend'
 import { Stack } from '@/components/shared/stack'
 import { MISS, missReasons } from '@/lib/forecast/miss'
-import { fraction, percentText, shareText } from '@/lib/stats/shapes'
-import { tip } from '@/lib/stats/tip'
+import { fraction, percentText, xOfN } from '@/lib/stats/shapes'
+import { partsCard } from '@/lib/stats/tip-cards'
 
 const HIT = 'hit'
 const NAME = { [HIT]: 'In our five names', ...MISS } as const
@@ -44,6 +44,17 @@ export function WhereWeMiss({ steps }: Pick<AccuracyOut, 'steps'>) {
           const mine = steps.filter((x) => x.kind === g.kind && x.phase === g.phase)
           const hit = mine.find((x) => x.miss === null)
           if (!hit) return null
+          const unit = g.name.toLowerCase()
+          const ends = ENDS.flatMap((end) => {
+            const x = mine.find((y) => endOf(y) === end)
+            return x ? [{ end, share: x.steps }] : []
+          })
+          const parts = ends.map(({ end, share }) => ({
+            name: NAME[end],
+            look: FILL[end],
+            size: share.count,
+            value: percentText(share),
+          }))
           return (
             <li
               key={g.name}
@@ -52,20 +63,20 @@ export function WhereWeMiss({ steps }: Pick<AccuracyOut, 'steps'>) {
               <span className="font-medium">{g.name}</span>
               <Stack
                 total={hit.steps.total}
-                parts={ENDS.flatMap((end) => {
-                  const x = mine.find((y) => endOf(y) === end)
-                  if (!x) return []
-                  const text = percentText(x.steps)
-                  return [
-                    {
-                      key: end,
-                      count: x.steps.count,
-                      fill: FILL[end],
-                      text,
-                      tip: tip(NAME[end], shareText(x.steps, g.name.toLowerCase())),
-                    },
-                  ]
-                })}
+                parts={ends.map(({ end, share }, at) => ({
+                  key: end,
+                  count: share.count,
+                  fill: FILL[end],
+                  text: percentText(share),
+                  tip: partsCard(g.name, parts, {
+                    at,
+                    total: hit.steps.total,
+                    unit,
+                    sub: 'Where the champion stood',
+                    value: percentText(share),
+                    count: xOfN(share, unit),
+                  }),
+                }))}
               />
               <span className="sm:text-right">
                 <strong data-count={fraction(hit.steps)}>{percentText(hit.steps)}</strong>{' '}

@@ -1,10 +1,10 @@
 import { StepKind, StepWho } from '@/api/generated'
+import { earlyRows } from '@/components/objectives/early-rows'
 import { FIRST } from '@/components/objectives/objective-data'
 import { ChampionIcon, useSplash } from '@/components/shared/champion-icon'
 import { ChampionName } from '@/components/shared/names'
 import type { PickTile } from '@/components/shared/pick-tiles'
 import { numberOf, unitOf } from '@/lib/stats/shapes'
-import { tip } from '@/lib/stats/tip'
 import { Draft } from './draft'
 import type { GameLook, MatchGame, MatchPartProps, MatchParts } from './part'
 import { Players } from './players'
@@ -72,12 +72,7 @@ export function useGameLook({ game, team }: GameLookProps): GameLook {
               label: 'First objectives',
               ...numberOf({ count: taken.length, total: game.early.length }),
               sample: taken.length ? LIST.format(taken) : 'none of them',
-              tip: tip(
-                'First objectives',
-                ...game.early.map(
-                  (e) => `First ${FIRST[e.first]}: ${e.happened ? 'theirs' : 'not theirs'}`,
-                ),
-              ),
+              tip: { title: 'First objectives', rows: earlyRows(game.early) },
             },
           ]
         : []),

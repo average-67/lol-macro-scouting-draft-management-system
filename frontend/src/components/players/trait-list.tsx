@@ -3,15 +3,23 @@ import { GapBar } from '@/components/shared/gap-list'
 import { Holds } from '@/components/shared/holds'
 import { SubHead } from '@/components/shared/layout'
 import { withLeague } from '@/components/shared/league'
-import { greyClass, sampleLine } from '@/lib/stats/count'
+import { greyClass } from '@/lib/stats/count'
 import { isSmall } from '@/lib/stats/shapes'
-import { gapLine, pointsLine, tip } from '@/lib/stats/tip'
+import { tipOn } from '@/lib/app/tips'
+import { valueCard } from '@/lib/stats/tip-cards'
+import { rankRow } from '@/lib/stats/tip-rows'
 import { fieldOf } from '@/lib/text/flags'
 import { sampleText } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
 import { atEdge } from './known-for'
 
-type Look = { label: string; unit: string; digits: number; scale?: number; signed?: boolean }
+type Look = {
+  label: string
+  unit: string
+  digits: number
+  scale?: number
+  signed?: boolean
+}
 
 const LEADS = [
   { of: 'cs', name: 'Creeps', digits: 1 },
@@ -42,26 +50,22 @@ export const rankPos = (t: Pick<Trait, 'rank' | 'ranked'>) => {
   return field > 1 ? (100 * (field - t.rank)) / (field - 1) : 50
 }
 
-function gapToRole({ value, league }: Trait, look: Look) {
-  if (look.signed) return undefined
-  return look.unit === '%'
-    ? pointsLine(100 * value, 100 * league, 'the role')
-    : gapLine(value, league, (v) => shown(v, look), 'the role')
-}
-
 type StripProps = { t: Trait; look: Look; label?: string }
 
 function Strip({ t, look, label }: StripProps) {
   const pos = rankPos(t)
   const text = (v: number) => shown(v, look)
+  const card = valueCard(look.label, t.value, {
+    text,
+    league: look.signed ? undefined : t.league,
+    against: 'the role',
+    count: sampleText(t.played),
+    few: isSmall(t.played),
+    rows: [rankRow(t)],
+  })
   return (
     <div
-      data-tip={tip(
-        `${look.label}: ${text(t.value)}`,
-        gapToRole(t, look),
-        `#${t.rank}/${fieldOf(t)} in the role`,
-        sampleLine(t.played),
-      )}
+      {...tipOn(card)}
       tabIndex={0}
       className={cn(
         '-m-1 min-w-0 rounded-sm p-1 focus-visible:outline-2 focus-visible:outline-ring',

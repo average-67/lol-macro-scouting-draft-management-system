@@ -1,10 +1,11 @@
 import { ChevronRight } from 'lucide-react'
 import { type HistorySeries, StepKind, StepWho } from '@/api/generated'
-import { WideArt } from '@/components/shared/champion-icon'
+import { ChampionIcon, WideArt } from '@/components/shared/champion-icon'
+import { FILL } from '@/components/draft/sides'
 import { DateText } from '@/components/shared/date-text'
 import { GoLink } from '@/components/shared/go'
 import type { Go } from '@/lib/nav/go'
-import { tip } from '@/lib/stats/tip'
+import { tipOn } from '@/lib/app/tips'
 import { dateTip } from '@/lib/text/history-text'
 import { cn } from '@/lib/utils'
 
@@ -52,12 +53,29 @@ export function MeetingCard({ s, go }: MeetingCardProps) {
         {s.games.map((g) => (
           <li
             key={g.game_number}
-            data-tip={tip(
-              `Game ${g.game_number}: ${g.won ? 'won' : 'lost'}`,
-              `${g.side === 'blue' ? 'Blue' : 'Red'} side${g.first_pick ? ', first pick' : ''}`,
-            )}
+            {...tipOn({
+              title: `Game ${g.game_number}`,
+              sub: g.won ? 'Won' : 'Lost',
+              rows: [
+                {
+                  name: g.side === 'blue' ? 'Blue side' : 'Red side',
+                  look: FILL[g.side],
+                  value: g.first_pick ? 'First pick' : undefined,
+                },
+              ],
+              strips: [
+                {
+                  name: 'Their picks',
+                  icons: g.picks.map((c) => ({
+                    name: c,
+                    icon: <ChampionIcon name={c} bare />,
+                  })),
+                },
+              ],
+            })}
+            tabIndex={0}
             className={cn(
-              'relative z-2 grid h-7 w-9 place-items-center rounded-sm bg-card font-label text-caption font-bold',
+              'relative z-2 grid h-7 w-9 place-items-center rounded-sm bg-card font-label text-caption font-bold focus-visible:outline-2 focus-visible:outline-ring',
               lookOf(g.won),
             )}
           >

@@ -3,13 +3,15 @@ import { useLineup } from '@/hooks/use-lineup'
 import { BarList } from '@/components/shared/bars'
 import { Holds } from '@/components/shared/holds'
 import { Note, SubHead } from '@/components/shared/layout'
+import { ItemIcon } from '@/components/shared/item-icon'
 import { PlayerFlag } from '@/components/shared/player-flag'
 import { Against } from '@/components/shared/row'
 import { TimeDots } from '@/components/shared/time-dots'
 import { isSmall, live, percentText } from '@/lib/stats/shapes'
-import { sampleLine } from '@/lib/stats/count'
-import { againstLine, gamesLine, tip } from '@/lib/stats/tip'
-import { clock, clockLine, sampleText, capitalise } from '@/lib/text/format'
+import type { TipCard } from '@/lib/stats/tip'
+import { shareCard } from '@/lib/stats/tip-cards'
+import { clockRow } from '@/lib/stats/tip-rows'
+import { clock, sampleText, capitalise } from '@/lib/text/format'
 
 const MARKS = [
   { key: 'player', name: 'Player', look: 'bg-bar' },
@@ -23,14 +25,24 @@ const nameOf = (p: PlayerItems) => (
   </span>
 )
 
-const rowTip = (p: PlayerItems) =>
-  tip(
-    `${p.name}: first item at ${clock(p.first_item_clock_s)}`,
-    clockLine(p.first_item_clock_s, p.league_first_item_clock_s),
-    sampleLine(p.first_item_games),
-    `Done by 12:00: ${gamesLine(p.first_item_by_12)}`,
-    againstLine(p.first_item_by_12, p.league_first_item_by_12),
-  )
+const rowTip = (p: PlayerItems): TipCard => ({
+  ...shareCard(p.name, p.first_item_by_12, {
+    sub: 'First item done by 12:00',
+    league: p.league_first_item_by_12,
+    rows: [clockRow('Usual time', p.first_item_clock_s, p.league_first_item_clock_s)],
+  }),
+  strips: p.first_items.length
+    ? [
+        {
+          name: 'Builds first',
+          icons: p.first_items.slice(0, 3).map((i) => ({
+            name: i.item,
+            icon: <ItemIcon item={i.item} icon={i.icon} size={24} quiet />,
+          })),
+        },
+      ]
+    : undefined,
+})
 
 export function FirstItemStrip({ players }: { players: PlayerItems[] }) {
   const { player } = useLineup()

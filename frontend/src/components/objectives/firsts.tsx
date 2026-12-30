@@ -3,8 +3,8 @@ import { MAP_IMAGE } from '@/components/shared/champion-icon'
 import { MarkArt } from '@/components/shared/glyph'
 import { Hero, PictureTile } from '@/components/shared/hero'
 import type { GlyphName } from '@/lib/game/glyphs'
-import { isSmall, numberOf, percent, solid, wholePercent } from '@/lib/stats/shapes'
-import { gamesLine, pointsLine, tip } from '@/lib/stats/tip'
+import { numberOf, percent, solid, wholePercent } from '@/lib/stats/shapes'
+import { firstCard } from '@/lib/stats/tip-rows'
 import { clock } from '@/lib/text/format'
 import { unitCount } from '@/lib/text/units'
 import { FIRST } from './objective-data'
@@ -27,17 +27,19 @@ const gapOf = (f: First) =>
 const leagueOf = ({ side: { league } }: First) =>
   league ? `league ${wholePercent(100 * league.share)}` : undefined
 
-function takeTip(f: First) {
-  const { took, league } = f.side
+function takeTip({ name, side }: First) {
+  const { league } = side
   if (!league) return undefined
-  const games = unitCount(league.blue.total + league.red.total)
-  return tip(
-    `They take the first ${f.name}`,
-    gamesLine(took),
-    isSmall(took)
-      ? `The league: ${wholePercent(100 * league.share)} (${games})`
-      : pointsLine(percent(took), 100 * league.share, 'the league', games),
-  )
+  const card = firstCard(`First ${name}`, {
+    ...side,
+    clock_s: null,
+    league_clock_s: null,
+  })
+  const count = unitCount(league.blue.total + league.red.total)
+  return {
+    ...card,
+    league: { value: wholePercent(100 * league.share), count },
+  }
 }
 
 /** Every first of the game, the widest gap to the league first. */

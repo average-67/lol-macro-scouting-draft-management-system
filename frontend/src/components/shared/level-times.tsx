@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react'
 import type { LevelClock } from '@/api/generated'
 import { GREY_UNDER } from '@/lib/stats/shapes'
-import { sampleLine } from '@/lib/stats/count'
-import { tip } from '@/lib/stats/tip'
-import { clock, clockGap, clockLine, sampleText } from '@/lib/text/format'
+import { tipOn } from '@/lib/app/tips'
+import type { TipCard } from '@/lib/stats/tip'
+import { clockRow } from '@/lib/stats/tip-rows'
+import { clock, clockGap, sampleText } from '@/lib/text/format'
 import { withLeague } from '@/components/shared/league'
 import { cn } from '@/lib/utils'
 import { GapBar } from './gap-list'
@@ -33,22 +34,29 @@ function SignedGap({ gap }: { gap?: string }) {
   )
 }
 
-type CellProps = { level: number; at?: LevelClock; who: string }
+function cellCard(who: string, at: LevelClock, levels: LevelClock[]): TipCard {
+  return {
+    title: `${who}, level ${at.level}`,
+    value: clock(at.clock_s),
+    count: sampleText(at.games),
+    few: at.games.count < GREY_UNDER,
+    rows: levels
+      .filter((l) => l.level !== at.level)
+      .map((l) => clockRow(`Level ${l.level}`, l.clock_s, l.league_clock_s)),
+  }
+}
 
-function Cell({ level, at, who }: CellProps) {
+type CellProps = { level: number; levels: LevelClock[]; who: string }
+
+function Cell({ level, levels, who }: CellProps) {
+  const at = levels.find((l) => l.level === level)
+  const card = at && cellCard(who, at, levels)
   const small = !at || at.games.count < GREY_UNDER
   const both = at?.clock_s != null && at.league_clock_s != null
   const pos = both ? levelPos(at.clock_s!, at.league_clock_s!) : 50
   return (
     <div
-      data-tip={
-        at &&
-        tip(
-          `${who}, level ${level}: ${clock(at.clock_s)}`,
-          clockLine(at.clock_s, at.league_clock_s),
-          sampleLine(at.games, at.games.count),
-        )
-      }
+      {...tipOn(card)}
       tabIndex={at ? 0 : undefined}
       className={cn(
         '-m-1 min-w-0 rounded-sm p-1 focus-visible:outline-2 focus-visible:outline-ring',
@@ -111,12 +119,7 @@ export function LevelTimes({ rows, label }: { rows: LevelRow[]; label: string })
           <li key={r.key} className={grid}>
             {r.name && <div className="@max-md:col-span-full">{r.name}</div>}
             {LEVELS.map(({ level }) => (
-              <Cell
-                key={level}
-                who={r.key}
-                level={level}
-                at={r.levels.find((l) => l.level === level)}
-              />
+              <Cell key={level} who={r.key} level={level} levels={r.levels} />
             ))}
           </li>
         ))}
