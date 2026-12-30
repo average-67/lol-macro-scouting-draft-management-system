@@ -4,6 +4,8 @@ members = ["backend"]
 [dependency-groups]
 dev = [
     "lol-draft",
+    "alembic>=1.20.1",
+    "psycopg[binary,pool]>=3.3.11",
     "httpx2>=2.18.1",
     "prek>=0.6.1",
     "pytest>=9.2.0",
@@ -43,6 +45,8 @@ runtime-evaluated-base-classes = [
 
 [tool.ruff.lint.per-file-ignores]
 "backend/scripts/**" = ["ALL"]
+# the local database tool: scripts around long SQL
+"backend/database/**" = ["ALL"]
 # uvicorn is imported in serve() only, so the other commands start without it
 "backend/src/lol_draft/cli.py" = ["PLC0415"]
 "**/__init__.py" = ["D104"]
@@ -59,6 +63,9 @@ runtime-evaluated-base-classes = [
 
 [tool.ty.environment]
 python-version = "3.14"
+
+[tool.ty.src]
+exclude = ["backend/database"]
 
 [tool.pytest.ini_options]
 testpaths = ["backend/tests"]
