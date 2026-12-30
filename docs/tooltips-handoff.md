@@ -7,20 +7,19 @@ Every tooltip of Lookout is being rebuilt on the branch `refactoor-tooltips`: pi
 - Wave 0, audit: done. The table is at the end of this file.
 - Wave 1, foundation: done. One layer opens and draws every tooltip of the page: labels, cards, the neutral colours, mouse, keyboard and touch.
 - Wave 2: done. Cards with pictures, the charts (bars, one cut bar, line, ring), the builders in `lib/stats/tip-cards.ts`, the shared parts, the pictures at the top of a page, the maps and the frame of the app.
-- After wave 2 the owner looked at the first cards and set four rules (see "The four rules"). The shared code follows them. An open tooltip glides from mark to mark inside a tile, as in the shadcn example "Tooltip - Advanced".
-- Wave 3, the texts of the pages: in work. The table says for each place whether it is done. A place that is open still shows its old text, but already without brackets, without the gap in words and with the trophy.
-- The page `/design` is being brought up to date at the same time.
-- Wave 4, review in the running app by somebody new: open.
+- Wave 3, the texts of the pages: done for every row of the table. The old helpers for texts with line breaks are deleted, and `tests/design-kit.test.ts` fails when a page writes `data-tip` or a native `title` itself.
+- While the pages were in work the owner looked at them and set six rules (see "The six rules"). All pages follow them.
+- `/design` shows every shared part as the pages draw it now, with the tooltips next to it.
+- `main` is merged in up to #176. Type-check, lint, format check, unit tests and build pass.
+- Wave 4, review in the running app by somebody who wrote none of this: open.
 
 The branch starts from `main`. Before the work, on a clean checkout, the type-check, lint, format check, tests and build all passed, so there is no old failure to leave alone.
 
 ## What is left
 
-- [ ] Every row of the table below with the state "open": the pages still pass strings with line breaks as `data-tip`. Move each one to a card with a builder.
-- [ ] `/design`: samples that look older than the same part on a page, and parts that are missing there.
-- [ ] After that, delete what only the old texts need: `tip`, `fewNote`, `gamesLine`, `againstLine`, `gapLine`, `pointsLine` and `shareTip` in `lib/stats/tip.ts`, `clockLine` in `lib/text/format.ts`, `sampleLine` in `lib/stats/count.ts`, the branch for strings in `components/shared/tip-body.tsx`, and the string branch in `components/shared/hero.tsx`.
-- [ ] A test that no page writes `data-tip=` itself and that no tooltip holds a bracket or a gap in words.
+- [ ] Wave 4: the review, and its findings.
 - [ ] The browser tests (`npm run e2e`) have not run on this branch yet.
+- [ ] A last look at each type in dark and light, with the safe colours and more contrast, at the edges, at 375 px, by keyboard and with reduced motion.
 
 ## See it
 
@@ -33,9 +32,11 @@ The branch starts from `main`. Before the work, on a clean checkout, the type-ch
 | File in `frontend/src/` | What it does |
 | -- | -- |
 | `lib/stats/tip.ts` | The type `TipCard` and what follows from it: `tipText` (the card as plain lines), `tipWords` (what a screen reader hears), `rowsOf` |
-| `lib/stats/tip-cards.ts` | Builders for the usual cards: `shareCard`, `pairCard`, `valueCard`, `partsCard`, `sumCard`, `seriesCard`, `countTip`; for a row of a card: `shareRow` |
+| `lib/stats/tip-cards.ts` | Builders for the usual cards: `shareCard`, `pairCard`, `valueCard`, `partsCard`, `sumCard`, `seriesCard`, `countTip`; for a row of a card `shareRow`, and `rowOf` to turn a card into a row |
 | `lib/app/tips.ts` | `tipOn(tip)`: what a page spreads on an element to give it a tooltip |
 | `components/shared/tip-layer.tsx` | The one bubble of the page: which tooltip, when, where. Mounted in `components/app/shell.tsx` |
+| `lib/app/tip-target.ts` | Which element answers the pointer, and `onlyNew`: what stands at the place is left out of the card |
+| `lib/app/tip-events.ts` | When it opens and closes: mouse, keyboard, touch, scrolling |
 | `components/shared/tip-body.tsx` | Draws a label or a card |
 | `components/shared/tip-chart.tsx` | Draws the four small charts: bars, one cut bar, line, ring |
 | `components/shared/hint.tsx` | `Tip` wraps one child. `Hint` is something else: a note that opens on a press and may hold a link |
@@ -85,6 +86,7 @@ A card of your own. It is plain data, so the page says what it knows and nothing
 ```
 
 - Hand over the full card. The layer takes out what the place itself prints and draws (`onlyNew` in `lib/app/tip-target.ts`). It knows a drawn share by the attribute `data-bar`: `ShareBar`, `Ring` and their like have it, a drawing of your own needs `data-bar=""`.
+- A row with several bars or numbers: give each of them its own `tipOn`, and the row a card with `parts`, so one stop of the keyboard gets them all. `PairBars` in `components/shared/bars.tsx` does that, and `Plot` takes `barTips` and `noteTip`.
 - An element that needs its own `ref` passes it as the second argument, `tipOn(tip, ref)`.
 - The thing pointed at must be able to take the keyboard focus when the card says more than the page prints.
 
@@ -96,14 +98,16 @@ Which type:
 
 The rules for the words and the look are in `docs/design.md` under "Tooltips". The short form: the title says what is counted, the number comes first and its count under it, every number has its sample, and a card uses the colours of the thing pointed at.
 
-## The four rules
+## The six rules
 
-The owner set them after looking at the first new cards on the real pages. They win over the table at the end of this file.
+The owner set them while looking at the new cards on the real pages. They win over the table at the end of this file.
 
 1. **A tooltip says what the page does not say.** It never draws again what is drawn under the pointer, and never only repeats the name and the number that stand there. A chart in a card is always a second picture: the parts behind the number, the run behind one step. Where the page knows nothing more, the tooltip is a small label with the samples, "40/47 games", or "2/13 series, 🏆 151 series" where the page prints both percents. Where nothing is left, nothing opens.
 2. **No brackets** in a tooltip.
 3. **The league is the trophy with its percent right beside the percent of the team**, "85% 🏆 71%". Never the word, never a row of its own. Another side ("the role", another region) stands there by its short name.
 4. **No gap in words.** No "14 points more than the league", no "0:32 faster", no "pts". The two numbers say it.
+5. **A calm head.** The title on the left and the number on the right of one line, the samples on the line under it. In a row the note stands right after its number: "63% 🏆 70%, 76/120 rounds".
+6. **One tooltip, one thing.** It speaks for the thing under the pointer. On the game icon with "142" it says "Games", not "142 games, 53 series". Every bar of a plot, every name and every percent has its own. A card may add one thing more, the parts behind this number or one comparison, and only what the widget does not print.
 
 ## Decisions
 
@@ -115,34 +119,49 @@ The owner set them after looking at the first new cards on the real pages. They 
 - **Touch**: a tap opens a tooltip on things that do nothing else. On links and buttons a tap does its job, and holding for 350 ms opens the tooltip.
 - **Neutral colours** (`data-tip-theme="neutral"`) are for the frame of the app: sidebar, header, filters, the report editor. Each repo has only the colours of its own game, so the demo shows that game and neutral. For the other game, open the sibling app.
 - **The page hands over the full card, the layer takes out what is there already.** So a shared part needs no switch for "the page prints this", and `data-tip` keeps the whole text for tests and screen readers. The first plan kept the bar in the card, also over a row with the same bar; the owner took that back (rule 1).
-- **The head of a card is two short lines.** Title on the left and number on the right, then the samples: the one of the team on the left, the one of the league with its trophy on the right. The first head piled everything up on the right and left the space under the title empty; the owner called it strange. For the same reason the note of a row stands right after its number: "63% 🏆 70%, 76/120 rounds".
+- **A row is one stop for the keyboard.** The pointer gets the small tooltip of the part it is on. Somebody with a keyboard would need five stops in one row for that, so the card of the row carries them as `parts`, and only the keyboard reads those.
+- **A link over a whole row does not hide the parts.** The layer looks under the link (`underPointer` in `lib/app/tip-target.ts`), so a bar in such a row still answers the pointer and the finger.
 - **The league is a line, never a second bar.** That is the rule of `docs/design.md`; the first plan said two bars in a few places.
 - **Few cases** are faded and say "Fewer than 8" by themselves.
 
 Rows of the table below that changed their type after the owner's OK:
 
-- The four rules changed most rows that say "bar against the league": the page draws that bar already, so the tooltip is the sample as a label, or a second picture that the page does not have.
+- The six rules changed most rows that say "bar against the league": the page draws that bar already, so the tooltip is the sample as a label.
+- A row that says "Info" with a picture has no picture where the same one stands under the pointer. A name of an icon is a label, without its icon.
+- A row with "4 values" or "5 values" is now one value with its sample. The other values are neighbours on the page, and each has its own tooltip.
 - Wherever the plan said two bars, one for the team and one for the league, it is one bar with the league line. Leads with a sign and clock times have numbers only.
-- A ring has two to four parts. With more parts it is one cut bar.
+- A ring has two to four parts. With more parts it is one cut bar. One page draws it: a champion played in several roles on Champions.
 - Notes behind a title or a word stay popovers that open on a press; only their surface is new.
 - Six labels of the report editor are small cards of two lines, because a label holds one line.
-- Lists of champions (open, gone, locked) are strips of icons, because up to 40 champions are locked by game 5.
+- `components/teams/team-counts.tsx`: "Maps" and "Series" on the two icons. How often two teams have met is the tooltip of the tile on the page that chooses the opponent.
+- Lists of champions (open, gone) are strips of icons. The strip of the locked champions left the tabs of the draft: the page shows them under it.
 - `players/trait-list.tsx` and `shared/level-times.tsx` are small cards, because the row already draws the bar.
+- `shared/why-text.tsx` gives the first reason that the place does not print and the next one, not four.
 
 
 ## Known problems
 
-- A small thing with a tooltip inside a card that is one big link does not open it by tap on a phone: the browser gives the tap to the link. What matters there has to be on the card's own tooltip or on the page.
-- The bubble on a map cannot be pointed at, and the marks of a map take no keyboard focus. The same numbers are in the list beside the map.
+- On a card or a row that is one link, a tap follows the link. Holding for 350 ms opens the tooltip of the part under the finger. Nobody tells a visitor that, so what matters has to stand on the page.
+- The bubble on a map cannot be pointed at. The spots of the maps take no keyboard focus; the lists beside the map have the same places.
 - An open tooltip follows a change of its text. If only its picture changes, it keeps the old picture until it opens again.
-- An icon with its own name tooltip inside something bigger that has a tooltip wins when the pointer is on it. `quiet` (its name is already said) or `bare` (no tooltip) on the icon stops that.
+- An icon with its own name inside something bigger that has a tooltip wins when the pointer is on it. `quiet` (its name is already said) or `bare` (no tooltip) on the icon stops that.
+- `docs/design.md` lists the shared parts of both apps. `Mirror`, `SplitRing` and `Columns` are drawn by the sibling app only, so `/design` of this app leaves them out as samples (`components/design/game-lists.ts`). `Columns` still stands in the sample "Tooltip, advanced".
 - Touch was checked with the touch mode of Chrome, not on a real phone, and the words for screen readers in the page, not with a real screen reader.
+
+Texts on the pages that look wrong and were so before this work. They are not tooltips, so they are as they were:
+
+- `farmGaps` in `components/economy/economy-body.tsx`: the row of the creeps says 142 games, its mean is over the games that have the number, 114.
+- The tile "Also plays" on Players prints its count in brackets, unlike the other tiles.
+- The word of a `Hint` (`components/players/player-card.tsx`, `components/draft/series-card.tsx`) has no sign that it can be pressed.
 
 ## Popover candidates
 
 A tooltip holds nothing to click. These spots want a link or a button and stay `Hint` popovers:
 
 - `components/shared/layout.tsx`, `TitleTip`: the note behind the title of a block. No text there holds a link today.
+- `components/draft/series-card.tsx`, `components/items/items-body.tsx` and `components/players/player-card.tsx`: what the team with the choice takes, why the rune counts are a minimum, why a player is known for something.
+- `components/history/meeting-card.tsx`: the square of a game could open that game on the match page.
+
 
 ## Better with new data
 
@@ -150,6 +169,11 @@ These would need a new request or a new picture, so they are not built:
 
 - `components/dash/last-matches.tsx`: the card of a past match could show the score of each game; the history answer has it (`HistorySeries.games`), the card does not use it yet.
 - `components/page-head/team-kpis.tsx`: the numbers at the top of a page have no league number to stand beside them, because the answer does not carry one.
+- Objectives: how often the league takes the first inhibitor, and the start of the jungle by side for this team.
+- Economy: the gold lead by minute for each lane.
+- Champions: who beats a champion in lane.
+- Match: what was picked at each step of the chance to win.
+
 
 ## Commands
 
@@ -226,66 +250,66 @@ Line numbers are those of the branch point on `main` (7674e98c). Paths are under
 
 | Where | Text before | Data there | Type | State |
 | -- | -- | -- | -- | -- |
-| `components/accuracy/where-we-miss.tsx:65` | Steps by end | shares, colours | Chart: ring or cut bar of the ends | open |
-| `components/accuracy/where-we-miss.tsx:71` | "12/20" | share | Label | open |
-| `components/champions/champion-card.tsx:65` | "When they met: ahead in ..." | share | Label | open |
-| `components/champions/champion-card.tsx:98, 179` | Mean of n games; picked with | champion icon, share | Info: champion icon, share | open |
-| `components/champions/champion-card.tsx:188` | Ultimates a game | ultimate icon, mean, games | Info: spell icon, 2 values | open |
-| `components/champions/champions-body.tsx:65` | Champion, picks by role | champion icon, shares by role | Info: icon, share; Chart: ring of the roles when there are two or more | open |
-| `components/dash/widgets.tsx:111, 192` | Champion: picked, won, banned; gold lead | champion icon, shares, league | Info: icon, 3 values; for gold a row with the gap | open |
-| `components/dash/widgets.tsx:145` | Player, main champion, won | champion art, two shares | Info: champion icon, 2 values | open |
-| `components/draft/champion-grid.tsx:22` | Role name, "Show every role" | role icon | Label | open |
-| `components/draft/champion-tile.tsx:22` | Champion, why it is gone | champion icon | Info: champion icon, state | open |
-| `components/draft/draft-calls.tsx:71` | Champion, game, taken when open, league | 5 games, share, league | Chart: line over games 1 to 5 | open |
-| `components/draft/game-grid.tsx:49, 112` | Champion, share, new in this game | champion icon, share | Info: champion icon, share | open |
-| `components/draft/game-tabs.tsx:20` | Champions open, locked list | counts, champion icons | Info: open count, a strip of the locked ones | open |
-| `components/draft/lane-map.tsx:35` | Champion, role | champion icon | Info: champion icon, role | open |
-| `components/draft/ledger.tsx:56, 123` | Comfort picks left; lane answer | champion icons, gold, share | Info: strips of the open and the gone; gold and meetings | open |
-| `components/draft/lock-bar.tsx:38, 51` | Why this champion; what comes later | reasons, shares | Info: champion icon, up to 4 reasons | open |
-| `components/draft/next-game.tsx:61` | Champion, "banned" | champion icon | Info: champion icon, state | open |
-| `components/draft/phase-timeline.tsx:32` | Phase, step, turn | team side, step | Info without a picture, side mark | open |
-| `components/draft/room-controls.tsx:14, 27, 37` | Our list plays for them; undo; start over | none | Label | open |
-| `components/draft/seats.tsx:75, 83, 102` | Comfort pick; picked at step | champion icons | Info: champion icon, a strip of what is left | open |
-| `components/draft/series-card.tsx:29` | Lane, expected gold, met | two champion icons, gold, share | Info: both icons, 2 values | open |
-| `components/draft/series-card.tsx:75` | What the team with the choice takes | text | Note that opens on a press, new surface | open |
-| `components/draft/suggestions.tsx:42` | Why this champion | champion icon, reasons | Info: champion icon, up to 4 reasons | open |
-| `components/draft/team-top.tsx:24` | Ban, step, champion | champion icon, step | Info: champion icon, step | open |
-| `components/draft/win-chance.tsx:38` | Step, chance, gap to the start | chance at every step | Chart: line of the chance, this step marked | open |
-| `components/economy/economy-body.tsx:62, 73, 84, 108, 167, 193` | Gold by minute; lanes; creeps; plates; wards | own, league, minutes | Chart: line over the minutes; bar with the league line for amounts; rows for gold leads | open |
-| `components/history/meeting-card.tsx:55` | Game, side, first pick | result, side | Info without a picture, side mark | open |
-| `components/items/first-item-strip.tsx:26` | First item time, league, by 12:00 | clock, league, share | Chart: by 12:00 as a bar; the times as rows | open |
-| `components/items/items-answer.tsx:152` | Games counted | share | Label | open |
-| `components/items/items-body.tsx:84` | First two items, share | item icons, share | Info: both item icons, share | open |
-| `components/items/items-body.tsx:95` | Why rune counts are a minimum | text | Note that opens on a press, new surface | open |
-| `components/map/vision-areas.tsx:170` | Place, wards a game, league | own, league | Chart: bar with the league line | open |
-| `components/map/vision-body.tsx:78` | Share of wards by area | share, league | Chart: bar against the league | open |
-| `components/map/vision-time.tsx:47` | Minute, wards a game | all minutes | Chart: line over the minutes | open |
-| `components/match/parts.tsx:75` | First objectives, theirs or not | 3 to 5 objectives with marks | Info: objective marks | open |
-| `components/matchup/matchup-answer.tsx:82` | Chance on blue and red, games | two chances | Chart: blue and red bars | open |
-| `components/matchup/matchup-blocks.tsx:41` | Why this ban | champion icon, reasons | Info: champion icon, reasons | open |
-| `components/matchup/player-pools.tsx:20` | Player, comfort open, games each | champion icons, games | Info: a row for each champion with its icon | open |
-| `components/matchup/side-by-game.tsx:35` | Game, two shares | two shares | Chart: two bars | open |
-| `components/objectives/early-goals.tsx:66` | Game, opponent, first objectives | badge, marks | Info: badge, objective marks | open |
-| `components/objectives/first-inhibitor.tsx:39, 82` | Share, time, league; lanes took and lost | shares, clocks | Chart: bar with the league line; the times as rows | open |
-| `components/objectives/firsts.tsx:30` | Taken first, league | share, league, clock | Chart: bar against the league | open |
-| `components/objectives/jungle-body.tsx:83, 159` | Start side, league by side; first camp time | share, league, champion icon, clock | Chart: bars for start; Info: champion icon, time | open |
-| `components/objectives/jungle-body.tsx:113` | "Median of n games" | games | Label | open |
-| `components/objectives/objectives-body.tsx:55, 76` | Objective time, macro numbers, league | clock or value, league | Rows for clock times; a bar with the league line for amounts | open |
-| `components/objectives/timeline.tsx:40` | Turret time, league | clock, league, games | Info: 3 values | open |
-| `components/objectives/turret-map.tsx:44` | Turret taken or lost, time | share, league, clock | Chart: bar against the league, time as a row | open |
-| `components/players/player-card.tsx:67, 147` | Player on champion: picked, won, when open | champion icon, 3 shares | Info: champion icon, 3 values | open |
-| `components/players/player-card.tsx:125` | How often he took his main when open | share | Label | open |
-| `components/players/player-card.tsx:171` | Why the player is known for it | text | Note that opens on a press, new surface | open |
-| `components/players/player-card.tsx:205` | "Picked when open: ..." | none | Label | open |
-| `components/players/players-body.tsx:42` | Player, played, top champion | champion icon, share | Info: champion icon, 2 values | open |
-| `components/players/trait-list.tsx:59` | Trait, gap to the role, rank | value, rank, field | Info: value, rank, gap; the row already draws the bar | open |
+| `components/accuracy/where-we-miss.tsx:65` | Steps by end | shares, colours | Chart: ring or cut bar of the ends | done |
+| `components/accuracy/where-we-miss.tsx:71` | "12/20" | share | Label | done |
+| `components/champions/champion-card.tsx:65` | "When they met: ahead in ..." | share | Label | done |
+| `components/champions/champion-card.tsx:98, 179` | Mean of n games; picked with | champion icon, share | Info: champion icon, share | done |
+| `components/champions/champion-card.tsx:188` | Ultimates a game | ultimate icon, mean, games | Info: spell icon, 2 values | done |
+| `components/champions/champions-body.tsx:65` | Champion, picks by role | champion icon, shares by role | Info: icon, share; Chart: ring of the roles when there are two or more | done |
+| `components/dash/widgets.tsx:111, 192` | Champion: picked, won, banned; gold lead | champion icon, shares, league | Info: icon, 3 values; for gold a row with the gap | done |
+| `components/dash/widgets.tsx:145` | Player, main champion, won | champion art, two shares | Info: champion icon, 2 values | done |
+| `components/draft/champion-grid.tsx:22` | Role name, "Show every role" | role icon | Label | done |
+| `components/draft/champion-tile.tsx:22` | Champion, why it is gone | champion icon | Info: champion icon, state | done |
+| `components/draft/draft-calls.tsx:71` | Champion, game, taken when open, league | 5 games, share, league | Chart: line over games 1 to 5 | done |
+| `components/draft/game-grid.tsx:49, 112` | Champion, share, new in this game | champion icon, share | Info: champion icon, share | done |
+| `components/draft/game-tabs.tsx:20` | Champions open, locked list | counts, champion icons | Info: open count, a strip of the locked ones | done |
+| `components/draft/lane-map.tsx:35` | Champion, role | champion icon | Info: champion icon, role | done |
+| `components/draft/ledger.tsx:56, 123` | Comfort picks left; lane answer | champion icons, gold, share | Info: strips of the open and the gone; gold and meetings | done |
+| `components/draft/lock-bar.tsx:38, 51` | Why this champion; what comes later | reasons, shares | Info: champion icon, up to 4 reasons | done |
+| `components/draft/next-game.tsx:61` | Champion, "banned" | champion icon | Info: champion icon, state | done |
+| `components/draft/phase-timeline.tsx:32` | Phase, step, turn | team side, step | Info without a picture, side mark | done |
+| `components/draft/room-controls.tsx:14, 27, 37` | Our list plays for them; undo; start over | none | Label | done |
+| `components/draft/seats.tsx:75, 83, 102` | Comfort pick; picked at step | champion icons | Info: champion icon, a strip of what is left | done |
+| `components/draft/series-card.tsx:29` | Lane, expected gold, met | two champion icons, gold, share | Info: both icons, 2 values | done |
+| `components/draft/series-card.tsx:75` | What the team with the choice takes | text | Note that opens on a press, new surface | done |
+| `components/draft/suggestions.tsx:42` | Why this champion | champion icon, reasons | Info: champion icon, up to 4 reasons | done |
+| `components/draft/team-top.tsx:24` | Ban, step, champion | champion icon, step | Info: champion icon, step | done |
+| `components/draft/win-chance.tsx:38` | Step, chance, gap to the start | chance at every step | Chart: line of the chance, this step marked | done |
+| `components/economy/economy-body.tsx:62, 73, 84, 108, 167, 193` | Gold by minute; lanes; creeps; plates; wards | own, league, minutes | Chart: line over the minutes; bar with the league line for amounts; rows for gold leads | done |
+| `components/history/meeting-card.tsx:55` | Game, side, first pick | result, side | Info without a picture, side mark | done |
+| `components/items/first-item-strip.tsx:26` | First item time, league, by 12:00 | clock, league, share | Chart: by 12:00 as a bar; the times as rows | done |
+| `components/items/items-answer.tsx:152` | Games counted | share | Label | done |
+| `components/items/items-body.tsx:84` | First two items, share | item icons, share | Info: both item icons, share | done |
+| `components/items/items-body.tsx:95` | Why rune counts are a minimum | text | Note that opens on a press, new surface | done |
+| `components/map/vision-areas.tsx:170` | Place, wards a game, league | own, league | Chart: bar with the league line | done |
+| `components/map/vision-body.tsx:78` | Share of wards by area | share, league | Chart: bar against the league | done |
+| `components/map/vision-time.tsx:47` | Minute, wards a game | all minutes | Chart: line over the minutes | done |
+| `components/match/parts.tsx:75` | First objectives, theirs or not | 3 to 5 objectives with marks | Info: objective marks | done |
+| `components/matchup/matchup-answer.tsx:82` | Chance on blue and red, games | two chances | Chart: blue and red bars | done |
+| `components/matchup/matchup-blocks.tsx:41` | Why this ban | champion icon, reasons | Info: champion icon, reasons | done |
+| `components/matchup/player-pools.tsx:20` | Player, comfort open, games each | champion icons, games | Info: a row for each champion with its icon | done |
+| `components/matchup/side-by-game.tsx:35` | Game, two shares | two shares | Chart: two bars | done |
+| `components/objectives/early-goals.tsx:66` | Game, opponent, first objectives | badge, marks | Info: badge, objective marks | done |
+| `components/objectives/first-inhibitor.tsx:39, 82` | Share, time, league; lanes took and lost | shares, clocks | Chart: bar with the league line; the times as rows | done |
+| `components/objectives/firsts.tsx:30` | Taken first, league | share, league, clock | Chart: bar against the league | done |
+| `components/objectives/jungle-body.tsx:83, 159` | Start side, league by side; first camp time | share, league, champion icon, clock | Chart: bars for start; Info: champion icon, time | done |
+| `components/objectives/jungle-body.tsx:113` | "Median of n games" | games | Label | done |
+| `components/objectives/objectives-body.tsx:55, 76` | Objective time, macro numbers, league | clock or value, league | Rows for clock times; a bar with the league line for amounts | done |
+| `components/objectives/timeline.tsx:40` | Turret time, league | clock, league, games | Info: 3 values | done |
+| `components/objectives/turret-map.tsx:44` | Turret taken or lost, time | share, league, clock | Chart: bar against the league, time as a row | done |
+| `components/players/player-card.tsx:67, 147` | Player on champion: picked, won, when open | champion icon, 3 shares | Info: champion icon, 3 values | done |
+| `components/players/player-card.tsx:125` | How often he took his main when open | share | Label | done |
+| `components/players/player-card.tsx:171` | Why the player is known for it | text | Note that opens on a press, new surface | done |
+| `components/players/player-card.tsx:205` | "Picked when open: ..." | none | Label | done |
+| `components/players/players-body.tsx:42` | Player, played, top champion | champion icon, share | Info: champion icon, 2 values | done |
+| `components/players/trait-list.tsx:59` | Trait, gap to the role, rank | value, rank, field | Info: value, rank, gap; the row already draws the bar | done |
 | `components/shared/champion-icon.tsx:37` | Champion name, banned or locked | champion icon | Info: champion icon, name, state | done |
 | `components/shared/champion-icon.tsx:139` | "Q: Name" | spell icon, key | Info: spell icon, key, name | done |
 | `components/shared/item-icon.tsx:15, 70` | Item, share, what it counts | item icon, share | Info: item icon, share | done |
-| `components/shared/lane-leaders.tsx:87` | "Meetings where the asked champion was behind at 15:00" | none | Label | open |
-| `components/shared/level-times.tsx:44` | Level time, league, games | clock, league | Info: time, games, gap; the cell prints the rest | open |
-| `components/shared/why-text.tsx:80` | Champion, reasons with cases | reasons, shares | Info: champion icon, up to 4 reasons | open |
-| `components/start/champion-share.tsx:35` | Champion, share, league | champion icon, share, league | Chart: bar against the league, icon on top | open |
-| `components/start/repeats.tsx:21` | Champion, banned or picked, league | champion icon, share, league | Chart: bar against the league, icon on top | open |
+| `components/shared/lane-leaders.tsx:87` | "Meetings where the asked champion was behind at 15:00" | none | Label | done |
+| `components/shared/level-times.tsx:44` | Level time, league, games | clock, league | Info: time, games, gap; the cell prints the rest | done |
+| `components/shared/why-text.tsx:80` | Champion, reasons with cases | reasons, shares | Info: champion icon, up to 4 reasons | done |
+| `components/start/champion-share.tsx:35` | Champion, share, league | champion icon, share, league | Chart: bar against the league, icon on top | done |
+| `components/start/repeats.tsx:21` | Champion, banned or picked, league | champion icon, share, league | Chart: bar against the league, icon on top | done |
 | `hooks/use-head-art.ts:56` | Champion, record | picture, share | Info: picture, record | done |
 | `components/map/map-explorer.tsx:159` | Wards or kills a game at a spot, league, games | own, league, games | Info without a picture: own and league rows | done |
