@@ -27,3 +27,31 @@ it('draws every table with Table', () => {
 it('draws every bar with ShareBar, BarList or a part built on them', () => {
   expect(drawnIn(/rounded-full bg-track/).filter((f) => !f.startsWith('shared/'))).toEqual(NO_SHARE)
 })
+
+const NO_PICTURE = [
+  'ban-impact',
+  'holds',
+  'lane-leaders',
+  'level-times',
+  'marks',
+  'names',
+  'pair-counts',
+  'tip-chart',
+  'tip-layer',
+  'why-text',
+]
+
+const sharedIn = (keep: (file: string) => boolean) =>
+  new Set(
+    Object.entries(FILES)
+      .filter(([file]) => keep(file))
+      .flatMap(([, code]) => [...code.matchAll(/'@\/components\/shared\/([\w-]+)'/g)])
+      .map(([, part]) => part),
+  )
+
+it('shows on /design every shared part that a page imports', () => {
+  const inDesign = (file: string) => file.includes('/components/design/')
+  const shown = sharedIn(inDesign)
+  const used = sharedIn((file) => !inDesign(file) && !file.includes('/components/shared/'))
+  expect([...used].filter((p) => !shown.has(p) && !NO_PICTURE.includes(p))).toEqual([])
+})

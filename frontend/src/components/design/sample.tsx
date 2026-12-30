@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { ChampionIcon, LoadingArt, MAP_IMAGE, TileArt } from '@/components/shared/champion-icon'
+import { ChampionIcon, LoadingArt, TileArt } from '@/components/shared/champion-icon'
 import { itemImage } from '@/lib/game/ddragon'
 import type { GlyphName } from '@/lib/game/glyphs'
 import { splashOf } from '@/lib/game/head-art'
@@ -40,14 +40,11 @@ export const WHO = {
     unit: 'games',
     picture: <img src={itemImage(3031)} alt="" className="size-9 rounded-md" />,
   },
-  place: {
-    name: "Summoner's Rift",
-    picture: <img src={MAP_IMAGE} alt="" className="size-9 rounded-md object-cover" />,
-  },
 }
 export const HERO = {
   name: 'Ahri',
   ground: splashOf('Ahri'),
   figure: undefined,
+  art: <TileArt name="Vi" />,
   beside: ['Jinx', 'Azir'].map((name) => ({ title: name, art: <TileArt name={name} /> })),
 }
