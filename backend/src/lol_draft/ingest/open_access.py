@@ -1,7 +1,8 @@
 # GRID Open Access series states as a second source of the build database. A state holds the final
 # game only (draft, sides, result, patch, length, final net worth): no timeline, so the minute
 # stats, objectives, wards and positions stay empty for these rows. Only games of a starter data
-# team are added. Series the starter data already holds are compared with it instead.
+# team are added, and on request the other games of the teams they met. Series the starter data
+# already holds are compared with it instead.
 
 import itertools
 import json
@@ -55,6 +56,13 @@ class OpenGame:
     stage: str | None
     sides: dict[str, str]  # side -> team
     winner: str
+
+    @property
+    def start(self) -> datetime | None:
+        return _when(self.game.get("startedAt")) or _when(self.series.get("startedAt"))
+
+    def since(self, day: datetime) -> bool:
+        return self.start is not None and self.start >= day
 
 
 class OpenStates:
@@ -126,8 +134,8 @@ class OpenRows:
         return out
 
     def _game(self, item: OpenGame, out: dict[str, list[Row]]) -> None:
-        state, g = item.series, item.game
-        start = _when(g.get("startedAt")) or _when(state.get("startedAt"))
+        g = item.game
+        start = item.start
         version = (g.get("titleVersion") or {}).get("name")
         minutes = ((g.get("clock") or {}).get("currentSeconds") or 0) / 60 or None
         actions = sorted(
@@ -286,17 +294,29 @@ class OpenResult:
 
 # the rows to add to the starter data's `grid` tables and the counts for the ingest report
 class OpenAccess:
-    def __init__(self, folder: Path) -> None:
+    def __init__(self, folder: Path, opponents_since: datetime | None = None) -> None:
         self.folder = folder
+        self.opponents_since = opponents_since  # also add the games of opponents from this day on
 
     def available(self) -> bool:
         return (self.folder / "catalog.json.zst").is_file() and (self.folder / "state").is_dir()
+
+    def _wanted(self, found: list[OpenGame], ours: set[str]) -> list[OpenGame]:
+        met = [g for g in found if ours & set(g.sides.values())]
+        if (day := self.opponents_since) is None:
+            return met
+        near = ours | {team for g in met if g.since(day) for team in g.sides.values()}
+        return [
+            g
+            for g in found
+            if ours & set(g.sides.values()) or (g.since(day) and near & set(g.sides.values()))
+        ]
 
     def rows(self, grid: dict[str, list[Row]], grid_series: set[str]) -> OpenResult:
         found = OpenStates(self.folder).games()
         known = grid_series | {g["series"] for g in grid["games"]}
         ours = {g[side] for g in grid["games"] for side in ("blue", "red")}
-        fresh = [g for g in found if g.sid not in known and ours & set(g.sides.values())]
+        fresh = self._wanted([g for g in found if g.sid not in known], ours)
         both = [g for g in found if g.sid in known]
         prior = RolePrior()
         for p in grid["players"]:

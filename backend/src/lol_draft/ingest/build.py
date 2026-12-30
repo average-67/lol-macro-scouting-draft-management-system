@@ -22,6 +22,8 @@ from lol_draft.ingest.roles import game_roles, vote
 from lol_draft.ingest.teams import liquipedia_names, rename
 
 if TYPE_CHECKING:
+    from datetime import datetime
+
     from lol_draft.ingest.rows import GameRows
 
 type Row = dict[str, Any]
@@ -290,7 +292,11 @@ def _complete(rows: dict[str, list[Row]]) -> dict[str, list[Row]]:
 
 
 def ingest(
-    data_dir: Path, out: Path, workers: int = 1, open_access: Path | None = None
+    data_dir: Path,
+    out: Path,
+    workers: int = 1,
+    open_access: Path | None = None,
+    opponents_since: datetime | None = None,
 ) -> IngestReport:
     meta = Meta.load(data_dir)
     feeds = read_feeds(meta, data_dir, out.with_name("series"), workers)
@@ -308,7 +314,7 @@ def ingest(
         for name, found in {**tables, **events}.items()
     }
     if open_access is not None:
-        _add_open_access(OpenAccess(open_access), tables, meta, rows, report)
+        _add_open_access(OpenAccess(open_access, opponents_since), tables, meta, rows, report)
     join_players(rows, rows["names"])
     rows["ingest_report"] = [{**r, "source": "grid"} for r in report.rows()]
     rows = _complete(rows)

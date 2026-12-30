@@ -1,6 +1,6 @@
 import json
 from compression import zstd
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
 from lol_draft.ingest.open_access import (
@@ -16,6 +16,7 @@ from support import open_access
 if TYPE_CHECKING:
     from pathlib import Path
 
+LATE = datetime(2100, 1, 1, tzinfo=UTC)
 ROLES = ["top", "jungle", "mid", "bot", "support"]
 CHAMPIONS = ["Aatrox", "Vi", "Ahri", "Jinx", "Nami"]
 
@@ -151,3 +152,7 @@ def test_only_games_of_a_starter_team_are_added(tmp_path: Path) -> None:
     tables = OpenAccess(folder).rows(grid, set()).tables
     assert [g["game"] for g in tables["games"]] == ["g1"]
     assert {n["team"] for n in tables["names"]} == {"1", "8"}
+    # 8 met a starter team, so its other game is added too, but not for a day after both
+    for day, wanted in ((datetime(2020, 1, 1, tzinfo=UTC), ["g1", "g2"]), (LATE, ["g1"])):
+        tables = OpenAccess(folder, day).rows(grid, set()).tables
+        assert [g["game"] for g in tables["games"]] == wanted
