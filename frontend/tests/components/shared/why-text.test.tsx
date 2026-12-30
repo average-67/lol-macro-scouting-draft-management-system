@@ -25,7 +25,7 @@ const EARLIER: Why = { code: 'team_banned_series' }
 describe('whyTip', () => {
   it('says the first reason with its games, and one more', () => {
     expect(tipText(whyTip({ champion: 'Ahri', why: [TEAM, LEAGUE, EARLIER] }))).toBe(
-      'Ahri\nThis team bans it in phase 1\n25%, 3/12 games\nBanned in phase 1: 53%, league 8/15 games',
+      'Ahri\nThis team bans it in phase 1\n25%, 3/12 games\nBanned in phase 1: league 53%, 8/15 games',
     )
   })
   it('gives a league reason to the trophy', () => {

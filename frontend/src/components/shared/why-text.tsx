@@ -87,8 +87,8 @@ function whyName(w: Why) {
 
 function whyRow(w: Why): TipRow {
   if (!w.rate) return { name: whyName(w) }
-  const row = shareRow(whyName(w), w.rate)
-  return isLeague(w) ? { ...row, note: `league ${row.note}` } : row
+  if (!isLeague(w)) return shareRow(whyName(w), w.rate)
+  return { name: whyName(w), note: `league ${percentText(w.rate)}, ${xOfN(w.rate)}` }
 }
 
 type Reasons = Pick<Option, 'champion' | 'why'>
