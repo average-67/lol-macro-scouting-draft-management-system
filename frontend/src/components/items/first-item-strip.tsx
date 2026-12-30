@@ -3,14 +3,10 @@ import { useLineup } from '@/hooks/use-lineup'
 import { BarList } from '@/components/shared/bars'
 import { Holds } from '@/components/shared/holds'
 import { Note, SubHead } from '@/components/shared/layout'
-import { ItemIcon } from '@/components/shared/item-icon'
 import { PlayerFlag } from '@/components/shared/player-flag'
 import { Against } from '@/components/shared/row'
 import { TimeDots } from '@/components/shared/time-dots'
 import { isSmall, live, percentText } from '@/lib/stats/shapes'
-import type { TipCard } from '@/lib/stats/tip'
-import { shareCard } from '@/lib/stats/tip-cards'
-import { clockRow } from '@/lib/stats/tip-rows'
 import { clock, sampleText, capitalise } from '@/lib/text/format'
 
 const MARKS = [
@@ -24,25 +20,6 @@ const nameOf = (p: PlayerItems) => (
     {p.name}
   </span>
 )
-
-const rowTip = (p: PlayerItems): TipCard => ({
-  ...shareCard(p.name, p.first_item_by_12, {
-    sub: 'First item done by 12:00',
-    league: p.league_first_item_by_12,
-    rows: [clockRow('Usual time', p.first_item_clock_s, p.league_first_item_clock_s)],
-  }),
-  strips: p.first_items.length
-    ? [
-        {
-          name: 'Most common first items',
-          icons: p.first_items.slice(0, 3).map((i) => ({
-            name: i.item,
-            icon: <ItemIcon item={i.item} icon={i.icon} size={24} quiet />,
-          })),
-        },
-      ]
-    : undefined,
-})
 
 export function FirstItemStrip({ players }: { players: PlayerItems[] }) {
   const { player } = useLineup()
@@ -75,7 +52,7 @@ export function FirstItemStrip({ players }: { players: PlayerItems[] }) {
               { key: 'player', seconds: p.first_item_clock_s },
             ],
             few: isSmall(p.first_item_games),
-            tip: rowTip(p),
+            tip: sampleText(p.first_item_games),
           }))}
         />
       </div>

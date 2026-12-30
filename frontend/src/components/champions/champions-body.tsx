@@ -12,9 +12,9 @@ import { useArrival } from '@/hooks/use-arrival'
 import { usePick } from '@/hooks/use-pick'
 import { useTeamList } from '@/hooks/use-teams'
 import { FLEX_GAMES, flexPicks } from '@/lib/draft/flex'
-import { fraction, type Share, xOfN } from '@/lib/stats/shapes'
+import { countText, percentText, type Share, xOfN } from '@/lib/stats/shapes'
 import type { TipCard } from '@/lib/stats/tip'
-import { partsCard, shareCard, shareRow } from '@/lib/stats/tip-cards'
+import { partsCard, shareCard } from '@/lib/stats/tip-cards'
 import { capitalise } from '@/lib/text/format'
 import { unitCount } from '@/lib/text/units'
 import { ChampionCard, ChampionHero, useBeside } from './champion-card'
@@ -38,15 +38,12 @@ const ROLE_LOOKS = ['bg-chart-1', 'bg-chart-2', 'bg-chart-5']
 function pickTip(champion: string, picked: Share, roles?: TeamChampion[]): TipCard {
   if (!roles) return shareCard(champion, picked)
   const parts = roles.map((x, i) => ({
-    ...shareRow(capitalise(x.role ?? ''), x.picked),
-    note: fraction(x.picked),
+    name: capitalise(x.role ?? ''),
+    value: countText(x.picked.count),
     size: x.picked.count,
     look: ROLE_LOOKS[i],
   }))
-  return partsCard(champion, parts, {
-    sub: `Flex, games picked in ${roles.length} roles`,
-    total: picked.total,
-  })
+  return partsCard(champion, parts, { value: percentText(picked), count: xOfN(picked) })
 }
 
 function RolePool({ role, list, flex, open, onPick }: RolePoolProps) {

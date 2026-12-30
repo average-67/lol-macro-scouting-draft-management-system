@@ -1,18 +1,27 @@
+import { ChampionIcon } from '@/components/shared/champion-icon'
 import type { Series } from '@/hooks/use-series'
 import { tipOn } from '@/lib/app/tips'
 import { poolColumns } from '@/lib/draft/series'
 import type { TipCard } from '@/lib/stats/tip'
 import { cn } from '@/lib/utils'
-import { championStrip } from './champion-strip'
 
-function tabTip(c: ReturnType<typeof poolColumns>[number], total: number): TipCard {
-  return {
-    title: `Game ${c.n}`,
-    sub: c.ready ? undefined : `Opens after game ${c.n - 1}`,
-    count: c.ready ? `${c.open}/${total} champions open` : undefined,
-    strips: c.going.length > 0 ? [championStrip('Locked', c.going)] : undefined,
-  }
-}
+const tabTip = (c: ReturnType<typeof poolColumns>[number], total: number): TipCard => ({
+  title: `Game ${c.n}`,
+  sub: c.ready ? undefined : `Opens after game ${c.n - 1}`,
+  count: c.ready ? `${c.open}/${total} champions open` : undefined,
+  strips: c.going.length
+    ? [
+        {
+          name: `Locked ${c.going.length}`,
+          icons: c.going.map((name) => ({
+            name,
+            icon: <ChampionIcon name={name} size={24} bare />,
+          })),
+        },
+      ]
+    : undefined,
+})
+
 type GameTabsProps = { s: Series; total: number; name: (slug: string) => string }
 
 /** The games of the series, each with the champions still open in it. */

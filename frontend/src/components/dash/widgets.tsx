@@ -20,8 +20,8 @@ import type { GlyphName } from '@/lib/game/glyphs'
 import { teamTarget } from '@/lib/nav/nav'
 import { ok } from '@/lib/query/api'
 import type { TipCard } from '@/lib/stats/tip'
-import { seriesCard, shareCard } from '@/lib/stats/tip-cards'
-import { firstCard, rankRow } from '@/lib/stats/tip-rows'
+import { seriesCard, shareCard, shareRow } from '@/lib/stats/tip-cards'
+import { firstCard } from '@/lib/stats/tip-rows'
 import { capitalise, sampleText } from '@/lib/text/format'
 import { signedText, unitCount } from '@/lib/text/units'
 import { isSmall, live } from '@/lib/stats/shapes'
@@ -159,17 +159,7 @@ export function Five({ team, cut }: TeamProps) {
             <li key={p.name} className="@max-md:first:col-span-2">
               <PhotoTile
                 go={links.player(p.name)}
-                tip={shareCard(p.name, won, {
-                  sub: `Won on ${champion}`,
-                  rows: p.champions
-                    .slice(1, 4)
-                    .filter((c) => c.games.count > 0)
-                    .map((c) => ({
-                      name: c.champion,
-                      icon: <ChampionIcon name={c.champion} size={20} bare />,
-                      value: unitCount(c.games.count),
-                    })),
-                })}
+                tip={shareCard(champion, games, { rows: [shareRow('Won', won)] })}
                 art={
                   <LoadingArt
                     name={champion}
@@ -202,19 +192,11 @@ function goldCard({ name, traits = [] }: Player, at: Trait) {
       few: t && isSmall(t.played),
     }
   })
-  return {
-    ...seriesCard(name, points, MINUTES.indexOf(15), {
-      sub: 'Gold lead at 15:00',
-      text: signedText,
-      count: sampleText(at.played),
-    }),
-    rows: [
-      ...[points[0]!, points[2]!].flatMap((p) =>
-        p.value === null ? [] : [{ name: `At ${p.name}`, value: p.text }],
-      ),
-      rankRow(at),
-    ],
-  }
+  return seriesCard(name, points, MINUTES.indexOf(15), {
+    sub: 'Gold lead at 15:00',
+    text: signedText,
+    count: sampleText(at.played),
+  })
 }
 
 /** Gold against the lane opponent at 15 minutes: to the right is ahead. */

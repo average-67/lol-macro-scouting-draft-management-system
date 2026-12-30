@@ -21,7 +21,7 @@ import { useLinks } from '@/hooks/use-links'
 import { isSmall, live, numberOf, pct, percentText, shareText } from '@/lib/stats/shapes'
 import { cn } from '@/lib/utils'
 import { tipOn } from '@/lib/app/tips'
-import { pairCard, shareRow } from '@/lib/stats/tip-cards'
+import { shareCard, shareRow } from '@/lib/stats/tip-cards'
 import { capitalise } from '@/lib/text/format'
 import { knownFor } from './known-for'
 import { PlayerName } from './player-name'
@@ -63,17 +63,7 @@ function Pool({ player, list, elsewhere }: PoolProps) {
       </TableHeader>
       <TableBody>
         {rows.map((c) => (
-          <TableRow
-            key={c.champion}
-            {...tipOn({
-              title: c.champion,
-              sub: player,
-              rows: COLUMNS.flatMap(({ label, of, look }) => {
-                const share = of(c)
-                return live(share) ? [shareRow(label, share, { look })] : []
-              }),
-            })}
-          >
+          <TableRow key={c.champion}>
             <TableCell>
               <span className="flex items-center gap-2 font-medium">
                 <ChampionIcon name={c.champion} size={32} />
@@ -86,6 +76,7 @@ function Pool({ player, list, elsewhere }: PoolProps) {
                 <TableCell key={label}>
                   {live(share) ? (
                     <span
+                      {...tipOn(shareCard(label, share))}
                       className={cn(
                         'inline-block w-24 text-left',
                         isSmall(share) && 'text-muted-foreground',
@@ -150,16 +141,7 @@ export function PlayerHero({ p, main }: PlayerProps & { main?: PoolChampion }) {
                 <span
                   key={c.champion}
                   className="flex"
-                  {...tipOn(
-                    pairCard(c.champion, [
-                      {
-                        name: 'Picked',
-                        share: c.games,
-                        look: COLUMNS[0]!.look,
-                      },
-                      { name: 'Won', share: c.won, look: COLUMNS[1]!.look },
-                    ]),
-                  )}
+                  {...tipOn(shareCard(c.champion, c.games, { rows: [shareRow('Won', c.won)] }))}
                 >
                   <GoPicture
                     go={links.champion(c.champion)}

@@ -3,7 +3,8 @@ import { Block } from '@/components/shared/layout'
 import { Legend } from '@/components/shared/legend'
 import { Stack } from '@/components/shared/stack'
 import { MISS, missReasons } from '@/lib/forecast/miss'
-import { fraction, percentText, xOfN } from '@/lib/stats/shapes'
+import { fraction, percentText } from '@/lib/stats/shapes'
+import { shareCard } from '@/lib/stats/tip-cards'
 
 const HIT = 'hit'
 const NAME = { [HIT]: 'In our five names', ...MISS } as const
@@ -48,11 +49,6 @@ export function WhereWeMiss({ steps }: Pick<AccuracyOut, 'steps'>) {
             const x = mine.find((y) => endOf(y) === end)
             return x ? [{ end, share: x.steps }] : []
           })
-          const rows = ends.map(({ end, share }) => ({
-            name: NAME[end],
-            look: FILL[end],
-            value: percentText(share),
-          }))
           return (
             <li
               key={g.name}
@@ -66,14 +62,7 @@ export function WhereWeMiss({ steps }: Pick<AccuracyOut, 'steps'>) {
                   count: share.count,
                   fill: FILL[end],
                   text: percentText(share),
-                  tip: {
-                    title: g.name,
-                    sub: NAME[end],
-                    unit,
-                    value: percentText(share),
-                    count: xOfN(share, unit),
-                    rows,
-                  },
+                  tip: shareCard(NAME[end], share, { unit }),
                 }))}
               />
               <span className="sm:text-right">

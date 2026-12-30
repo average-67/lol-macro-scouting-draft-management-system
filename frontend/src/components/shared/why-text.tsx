@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import type { Option, Why, WhyCode } from '@/api/generated'
+import { isSmall, percentText, xOfN } from '@/lib/stats/shapes'
 import type { TipCard, TipRow } from '@/lib/stats/tip'
 import { shareRow } from '@/lib/stats/tip-cards'
 import { LeagueNumber } from './league'
@@ -77,18 +78,37 @@ export const WhyText = ({ w, teams, end }: WhyTextProps) => (
   </>
 )
 
-function whyRow(w: Why): TipRow {
+function whyName(w: Why) {
   const by = BY_LEAGUE[w.code]
-  const where =
-    w.code === 'league_picks_role' ? 'this role' : w.phase ? `phase ${w.phase}` : 'any phase'
-  const name = by ? `${by} in ${where}` : String(reason(w, w.subject ?? undefined, ''))
-  if (!w.rate) return { name }
-  const row = shareRow(name, w.rate)
-  return by ? { ...row, note: `league ${row.note}` } : row
+  if (!by) return String(reason(w, w.subject ?? undefined, ''))
+  if (w.code === 'league_picks_role') return `${by} in this role`
+  return `${by} in ${w.phase ? `phase ${w.phase}` : 'any phase'}`
 }
 
-/** Every reason for a suggested champion, for its tooltip. */
-export const whyTip = (o: Pick<Option, 'champion' | 'why'>): TipCard => ({
-  title: o.champion,
-  rows: o.why.map(whyRow),
+function whyRow(w: Why): TipRow {
+  if (!w.rate) return { name: whyName(w) }
+  const row = shareRow(whyName(w), w.rate)
+  return isLeague(w) ? { ...row, note: `league ${row.note}` } : row
+}
+
+type Reasons = Pick<Option, 'champion' | 'why'>
+
+/** The first reason for a suggested champion, and the next one under it. */
+export function whyTip({ champion, why: [first, next] }: Reasons): TipCard {
+  const card = { title: champion, sub: first && whyName(first), rows: next && [whyRow(next)] }
+  if (!first?.rate) return card
+  const own = { value: percentText(first.rate), count: xOfN(first.rate) }
+  return isLeague(first) ? { ...card, league: own } : { ...card, ...own, few: isSmall(first.rate) }
+}
+
+const MOST_MORE = 2
+
+/** The reasons its place does not print; the keyboard gets the printed ones too. */
+export const moreWhy = ({ champion, why }: Reasons, printed: Why[]): TipCard => ({
+  title: champion,
+  rows: why
+    .filter((w) => !printed.includes(w))
+    .slice(0, MOST_MORE)
+    .map(whyRow),
+  parts: printed.map(whyRow),
 })

@@ -1,7 +1,7 @@
 import type { ItemsOut, PlayerItems } from '@/api/generated'
 import { useLineup } from '@/hooks/use-lineup'
 import { Holds } from '@/components/shared/holds'
-import { ItemIcon, ItemRow, PickItem } from '@/components/shared/item-icon'
+import { ItemRow, PickItem } from '@/components/shared/item-icon'
 import { Hint } from '@/components/shared/hint'
 import { shareCard } from '@/lib/stats/tip-cards'
 import { Status } from '@/components/page-head/page-head'
@@ -81,13 +81,7 @@ function PlayerBuild({ p, unbuilt }: PlayerBuildProps) {
                 </span>
               ),
               share: t.rate,
-              tip: shareCard('First two items', t.rate, {
-                sub: p.name,
-                rows: t.items.map((i) => ({
-                  name: i.item,
-                  icon: <ItemIcon item={i.item} icon={i.icon} size={20} quiet />,
-                })),
-              }),
+              tip: shareCard(t.items.map((i) => i.item).join(' and '), t.rate),
             }))}
           />
         </section>

@@ -7,7 +7,6 @@ import { callOf, openComfort, ROLES, SEATS, seatsOf } from '@/lib/draft/series'
 import { tipOn } from '@/lib/app/tips'
 import type { TipData } from '@/lib/stats/tip'
 import { cn } from '@/lib/utils'
-import { championStrip } from './champion-strip'
 import { BANNER, FILL, RING, TEXT } from './sides'
 
 const MORE = 4 // comfort picks beside the first one
@@ -104,7 +103,6 @@ function Seat({ role, side, player, taken, now, call, comfort, onChoose }: SeatP
   const tipOf = (c: string) => ({
     title: c,
     sub: `Comfort pick of ${player}`,
-    strips: [championStrip('Left', comfort)],
   })
   const face = <Portrait role={role} side={side} taken={taken} now={now} likely={likely} />
   return (

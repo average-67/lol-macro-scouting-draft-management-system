@@ -1,7 +1,8 @@
 import { render } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { type Share, WhyCode } from '@/api/generated'
-import { whyTip, WhyText } from '@/components/shared/why-text'
+import { type Share, type Why, WhyCode } from '@/api/generated'
+import { moreWhy, whyTip, WhyText } from '@/components/shared/why-text'
+import { tipText } from '@/lib/stats/tip'
 
 const rate: Share = { count: 8, total: 15 }
 
@@ -17,18 +18,31 @@ describe('WhyText', () => {
   })
 })
 
+const LEAGUE: Why = { code: 'league_bans_phase', phase: 1, rate }
+const TEAM: Why = { code: 'team_bans_phase', phase: 1, rate: { count: 3, total: 12 } }
+const EARLIER: Why = { code: 'team_banned_series' }
+
 describe('whyTip', () => {
-  it('rows each reason, and draws a league one with the trophy', () => {
-    const card = whyTip({
-      champion: 'Ahri',
-      why: [
-        { code: 'league_bans_phase', phase: 1, rate },
-        { code: 'team_bans_phase', phase: 1 },
-      ],
-    })
-    expect(card.rows?.map((r) => [r.name, r.note])).toEqual([
-      ['Banned in phase 1', 'league 8/15 games'],
-      ['This team bans it in phase 1', undefined],
-    ])
+  it('says the first reason with its games, and one more', () => {
+    expect(tipText(whyTip({ champion: 'Ahri', why: [TEAM, LEAGUE, EARLIER] }))).toBe(
+      'Ahri\nThis team bans it in phase 1\n25%, 3/12 games\nBanned in phase 1: 53%, league 8/15 games',
+    )
   })
+  it('gives a league reason to the trophy', () => {
+    expect(tipText(whyTip({ champion: 'Ahri', why: [LEAGUE] }))).toBe(
+      'Ahri\nBanned in phase 1\nLeague: 53%, 8/15 games',
+    )
+  })
+  it('stands on a reason without a count, and on none', () => {
+    expect(tipText(whyTip({ champion: 'Ahri', why: [EARLIER] }))).toBe(
+      'Ahri\nThis team banned it earlier in the series',
+    )
+    expect(tipText(whyTip({ champion: 'Ahri', why: [] }))).toBe('Ahri')
+  })
+})
+
+it('keeps the printed reasons for the keyboard', () => {
+  const card = moreWhy({ champion: 'Ahri', why: [TEAM, LEAGUE] }, [TEAM])
+  expect(card.rows?.map((r) => r.name)).toEqual(['Banned in phase 1'])
+  expect(card.parts?.map((r) => r.name)).toEqual(['This team bans it in phase 1'])
 })

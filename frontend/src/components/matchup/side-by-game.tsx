@@ -4,7 +4,7 @@ import { Legend } from '@/components/shared/legend'
 import { Counts, NAME_CELL, type Pair } from '@/components/shared/pair-counts'
 import { Table } from '@/components/ui/table'
 import { tipOn } from '@/lib/app/tips'
-import { shareRow } from '@/lib/stats/tip-cards'
+import { shareCard } from '@/lib/stats/tip-cards'
 import { cn } from '@/lib/utils'
 
 const SIDES =
@@ -28,24 +28,12 @@ const LEGEND = [
   { name: '2nd pick', look: 'bg-(--kind-flash)' },
 ]
 
-type Named = { name: string; look: string }
-type CellProps = {
-  pair: Pair
-  title: string
-  sides: [left: Named, right: Named]
-  look: string
-}
+type CellProps = { pair: Pair; left: string; look: string }
 
-const Cell = ({ pair, title, sides: [left, right], look }: CellProps) => (
+const Cell = ({ pair, left, look }: CellProps) => (
   <td
     tabIndex={0}
-    {...tipOn({
-      title,
-      rows: [
-        shareRow(left.name, pair.left, { look: left.look }),
-        shareRow(right.name, pair.right, { look: right.look }),
-      ],
-    })}
+    {...tipOn(shareCard(left, pair.left))}
     className={cn(
       'h-14 border-t px-0.5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
       look,
@@ -86,24 +74,8 @@ export function SideByGame({ m, opponent }: SideByGameProps) {
               <th scope="row" className={cn(NAME_CELL, 'border-t')}>
                 Game {g.game_number}
               </th>
-              <Cell
-                pair={sidesOf(g.side)}
-                title={`Side in game ${g.game_number}`}
-                sides={[
-                  { name: 'On blue', look: 'bg-rift-blue' },
-                  { name: 'On red', look: 'bg-rift-red' },
-                ]}
-                look={SIDES}
-              />
-              <Cell
-                pair={pairOf(g.first_pick)}
-                title={`Pick order in game ${g.game_number}`}
-                sides={[
-                  { name: 'Picked first', look: 'bg-chart-1' },
-                  { name: 'Picked second', look: 'bg-(--kind-flash)' },
-                ]}
-                look={PICKS}
-              />
+              <Cell pair={sidesOf(g.side)} left="On blue" look={SIDES} />
+              <Cell pair={pairOf(g.first_pick)} left="Picked first" look={PICKS} />
             </tr>
           ))}
         </tbody>

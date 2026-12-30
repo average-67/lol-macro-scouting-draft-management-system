@@ -9,7 +9,7 @@ import { WideArt } from '@/components/shared/champion-icon'
 import { Share } from '@/components/shared/share'
 import { ChampionName, TeamName } from '@/components/shared/names'
 import { tipOn } from '@/lib/app/tips'
-import { isLeague, type Teams, WhyShort, whyTip } from '@/components/shared/why-text'
+import { isLeague, moreWhy, type Teams, WhyShort } from '@/components/shared/why-text'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useLineup } from '@/hooks/use-lineup'
 import { Counts } from './champion-lists'
@@ -39,7 +39,7 @@ export function Options({ options, pending, res, teams }: OptionsProps) {
       {options.map((o) => (
         <li
           key={`${o.champion}${o.role}`}
-          {...tipOn(whyTip(o))}
+          {...tipOn(moreWhy(o, shortWhy(o.why)))}
           tabIndex={0}
           className="relative isolate flex items-center gap-3 overflow-hidden rounded-md bg-raised p-3 focus-visible:outline-2 focus-visible:outline-ring"
         >

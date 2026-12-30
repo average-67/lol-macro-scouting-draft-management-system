@@ -1,6 +1,5 @@
 import type { ChampionEntry, Option } from '@/api/generated'
-import { ChampionIcon } from '@/components/shared/champion-icon'
-import { WhyText, whyTip } from '@/components/shared/why-text'
+import { moreWhy, WhyText } from '@/components/shared/why-text'
 import { Button } from '@/components/ui/button'
 import { tipOn } from '@/lib/app/tips'
 import { type PoolEffect, ROLES } from '@/lib/draft/series'
@@ -45,12 +44,7 @@ export function LockBar({ kind, chosen, option, effect, busy, onLock, onSkip }: 
       </p>
       <p
         className="min-h-[18px] max-w-full truncate text-caption text-muted-foreground"
-        {...tipOn(
-          option && {
-            ...whyTip(option),
-            picture: <ChampionIcon name={option.champion} size={36} bare />,
-          },
-        )}
+        {...tipOn(option && moreWhy(option, option.why.slice(0, 1)))}
       >
         {option?.why[0] ? (
           <WhyText w={option.why[0]} />

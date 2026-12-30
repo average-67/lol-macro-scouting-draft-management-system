@@ -9,7 +9,6 @@ import { Select } from '@/components/filters/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { usePick } from '@/hooks/use-pick'
 import { NONE } from '@/lib/stats/shapes'
-import { shareRow } from '@/lib/stats/tip-cards'
 
 const EVERY = 'all'
 
@@ -72,7 +71,6 @@ export function LeaguePresence({ team }: { team: string }) {
               key: c.champion,
               label: c.champion,
               name: `${c.champion}, picked`,
-              rows: [shareRow('Banned', games(c.banned))],
               link: links.champion(c.champion),
               icon: <ChampionIcon name={c.champion} size={24} />,
               share: games(c.picked),
