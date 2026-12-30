@@ -5,8 +5,10 @@ The loader matches columns by name; the next update fills it for every game.
 """
 
 import json, re
+from urllib.request import urlopen
 
 from config import ROOT, SINCE
+from pg import psql
 from stage import Stage, places, slug
 
 RIOT = ROOT / "assets/dist-avif/lol/16.24.1/data/en_US/championFull.json"
@@ -60,6 +62,26 @@ LEAGUES = {
     "NLC": ("B", "Europe"),
     "SuperLiga": ("B", "Europe"),
 }
+
+
+def champion_list(s: Stage) -> str:
+    """Riot's list of champions. The night job has no files: it asks Riot, and only when a champion is new."""
+    if not s.night:
+        return RIOT.read_text()
+    known = [
+        {"key": k, "name": n, "id": p, "tags": []}
+        for k, n, p in (
+            x.split("|") for x in psql("select id, name, picture from champions").splitlines()
+        )
+    ]
+    played = {
+        n for (n,) in s.q("select champion from b.players union select champion from b.draft")
+    }
+    if not played - {None} <= {x["name"] for x in known}:
+        ask = lambda path: urlopen(f"https://ddragon.leagueoflegends.com/{path}", timeout=60).read()
+        newest = json.loads(ask("api/versions.json"))[0]
+        return ask(f"cdn/{newest}/data/en_US/champion.json").decode()
+    return json.dumps({"data": {x["key"]: x for x in known}})
 
 
 def build(s: Stage) -> tuple[dict[str, list[dict]], dict[str, str]]:
@@ -144,7 +166,7 @@ def build(s: Stage) -> tuple[dict[str, list[dict]], dict[str, str]]:
         for (p,) in q("select distinct patch from g where patch is not null order by 1")
         for a, b in [map(int, p.split("."))]
     ]
-    riot = {v["name"]: v for v in json.loads(RIOT.read_text())["data"].values()}
+    riot = {v["name"]: v for v in json.loads(champion_list(s))["data"].values()}
     lists["champions"] = [
         dict(
             id=int(v["key"]),
