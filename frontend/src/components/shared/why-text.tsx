@@ -101,14 +101,8 @@ export function whyTip({ champion, why: [first, next] }: Reasons): TipCard {
   return isLeague(first) ? { ...card, league: own } : { ...card, ...own, few: isSmall(first.rate) }
 }
 
-const MOST_MORE = 2
-
 /** The reasons its place does not print; the keyboard gets the printed ones too. */
 export const moreWhy = ({ champion, why }: Reasons, printed: Why[]): TipCard => ({
-  title: champion,
-  rows: why
-    .filter((w) => !printed.includes(w))
-    .slice(0, MOST_MORE)
-    .map(whyRow),
+  ...whyTip({ champion, why: why.filter((w) => !printed.includes(w)) }),
   parts: printed.map(whyRow),
 })

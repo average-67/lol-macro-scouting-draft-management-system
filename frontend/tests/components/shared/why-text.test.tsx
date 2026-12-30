@@ -43,6 +43,6 @@ describe('whyTip', () => {
 
 it('keeps the printed reasons for the keyboard', () => {
   const card = moreWhy({ champion: 'Ahri', why: [TEAM, LEAGUE] }, [TEAM])
-  expect(card.rows?.map((r) => r.name)).toEqual(['Banned in phase 1'])
+  expect(tipText(card)).toBe('Ahri\nBanned in phase 1\nLeague: 53%, 8/15 games')
   expect(card.parts?.map((r) => r.name)).toEqual(['This team bans it in phase 1'])
 })
