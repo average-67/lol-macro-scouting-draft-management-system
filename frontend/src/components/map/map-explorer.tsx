@@ -97,27 +97,14 @@ export const heatRadius = (grid: number) => 0.55 / grid
 export const heatWeight = (perGame: number, max: number) => (perGame / max) ** 2
 
 function cellCard(p: MapProps, hot: Cell): TipCard {
-  const theirs = p.other?.get(hot.id)
-  const own = p.otherLabel === 'They' ? 'League' : 'They'
-  const row = (name: string, value: string, note?: string) => ({
-    name,
-    value,
-    note,
-    league: name === 'League',
-  })
-  return {
-    title: `${capitalise(p.noun)} a game`,
-    rows: [
-      row(own, per(hot.perGame), unitCount(p.games)),
-      ...(p.other
-        ? [
-            theirs
-              ? row(p.otherLabel, per(theirs.perGame), unitCount(theirs.games))
-              : row(p.otherLabel, 'none', 'no spots'),
-          ]
-        : []),
-    ],
-  }
+  const there = p.other?.get(hot.id)
+  const here = { value: per(hot.perGame), count: unitCount(p.games) }
+  const beside = there
+    ? { value: per(there.perGame), count: unitCount(there.games) }
+    : { value: '0' }
+  const other = p.other && beside
+  const [team, league] = p.otherLabel === 'They' ? [other, here] : [here, other]
+  return { title: `${capitalise(p.noun)} a game`, ...team, league }
 }
 
 export function MapPanel(p: MapProps) {

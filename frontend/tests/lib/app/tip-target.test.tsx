@@ -2,8 +2,10 @@ import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, expect, it } from 'vitest'
 import { LeagueNumber } from '@/components/shared/league'
 import { Share } from '@/components/shared/share'
-import { pickTip } from '@/lib/app/tip-target'
+import { BarList, PairBars, ShareBar } from '@/components/shared/bars'
+import { pickTip, tipAt } from '@/lib/app/tip-target'
 import { tipOn } from '@/lib/app/tips'
+import { shareCard } from '@/lib/stats/tip-cards'
 
 afterEach(cleanup)
 
@@ -57,6 +59,26 @@ it('drops the name of a picture only when it can be read beside it', () => {
   expect(picked(screen.getByText('c'))).toBe('Agents on Haven')
 })
 
+it('names the picture inside a link that lies over it, unless the link covers the row', () => {
+  const name = tipOn<HTMLSpanElement>({ title: 'Vandal', quiet: true })
+  render(
+    <>
+      <section data-tip="Full buy">
+        <a href="#a" className="go-picture" aria-label="picture">
+          <span {...name} />
+        </a>
+      </section>
+      <section data-tip="Full buy">
+        <a href="#b" className="go-picture go-whole" aria-label="whole row">
+          <span {...name} />
+        </a>
+      </section>
+    </>,
+  )
+  expect(picked(screen.getByRole('link', { name: 'picture' }))).toBe('Vandal')
+  expect(picked(screen.getByRole('link', { name: 'whole row' }))).toBe('Full buy')
+})
+
 it('leaves the pointer to a popover trigger inside the row', () => {
   render(
     <div data-tip="the row">
@@ -70,4 +92,47 @@ it('leaves the pointer to a popover trigger inside the row', () => {
   )
   expect(picked(screen.getByText('open'))).toBeUndefined()
   expect(picked(screen.getByText('toggle'))).toBe('the row')
+})
+
+const share = { count: 40, total: 47 }
+const league = { count: 1420, total: 2000 }
+
+it('says only what the tile under the pointer does not say or draw', () => {
+  const won = shareCard('After a won pistol', share, { unit: 'rounds' })
+  render(
+    <>
+      <p {...tipOn(won)}>
+        After a won pistol 85% <ShareBar share={share} />
+      </p>
+      <p {...tipOn(won)}>85%</p>
+      <p {...tipOn({ ...won, foot: ['Bought before the round'] })}>After a won pistol, 85%</p>
+      <p {...tipOn(shareCard('Force buy', share, { league, unit: 'rounds' }))}>
+        Force buy 85% <LeagueNumber>71%</LeagueNumber>
+      </p>
+    </>,
+  )
+  const [tile, number, noted, beside] = screen.getAllByRole('paragraph').map((p) => tipAt(p))
+  expect(tile).toBe('40/47 rounds')
+  expect(number).toMatchObject({ title: 'After a won pistol', count: '40/47 rounds' })
+  expect(noted).toMatchObject({ value: undefined, count: '40/47 rounds' })
+  expect(beside).toMatchObject({ value: '85%', league: { value: '71%', count: '2,000 rounds' } })
+})
+
+it('keeps both numbers of a comparison, and the samples of two sides', () => {
+  const items = [{ key: 'a', label: 'Force buy', share }]
+  render(
+    <>
+      <BarList refName="the role" items={items.map((it) => ({ ...it, ref: league }))} />
+      <PairBars names={['Attack', 'Defence']} items={[{ ...items[0]!, a: share, b: league }]} />
+    </>,
+  )
+  const [row, pair] = screen.getAllByRole('listitem').map((li) => tipAt(li))
+  expect(row).toMatchObject({ value: '85%', chart: undefined, rows: [{ value: '71%' }] })
+  expect(pair).toMatchObject({
+    chart: undefined,
+    rows: [
+      { name: 'Attack', note: '40/47 rounds' },
+      { name: 'Defence', note: '1,420/2,000 rounds' },
+    ],
+  })
 })

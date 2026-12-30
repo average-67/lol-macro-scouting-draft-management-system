@@ -1,4 +1,4 @@
-import { pickTip, tipAt, type Tipped } from '@/lib/app/tip-target'
+import { inOneTile, pickTip, tipAt, type Tipped } from '@/lib/app/tip-target'
 import type { Point } from '@/lib/app/tip-place'
 import { type TipData, tipWords } from '@/lib/stats/tip'
 
@@ -6,9 +6,11 @@ export const OPEN_DELAY_MS = 300
 const WARM_DELAY_MS = 60
 const WARM_FOR_MS = 250
 const CLOSE_DELAY_MS = 100
+const TILE_DELAY_MS = 300
 const HOLD_MS = 350
 const TOUCH_SLOP = 10
 const ACTION = 'a[href], button, input, select, textarea, label, summary, [role="button"]'
+const OFF = ':disabled, [aria-disabled="true"]'
 const BUBBLE = '[role="tooltip"]'
 export const WORDS_ID = 'tip-words'
 
@@ -24,6 +26,8 @@ const bare = (text: string) =>
     .replace(/[\s.]+/g, ' ')
     .trim()
     .toLowerCase()
+
+const acts = (target: Element) => target.closest(ACTION)?.matches(OFF) === false
 
 const inBubble = (target: EventTarget | null) =>
   target instanceof Element && !!target.closest(BUBBLE)
@@ -102,10 +106,12 @@ function control(onChange: (open?: OpenTip) => void, words: HTMLElement) {
     const point = by === TipBy.mouse ? { ...state.point } : undefined
     set({ at, tip, by, warm: soon, point })
   }
-  const leave = () => {
+  const leave = (to?: EventTarget | null) => {
     window.clearTimeout(opening)
     pending = undefined
-    if (open?.by === TipBy.mouse && !closing) closing = window.setTimeout(close, CLOSE_DELAY_MS)
+    if (open?.by !== TipBy.mouse || closing) return
+    const near = to instanceof Element && inOneTile(open.at, to)
+    closing = window.setTimeout(close, near ? TILE_DELAY_MS : CLOSE_DELAY_MS)
   }
   const plan = (at: Tipped) => {
     if (at === pending) return
@@ -145,7 +151,7 @@ function mouse(tips: Control): Listener[] {
     if (inBubble(e.target)) return tips.hold()
     const target = pickTip(e.target)
     if (target !== state.muted) state.muted = null
-    if (!target) return tips.leave()
+    if (!target) return tips.leave(e.target)
     if (target === tips.open()?.at) return tips.hold()
     if (target !== state.muted) tips.plan(target)
   }
@@ -182,7 +188,7 @@ function touch(tips: Control) {
     stop()
     if (inBubble(e.target)) return
     const at = pickTip(e.target)
-    const action = !!(e.target as Element).closest(ACTION)
+    const action = acts(e.target as Element)
     const now: Touch = { x: e.clientX, y: e.clientY, at, action, held: false }
     start = now
     if (!at || !action) return
@@ -225,17 +231,20 @@ function touch(tips: Control) {
 
 function page(tips: Control): Listener[] {
   const { state } = tips
+  const leave = () => {
+    if (tips.open()?.by === TipBy.keyboard) tips.close()
+  }
   const focus = (e: FocusEvent) => {
     const focused = e.target as Element
-    if (inBubble(focused) || !focused.matches(':focus-visible')) return
-    const at = pickTip(focused)
-    if (!at || at === state.muted) return
+    if (inBubble(focused)) return
+    const at = focused.matches(':focus-visible') ? pickTip(focused) : null
+    if (!at || at === state.muted) return leave()
     tips.show(at, TipBy.keyboard)
     tips.describe(focused)
   }
   const blur = (e: FocusEvent) => {
     if (state.muted?.contains(e.target as Node)) state.muted = null
-    if (tips.open()?.by === TipBy.keyboard) tips.close()
+    if (!e.relatedTarget) leave()
   }
   const key = (e: KeyboardEvent) => {
     if (e.key !== 'Escape') return

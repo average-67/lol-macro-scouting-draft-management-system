@@ -3,6 +3,8 @@ import type { ReactNode } from 'react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { TipLayer } from '@/components/shared/tip-layer'
 import { tipOn } from '@/lib/app/tips'
+import { sumCard } from '@/lib/stats/tip-cards'
+import { ChartKind } from '@/lib/stats/tip'
 
 beforeEach(() => vi.useFakeTimers())
 afterEach(() => {
@@ -85,6 +87,72 @@ it('stays open while the pointer is on the bubble, and closes on a press on it',
   hover(screen.getByRole('tooltip').firstElementChild!)
   expect(shown()).toBe('Row one')
   send(screen.getByRole('tooltip'), 'pointerdown')
+  expect(shown()).toBeUndefined()
+})
+
+it('glides from mark to mark of one graph, and starts anew in another', () => {
+  layered(
+    <>
+      <ul>
+        <li data-tip="Round 1">first</li>
+        <li data-tip="Round 2">second</li>
+      </ul>
+      <section className="tile">
+        <b data-tip="Attack">attack</b>
+        <div>
+          <b data-tip="Defence">defence</b>
+        </div>
+      </section>
+    </>,
+  )
+  const glides = (text: string) => {
+    hover(screen.getByText(text))
+    return screen.getByRole('tooltip').hasAttribute('data-glide')
+  }
+  expect(['first', 'second', 'attack', 'defence', 'first'].map(glides)).toEqual([
+    false,
+    true,
+    false,
+    true,
+    false,
+  ])
+})
+
+it('waits longer over a gap inside the tile it is on', () => {
+  layered(
+    <section className="tile">
+      <b data-tip="Attack">attack</b>
+      <i>gap</i>
+    </section>,
+  )
+  hover(screen.getByText('attack'))
+  hover(screen.getByText('gap'), 299)
+  expect(shown()).toBe('Attack')
+  rest(1)
+  expect(shown()).toBeUndefined()
+})
+
+it('keeps the bubble while the focus goes from one mark to the next', () => {
+  layered(
+    <ul>
+      <li tabIndex={0} data-tip="Round 1">
+        first
+      </li>
+      <li tabIndex={0} data-tip="Round 2">
+        second
+      </li>
+      <li tabIndex={0}>plain</li>
+    </ul>,
+  )
+  const [first, second, plain] = ['first', 'second', 'plain'].map((t) => screen.getByText(t))
+  focus(first!)
+  const bubble = screen.getByRole('tooltip')
+  act(() => void fireEvent.focusOut(first!, { relatedTarget: second }))
+  focus(second!)
+  expect(screen.getByRole('tooltip')).toBe(bubble)
+  expect(shown()).toBe('Round 2')
+  act(() => void fireEvent.focusOut(second!, { relatedTarget: plain }))
+  focus(plain!)
   expect(shown()).toBeUndefined()
 })
 
@@ -212,6 +280,16 @@ it('lets a tap on a link do its job, and opens on a hold that drops the click', 
   expect(shown()).toBeUndefined()
 })
 
+it('opens on a tap on a control that is off', () => {
+  layered(
+    <button type="button" aria-disabled data-tip="Pick a map first">
+      Save
+    </button>,
+  )
+  tap(screen.getByRole('button'))
+  expect(shown()).toBe('Pick a map first')
+})
+
 it('takes the colours of the frame and draws into an open dialog', () => {
   document.documentElement.dataset.game = 'val'
   layered(
@@ -243,7 +321,7 @@ it('draws a card from what `tipOn` kept', () => {
         count: '3/5 rounds',
         few: true,
         unit: 'rounds',
-        rows: [{ league: true, name: 'League', value: '38%' }],
+        league: { value: '38%' },
         gap: '6 points more than the league',
       })}
     >
@@ -251,7 +329,33 @@ it('draws a card from what `tipOn` kept', () => {
     </p>,
   )
   hover(screen.getByText('card'))
-  expect(shown()).toBe('Retakes44%3/5 roundsLeague38%Fewer than 8 rounds')
+  expect(shown()).toBe('Retakes44%38%3/5 roundsFewer than 8 rounds')
+})
+
+it('draws the parts beside their ring, other rows under them, and a total last', () => {
+  const parts = [
+    { name: 'Rifle', value: '60%', size: 6 },
+    { name: 'Pistol', value: '40%', size: 4 },
+  ]
+  layered(
+    <>
+      <p
+        {...tipOn({
+          title: 'Guns',
+          chart: { kind: ChartKind.donut, parts },
+          rows: [{ name: 'League', value: '55%' }],
+        })}
+      >
+        ring
+      </p>
+      <p {...tipOn(sumCard('Uses', [{ name: 'Smoke', value: '5' }], { value: '5' }))}>sum</p>
+    </>,
+  )
+  hover(screen.getByText('ring'))
+  expect(shown()).toBe('GunsRifle60%Pistol40%League55%')
+  expect(screen.getByText('Rifle').closest('.grid')!.textContent).toBe('Rifle60%Pistol40%')
+  hover(screen.getByText('sum'))
+  expect(shown()).toBe('UsesSmoke5Total5')
 })
 
 it('stays shut after a press that takes the focus from somewhere else', () => {

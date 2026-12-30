@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react'
 import type { Share as ShareValue } from '@/api/generated'
 import { isFaded, isSmall, live, pct } from '@/lib/stats/shapes'
-import { againstLine, gamesLine, tip } from '@/lib/stats/tip'
+import type { TipRow } from '@/lib/stats/tip'
+import { cardTitle, pairCard, shareCard } from '@/lib/stats/tip-cards'
 import { LeagueBeside } from '@/components/shared/league'
 import { cn } from '@/lib/utils'
 import type { Go } from '@/lib/nav/go'
@@ -41,6 +42,7 @@ export function ShareBar({
   return (
     <span
       aria-hidden
+      data-bar=""
       className={cn('relative block rounded-full bg-track', sm ? 'h-bar-sm' : 'h-bar', className)}
     >
       {live(share) && (
@@ -96,6 +98,7 @@ export type BarItem = {
   name?: string
   hint?: string
   unit?: string
+  rows?: TipRow[]
   test?: { row?: TestedCall; unit?: string }
   note?: ReactNode
   more?: ReactNode
@@ -162,12 +165,13 @@ export function BarList({
                 </>
               )
             }
-            tip={tip(
-              it.name ?? (typeof it.label === 'string' ? it.label : it.key),
-              gamesLine(share, counted),
-              againstLine(share, it.ref, refName, counted),
-              it.hint,
-            )}
+            tip={shareCard(cardTitle(it.name, it.label, it.key), share, {
+              unit: counted,
+              league: it.ref,
+              against: refName,
+              rows: it.rows,
+              hint: it.hint,
+            })}
             stacked={stacked}
             on={hl === it.key}
             pressed={pinned === it.key}
@@ -261,11 +265,13 @@ export function PairBars({
             more={it.more}
             chosen={chosen === it.key}
             value={<PairValues a={it.a} b={it.b} unit={unit} />}
-            tip={tip(
-              it.name ?? (typeof it.label === 'string' ? it.label : it.key),
-              `${names[0]}: ${gamesLine(it.a, it.unit ?? unit)}`,
-              `${names[1]}: ${gamesLine(it.b, it.unit ?? unit)}`,
-              it.hint,
+            tip={pairCard(
+              cardTitle(it.name, it.label, it.key),
+              [
+                { name: names[0], share: it.a },
+                { name: names[1], share: it.b },
+              ],
+              { unit: it.unit ?? unit, hint: it.hint },
             )}
             on={hl === undefined ? undefined : hl === it.key}
             onHover={onHover && ((on) => onHover(on ? it.key : undefined))}
