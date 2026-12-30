@@ -4,7 +4,7 @@ import { Note } from '@/components/shared/layout'
 import { Legend } from '@/components/shared/legend'
 import { Stat, Stats } from '@/components/shared/stat'
 import { tipOn } from '@/lib/app/tips'
-import { pairCard } from '@/lib/stats/tip-cards'
+import { shareRow } from '@/lib/stats/tip-rows'
 import { capitalise, clock } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
 
@@ -70,12 +70,13 @@ export function FirstInhibitor({ first }: { first: Inhibitor }) {
           {lanes.map((l) => (
             <li
               key={l.lane}
-              {...tipOn(
-                pairCard(`${capitalise(l.lane)} lane`, [
-                  { name: BARS[0]!.name, share: l.took, look: BARS[0]!.look },
-                  { name: BARS[1]!.name, share: l.lost, look: BARS[1]!.look },
-                ]),
-              )}
+              {...tipOn({
+                title: `${capitalise(l.lane)} lane`,
+                rows: [
+                  shareRow(BARS[0]!.name, l.took, BARS[0]!.look),
+                  shareRow(BARS[1]!.name, l.lost, BARS[1]!.look),
+                ],
+              })}
               tabIndex={0}
               className="grid grid-cols-[3rem_minmax(0,1fr)] items-center gap-x-3 rounded-md bg-raised p-3 focus-visible:outline-2 focus-visible:outline-ring"
             >
