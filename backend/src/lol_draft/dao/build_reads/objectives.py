@@ -138,7 +138,7 @@ def vision_events(
     return out_takes, out_wards
 
 
-# a team's gold lead over the other team at each checkpoint minute (5 to 30), by (game, team)
+# a team's gold lead over the other team at each minute from 5 to 30, by (game, team)
 @per_run
 @cache
 def gold_leads(conn: Connection, window: str) -> dict[tuple[str, str], dict[int, float]]:

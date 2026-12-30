@@ -17,7 +17,6 @@ from lol_draft.ingest.rows import (
     WardEvent,
 )
 
-CHECKPOINT_MINUTES = (5, 10, 15, 20, 25, 30)
 DRAGON_SUFFIX = "Drake"
 ELDER = "ElderDragon"
 INHIBITOR = re.compile(r"-inhibitor-(top|mid|bot)$")
@@ -56,8 +55,7 @@ def checkpoints(
             metrics.line_at(experience, m * 60),
             metrics.line_at(creeps, m * 60),
         )
-        for m in CHECKPOINT_MINUTES
-        if duration_s is not None and duration_s >= m * 60
+        for m in range(1, (duration_s or 0) // 60 + 1)
     ]
 
 

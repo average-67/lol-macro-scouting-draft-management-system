@@ -134,8 +134,8 @@ def test_build_database_mirrors_the_tables(tmp_path: Path) -> None:
         "rows:players": 10,
         "rows:teams": 2,
         "rows:names": 2,
-        "rows:player_checkpoints": 60,
-        "rows:team_checkpoints": 12,
+        "rows:player_checkpoints": 300,
+        "rows:team_checkpoints": 60,
         "rows:kills": 1,
         "rows:level_ups": 20,
         "rows:objective_takes": 0,
@@ -268,14 +268,14 @@ def test_event_tables(tmp_path: Path) -> None:
             )
     finally:
         engine.dispose()
-    assert sorted(by_game[short.gid]) == [5, 10, 15]
-    assert sorted(by_game[full.gid]) == [5, 10, 15, 20, 25, 30]
+    assert sorted(by_game[short.gid]) == list(range(1, 18))
+    assert sorted(by_game[full.gid]) == list(range(1, 31))
     assert by_game[full.gid][5]["net_worth"] == 2000
     assert by_game[full.gid][5]["xp"] == 1000
     assert by_game[full.gid][10]["cs"] == 72
     assert by_game[full.gid][30]["net_worth"] == 9500
     assert by_game[full.gid][25]["xp"] is None  # no sample within 6 minutes of it
-    assert sorted(leads) == [5, 10, 15]
+    assert sorted(leads) == list(range(1, 18))
     assert len(kills) == 1
     assert kills[0]["killer"] == a.players[1].pid
     assert kills[0]["victim"] == b.players[2].pid

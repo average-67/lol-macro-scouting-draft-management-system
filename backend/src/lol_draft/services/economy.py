@@ -132,7 +132,7 @@ def control_wards(mine: list[Row], league: list[Row]) -> ControlWards:
     return ControlWards(buys_per_min=base.team, league_buys_per_min=base.league, games=base.games)
 
 
-# the team_checkpoints minutes; the lead is zero-sum, so the league's mean sits near 0
+# every fifth minute; the lead is zero-sum, so the league's mean sits near 0
 LADDER = range(5, 31, 5)
 
 

@@ -5,15 +5,15 @@ from lol_draft.ingest.rows import Take
 def test_checkpoints_stop_at_the_games_length() -> None:
     worth = [(t, float(t)) for t in range(0, 1100, 30)]
     found = timeline.checkpoints(1020, worth, worth, worth)
-    assert [c.minute for c in found] == [5, 10, 15]
-    assert (found[0].net_worth, found[0].xp, found[0].cs) == (300.0, 300.0, 300.0)
+    assert [c.minute for c in found] == list(range(1, 18))
+    assert (found[4].net_worth, found[4].xp, found[4].cs) == (300.0, 300.0, 300.0)
     assert timeline.checkpoints(None, worth, worth, worth) == []
     assert [c.minute for c in timeline.checkpoints(1800, worth, worth, worth)][-1] == 30
 
 
 def test_a_checkpoint_without_a_near_sample_is_empty_not_missing() -> None:
     found = timeline.checkpoints(1800, [(0, 0.0), (300, 5.0)], [(300, 1.0)], [])
-    assert (found[1].net_worth, found[1].xp, found[1].cs) == (None, None, None)
+    assert (found[9].net_worth, found[9].xp, found[9].cs) == (None, None, None)
 
 
 def test_takes_name_the_kind_and_credit_the_player() -> None:
