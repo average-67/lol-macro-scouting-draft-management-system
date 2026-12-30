@@ -71,6 +71,29 @@ def test_team_ban_habit_and_series_bans_count() -> None:
     assert WhyCode.team_banned_series in {w.code for w in shown["Nami"].why}
 
 
+def test_the_ban_of_the_same_turn_last_game_rises() -> None:
+    d = Drafter(counts())
+    s = situation("ban", series_bans={US: frozenset({"Nami", "Kayn"}), THEM: frozenset()})
+    before, after = ({c: p for p, c in d.ranked(x)} for x in (s, replace(s, same_turn="Nami")))
+    assert after["Nami"] > before["Nami"]
+    assert after["Kayn"] < before["Kayn"]
+
+
+def test_bans_follow_the_games_the_team_was_the_same_side_to_ban() -> None:
+    c = counts(1)
+    for i in range(8):  # US bans first with Olaf in turn, second with Varus
+        first = draft(f"a{i}", OURS, THEIRS, ["Olaf"])
+        second = draft(f"b{i}", THEIRS, OURS, ["Varus"])
+        for a in second:
+            a["team"] = THEM if a["team"] == US else US
+        c.add(first, lineup())
+        c.add(second, lineup())
+    d = Drafter(c)
+    s = situation("ban")
+    assert d.ranked(s)[0][1] == "Olaf"
+    assert d.ranked(replace(s, seq=2))[0][1] == "Varus"
+
+
 def test_role_order_follows_the_teams_slot_habit() -> None:
     d = Drafter(counts())
     s = situation("pick")

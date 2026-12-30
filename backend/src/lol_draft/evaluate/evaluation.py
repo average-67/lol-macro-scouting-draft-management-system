@@ -40,7 +40,7 @@ if TYPE_CHECKING:
     from lol_draft.schemas.evaluation import Evaluation, TestNote
 
 # in the cache file's name: bump it when the tests change but the rows keep their shape
-EVALUATION_VERSION = 28
+EVALUATION_VERSION = 30
 
 type Stage = Callable[[Engine], Any]
 

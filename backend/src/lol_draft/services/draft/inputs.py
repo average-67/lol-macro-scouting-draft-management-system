@@ -52,6 +52,9 @@ BAN_INPUTS = (
     "pair",
     "counter",
     "banned60",
+    "same_turn",
+    "side_recent",
+    "turn_last",
 )
 FACES_OWN_PICK = 1.3  # a lane the banning team has already filled
 LIFT_PRIOR = 8.0  # games of the usual rate added before a pairing is read
@@ -229,6 +232,8 @@ class Inputs:
         faced_cells, faced_recent = faced.read(), self._recent(faced, 0.02)
         side = self.t.of("side", s.team, side_of(s.seq, s.phase))
         sides, team = side.read(), self._recent(self.t.of("bans", s.team, s.phase), 0.02)
+        side_recent, turn = self._recent(side, 0.02), self.t.of("turn", s.team, s.seq)
+        turns, turn_n = turn.read(), turn.n or 1.0
         step = self.t.of("step", "", s.seq)
         steps, before = step.read(), s.series_bans.get(s.team, frozenset())
         beside = [self.t.of("with", c) for c in self._names(s.picked.get(s.opponent, []))]
@@ -262,6 +267,9 @@ class Inputs:
                     default=0.0,
                 ),
                 any_ban[0][c][0] + any_ban[1][c][0],
+                float(c == s.same_turn),
+                side_recent(c),
+                turns.get(c, NONE).slow / turn_n,
             ]
         return out
 
