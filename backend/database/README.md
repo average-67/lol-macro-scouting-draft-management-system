@@ -9,7 +9,7 @@ It holds every match GRID has of the 44 teams in the hackathon data, from 2024 o
 | `public` | lists (teams, players, patches), matches, games, numbers per game, how the game stood at every minute |
 | `events` | one row per thing that happened, with its time: a kill, an objective, a place of a player |
 | `raw` | every other number GRID gives, unchanged |
-| `pipeline` | what every update did (`load_logs`), and the version of the tables |
+| `data_loading` | how the data got here: what every update did (`load_logs`), which of our numbers is which GRID ID, the version of the tables. No page reads it |
 
 | I want to | Do (in this folder) |
 | -- | -- |
@@ -43,7 +43,7 @@ A widget then asks for it: `/api/metrics?metric=late_dragons&by=opponent&team=Cl
 
 **A column or a table**: Alembic keeps the versions.
 
-1. `uv run alembic revision --rev-id 0004 -m "solo kills"` makes the file. Write the `alter table` in it, with a note for the column.
+1. `uv run alembic revision --rev-id 0002 -m "solo kills"` makes the file. Write the `alter table` in it, with a note for the column.
 1. Fill it in `rows.py`: `... as solo_kills`.
 1. `./update.sh`: the column is added and filled for every game, and the views show it.
 
@@ -63,7 +63,8 @@ create view dragons_taken as select * from events.objectives where kind = 'drago
 | -- | -- |
 | `movement_points`: where every player was, every few seconds of the first 14 minutes | side, minute, player |
 | `events.objectives` | kind, lane, team |
-| `player_minutes`, `team_minutes`, `events.level_ups` | any minute, any level |
+| `player_minute_facts`, `team_minutes`, `events.level_ups` | any minute, any level |
+| `item_facts`, `objective_facts`: with the name of the item, and first, second, third | item, number |
 | `team_firsts`: who got the first kill, tower, dragon… and when | kind |
 | `map_places`: all that happened on the map | kind, player |
 | `matches`, or `match_list` with names | status: planned, played, excluded (with the reason) |
@@ -76,6 +77,10 @@ create view dragons_taken as select * from events.objectives where kind = 'drago
 
 `test_standards.py` checks them:
 
+- A table holds what GRID sends, once. What we count from it ourselves is a view, so two numbers can never disagree.
+- Every table in `events` starts the same: the game, the number in the game, when, who, for which team.
+- `action` is what was done (ban, pick, bought, planted). `kind` is what sort of thing it is (a rifle, a dragon). The note of the column lists the words.
+- JSON only in `raw`, where GRID's numbers stay as they came.
 - Every table has a key, every table and column has a note.
 - One name means one thing, with one type. A yes or no starts with `is_` or `has_`, a time ends with `_at`, an amount says its unit.
 - A fixed list of words is a type, so a wrong word cannot be saved.
@@ -89,7 +94,7 @@ create view dragons_taken as select * from events.objectives where kind = 'drago
 1. Judge: more than 10% of the matches changed, or more than 1% gone, stops the update until you say `--accept "why"`.
 1. Write: new matches are added, changed ones replaced whole, the rest is not touched.
 1. Check: `checks.sql` must find 0 wrong rows. Steps 4 and 5 are one step for the database: all or nothing.
-1. Log: one row in `pipeline.load_logs`: running, then completed, failed or refused, with the message.
+1. Log: one row in `data_loading.load_logs`: running, then completed, failed or refused, with the message.
 
 | What goes wrong | Then |
 | -- | -- |
@@ -137,4 +142,4 @@ Only the address changes, and an empty database is filled by the same command: `
 | `night.py`, `reader.py` | the night job |
 | `metrics.py`, `questions.py`, `serve.py`, `page.html` | the test page |
 
-The match files are not here: what was read from them is in `database-files/lookout` beside the repositories (`DATABASE_FILES` can name another folder), and it can be made again. `pipeline.grid_ids` remembers which of our numbers belongs to which GRID ID. Only the update reads that table: no page and no API may show it. That folder and any copy of the database never go to git, and nobody outside the team may download them.
+The match files are not here: what was read from them is in `database-files/lookout` beside the repositories (`DATABASE_FILES` can name another folder), and it can be made again. `data_loading.grid_ids` remembers which of our numbers belongs to which GRID ID. Only the update reads that table: no page and no API may show it. That folder and any copy of the database never go to git, and nobody outside the team may download them.

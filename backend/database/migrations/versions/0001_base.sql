@@ -1,9 +1,11 @@
--- The tables of Lookout (League of Legends), as they were designed on 2026-12-30. This file ran: never edit it, add a new change with Alembic (see README.md).
+-- The tables of Lookout (League of Legends). After the first release this file never changes: add a new version with Alembic (see README.md).
 --   public    lists, games and the numbers per game: what pages normally read
 --   events    one row per thing that happened: the smallest facts, so any new metric can be worked out
 --   raw       every other number GRID gives, as it came: nothing is lost, even before it has a column
---   pipeline  what the updates did
--- "timeline only" in a note: known only for the hackathon games. An empty value means "not known", never 0. No GRID ID is stored anywhere.
+--   data_loading  what the updates did, and which of our numbers is which GRID ID
+-- A table holds what GRID sends, once. What we count ourselves from it (leads, first dragons, tactics) is a view in views.sql, so two numbers can never disagree.
+-- Every table in events starts the same: game, number in the game, when, who, for which team. "action" is what was done, "kind" is what sort of thing it is.
+-- "timeline only" in a note: known only for the hackathon games. An empty value means "not known", never 0. GRID IDs are only in data_loading.grid_ids.
 -- happened_at = seconds after the start of the game.
 create schema events;
 create schema raw;
@@ -14,21 +16,22 @@ create type tier_type as enum ('main','qualifier','showmatch');
 create type data_source as enum ('hackathon','open access');
 create type match_status as enum ('planned','played','excluded');
 create type excluded_reason as enum ('marked as wrong by GRID','not finished','no game data','missing here');
+create type load_kind as enum ('full','night');
 create type load_status as enum ('running','completed','failed','refused');
 create type match_change as enum ('added','changed','removed');
 create type role as enum ('top','jungle','mid','bot','support');
 create type side as enum ('blue','red');
-create type draft_kind as enum ('ban','pick');
+create type draft_action as enum ('ban','pick');
 create type item_kind as enum ('finished','boots','ward','other');
-create type item_event_kind as enum ('bought','sold');
-create type ward_event_kind as enum ('bought','placed');
+create type item_action as enum ('bought','sold');
+create type ward_action as enum ('bought','placed');
 create type objective_kind as enum ('dragon','grubs','herald','baron','atakhan','tower','inhibitor','plate','scuttle');
 create type lane as enum ('top','mid','bot');
 create type dragon_type as enum ('infernal','mountain','cloud','ocean','hextech','chemtech','elder');
-create type lane_setup as enum ('standard','lane swap','other');
+create type lane_setup as enum ('standard','lane swap','other'); -- made by the view team_tactics
 create type buff_kind as enum ('baron');
 
--- One row per team: the hackathon teams and everyone they played.
+-- One row per team: the teams we follow and everyone they played.
 create table teams (
   id int primary key, -- our own number
   slug text not null check (slug ~ '^[a-z0-9-]+$'), -- page address and logo file name
@@ -37,7 +40,7 @@ create table teams (
   country_code char(2) check (country_code ~ '^[a-z]{2}$'), -- flag
   region region, -- filter
   main_colour text check (main_colour ~ '^#[0-9a-f]{6}$'), -- the team's colour, for a badge when there is no logo
-  is_hackathon_team boolean not null default false, -- one of the teams in the hackathon files
+  is_tracked boolean not null default false, -- a team we follow: every match of it is loaded, also by the night job. The others are here because they played one of these. Today: the teams in the hackathon files
   unique (slug) deferrable initially deferred -- two teams may swap addresses in one update
 );
 
@@ -125,20 +128,20 @@ create table games (
   game_number smallint not null check (game_number between 1 and 7),
   patch_id smallint references patches, -- the game version; empty for the first games of 2024: GRID does not say it
   started_at timestamptz not null,
-  duration_seconds int check (duration_seconds > 0), -- how long it took, when known
+  duration_seconds int check (duration_seconds > 0), -- how long it was played, without pauses, when known. GRID sends the start and the length, never the end
   source data_source not null, -- hackathon: the files of the hackathon, with every event; open access: GRID Open Access, only the final numbers
   has_timeline boolean generated always as (source = 'hackathon') stored, -- we know what happened when, so the event tables have rows. PostgreSQL fills it from source
   unique (match_id, game_number)
 );
 
--- One team in one game: two rows per game. The end result of the game, as on the scoreboard. What happened when is in team_minutes and events.
+-- One team in one game: two rows per game. The end result of the game, as on the scoreboard. What happened when is in events and the view team_minutes.
 create table team_games (
   game_id int not null references games on delete cascade,
   team_id int not null references teams,
   opponent_id int not null,
   side side not null,
   is_winner boolean not null, -- the only place that says who won the game
-  kills smallint, -- as on the scoreboard
+  kills smallint, -- as on the scoreboard. Sometimes more than the sum of the players: a kill by a tower counts only here
   towers smallint, -- towers destroyed: all of them, also the two at the nexus, which can fall twice
   inhibitors smallint,
   dragons smallint,
@@ -155,19 +158,6 @@ create table team_games (
 create unique index one_winner on team_games (game_id) where is_winner;
 create index on team_games (team_id, opponent_id);
 create index on team_games (opponent_id);
-
--- How a team played one game, read by us from the places of its players: not a GRID number. Only games with a timeline.
-create table team_tactics (
-  game_id int not null,
-  team_id int not null,
-  jungle_start lane, -- the side of the map where the jungler began: top or bot; empty: not seen
-  has_invaded boolean, -- a player was on the enemy half before 1:30
-  early_lane_setup lane_setup, -- where the lanes stood from 1:30 to 2:30
-  late_checks smallint, -- after 20:00 we look every 15 seconds: how often four or more players were outside the base
-  late_grouped_checks smallint, -- in how many of these late_checks they stood together
-  primary key (game_id, team_id),
-  foreign key (game_id, team_id) references team_games on delete cascade
-);
 
 -- One player in one game: ten rows per game.
 create table player_games (
@@ -205,7 +195,7 @@ create index on player_games (champion_id, role);
 create table draft_steps (
   game_id int not null,
   step_number smallint not null check (step_number between 1 and 21),
-  kind draft_kind not null,
+  action draft_action not null,
   team_id int not null,
   champion_id int references champions, -- empty: no ban was made
   primary key (game_id, step_number),
@@ -225,27 +215,7 @@ create table assist_pairs (
   foreign key (game_id, assister_id) references player_games on delete cascade
 );
 
--- One team at every full minute of the game: what it has so far.
-create table team_minutes (
-  game_id int not null,
-  team_id int not null,
-  minute smallint not null check (minute > 0), -- 10: at 10:00
-  gold_lead int not null,
-  kills smallint not null, -- so far
-  towers smallint not null, -- destroyed so far
-  plates smallint not null, -- tower plates destroyed so far
-  inhibitors smallint not null, -- destroyed so far
-  dragons smallint not null, -- taken so far
-  grubs smallint not null, -- taken so far
-  heralds smallint not null, -- taken so far
-  barons smallint not null, -- taken so far
-  atakhans smallint not null, -- taken so far
-  primary key (team_id, game_id, minute),
-  foreign key (game_id, team_id) references team_games on delete cascade
-);
-create index on team_minutes (game_id);
-
--- One player at every full minute of the game: what the player has so far, next to the player in the same role.
+-- What GRID says a player has at every full minute. Leads, level and kills so far are in the view player_minute_facts.
 create table player_minutes (
   game_id int not null,
   player_id int not null,
@@ -253,13 +223,6 @@ create table player_minutes (
   gold int, -- worth of all items and the gold in the pocket; empty when the feed had a gap
   xp int, -- empty when the feed had a gap
   cs real, -- estimated between two readings, empty when unknown
-  level smallint not null,
-  kills smallint not null, -- so far
-  deaths smallint not null, -- so far
-  assists smallint not null, -- so far
-  gold_lead int, -- gold more than the same role of the other team; stored because every lane question needs it
-  xp_lead int,
-  cs_lead real,
   primary key (game_id, player_id, minute),
   foreign key (game_id, player_id) references player_games on delete cascade
 );
@@ -296,63 +259,69 @@ create table events.objectives (
   team_id int not null, -- who took it
   player_id int, -- who took it, when known
   kind objective_kind not null,
-  number_of_kind smallint not null, -- 1: the first dragon of the game, 2: the second, counting both teams
   dragon_type dragon_type,
   lane lane,
   tower_tier smallint check (tower_tier between 1 and 4), -- towers: 1 outer, 2 inner, 3 inhibitor tower, 4 at the nexus (no lane); plates: 1 to 3, only since 2026
   respawned_at real, -- inhibitors only: when it stood again
   primary key (game_id, event_number),
-  unique (game_id, kind, number_of_kind),
   foreign key (game_id, team_id) references team_games on delete cascade,
   foreign key (game_id, player_id) references player_games on delete cascade
 );
 
--- Every item a player bought or sold, also parts and potions.
+-- Every item a player bought or sold, also parts and potions. The view item_facts numbers the finished ones.
 create table events.items (
   game_id int not null,
-  player_id int not null,
-  event_number smallint not null, -- order for this player
+  event_number int not null, -- order in the game
   happened_at real not null,
-  kind item_event_kind not null,
+  player_id int not null,
+  team_id int not null,
+  action item_action not null,
   item_id int not null references items,
-  build_order smallint, -- 1: the first finished item or boots of this player, 2: the second. Empty for parts and potions, and when the same item was bought again
   is_kept boolean, -- the player still had it at the end of the game; empty when it was sold
-  primary key (game_id, player_id, event_number),
-  check ((kind = 'sold') = (is_kept is null)),
-  foreign key (game_id, player_id) references player_games on delete cascade
+  primary key (game_id, event_number),
+  check ((action = 'sold') = (is_kept is null)),
+  foreign key (game_id, player_id) references player_games on delete cascade,
+  foreign key (game_id, team_id) references team_games on delete cascade
 );
+create index on events.items (game_id, player_id, event_number);
 
 -- One level reached.
 create table events.level_ups (
   game_id int not null,
-  player_id int not null,
-  level smallint not null check (level between 2 and 25),
+  event_number smallint not null, -- order in the game
   happened_at real not null,
-  primary key (game_id, player_id, level),
-  foreign key (game_id, player_id) references player_games on delete cascade
+  player_id int not null,
+  team_id int not null,
+  level smallint not null check (level between 2 and 25),
+  primary key (game_id, event_number),
+  unique (game_id, player_id, level),
+  foreign key (game_id, player_id) references player_games on delete cascade,
+  foreign key (game_id, team_id) references team_games on delete cascade
 );
 
 -- One use of an ultimate (R). GRID sends no other spell for League, so there is nothing to store for Q, W and E.
 create table events.ultimates (
   game_id int not null,
-  player_id int not null,
-  event_number smallint not null, -- order for this player
+  event_number smallint not null, -- order in the game
   happened_at real not null,
-  primary key (game_id, player_id, event_number),
-  foreign key (game_id, player_id) references player_games on delete cascade
+  player_id int not null,
+  team_id int not null,
+  primary key (game_id, event_number),
+  foreign key (game_id, player_id) references player_games on delete cascade,
+  foreign key (game_id, team_id) references team_games on delete cascade
 );
 
 -- One Control Ward bought or placed. GRID has no ward events: "placed" is the moment it left the player's items, and x, y is where the player stood.
 create table events.control_wards (
   game_id int not null,
-  player_id int not null,
-  event_number smallint not null, -- order for this player
+  event_number smallint not null, -- order in the game
   happened_at real not null,
+  player_id int not null,
   team_id int not null,
-  kind ward_event_kind not null,
+  action ward_action not null,
   x real, -- 0 to 1 on the map picture, own base at the bottom left: x > y is the enemy half
   y real,
-  primary key (game_id, player_id, event_number),
+  primary key (game_id, event_number),
   foreign key (game_id, player_id) references player_games on delete cascade,
   foreign key (game_id, team_id) references team_games on delete cascade
 );
@@ -360,12 +329,15 @@ create table events.control_wards (
 -- A buff on one player. GRID sends only the Baron buff; another one would be another kind.
 create table events.buffs (
   game_id int not null,
-  player_id int not null,
-  kind buff_kind not null,
+  event_number smallint not null, -- order in the game
   happened_at real not null, -- when the player got it
+  player_id int not null,
+  team_id int not null,
+  kind buff_kind not null,
   ended_at real, -- empty: until the end of the game, or GRID did not say
-  primary key (game_id, player_id, kind, happened_at),
-  foreign key (game_id, player_id) references player_games on delete cascade
+  primary key (game_id, event_number),
+  foreign key (game_id, player_id) references player_games on delete cascade,
+  foreign key (game_id, team_id) references team_games on delete cascade
 );
 
 -- Where every player was, every 5 seconds: one row per player and minute. Read it through the view movement_points.
@@ -401,8 +373,9 @@ create table raw.player_games (
 );
 
 -- One row per update, also for one that failed.
-create table pipeline.load_logs (
+create table data_loading.load_logs (
   id int generated always as identity primary key,
+  kind load_kind not null default 'full', -- full: every match file was compared; night: only what GRID changed since the last good run
   status load_status not null default 'running', -- running; completed: saved; failed: an error, nothing was saved; refused: too much would change, nothing was saved until a person says yes
   started_at timestamptz not null default now(),
   finished_at timestamptz, -- empty while it runs
@@ -412,22 +385,37 @@ create table pipeline.load_logs (
   matches_changed int, -- matches with a different number
   matches_removed int, -- matches no longer in the files
   matches_unchanged int, -- checked and left alone
+  grid_checked_at timestamptz, -- everything GRID changed until this moment is here. The next night starts at the newest one
   message text, -- the error, or the reason a person gave for a large change
   check ((status = 'running') = (finished_at is null)),
   check (status not in ('failed', 'refused') or message is not null)
 );
 
 -- What each update did to each match.
-create table pipeline.load_log_matches (
-  load_log_id int not null references pipeline.load_logs on delete cascade,
+create table data_loading.load_log_matches (
+  load_log_id int not null references data_loading.load_logs on delete cascade,
   match_id int not null, -- no link: a removed match stays in the log
   change match_change not null,
   primary key (load_log_id, match_id)
 );
 
 -- One fingerprint of all rows of a match. The next update compares it: the same fingerprint means nothing to do.
-create table pipeline.match_hashes (
+create table data_loading.match_hashes (
   match_id int primary key references matches on delete cascade,
   content_hash text not null, -- md5 of every row of the match
-  load_log_id int not null references pipeline.load_logs -- the update that last wrote the match
+  load_log_id int not null references data_loading.load_logs -- the update that last wrote the match
+);
+
+-- Which of our numbers belongs to which GRID ID. Only the update reads it: no page and no API may show it.
+create table data_loading.grid_ids (
+  kind text not null, -- what the number is of: team, player, match, game...
+  grid_id text not null, -- GRID's ID; its name for things without an ID, such as a league
+  id int not null, -- our number: the id in the table of that kind
+  primary key (kind, grid_id)
+);
+
+-- The fields GRID lets our key read. Finding them takes minutes, so they are kept.
+create table data_loading.grid_fields (
+  name text primary key, -- the part of GRID and its version
+  fields text not null -- the names, as a query needs them
 );

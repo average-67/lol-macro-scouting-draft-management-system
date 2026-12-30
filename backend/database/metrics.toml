@@ -66,7 +66,7 @@ show = "signed"
 [control_wards]
 label = "Control Wards placed per game"
 table = "events.control_wards"
-where = "x.kind = 'placed'"
+where = "x.action = 'placed'"
 per_game = true
 needs = "f.has_timeline and f.has_all_wards"
 show = "number"
@@ -124,14 +124,14 @@ show = "share"
 
 [lane_gold_15]
 label = "Lane gold lead at 15:00"
-table = "player_minutes"
+table = "player_minute_facts"
 where = "x.minute = 15"
 value = "x.gold_lead"
 show = "signed"
 
 [lane_cs_15]
 label = "Lane minion lead at 15:00"
-table = "player_minutes"
+table = "player_minute_facts"
 where = "x.minute = 15"
 value = "x.cs_lead"
 show = "signed"
@@ -145,7 +145,7 @@ show = "minutes"
 
 [first_item]
 label = "First finished item at"
-table = "events.items"
+table = "item_facts"
 where = "x.build_order = 1"
 value = "x.happened_at"
 show = "minutes"
@@ -203,7 +203,7 @@ show = "number"
 [wards_on_enemy_half]
 label = "Control Wards on the enemy half"
 table = "events.control_wards"
-where = "x.kind = 'placed' and x.x is not null"
+where = "x.action = 'placed' and x.x is not null"
 value = "x.x > x.y"
 needs = "f.has_all_wards"
 show = "share"

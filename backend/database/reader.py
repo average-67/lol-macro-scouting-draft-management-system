@@ -18,7 +18,7 @@ def read_new() -> None:
     ):
         prior.champion[champion][role] += int(n)
     for player, role, n in split(
-        "select i.grid_id, role, count(*) from player_games pg join pipeline.grid_ids i on i.kind = 'player' and i.id = player_id where role is not null group by 1, 2"
+        "select i.grid_id, role, count(*) from player_games pg join data_loading.grid_ids i on i.kind = 'player' and i.id = player_id where role is not null group by 1, 2"
     ):
         prior.player[player][role] += int(n)
     for p in OpenRows(prior).build(found)["players"]:

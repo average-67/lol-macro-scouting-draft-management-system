@@ -15,16 +15,6 @@ RIOT = ROOT / "assets/dist-avif/lol/16.24.1/data/en_US/championFull.json"
 # the feed counts places from fountain to fountain; on the map picture that is offset + scale (the app's core/maps.py)
 AX, SX, AY, SY = 619 / 14990, 13946 / 14990, 506 / 15100, 13930 / 15100
 # the reader's word for an objective -> our column in team_minutes
-SO_FAR = {
-    "tower": "towers",
-    "plate": "plates",
-    "inhibitor": "inhibitors",
-    "dragon": "dragons",
-    "grubs": "grubs",
-    "herald": "heralds",
-    "baron": "barons",
-    "atakhan": "atakhans",
-}
 INTERNATIONAL = ("Worlds", "MSI", "First Stand", "Americas Cup", "LTA Cross-Conference")
 # league -> tier as on Liquipedia, region
 LEAGUES = {
@@ -217,7 +207,18 @@ def build(s: Stage) -> tuple[dict[str, list[dict]], dict[str, str]]:
     place = lambda x, y, to: (
         f"(x.{x} * {SX} + {AX})::real as {to}x, (1 - (x.{y} * {SY} + {AY}))::real as {to}y"
     )
-    nth = lambda order: f"row_number() over (partition by x.game, x.player order by {order})"
+    team_of = "join b.players b on b.game = x.game and b.player = x.player join team_id ti on ti.src = b.team"
+
+    # one table of events: numbered inside each game, in the order of time
+    def events(select: str) -> str:
+        cols = [
+            c[0]
+            for c in db.execute(f"select * from ({select}) limit 0").description
+            if c[0] != "game_id"
+        ]
+        order = ", ".join(["happened_at", *(c for c in cols if c != "happened_at")])
+        return f"select game_id, (row_number() over (partition by game_id order by {order}))::int as event_number, {', '.join(cols)} from ({select})"
+
     tables = {
         "matches": s.all_matches(
             """select distinct on (m.id) m.id as id, t.id as tournament_id, x.stage as stage, mg.group_name, replace(f.best_of, 'best-of-', '')::int as best_of,
@@ -238,8 +239,6 @@ def build(s: Stage) -> tuple[dict[str, list[dict]], dict[str, str]]:
             from b.teams x {G} {T} join team_id o on o.src = case when g.blue = x.team then g.red else g.blue end
             left join (select game, team, numbers::json j from final_team) z on z.game = x.game and z.team = x.team
             left join (select f.game, p.team, sum(f.kills)::int kills from fights f join b.players p using (game, player) join g on g.game = f.game and g.starter group by all) fk on fk.game = x.game and fk.team = x.team""",
-        "team_tactics": f"""select gi.id as game_id, ti.id as team_id, case x.jungle_top_start when true then 'top' when false then 'bot' end as jungle_start, x.invade as has_invaded, x.setup as early_lane_setup,
-              x.late_snapshots as late_checks, x.late_grouped as late_grouped_checks from b.teams x {G} {T} where g.starter""",
         # two games of 2025-05-12 name Malrang a second jungler; Rell and Karma were the support picks
         "player_games": f"""select gi.id as game_id, pi.id as player_id, ti.id as team_id,
               case when x.name = 'Malrang' and x.champion in ('Rell', 'Karma') and year(x.started_at) = 2025 then 'support' else x.role end as role, c.id as champion_id,
@@ -257,25 +256,10 @@ def build(s: Stage) -> tuple[dict[str, list[dict]], dict[str, str]]:
               select game, killer, helper, count(*) n from (select game, killer, unnest(assists) helper from (select game, t, victim, any_value(killer) killer, any_value(assists) assists from b.kills group by 1, 2, 3)) semi join (select game from g where starter) using (game) group by all
               union all select z.game, a.player, c.player, z.assists from f.helped z join who a on a.game = z.game and a.src = z.player join who c on c.game = z.game and c.src = z.helper semi join (select game from g where not starter) o on o.game = z.game) x
             join game_id gi on gi.src = x.game join player_id k on k.src = x.killer join player_id h on h.src = x.helper group by all""",
-        "draft_steps": f"select gi.id as game_id, x.seq as step_number, x.kind, ti.id as team_id, c.id as champion_id from b.draft x {G} {T} left join champion_id c on c.src = x.champion",
-        # running totals: everything before the full minute
-        "team_minutes": f"""with taken as (select game, team, t, kind from b.objective_takes union all select game, team, t, 'inhibitor' from b.inhibitors
-                union all select n.game, if(n.side = 'blue', g.red, g.blue), n.t, 'tower' from e.nexus n join g using (game) union all select distinct game, killer_team, t, 'kill ' || victim from b.kills),
-              m as (select x.game, x.team, x.gold_lead lead, unnest(range(1, len(x.gold_lead) + 1)) as minute from b.teams x join g using (game) where g.starter)
-            select gi.id as game_id, ti.id as team_id, x.minute, round(any_value(x.lead[x.minute]))::int as gold_lead, count(*) filter (starts_with(t.kind, 'kill')) as kills,
-              {", ".join(f"count(*) filter (t.kind = '{kind}') as {name}" for kind, name in SO_FAR.items())}
-            from m x {G} {T} left join taken t on t.game = x.game and t.team = x.team and t.t < x.minute * 60 where x.lead[x.minute] is not null group by all""",
+        "draft_steps": f"select gi.id as game_id, x.seq as step_number, x.kind as action, ti.id as team_id, c.id as champion_id from b.draft x {G} {T} left join champion_id c on c.src = x.champion",
         # joined to the players of the game: substitutes on the bench are listed with 0 gold
-        "player_minutes": f"""with m as (select x.game, x.player, x.minute, x.net_worth, x.xp, x.cs, p.team, case when p.name = 'Malrang' and p.champion in ('Rell', 'Karma') and year(p.started_at) = 2025 then 'support' else p.role end as role
-                from b.player_checkpoints x join b.players p using (game, player)),
-              k as (select game, t, victim, any_value(killer) killer, any_value(assists) assists from b.kills group by 1, 2, 3),
-              did as (select game, killer player, t, 'kill' kind from k union all select game, victim, t, 'death' from k union all select game, player, t::int, 'death' from (select l.game, l.t, coalesce(w.player, l.player) player from e.life l left join who w on w.game = l.game and w.src = l.player)
-                union all select game, unnest(assists), t, 'assist' from k union all select distinct game, player, min(t), 'level' from b.level_ups group by game, player, level),
-              so_far as (select m.game, m.player, m.minute, count(*) filter (d.kind = 'kill') kills, count(*) filter (d.kind = 'death') deaths, count(*) filter (d.kind = 'assist') assists, 1 + count(*) filter (d.kind = 'level') as level
-                from m left join did d on d.game = m.game and d.player = m.player and d.t < m.minute * 60 group by all)
-            select gi.id as game_id, pi.id as player_id, x.minute, round(x.net_worth)::int as gold, round(x.xp)::int as xp, x.cs, s.level, s.kills, s.deaths, s.assists,
-              (round(x.net_worth) - round(y.net_worth))::int as gold_lead, (round(x.xp) - round(y.xp))::int as xp_lead, x.cs - y.cs as cs_lead
-            from m x join so_far s using (game, player, minute) left join m y on y.game = x.game and y.minute = x.minute and y.role = x.role and y.team <> x.team {G} {P}""",
+        "player_minutes": f"""select gi.id as game_id, pi.id as player_id, x.minute, round(x.net_worth)::int as gold, round(x.xp)::int as xp, x.cs
+            from (select c.* from b.player_checkpoints c semi join b.players p on p.game = c.game and p.player = c.player) x {G} {P}""",
         # two towers in the same second: GRID's own "first tower" says which one is the first
         "events.objectives": """with o as (
             select gi.id as game_id, ti.id as team_id, pi.id as player_id, x.kind, x.t as happened_at, case when x.kind = 'dragon' then x.variant end as dragon_type,
@@ -284,7 +268,7 @@ def build(s: Stage) -> tuple[dict[str, list[dict]], dict[str, str]]:
               from b.objective_takes x {G} {T} left join player_id pi on pi.src = x.player left join b.teams f on f.game = x.game and f.team = x.team
             union all select gi.id, ti.id, pi.id, 'inhibitor', x.t, null, x.lane, null, x.back_t, false from b.inhibitors x {G} {T} left join player_id pi on pi.src = x.player
             union all select gi.id, ti.id, pi.id, 'tower', x.t::int, null, null, 4, null, false from e.nexus x {G} join team_id ti on ti.src = case x.side when 'blue' then g.red else g.blue end left join player_id pi on pi.src = x.player)
-            select game_id, event_number, row_number() over (partition by game_id, kind order by event_number)::int as number_of_kind, * exclude (game_id, is_first, event_number)
+            select game_id, event_number, * exclude (game_id, is_first, event_number)
               from (select *, row_number() over (partition by game_id order by {ORDER})::int as event_number from o)
             """.replace("{G}", G)
         .replace("{T}", T)
@@ -299,20 +283,20 @@ def build(s: Stage) -> tuple[dict[str, list[dict]], dict[str, str]]:
             union all select gi.id, x.t::int, false, null, pi.id, null, ti.id, '{{}}', null, null, null, null, null from (select l.* exclude (player), coalesce(w.player, l.player) player from e.life l left join who w on w.game = l.game and w.src = l.player) x {G} {P}
               join b.players b on b.game = x.game and b.player = x.player join team_id ti on ti.src = b.team)""",
         # the last of the same item a player bought is the one that can still be there at the end
-        "events.items": f"""with n as (select x.*, {nth("x.t, x.kind, x.item_id")} as number from b.item_trades x),
-              x as (select n.*, n.kind = 'bought' and k.kind in ('finished', 'boots') and row_number() over (partition by n.game, n.player, n.item_id, n.kind order by n.number) = 1 as is_new
-              from n left join item_kind k on k.id = n.item_id::int)
-            select gi.id as game_id, pi.id as player_id, x.number as event_number, x.t as happened_at, x.kind, x.item_id::int as item_id,
-              case when x.kind = 'bought' then coalesce(h.at_end, false) and row_number() over (partition by x.game, x.player, x.item_id, x.kind order by x.number desc) = 1 end as is_kept,
-              case when is_new then row_number() over (partition by x.game, x.player, is_new order by x.number) end as build_order
-            from x {G} {P} left join (select game, player, item_id, bool_or(at_end) at_end from b.items_held group by all) h on h.game = x.game and h.player = x.player and h.item_id = x.item_id""",
-        "events.level_ups": f"select gi.id as game_id, pi.id as player_id, x.level, min(x.t) as happened_at from b.level_ups x {G} {P} group by all",
-        "events.ultimates": f"select gi.id as game_id, pi.id as player_id, {nth('x.t')} as event_number, x.t as happened_at from b.ultimates x {G} {P}",
-        "events.control_wards": f"""select gi.id as game_id, pi.id as player_id, {nth("x.t, x.kind, x.spot_x, x.spot_y")} as event_number, ti.id as team_id, x.t as happened_at, x.kind,
-              {place("spot_x", "spot_y", "")} from b.control_wards x {G} {T} {P}""",
+        "events.items": events(f"""select gi.id as game_id, x.t as happened_at, pi.id as player_id, ti.id as team_id, x.kind as action, x.item_id::int as item_id,
+              case when x.kind = 'bought' then coalesce(h.at_end, false) and row_number() over (partition by x.game, x.player, x.item_id, x.kind order by x.t desc) = 1 end as is_kept
+            from b.item_trades x {G} {P} {team_of} left join (select game, player, item_id, bool_or(at_end) at_end from b.items_held group by all) h on h.game = x.game and h.player = x.player and h.item_id = x.item_id"""),
+        "events.level_ups": events(
+            f"select gi.id as game_id, min(x.t) as happened_at, pi.id as player_id, ti.id as team_id, x.level from b.level_ups x {G} {P} {team_of} group by all"
+        ),
+        "events.ultimates": events(
+            f"select gi.id as game_id, x.t as happened_at, pi.id as player_id, ti.id as team_id from b.ultimates x {G} {P} {team_of}"
+        ),
+        "events.control_wards": events(f"""select gi.id as game_id, x.t as happened_at, pi.id as player_id, ti.id as team_id, x.kind as action,
+              {place("spot_x", "spot_y", "")} from b.control_wards x {G} {T} {P}"""),
         # every status GRID sends is the Baron buff: in 2025 it had the wrong name "Bloody Petals" or none, but always came with a Baron
-        "events.buffs": f"""select gi.id as game_id, pi.id as player_id, 'baron' as kind, x.t::int as happened_at, max(case when x.until - x.t <= 200 then x.until end)::int as ended_at
-            from (select coalesce(w.player, b.player) player, b.* exclude (player) from e.buffs b left join who w on w.game = b.game and w.src = b.player) x {G} {P} group by all""",
+        "events.buffs": events(f"""select gi.id as game_id, x.t::int as happened_at, pi.id as player_id, ti.id as team_id, 'baron' as kind, max(case when x.until - x.t <= 200 then x.until end)::int as ended_at
+            from (select coalesce(w.player, b.player) player, b.* exclude (player) from e.buffs b left join who w on w.game = b.game and w.src = b.player) x {G} {P} {team_of} group by all"""),
         "events.movement": f"""select gi.id as game_id, pi.id as player_id, x.part as minute, ti.id as team_id,
               {places(f"list_transform(x.xs::double[], lambda v: v * {SX} + {AX})")} as xs, {places(f"list_transform(x.ys::double[], lambda v: 1 - (v * {SY} + {AY}))")} as ys
             from (select m.* exclude (player), coalesce(w.player, m.player) player from e.movement m left join who w on w.game = m.game and w.src = m.player) x {G} {P} join b.players b on b.game = x.game and b.player = x.player join team_id ti on ti.src = b.team""",

@@ -87,7 +87,7 @@ It has many more games, without in-game detail. Its rows share the tables of the
 
 ## PostgreSQL beside the app
 
-`backend/database/` loads the same matches into a PostgreSQL database of this app, so a new metric is one entry instead of a new export. The pages still read DuckDB. Each app has its own database and its own copy of the code: the two use the same table names and the same rules, and never read each other's data. Alembic keeps the tables, and only this repository changes them.
+`backend/database/` loads the same matches into a PostgreSQL database of this app, so a new metric is one entry instead of a new export. The pages still read DuckDB. Each app has its own database and its own copy of the code: the two use the same table names and the same rules, and never read each other's data. Alembic keeps the tables, and only this repository changes them. A table holds what GRID sends, once; leads, first dragons and tactics are views, so two numbers cannot disagree. Measured: one team takes 2 to 100 ms, all teams together up to half a second.
 
 ## Running the pipeline
 

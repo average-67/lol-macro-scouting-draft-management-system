@@ -2,7 +2,6 @@
 
 -- name: Overview
 select count(*) games, count(*) filter (where is_winner) wins, round(avg(duration_seconds)) duration_seconds, round(avg((select m.kills from team_minutes m where m.game_id = f.game_id and m.team_id = f.team_id and m.minute = 10)), 1) kills_at_10,
-  
   round(avg(dragons), 2) dragons, round(avg(barons), 2) barons
 from team_game_facts f where team = :team and (:year = 0 or year = :year);
 
@@ -25,11 +24,11 @@ from player_game_facts where team = :team and (:year = 0 or year = :year) group 
 
 -- name: Bans by and against
 select c.name champion, d.team_id = t.id by_them, d.step_number, count(*) games from teams t join team_game_facts f on f.team_id = t.id
-join draft_steps d on d.game_id = f.game_id and d.kind = 'ban' join champions c on c.id = d.champion_id
+join draft_steps d on d.game_id = f.game_id and d.action = 'ban' join champions c on c.id = d.champion_id
 where t.name = :team and (:year = 0 or f.year = :year) group by 1, 2, 3 order by games desc;
 
 -- name: First picks
-select c.name champion, count(*) games, count(*) filter (where f.is_winner) wins from team_game_facts f join draft_steps d on d.game_id = f.game_id and d.team_id = f.team_id and d.kind = 'pick'
+select c.name champion, count(*) games, count(*) filter (where f.is_winner) wins from team_game_facts f join draft_steps d on d.game_id = f.game_id and d.team_id = f.team_id and d.action = 'pick'
 join champions c on c.id = d.champion_id where f.team = :team and (:year = 0 or f.year = :year) and d.step_number in (7, 8, 9) group by 1 order by games desc;
 
 -- name: Gold lead by minute
@@ -43,7 +42,7 @@ from team_game_facts f join team_minutes m on m.game_id = f.game_id and m.team_i
 
 -- name: Lane leads
 select f.player, f.role, m.minute, count(*) games, round(avg(m.gold_lead)) gold, round(avg(m.xp_lead)) xp, round(avg(m.cs_lead)::numeric, 1) cs
-from player_game_facts f join player_minutes m on m.game_id = f.game_id and m.player_id = f.player_id
+from player_game_facts f join player_minute_facts m on m.game_id = f.game_id and m.player_id = f.player_id
 where f.team = :team and (:year = 0 or f.year = :year) and m.minute in (10, 15, 20) group by 1, 2, 3 order by 2, 1, 3;
 
 -- name: Objectives
@@ -52,7 +51,7 @@ from team_game_facts f join events.objectives o on o.game_id = f.game_id where f
 
 -- name: Control Wards on the map
 select case when w.happened_at < 840 then 'early' when w.happened_at < 1500 then 'middle' else 'late' end part, least(floor(w.x * 10), 9) square_x, least(floor(w.y * 10), 9) square_y, count(*) wards, count(distinct f.game_id) games
-from team_game_facts f join events.control_wards w on w.game_id = f.game_id and w.team_id = f.team_id and w.kind = 'placed'
+from team_game_facts f join events.control_wards w on w.game_id = f.game_id and w.team_id = f.team_id and w.action = 'placed'
 where f.team = :team and (:year = 0 or f.year = :year) and f.has_all_wards group by 1, 2, 3;
 
 -- name: Kills on the map
@@ -61,8 +60,8 @@ from team_game_facts f join events.kills k on k.game_id = f.game_id and k.killer
 where f.team = :team and (:year = 0 or f.year = :year) group by 1, 2, 3;
 
 -- name: Items of each player
-select f.player, f.champion, i.name item, e.build_order, count(*) games, round(avg(e.happened_at)) happened_at from player_game_facts f
-join events.items e on e.game_id = f.game_id and e.player_id = f.player_id join items i on i.id = e.item_id
+select f.player, f.champion, e.item, e.build_order, count(*) games, round(avg(e.happened_at)) happened_at from player_game_facts f
+join item_facts e on e.game_id = f.game_id and e.player_id = f.player_id
 where f.team = :team and (:year = 0 or f.year = :year) and e.build_order <= 3 group by 1, 2, 3, 4 order by games desc limit 100;
 
 -- name: One game, everything for the replay
@@ -76,7 +75,7 @@ select team, count(*) games, avg(is_winner::int)::real win_rate, avg(f.dragons):
 from team_game_facts f left join team_minutes m on m.game_id = f.game_id and m.team_id = f.team_id and m.minute = 10 left join team_firsts b on b.game_id = f.game_id and b.team_id = f.team_id and b.kind = 'kill' left join team_firsts w on w.game_id = f.game_id and w.team_id = f.team_id and w.kind = 'tower' where (:year = 0 or year = :year) group by 1 having count(*) >= 10 order by win_rate desc;
 
 -- name: All champions, picks and bans
-select c.name, d.kind, count(*) games, count(*) filter (where f.is_winner) wins from draft_steps d join champions c on c.id = d.champion_id
+select c.name, d.action, count(*) games, count(*) filter (where f.is_winner) wins from draft_steps d join champions c on c.id = d.champion_id
 join team_game_facts f on f.game_id = d.game_id and f.team_id = d.team_id where (:year = 0 or f.year = :year) group by 1, 2 order by games desc;
 
 -- name: Movement: where each player is before 14:00
