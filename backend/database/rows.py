@@ -55,8 +55,8 @@ LEAGUES = {
 
 
 def champion_list(s: Stage) -> str:
-    """Riot's list of champions. The night job has no files: it asks Riot, and only when a champion is new."""
-    if not s.night:
+    """Riot's list of champions. The nightly loading has no files: it asks Riot, and only when a champion is new."""
+    if not s.only_new:
         return RIOT.read_text()
     known = [
         {"key": k, "name": n, "id": p, "tags": []}
