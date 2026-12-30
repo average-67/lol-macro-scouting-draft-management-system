@@ -1,9 +1,11 @@
+import { Swords } from 'lucide-react'
 import type { ComponentProps } from 'react'
-import { type TeamChampion, useLaneCounters } from '@/api/generated'
+import { type Share, type TeamChampion, useLaneCounters } from '@/api/generated'
 import { ChampionIcon, Spells, TileArt, useSplash } from '@/components/shared/champion-icon'
 import { Hero, type PictureTile } from '@/components/shared/hero'
 import { Holds } from '@/components/shared/holds'
 import { ItemRow } from '@/components/shared/item-icon'
+import { withCounts } from '@/components/shared/share'
 import { LaneLeaders } from '@/components/shared/lane-leaders'
 import { Block, Part } from '@/components/shared/layout'
 import { PlayerName } from '@/components/shared/names'
@@ -15,9 +17,9 @@ import { useLineup } from '@/hooks/use-lineup'
 import { useLinks } from '@/hooks/use-links'
 import { ok } from '@/lib/query/api'
 import { once } from '@/lib/query/query'
-import { numberOf, shareText } from '@/lib/stats/shapes'
+import { numberOf, percentText, shareText } from '@/lib/stats/shapes'
 import { fewNote, shareTip, tip } from '@/lib/stats/tip'
-import { capitalise, clock, sampleText } from '@/lib/text/format'
+import { capitalise, clock } from '@/lib/text/format'
 import { signedText, unitCount } from '@/lib/text/units'
 
 const laneOf = (c: TeamChampion) => (c.role ? capitalise(c.role) : 'Role unknown')
@@ -31,7 +33,7 @@ export function ChampionHero({ c }: { c: TeamChampion }) {
       title={laneOf(c)}
       sub="From their own games in this window."
       name={c.champion}
-      note={`Picked in ${shareText(c.picked)}`}
+      note={withCounts(`Picked ${shareText(c.picked)}`)}
       test={<LaneLeaders champion={c.champion} role={c.role} label="Who beats it in lane?" />}
       ground={useSplash(c.champion)}
       stats={[
@@ -55,6 +57,19 @@ export function ChampionHero({ c }: { c: TeamChampion }) {
   )
 }
 
+type MetProps = { share: Share }
+
+const Met = ({ share }: MetProps) => {
+  const said = `When they met: ahead in ${shareText(share, 'games')}`
+  return (
+    <span data-tip={said} className="relative w-fit">
+      <Swords aria-hidden className="mr-1 inline size-3.5 align-[-2px]" />
+      <span aria-hidden>{percentText(share)}</span>
+      <span className="sr-only">{said}</span>
+    </span>
+  )
+}
+
 /** The two tiles beside it: who it is picked with, and who is hard for it in lane; undefined while that loads. */
 export function useBeside(c: TeamChampion) {
   const links = useLinks()
@@ -67,6 +82,7 @@ export function useBeside(c: TeamChampion) {
       page: links.champion(mate.champion),
       title: mate.champion,
       ...numberOf(mate.rate),
+      word: 'games',
       art: <TileArt name={mate.champion} />,
     },
   }))
@@ -78,8 +94,9 @@ export function useBeside(c: TeamChampion) {
         page: links.champion(hard.champion),
         title: hard.champion,
         value: signedText(hard.edge_gold),
-        sample: `gold at 15:00, ${unitCount(hard.own_games)}`,
-        league: hard.met.total ? `When they met: ahead in ${shareText(hard.met)}` : 'Never met',
+        sample: 'gold at 15:00',
+        tip: `Mean of ${unitCount(hard.own_games)}`,
+        league: hard.met.total ? <Met share={hard.met} /> : 'Never met',
         test: <Holds kind="lane_flag" />,
         art: <TileArt name={hard.champion} />,
       },
@@ -88,10 +105,10 @@ export function useBeside(c: TeamChampion) {
 }
 
 const SPLIT = [
-  { label: 'Picked', of: 'picked' },
-  { label: 'Won', of: 'won' },
-  { label: 'On blue', of: 'blue' },
-  { label: 'First pick', of: 'first_pick' },
+  { label: 'Picked', of: 'picked', fill: 'bg-(--kind-smoke)' },
+  { label: 'Won', of: 'won', fill: 'bg-(--kind-recon)' },
+  { label: 'On blue', of: 'blue', fill: 'bg-rift-blue' },
+  { label: 'First pick', of: 'first_pick', fill: 'bg-(--kind-flash)' },
 ] as const
 
 type ChampionCardProps = {
@@ -116,8 +133,8 @@ export function ChampionCard({ c, shown = 0, other }: ChampionCardProps) {
       <div className="grid gap-6">
         {other && (
           <Stats label={`${c.champion} in numbers`}>
-            {SPLIT.map(({ label, of }) => (
-              <Stat key={label} label={label} share={c[of]} />
+            {SPLIT.map(({ label, of, fill }) => (
+              <Stat key={label} label={label} share={c[of]} fill={fill} />
             ))}
           </Stats>
         )}
@@ -176,10 +193,7 @@ export function ChampionCard({ c, shown = 0, other }: ChampionCardProps) {
                 className="flex items-center gap-3 rounded-sm focus-visible:outline-2 focus-visible:outline-ring"
               >
                 <Spells name={c.champion} size={40} ultimate />
-                <Figure
-                  value={c.ultimates_per_game}
-                  sample={`a game, ${unitCount(c.detail_games)}`}
-                />
+                <Figure value={c.ultimates_per_game} sample="a game" />
               </p>
             </Part>
           )}
@@ -189,7 +203,7 @@ export function ChampionCard({ c, shown = 0, other }: ChampionCardProps) {
               note={
                 c.first_item_clock_s === null
                   ? undefined
-                  : `usually at ${clock(c.first_item_clock_s)}, ${sampleText({ count: c.first_items[0].rate.total, total: c.detail_games })}`
+                  : `usually at ${clock(c.first_item_clock_s)}`
               }
             >
               <ItemRow

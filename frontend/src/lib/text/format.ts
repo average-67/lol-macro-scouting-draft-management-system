@@ -11,19 +11,26 @@ export const clock = (seconds: number | null | undefined) => {
   return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`
 }
 
-/** "0:13 earlier" or "0:05 later" than the league, from the clocks as shown; nothing when one is missing. */
-export const clockGap = (seconds: number | null | undefined, league: number | null | undefined) => {
+/** "0:13 faster" or "0:05 slower" than the league, from the clocks as shown; nothing when one is missing. */
+export const EVENT = ['earlier', 'later'] as const
+
+export const clockGap = (
+  seconds: number | null | undefined,
+  league: number | null | undefined,
+  [less, more]: readonly [string, string] = ['faster', 'slower'],
+) => {
   if (seconds == null || league == null) return undefined
   const gap = Math.round(seconds) - Math.round(league)
   if (gap === 0) return 'same as the league'
-  return `${clock(Math.abs(gap))} ${gap < 0 ? 'earlier' : 'later'}`
+  return `${clock(Math.abs(gap))} ${gap < 0 ? less : more}`
 }
 
 export const clockLine = (
   seconds: number | null | undefined,
   league: number | null | undefined,
+  words?: readonly [string, string],
 ) => {
-  const gap = clockGap(seconds, league)
+  const gap = clockGap(seconds, league, words)
   if (!gap) return undefined
   const line = gap.startsWith('same') ? capitalise(gap) : `${gap} than the league`
   return `${line} (${clock(league)})`

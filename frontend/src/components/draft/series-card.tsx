@@ -98,7 +98,7 @@ export function SeriesStart({ l, name }: { l: Ledger; name: (s: string) => strin
       )}
       {l.new_on_stage.map((n) => (
         <p key={`${n.game_number}${n.team}`} className="mt-3 text-muted-foreground">
-          Game {n.game_number}, <TeamName slug={n.team} />: {n.new.length} of {n.picks} picks new on
+          Game {n.game_number}, <TeamName slug={n.team} />: {n.new.length}/{n.picks} picks new on
           stage
           {n.new.length > 0 && (
             <>

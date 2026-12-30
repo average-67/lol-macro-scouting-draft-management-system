@@ -2,6 +2,7 @@ import type { Trait, TraitKey } from '@/api/generated'
 import { GapBar } from '@/components/shared/gap-list'
 import { Holds } from '@/components/shared/holds'
 import { SubHead } from '@/components/shared/layout'
+import { withLeague } from '@/components/shared/league'
 import { greyClass, sampleLine } from '@/lib/stats/count'
 import { isSmall } from '@/lib/stats/shapes'
 import { gapLine, pointsLine, tip } from '@/lib/stats/tip'
@@ -20,7 +21,7 @@ const LEADS = [
 const MINUTES = [10, 15, 20] as const
 
 const RATES: Partial<Record<TraitKey, Look>> = {
-  cs_per_min_15: { label: 'Creeps a minute to 15:00', unit: '', digits: 1 },
+  cs_per_min_15: { label: 'Creeps per minute', unit: '', digits: 1 },
   damage_share: { label: 'Share of team damage', unit: '%', digits: 0, scale: 100 },
   vision_per_min: { label: 'Vision score a minute', unit: '', digits: 2 },
   wards_cleared_per_min: { label: 'Wards cleared a minute', unit: '', digits: 2 },
@@ -48,9 +49,9 @@ function gapToRole({ value, league }: Trait, look: Look) {
     : gapLine(value, league, (v) => shown(v, look), 'the role')
 }
 
-type StripProps = { t: Trait; look: Look; label?: string; named?: Trait; room?: boolean }
+type StripProps = { t: Trait; look: Look; label?: string }
 
-function Strip({ t, look, label, named, room }: StripProps) {
+function Strip({ t, look, label }: StripProps) {
   const pos = rankPos(t)
   const text = (v: number) => shown(v, look)
   return (
@@ -58,7 +59,7 @@ function Strip({ t, look, label, named, room }: StripProps) {
       data-tip={tip(
         `${look.label}: ${text(t.value)}`,
         gapToRole(t, look),
-        `Rank ${t.rank} of ${fieldOf(t)} in the role`,
+        `#${t.rank}/${fieldOf(t)} in the role`,
         sampleLine(t.played),
       )}
       tabIndex={0}
@@ -67,29 +68,26 @@ function Strip({ t, look, label, named, room }: StripProps) {
         greyClass(t.played),
       )}
     >
-      {label && <span>{label}</span>}
+      {label && <span className="font-medium">{label}</span>}
       <span
         role="img"
         aria-label={`${look.label}: rank ${t.rank} of ${fieldOf(t)} in the role`}
-        className={cn('my-1.5 block', room && 'pt-3.5')}
+        className="mb-1.5 block py-1"
       >
-        <GapBar
-          width={Math.abs(pos - 50)}
-          more={pos > 50}
-          small={isSmall(t.played)}
-          name={t === named ? 'middle rank' : undefined}
-        />
+        <GapBar width={Math.abs(pos - 50)} more={pos > 50} small={isSmall(t.played)} />
       </span>
-      <div className="flex flex-wrap items-baseline gap-x-2">
-        <span className="font-medium tabular-nums">{text(t.value)}</span>
-        {atEdge(t) && <Holds kind={t.kind} />}
-      </div>
-      <div className="text-caption text-muted-foreground tabular-nums">
-        {!look.signed && <span className="block">role {text(t.league)}</span>}
-        <span className="block">
-          rank {t.rank} of {fieldOf(t)}
+      <div className="flex flex-wrap items-baseline gap-x-2 tabular-nums">
+        <span className="font-medium">{text(t.value)}</span>
+        {!look.signed && (
+          <span className="text-caption text-muted-foreground [&_svg]:size-3.25">
+            {withLeague(`league ${text(t.league)}`)}
+          </span>
+        )}
+        <span className="ml-2">
+          #{t.rank}/{fieldOf(t)}
         </span>
-        <span className="block">{sampleText(t.played)}</span>
+        {atEdge(t) && <Holds kind={t.kind} />}
+        <span className="count text-caption text-muted-foreground">{sampleText(t.played)}</span>
       </div>
     </div>
   )
@@ -98,13 +96,13 @@ function Strip({ t, look, label, named, room }: StripProps) {
 const leadOf = (traits: Trait[], of: string, minute: number) =>
   traits.find((x) => x.trait === `${of}_diff_${minute}`)
 
-function Leads({ traits, named }: { traits: Trait[]; named?: Trait }) {
+function Leads({ traits }: { traits: Trait[] }) {
   const grid = 'grid grid-cols-3 gap-x-4 gap-y-1 @md:grid-cols-[6rem_repeat(3,minmax(0,1fr))]'
   return (
     <section aria-label="Against the lane opponent">
-      <SubHead>Lead over the lane opponent, bar: rank in the role in their league</SubHead>
-      <div className="grid gap-3">
-        <div className={cn(grid, 'font-medium')}>
+      <SubHead>Lead over the lane opponent</SubHead>
+      <div className="grid gap-7">
+        <div className={cn(grid, '-mb-4', 'font-medium')}>
           {MINUTES.map((m, i) => (
             <span key={m} className={i === 0 ? '@md:col-start-2' : undefined}>
               {m}:00
@@ -118,13 +116,7 @@ function Leads({ traits, named }: { traits: Trait[]; named?: Trait }) {
               const t = leadOf(traits, of, m)
               const label = `${name} lead at ${m}:00`
               return t ? (
-                <Strip
-                  key={m}
-                  t={t}
-                  look={{ label, unit: '', digits, signed: true }}
-                  named={named}
-                  room={MINUTES.some((other) => named && leadOf(traits, of, other) === named)}
-                />
+                <Strip key={m} t={t} look={{ label, unit: '', digits, signed: true }} />
               ) : (
                 <span key={m}>—</span>
               )
@@ -141,17 +133,14 @@ export function TraitList({ traits }: { traits: Trait[] }) {
     const look = RATES[t.trait]
     return look ? [{ t, look }] : []
   })
-  const named =
-    LEADS.flatMap(({ of }) => MINUTES.map((m) => leadOf(traits, of, m))).find(Boolean) ??
-    rates[0]?.t
   return (
     <div aria-label="Traits" className="grid gap-x-12 gap-y-6 @3xl:grid-cols-[3fr_2fr]">
-      <Leads traits={traits} named={named} />
+      <Leads traits={traits} />
       <section aria-label="Over the game">
-        <SubHead>Over the game, bar: rank in the role in their league</SubHead>
-        <div className="grid grid-cols-2 gap-x-6 gap-y-4">
+        <SubHead>Over the game</SubHead>
+        <div className="grid grid-cols-2 gap-x-6 gap-y-7">
           {rates.map(({ t, look }) => (
-            <Strip key={t.trait} t={t} look={look} label={look.label} named={named} />
+            <Strip key={t.trait} t={t} look={look} label={look.label} />
           ))}
         </div>
       </section>

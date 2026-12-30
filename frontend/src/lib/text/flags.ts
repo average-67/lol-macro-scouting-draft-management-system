@@ -1,5 +1,5 @@
 import type { AccuracyKind, AccuracyRow, Flag, Player, Trait } from '@/api/generated'
-import { percentOf, rateText } from '@/lib/stats/shapes'
+import { percentOf, percentText } from '@/lib/stats/shapes'
 
 const MEASURE: Partial<Record<AccuracyKind, { label: string; unit?: '%'; digits?: number }>> = {
   gd15: { label: 'Gold lead at 15:00', digits: 0 },
@@ -8,7 +8,7 @@ const MEASURE: Partial<Record<AccuracyKind, { label: string; unit?: '%'; digits?
   trait_vision_per_min: { label: 'Vision score a minute', digits: 2 },
   trait_wards_cleared_per_min: { label: 'Wards cleared a minute', digits: 2 },
   trait_damage_share: { label: 'Share of team damage', unit: '%', digits: 0 },
-  trait_cs_per_min_15: { label: 'Creeps a minute to 15:00' },
+  trait_cs_per_min_15: { label: 'Creeps per minute' },
   trait_cs_diff_10: { label: 'Creeps lead at 10:00' },
   trait_cs_diff_15: { label: 'Creeps lead at 15:00' },
   trait_cs_diff_20: { label: 'Creeps lead at 20:00' },
@@ -52,7 +52,7 @@ const isLead = (kind: AccuracyKind) => kind === 'gd15' || kind.includes('_diff_'
 
 export function flagValue(f: Flag) {
   const m = flagMeasure(f)
-  if (!m) return rateText(f)
+  if (!m) return percentText(f)
   const text = m.value.toLocaleString('en-US', {
     minimumFractionDigits: m.digits,
     signDisplay: isLead(f.kind) ? 'exceptZero' : 'auto',

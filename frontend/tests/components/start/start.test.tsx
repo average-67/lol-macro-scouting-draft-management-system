@@ -17,7 +17,7 @@ const r = (champion: string, count: number) => ({
 })
 
 describe('Start', () => {
-  it('shows the first three repeats of a kind with x of n', () => {
+  it('shows the first four repeats of a kind with x of n', () => {
     const names = ['Ahri', 'Jax', 'Lux', 'Zed', 'Vi']
     const h = {
       window: '2026',
@@ -26,8 +26,8 @@ describe('Start', () => {
     } as unknown as HabitsOut
     render(<RepeatsList h={h} />)
     const bans = screen.getByRole('list', { name: 'Bans that repeat' })
-    expect(within(bans).getAllByRole('listitem')).toHaveLength(3)
-    expect(within(bans).getByText('12/20')).toBeTruthy()
+    expect(within(bans).getAllByRole('listitem')).toHaveLength(4)
+    expect(within(bans).getByText(/^60%/).textContent).toBe('60% (12/20 games)')
     expect(within(bans).queryByText('Vi')).toBeNull()
   })
   it('prefers the team leagues and falls back to event slugs', () => {

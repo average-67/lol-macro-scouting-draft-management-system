@@ -26,6 +26,8 @@ export function LaneLeaders({
   role?: Role | null
   label?: string
 }) {
+  const known = useLaneCounters(champion, role ? { role } : undefined, once).data
+  if (known?.status === 200 && known.data.stronger.length === 0) return null
   return (
     <Popover.Root>
       <Popover.Trigger className="tap h-8 cursor-pointer rounded-md border border-input px-3 text-label text-muted-foreground hover:text-foreground">
@@ -83,7 +85,11 @@ function Leaders({ champion, role: start }: { champion: string; role?: Role | nu
               </span>
               <span className="font-medium">{signedText(l.edge_gold)}</span>
               <span className="xn" data-tip="Meetings where the asked champion was behind at 15:00">
-                {l.met.total > 0 ? <ShareText share={l.met} unit="games" compact /> : 'never met'}
+                {l.met.total > 0 ? (
+                  <ShareText share={l.met} unit="games" percent compact />
+                ) : (
+                  'never met'
+                )}
               </span>
             </li>
           ))}

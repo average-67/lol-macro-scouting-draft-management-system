@@ -20,6 +20,7 @@ from lol_draft.schemas.economy import (
 from lol_draft.schemas.enums import Role, Trend
 from lol_draft.services.levels import Levels
 from lol_draft.services.objectives import K, Mean, Scope, line
+from lol_draft.services.players import current
 
 if TYPE_CHECKING:
     from sqlalchemy import Connection
@@ -68,7 +69,7 @@ def _in(seats: list[Row], rows: list[Row]) -> list[Row]:
 
 
 # a substitute can leave two players on one role in a game: such pairs say nothing
-def lanes(seats: list[Row], mine: list[Row], team: str) -> list[RoleLane]:
+def lanes(seats: list[Row], mine: list[Row], team: str, five: dict[str, str]) -> list[RoleLane]:
     counts = Counter((p["game"], p["team"], p["role"]) for p in seats)
     lane: dict[tuple[str, str], list[Row]] = {}  # (game, role) -> its single-seat players
     for p in seats:
@@ -84,6 +85,7 @@ def lanes(seats: list[Row], mine: list[Row], team: str) -> list[RoleLane]:
             for p in seated
             for o in seated
             if p["team"] == team != o["team"]
+            and p["player"] == five.get(role)
             and p["gold_15"] is not None
             and o["gold_15"] is not None
         ]
@@ -97,20 +99,19 @@ def _cs(rows: list[Row]) -> float | None:
     return mean_of(values, 2)
 
 
-def players(mine: list[Row], league: list[Row], team: str, levels: Levels) -> list[PlayerLine]:
+def players(
+    mine: list[Row], league: list[Row], five: dict[str, str], levels: Levels
+) -> list[PlayerLine]:
     out = []
     for role in ROLES:
-        in_role = [p for p in mine if p["team"] == team and p["role"] == role]
-        if not in_role:
+        own = [p for p in mine if p["role"] == role and p["player"] == five.get(role)]
+        if not own:
             continue
-        counts = Counter((p["player"], p["name"]) for p in in_role)
-        (pid, name), _ = min(counts.items(), key=lambda kv: (-kv[1], kv[0][1] or ""))
-        own = [p for p in in_role if p["player"] == pid]
         base = [p for p in league if p["role"] == role]
         out.append(
             PlayerLine(
                 role=Role(role),
-                name=name,
+                name=own[-1]["name"],
                 games=len(own),
                 cs_per_min_15=_cs(own),
                 league_cs_per_min_15=_cs(base),
@@ -167,13 +168,15 @@ def build(conn: Connection, team: str, window: str, part: Part = WHOLE) -> Econo
     if s.last is None or not s.mine:
         return None
     seats = detail_player_rows(conn, window)
+    five = current(conn, team, window)
+    own = [p for p in _in(seats, s.mine) if p["team"] == team]
     return EconomyOut(
         gd15=gd15(s.mine),
         ladder=ladder(s.mine, s.league, gold_leads(conn, window)),
         control_wards=control_wards(s.mine, s.league),
         outer_plates=outer_plates(s.mine, s.league),
-        roles=lanes(_in(seats, s.rows), s.mine, team),
-        players=players(_in(seats, s.mine), _in(seats, s.league), team, Levels(conn, team, window)),
+        roles=lanes(_in(seats, s.rows), s.mine, team, five),
+        players=players(own, _in(seats, s.league), five, Levels(conn, team, window)),
     )
 
 

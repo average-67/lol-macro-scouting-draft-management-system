@@ -168,7 +168,7 @@ export function seriesLine(state: SeriesStatus, name: (s: string) => string) {
     .join(', ')
   return state.over
     ? `Series over, ${score}`
-    : `Game ${state.game_number} of ${state.best_of}: ${score}`
+    : `Game ${state.game_number}/${state.best_of}: ${score}`
 }
 
 export type PoolTable = {

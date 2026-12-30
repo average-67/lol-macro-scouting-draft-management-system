@@ -1,3 +1,4 @@
+import { Coins, UserRound } from 'lucide-react'
 import type { EconomyOut, Share } from '@/api/generated'
 import { GapChart, type GapStep } from '@/components/shared/gap-chart'
 import { GapList, type GapItem } from '@/components/shared/gap-list'
@@ -12,9 +13,9 @@ import { sampleLine } from '@/lib/stats/count'
 import { countText, GREY_UNDER, numberOf, percent, solid } from '@/lib/stats/shapes'
 import { fewNote, gapLine, tip } from '@/lib/stats/tip'
 import { capitalise, sampleText } from '@/lib/text/format'
+import { ChampionIcon } from '@/components/shared/champion-icon'
 import { mainOf, useFive } from '@/hooks/use-five'
 import { useLineup } from '@/hooks/use-lineup'
-import { useTeamName } from '@/hooks/use-teams'
 import { gapInThousands, signedText, unitCount } from '@/lib/text/units'
 
 const two = (v: number) => v.toFixed(2)
@@ -27,6 +28,13 @@ function aheadLine(ahead?: Share) {
   return `They are ${lean > 0 ? 'ahead' : 'behind'} at 15:00 more often than not.`
 }
 
+const IN_GOLD = (
+  <>
+    <Coins aria-hidden className="mr-1 inline size-3.5 align-[-2px]" />
+    gold
+  </>
+)
+
 /** Their gold at 15:00, on the champion of the lane that wins the most. */
 function GoldHero({ e }: { e: EconomyOut }) {
   const { gd15, control_wards: wards, outer_plates: plates } = e
@@ -34,18 +42,27 @@ function GoldHero({ e }: { e: EconomyOut }) {
   const best = e.roles
     .filter((r) => r.gold_diff_15 !== null)
     .toSorted((a, b) => b.gold_diff_15! - a.gold_diff_15!)[0]
+  const ahead = gd15 && numberOf(gd15.ahead_in)
   return (
     <Hero
       mark="gold"
       title="How is their early gold?"
       lead="Mean gold lead at 15:00. The league's is 0."
-      sub="Turret plates and control wards are averages over the games with a value, beside the league's."
+      sub={`${gd15 ? `Mean of ${sampleText(gd15.games)}. ` : ''}Turret plates and control wards are averages over the games with a value, beside the league's.`}
       name={gd15?.gold_at_15 != null ? `${signedText(gd15.gold_at_15)} gold` : 'Too few games'}
-      note={gd15 && `at 15:00, mean of ${sampleText(gd15.games)}`}
+      note={gd15 && `at 15:00`}
       test={gd15 && <Holds kind={gd15.kind ?? 'gd15'} />}
       ground={useSplash(mainOf(five, best?.role))}
       stats={[
-        ...(gd15 ? [{ label: 'Ahead at 15:00', ...numberOf(gd15.ahead_in) }] : []),
+        ...(ahead
+          ? [
+              {
+                label: 'Ahead at 15:00',
+                ...ahead,
+                ...(!ahead.few && { sample: IN_GOLD, tip: ahead.sample }),
+              },
+            ]
+          : []),
         ...(plates?.plates_per_game != null
           ? [
               {
@@ -87,7 +104,6 @@ const goldSteps = (ladder: EconomyOut['ladder']): GapStep[] =>
         label: `${l.minute} min`,
         gap,
         text: gapInThousands(gap),
-        amount: countText(l.games.count),
         few: l.games.count < GREY_UNDER,
         tip: tip(
           `${l.minute} min: ${signedText(own)} gold`,
@@ -110,16 +126,34 @@ const RoleName = ({ name, role }: RoleNameProps) => (
 )
 
 type Lineup = ReturnType<typeof useLineup>
+type Five = ReturnType<typeof useFive>
 
-const laneGaps = ({ roles, players }: EconomyOut, player: Lineup['player']): GapItem[] =>
+const pictureOf = (champion?: string) =>
+  champion ? (
+    <ChampionIcon name={champion} size={40} className="rounded-full" />
+  ) : (
+    <span
+      aria-hidden
+      className="grid size-10 shrink-0 place-items-center rounded-full bg-track text-muted-foreground"
+    >
+      <UserRound className="size-5" />
+    </span>
+  )
+
+const laneGaps = (
+  { roles, players }: EconomyOut,
+  player: Lineup['player'],
+  five: Five,
+): GapItem[] =>
   roles.flatMap((r) => {
-    const laner = players.find((p) => p.role === r.role && p.games >= r.games)
+    const laner = players.find((p) => p.role === r.role)
     return r.gold_diff_15 === null
       ? []
       : [
           {
             key: r.role,
             link: laner && player(laner.name),
+            icon: pictureOf(mainOf(five, r.role)),
             label: laner ? (
               <RoleName name={laner.name} role={r.role} />
             ) : (
@@ -131,7 +165,7 @@ const laneGaps = ({ roles, players }: EconomyOut, player: Lineup['player']): Gap
             games: unitCount(r.games),
             small: r.games < GREY_UNDER,
             tip: tip(
-              capitalise(r.role),
+              laner ? `${laner.name}, ${r.role}` : capitalise(r.role),
               `${signedText(r.gold_diff_15)} gold on the lane opponent at 15:00`,
               `Mean of ${unitCount(r.games)}${fewNote(r.games)}`,
             ),
@@ -139,7 +173,7 @@ const laneGaps = ({ roles, players }: EconomyOut, player: Lineup['player']): Gap
         ]
   })
 
-const farmGaps = (players: EconomyOut['players'], to: Lineup['player']): GapItem[] =>
+const farmGaps = (players: EconomyOut['players'], to: Lineup['player'], five: Five): GapItem[] =>
   players.flatMap((p) => {
     const { cs_per_min_15: own, league_cs_per_min_15: league } = p
     if (own === null || league === null) return []
@@ -148,6 +182,7 @@ const farmGaps = (players: EconomyOut['players'], to: Lineup['player']): GapItem
       {
         key: p.role,
         link: to(p.name),
+        icon: pictureOf(mainOf(five, p.name)),
         label: <RoleName name={p.name} role={p.role} />,
         value: own,
         league,
@@ -156,7 +191,7 @@ const farmGaps = (players: EconomyOut['players'], to: Lineup['player']): GapItem
         games: unitCount(p.games),
         small: p.games < GREY_UNDER,
         tip: tip(
-          `${p.name}: ${cs(own)} creeps a minute to 15:00`,
+          `${p.name}: ${cs(own)} creeps per minute, first 15 minutes`,
           gapLine(own, league, cs),
           `Mean of ${unitCount(p.games)}${fewNote(p.games)}`,
         ),
@@ -165,8 +200,8 @@ const farmGaps = (players: EconomyOut['players'], to: Lineup['player']): GapItem
   })
 
 export function EconomyBody({ e }: { e: EconomyOut }) {
-  const team = useTeamName()
   const { player } = useLineup()
+  const five = useFive()
   return (
     <Bento page="economy">
       <Tile id="answer" span={8} tall narrow="row">
@@ -179,7 +214,7 @@ export function EconomyBody({ e }: { e: EconomyOut }) {
           lead="Right of the line: ahead of the lane opponent at 15:00."
           sub="Mean gold against the opposing laner at 15:00, over the games with a value."
         >
-          <GapList name="even" least={200} items={laneGaps(e, player)} />
+          <GapList least={200} items={laneGaps(e, player, five)} />
         </Block>
       </Tile>
       <Tile id="farm" span={6}>
@@ -187,10 +222,10 @@ export function EconomyBody({ e }: { e: EconomyOut }) {
           mark="camp"
           title="Who farms more than the league?"
           test={<Holds kind="cs15" />}
-          lead="Creeps a minute. Right of the line: more than the league in the role."
-          sub="Creeps a minute to 15:00, each role's main player. Roles with under 2 games are left out."
+          lead="Creeps per minute. Right of the line: more than the league in the role."
+          sub="Minions and monsters killed per minute in the first 15 minutes, by the current five. Roles with under 2 games are left out."
         >
-          <GapList items={farmGaps(e.players, player)} />
+          <GapList items={farmGaps(e.players, player, five)} />
         </Block>
       </Tile>
       {e.ladder.length > 0 && (
@@ -199,14 +234,12 @@ export function EconomyBody({ e }: { e: EconomyOut }) {
             mark="gold"
             title="How does their gold lead grow?"
             test={e.gd15 && <Holds kind={e.gd15.kind ?? 'gd15'} />}
-            lead="Dot above the line: ahead. Under each minute: the games counted."
+            lead="Dot above the line: ahead."
             sub="Mean gold lead at each checkpoint. Checkpoints under 2 games are left out."
           >
             <GapChart
-              names={[team, 'League']}
               steps={goldSteps(e.ladder)}
               least={400}
-              caption={`Games with a value, of ${countText(e.ladder[0].games.total)}`}
               axis="Minute of the game"
               few="games"
             />
@@ -218,7 +251,7 @@ export function EconomyBody({ e }: { e: EconomyOut }) {
           <Block
             mark="level"
             title="Who levels early?"
-            lead="Left of the line: earlier than the league in the role."
+            lead="Left of the line: faster than the league in the role."
             sub="Median time each role's main player reaches the level, over the games they did."
           >
             <LevelTimes

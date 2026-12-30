@@ -84,7 +84,6 @@ export function Players({ s, game, team }: MatchPartProps) {
       {!theirs.pending && !other && (
         <Note>The players of {name(s.opponent)} are not in the data.</Note>
       )}
-      <Note>Kills, deaths and gold of a single game are not in the data.</Note>
     </div>
   )
 }

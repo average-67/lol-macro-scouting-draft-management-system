@@ -11,7 +11,7 @@ import { usePageSearch, useRouteTeam } from '@/hooks/use-teams'
 import { itemImage } from '@/lib/game/ddragon'
 import { teamTarget } from '@/lib/nav/nav'
 import { numberOf, percent, solid } from '@/lib/stats/shapes'
-import { capitalise, clock, clockGap, sampleText } from '@/lib/text/format'
+import { clock, clockGap, sampleText, capitalise } from '@/lib/text/format'
 import { unitCount } from '@/lib/text/units'
 
 const CLEAR_GAP = 30 // seconds
@@ -129,7 +129,7 @@ export function FirstItemHero({ top, games }: { top?: Gap; games: number }) {
       ]}
     >
       {Math.abs(gap) < CLEAR_GAP
-        ? `No first item of theirs comes ${clock(CLEAR_GAP)} earlier or later than the league’s.`
+        ? `No first item of theirs comes ${clock(CLEAR_GAP)} faster or slower than the league’s.`
         : `Finishes a first item ${clockGap(own, league)} than the league.`}
     </Hero>
   )
@@ -146,9 +146,10 @@ export function GapTile({ p, own, league }: Gap) {
       call={{
         page: teamTarget(team, 'players', { window, player: p.name }),
         title: p.name,
-        value: clockGap(own, league) ?? clock(own),
-        sample: `${clock(own)}, league ${clock(league)}`,
-        league: sampleText(p.first_item_games),
+        value: clock(own),
+        league: `league ${clock(league)}`,
+        sample: clockGap(own, league) || '',
+        tip: sampleText(p.first_item_games),
         art: champion && <TileArt name={champion} />,
       }}
     />

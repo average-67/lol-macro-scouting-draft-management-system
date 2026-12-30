@@ -136,7 +136,7 @@ const TESTS: Record<AccuracyKind, Test> = {
   },
   gd15: team('Gold lead at 15:00'),
   cs15: {
-    name: 'Creeps a minute to 15:00',
+    name: 'Creeps per minute to 15:00',
     right: 'Held when a player above or below their role in earlier games stayed so in later ones.',
     on: 'games of one player',
     guess: SAME_RECORD.replace('teams', 'players of teams'),
@@ -207,7 +207,7 @@ const TESTS: Record<AccuracyKind, Test> = {
   trait_vision_per_min: player('Vision score a minute'),
   trait_wards_cleared_per_min: player('Wards cleared a minute'),
   trait_damage_share: player('Share of team damage'),
-  trait_cs_per_min_15: player('Creeps a minute to 15:00'),
+  trait_cs_per_min_15: player('Creeps per minute to 15:00'),
   trait_cs_diff_10: player('Creeps lead at 10:00'),
   trait_cs_diff_15: player('Creeps lead at 15:00'),
   trait_cs_diff_20: player('Creeps lead at 20:00'),

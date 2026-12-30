@@ -1,3 +1,4 @@
+import { withLeague } from '@/components/shared/league'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import { MapKind, type MapOut, useMaps } from '@/api/generated'
@@ -36,7 +37,7 @@ function Controls({ kind, mode, set }: ControlsProps) {
       />
       <Seg
         label="View"
-        options={MODES}
+        options={MODES.map(([mode, text]) => [mode, withLeague(text)] as const)}
         value={mode}
         onChange={(v) => set({ view: v === 'density' ? undefined : v })}
       />

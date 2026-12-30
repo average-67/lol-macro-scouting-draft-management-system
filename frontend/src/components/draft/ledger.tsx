@@ -14,7 +14,7 @@ import { ChampionPicture } from '@/components/shared/champion-picture'
 import { ChampionName, PlayerName, TeamName } from '@/components/shared/names'
 import { Holds } from '@/components/shared/holds'
 import { openComfort } from '@/lib/draft/series'
-import { xOfN } from '@/lib/stats/shapes'
+import { percentText } from '@/lib/stats/shapes'
 import { gamesLine, tip } from '@/lib/stats/tip'
 import { signedText, unitCount } from '@/lib/text/units'
 
@@ -44,7 +44,7 @@ export function ComfortLeft({ l }: { l: Ledger }) {
             title={<TeamName slug={team} />}
             note={
               l.coverage[team] &&
-              `${l.coverage[team].filled} of ${l.coverage[team].total} slots covered`
+              `${l.coverage[team].filled}/${l.coverage[team].total} slots covered`
             }
           >
             <ul className="divide-y divide-border border-y border-border">
@@ -131,7 +131,9 @@ export function LaneAnswers({ l, us, them }: SidesProps) {
                         <ChampionIcon name={o.champion} size={20} />
                         <ChampionName name={o.champion} of={other(a.team)} />{' '}
                         <span className="font-medium">{signedText(o.edge_gold)}</span>
-                        <span className="xn">{o.met.total > 0 ? xOfN(o.met) : 'never met'}</span>
+                        <span className="xn">
+                          {o.met.total > 0 ? percentText(o.met) : 'never met'}
+                        </span>
                       </li>
                     ))}
                     {a.open.length === 0 && <li className="text-faint">none open</li>}

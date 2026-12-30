@@ -178,7 +178,7 @@ describe('series ledger helpers', () => {
       { team: 'a', players: [{ player: 'P', games: { 1: open(9), 2: open(7) } }] },
     ])
     const state = { best_of: 3, game_number: 2, over: false, wins: { a: 1, b: 0 } }
-    expect(seriesLine(state, (s) => s.toUpperCase())).toBe('Game 2 of 3: A 1, B 0')
+    expect(seriesLine(state, (s) => s.toUpperCase())).toBe('Game 2/3: A 1, B 0')
     expect(seriesLine({ ...state, over: true }, (s) => s)).toBe('Series over, a 1, b 0')
   })
 })

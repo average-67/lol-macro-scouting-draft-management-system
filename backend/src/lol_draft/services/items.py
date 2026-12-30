@@ -8,6 +8,7 @@ from lol_draft.core.samples import median_of
 from lol_draft.schemas.enums import Role
 from lol_draft.schemas.items import Item, ItemCount, ItemPair, ItemsOut, PlayerItems, RuneSeen
 from lol_draft.services.builds import build_rows, league_builds
+from lol_draft.services.players import current
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -79,9 +80,10 @@ def _player(role: str, mine: list[Row], league: list[Row]) -> PlayerItems:
 
 
 def build(conn: Connection, team: str, window: str) -> ItemsOut | None:
+    five = current(conn, team, window)
     seats: dict[tuple[str, str], list[Row]] = defaultdict(list)
     for r in build_rows(conn, window).values():
-        if r["team"] == team and r["role"]:
+        if r["team"] == team and r["role"] and r["player"] == five.get(r["role"]):
             seats[r["role"], r["player"]].append(r)
     if not seats:
         return None

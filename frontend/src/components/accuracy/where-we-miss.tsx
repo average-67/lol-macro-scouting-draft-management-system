@@ -9,12 +9,12 @@ import { tip } from '@/lib/stats/tip'
 const HIT = 'hit'
 const NAME = { [HIT]: 'In our five names', ...MISS } as const
 const FILL = {
-  [HIT]: 'bg-chart-1 text-primary-foreground',
-  close: 'bg-chart-2 text-background',
-  new_to_player: 'bg-chart-5 text-primary-foreground',
-  rare_ban: 'bg-chart-1/35 text-foreground',
-  unseen: 'bg-chart-2/35 text-foreground',
-  other: 'bg-chart-5/35 text-foreground',
+  [HIT]: 'bg-chart-1',
+  close: 'bg-chart-2',
+  new_to_player: 'bg-(--kind-smoke)',
+  rare_ban: 'bg-(--kind-stall)',
+  unseen: 'bg-(--kind-placeable)',
+  other: 'bg-(--kind-other)',
 } as const
 const ENDS = [HIT, ...missReasons] as const
 
@@ -68,8 +68,8 @@ export function WhereWeMiss({ steps }: Pick<AccuracyOut, 'steps'>) {
                 })}
               />
               <span className="sm:text-right">
-                <strong>{percentText(hit.steps)}</strong>{' '}
-                <span className="xn">{fraction(hit.steps)}</span>
+                <strong data-count={fraction(hit.steps)}>{percentText(hit.steps)}</strong>{' '}
+                <span className="count xn">{fraction(hit.steps)}</span>
               </span>
             </li>
           )

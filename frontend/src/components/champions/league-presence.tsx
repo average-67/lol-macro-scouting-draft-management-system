@@ -26,7 +26,7 @@ export function LeaguePresence({ team }: { team: string }) {
   const { pick: patch = '', setPick: setPatch } = usePick('patch')
   const f = ok(useFilterValues(team).data)
   const leagues = leaguesOf(f?.leagues ?? [], f?.events ?? [])
-  const chosen = league === EVERY ? '' : (league ?? leagues[0] ?? '')
+  const chosen = league === EVERY ? '' : (league ?? '')
   const q = usePresence({ league: chosen || undefined, patch: patch || undefined })
   const p = ok(q.data)
   const rows = [...(p?.champions ?? [])]
@@ -48,7 +48,7 @@ export function LeaguePresence({ team }: { team: string }) {
             label="League"
             value={chosen}
             options={leagues.map((l) => ({ value: l, label: l }))}
-            onChange={(l) => setLeague(l || EVERY)}
+            onChange={setLeague}
           />
           <Select
             label="Patch"

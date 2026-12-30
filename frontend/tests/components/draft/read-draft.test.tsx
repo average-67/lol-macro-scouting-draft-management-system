@@ -52,7 +52,7 @@ describe('game grid', () => {
       />,
     )
     const [one, two] = [...screen.getByRole('list', { name: 'By game' }).children]
-    expect(one.textContent).toBe('Game 1 9 gamesAzir\u00a056%5/9Other picks1/9')
+    expect(one.textContent).toMatch(/^Game 1 9 gamesAzir.*56%.*Other picks.*11%/)
     expect(two.textContent).toBe('Game 2 Other picks—')
     expect(
       within(one as HTMLElement)
@@ -91,6 +91,6 @@ it('names a game only with 8 or more games where the champion was open', () => {
     team: [rate(9, 12), rate(5, 10), rate(2, 4), rate(0, 0), rate(0, 0)],
   } as unknown as BucketRow
   expect(fearlessSentence([row])).toBe(
-    'Their most picked or banned champion: Azir in game 1 (9 of 12 games where it was open).',
+    'Their most picked or banned champion: Azir in game 1 (9/12 games where it was open).',
   )
 })

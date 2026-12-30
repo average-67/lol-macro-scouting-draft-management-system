@@ -131,7 +131,7 @@ it('puts the chosen game and the champion picked first in the hero', () => {
   render(<Look />)
   const under = (label: string) => screen.getByText(label).nextSibling!.textContent
   expect(under('Game 1')).toBe('Lostred side, first pick')
-  expect(under('First objectives')).toBe('2/3herald and grubs')
+  expect(under('First objectives')).toBe('67%herald and grubs')
   expect(under('Patch')).toBe('16.17')
   expect(screen.getByText('Picked first:').parentElement!.textContent).toBe('Picked first: Jinx')
   expect(document.querySelector('img')!.getAttribute('src')).toBe('/splash/Jinx')

@@ -195,6 +195,7 @@
   --primary: #0be0cf;
   --primary-foreground: #05080c;
   --accent-text: #0be0cf;
+  --accent-photo: #0be0cf;
   --accent-tint: rgb(11 224 207 / 0.12);
   --brand: #0be0cf;
   --brand-2: #eef0f3;
@@ -208,6 +209,14 @@
   --chart-3: #2ee6c5;
   --positive: #5bd68a;
   --chart-5: var(--ink-9);
+  --kind-smoke: #419aef;
+  --kind-flash: #b99b0f;
+  --kind-stall: #c05f2f;
+  --kind-recon: #1bba73;
+  --kind-placeable: #8664ea;
+  --kind-wall: #1c8c77;
+  --kind-ultimate: #cc60bc;
+  --kind-other: var(--ink-11);
   --ring: #dfc590;
   --negative: #f59896;
   --hard: #000000;
@@ -249,6 +258,14 @@ html[data-game="lol"][data-theme="light"] {
   --chart-2: #735520;
   --chart-3: #086456;
   --chart-5: var(--ink-9);
+  --kind-smoke: #3a60da;
+  --kind-flash: #9c7c00;
+  --kind-stall: #804908;
+  --kind-recon: #3c824d;
+  --kind-placeable: #8560e0;
+  --kind-wall: #22857c;
+  --kind-ultimate: #b13ea0;
+  --kind-other: var(--ink-9);
   --ring: #7a5c24;
   --positive: #17583a;
   --negative: #8f2819;
@@ -379,8 +396,7 @@ html[data-pointer] :is(:focus-visible, :focus-within):not(input, textarea, :has(
 html[data-motion="reduce"] *, html[data-motion="reduce"] *::before, html[data-motion="reduce"] *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0s !important; transition-delay: 0s !important; scroll-behavior: auto !important; }
 html[data-size="large"] { --fs: 1.125; }
 html[data-size="larger"] { --fs: 1.25; }
-/* links inside running text are underlined so colour is not the only cue */
-main :is(p, li) a:is(:not([class]), [class='active']) { text-decoration: underline 1px; text-underline-offset: 3px; }
+main :is(p, li) a:is(:not([class]), [class='active']) { color: var(--accent-text); }
 
 @media print {
   @page {

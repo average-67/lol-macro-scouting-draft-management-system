@@ -1,3 +1,4 @@
+import { ROLES } from '@/lib/draft/series'
 import { useState } from 'react'
 import type { Ledger } from '@/api/generated'
 import { ChampionIcon } from '@/components/shared/champion-icon'
@@ -5,7 +6,6 @@ import { Holds } from '@/components/shared/holds'
 import { Block, Part } from '@/components/shared/layout'
 import { PlayerName } from '@/components/shared/names'
 import { Button } from '@/components/ui/button'
-import { ROLES } from '@/lib/draft/series'
 import { cn } from '@/lib/utils'
 
 const LIKELIEST = 3

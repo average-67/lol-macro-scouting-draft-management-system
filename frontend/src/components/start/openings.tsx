@@ -14,7 +14,7 @@ export function StartsBlock({ h }: { h: HabitsOut }) {
     <Block
       mark="nexus"
       title="Which start do they take?"
-      lead="Bar past the line: more often than the league."
+      lead="Bar past the line: more often than the league. Dark part: games they lost."
       sub="Side and pick order at the start of each game, out of all their games."
     >
       <BarList
@@ -24,6 +24,7 @@ export function StartsBlock({ h }: { h: HabitsOut }) {
           label: START(s),
           share: s.rate,
           ref: s.league,
+          won: s.won,
           hint: s.won.total > 0 ? `Won: ${gamesLine(s.won)}` : undefined,
         }))}
       />

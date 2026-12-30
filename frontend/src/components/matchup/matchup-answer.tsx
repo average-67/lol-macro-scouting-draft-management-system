@@ -8,7 +8,9 @@ import { useLinks } from '@/hooks/use-links'
 import { usePageSearch } from '@/hooks/use-teams'
 import { teamTarget } from '@/lib/nav/nav'
 import { numberOf } from '@/lib/stats/shapes'
+import { tip } from '@/lib/stats/tip'
 import { capitalise } from '@/lib/text/format'
+import { unitCount } from '@/lib/text/units'
 
 export type Slugs = { team: string; opponent: string }
 
@@ -76,8 +78,11 @@ export function MatchupHero({ theirs, ...both }: MatchupHeroProps) {
                 label: 'Chance a game',
                 value: `${m.win.chance}%`,
                 test: <Holds kind={m.win.kind ?? 'win_estimate'} />,
-                sample: `${team}, from ${played(slugs.team)} and ${played(slugs.opponent)} games`,
-                tip: `Chance that ${team} wins one game: ${m.win.blue}% on blue, ${m.win.red}% on red`,
+                sample: team,
+                tip: tip(
+                  `Chance that ${team} wins one game: ${m.win.blue}% on blue, ${m.win.red}% on red`,
+                  `From ${unitCount(played(slugs.team))} of ${team} and ${unitCount(played(slugs.opponent))} of ${opponent}`,
+                ),
               },
             ]
           : []),

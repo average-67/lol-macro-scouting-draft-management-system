@@ -10,9 +10,9 @@ const EDGES: Partial<Record<TraitKey, { top: string; bottom?: string; what: stri
     bottom: 'Behind in lane gold',
     what: 'Gold lead at 15:00',
   },
-  cs_diff_15: { top: 'Wins lane creeps', bottom: 'Behind in creeps', what: 'Creep lead at 15:00' },
+  cs_diff_15: { top: 'Wins lane creeps', bottom: 'Behind in creeps', what: 'Creeps lead at 15:00' },
   xp_diff_15: { top: 'Levels ahead', bottom: 'Levels behind', what: 'Experience lead at 15:00' },
-  cs_per_min_15: { top: 'Farms fast', bottom: 'Farms little', what: 'Creeps a minute at 15:00' },
+  cs_per_min_15: { top: 'Farms fast', bottom: 'Farms little', what: 'Creeps per minute' },
   damage_share: { top: 'Big share of damage', what: 'Share of team damage' },
   vision_per_min: { top: 'High vision score', bottom: 'Low vision score', what: 'Vision score' },
   wards_cleared_per_min: { top: 'Clears wards', what: 'Wards cleared' },
@@ -31,7 +31,7 @@ export function knownFor(p: Player) {
       ? [
           {
             label,
-            why: tip(`${words.what}: rank ${t.rank} of ${fieldOf(t)} in the role`, xOfN(t.played)),
+            why: tip(`${words.what}: #${t.rank}/${fieldOf(t)} in the role`, xOfN(t.played)),
           },
         ]
       : []

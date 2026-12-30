@@ -977,7 +977,7 @@ export interface LevelClock {
 }
 
 /**
- * The team's main player in one role, against the league's players in that role.
+ * The team's current player in one role, against the league's players in that role.
  */
 export interface PlayerLine {
   /** Their CS per minute at 15:00; null under 2 games. */
@@ -988,17 +988,17 @@ export interface PlayerLine {
   league_cs_per_min_15: number | null;
   /** When they reached level 6, 11 and 16, over their games in this role only (/players counts every role); empty without a game with in-game detail. */
   levels?: LevelClock[];
-  /** The player with most games in the role in scope. */
+  /** The player of the team's latest game in the role. */
   name: string;
   /** The role. */
   role: Role;
 }
 
 /**
- * The team's lane gold at 15:00 in one role against the opposing laner.
+ * The current player's lane gold at 15:00 in one role against the opposing laner.
  */
 export interface RoleLane {
-  /** Games with a gold value at 15:00. */
+  /** That player's games with a gold value at 15:00. */
   games: number;
   /** Mean gold against the opposing laner; null under 2 games. */
   gold_diff_15: number | null;
