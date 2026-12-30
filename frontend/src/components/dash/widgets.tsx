@@ -19,11 +19,12 @@ import { useLinks } from '@/hooks/use-links'
 import type { GlyphName } from '@/lib/game/glyphs'
 import { teamTarget } from '@/lib/nav/nav'
 import { ok } from '@/lib/query/api'
-import { seriesCard, shareCard, shareRow } from '@/lib/stats/tip-cards'
+import type { TipCard } from '@/lib/stats/tip'
+import { seriesCard, shareCard } from '@/lib/stats/tip-cards'
 import { firstCard, rankRow } from '@/lib/stats/tip-rows'
 import { capitalise, sampleText } from '@/lib/text/format'
 import { signedText, unitCount } from '@/lib/text/units'
-import { countText, isSmall, live } from '@/lib/stats/shapes'
+import { isSmall, live } from '@/lib/stats/shapes'
 
 /** The filters of the page, as the endpoints take them. */
 type Cut = PlayersParams
@@ -81,25 +82,18 @@ const FIRST_TILES: Partial<Record<FirstThing, { mark: GlyphName; label: string }
   grubs: { mark: 'grubs', label: 'First grubs' },
 }
 
-const championCard = (c: HabitsOut['champions'][number], five: Player[]) =>
-  shareCard(c.champion, c.picked, {
-    sub: 'Games picked',
-    league: c.league,
-    look: 'bg-chart-1',
-    rows: [
-      shareRow('Won', c.won),
-      shareRow('Banned against them', c.banned_against),
-      ...five
-        .flatMap((p) =>
-          p.champions
-            .filter((x) => x.champion === c.champion && x.games.count > 0)
-            .map((x) => ({ name: p.name, games: x.games.count })),
-        )
-        .toSorted((a, b) => b.games - a.games)
-        .slice(0, 2)
-        .map((p) => ({ name: `Games by ${p.name}`, value: countText(p.games) })),
-    ],
-  })
+const championCard = (champion: string, five: Player[]): TipCard => ({
+  title: champion,
+  rows: five
+    .flatMap((p) =>
+      p.champions
+        .filter((x) => x.champion === champion && x.games.count > 0)
+        .map((x) => ({ name: p.name, games: x.games.count })),
+    )
+    .toSorted((a, b) => b.games - a.games)
+    .slice(0, 3)
+    .map((p) => ({ name: p.name, value: unitCount(p.games) })),
+})
 
 const COUNTS = [
   { name: 'Picked', look: 'bg-chart-1' },
@@ -132,7 +126,12 @@ export function Champions({ h, team, cut }: OverviewProps & TeamProps) {
           values: [c.picked, c.banned_against].map((s) => s.count),
           onTop: [c.picked.count - c.won.count],
           go: links.champion(c.champion),
-          tip: championCard(c, five),
+          tip: championCard(c.champion, five),
+          barTips: [
+            shareCard('Picked', c.picked, { league: c.league }),
+            shareCard('Banned against them', c.banned_against),
+          ],
+          noteTip: shareCard('Won', c.won),
           picture: <ChampionIcon name={c.champion} size={40} className="rounded-full" />,
           name: c.champion,
           note: <WonRate won={c.won} />,
