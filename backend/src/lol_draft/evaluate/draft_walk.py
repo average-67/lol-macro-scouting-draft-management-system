@@ -38,6 +38,7 @@ def evaluate(
     locks: dict[str, set[str]] = defaultdict(set)
     bans: dict[tuple[str, str], set[str]] = defaultdict(set)
     last: dict[str, tuple[str, dict[str, str]]] = {}  # team -> series, role -> player of its game
+    before: dict[str, tuple[tuple[str, str | None], ...]] = {}  # series -> its latest draft
     lanes = lane_gold(t.players)
     lane_cuts = LaneCuts(t.players)
     score = Score()
@@ -70,6 +71,7 @@ def evaluate(
                     lanes.get(game["game"], {}),
                     lane_cuts.before(day),
                     game["game_number"],
+                    before.get(series, ()),
                 )
                 score_game(drafter, played, score)
             seats_now: dict[str, dict[str, str]] = {}
@@ -80,6 +82,7 @@ def evaluate(
                         seats_now.setdefault(a["team"], {})[a["role"]] = p
                 elif a["champion"]:
                     bans[(series, a["team"])].add(a["champion"])
+            before[series] = tuple((a["team"], a["champion"]) for a in draft)
             last |= {team: (series, seats) for team, seats in seats_now.items()}
         for drafted in batch:
             counts.add(*drafted)

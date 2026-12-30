@@ -8,7 +8,7 @@ from lol_draft.evaluate.next_game import score_next_game
 from lol_draft.evaluate.plain_lists import league_list, team_list
 from lol_draft.schemas.enums import EvalKind, MissReason, Scope
 from lol_draft.services.draft.scoring import SHOWN, Drafter, sureness
-from lol_draft.services.draft.situation import Seat, Situation
+from lol_draft.services.draft.situation import Seat, Situation, took_at
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -50,6 +50,7 @@ def steps_of(played: Played, seats: dict[str, dict[str, Seat]]) -> Iterator[tupl
                 picked={k: list(v) for k, v in picked.items()},
                 lineups=seats,
                 series_bans={k: frozenset(played.bans[(played.series, k)]) for k in teams},
+                same_turn=took_at(played.before, played.draft[0]["team"], step.seq),
             ),
         )
         if step.kind == "pick":

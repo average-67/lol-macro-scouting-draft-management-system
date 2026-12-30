@@ -88,7 +88,11 @@ function Forecast() {
             </Block>
           </Tile>
           <Tile id="score" span={4}>
-            <ScoreTile team={team} mark="crown" />
+            <ScoreTile
+              team={team}
+              mark="crown"
+              anyOrder="In any order, a ban counts when it came with their other bans of that round."
+            />
           </Tile>
           <Tile id="series" span={4}>
             <LastMatches

@@ -25,7 +25,7 @@ type Rows = dict[str, list[dict[str, Any]]]
 
 TEAM_DRAFT = ("team", "kind", "phase", "role", "champion", "k", "games")
 TALLY = ("kind", "key", "slot", "champion", "slow", "shut", "fast", "fast_shut", "games")
-OF_TEAMS = {"picks", "bans", "against", "side"}  # the tallies of one team
+OF_TEAMS = {"picks", "bans", "against", "side", "turn"}  # the tallies of one team
 MIN_COUNT = 2  # statistical: a counter over one game is not a pattern
 
 
