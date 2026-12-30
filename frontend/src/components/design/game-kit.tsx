@@ -101,7 +101,7 @@ function Champions() {
             locked
           </li>
           <li className="grid justify-items-center gap-1">
-            <ChampionPicture name="Jinx" size={56} />
+            <ChampionPicture name="Jinx" of="cloud9" size={56} />
             opens
           </li>
         </ul>
@@ -114,6 +114,7 @@ function Champions() {
         <ItemRow
           label="Example items"
           what="Built first."
+          pickable
           items={ITEMS.map((i) => ({ item: i.item, icon: i.icon, rate: of(i.share) }))}
         />
       </div>
@@ -132,6 +133,7 @@ function Series() {
     >
       <Part title="Taken when open">
         <FearlessStrip
+          of="cloud9"
           rows={ROWS.slice(0, 4).map((r) => ({
             champion: r.name,
             league: [30, 30, 28, 20, 10].map((n) => of([Math.round(n / 3), n])),
