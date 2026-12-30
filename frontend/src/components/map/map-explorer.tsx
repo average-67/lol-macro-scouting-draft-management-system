@@ -1,5 +1,4 @@
 import { useMemo, type ReactNode } from 'react'
-import { withLeague } from '@/components/shared/league'
 import { cn } from '@/lib/utils'
 import { Landmarks } from './rift-marks'
 import { Legend, Mark } from '@/components/shared/legend'
@@ -7,6 +6,8 @@ import { HeatLayer, nearestPoint } from './heat-layer'
 import { HeatLegend } from './heat-legend'
 import { MapTip } from './map-tip'
 import { type MapArea, useMapZoom, ZoomFrame } from './map-zoom'
+import type { TipCard } from '@/lib/stats/tip'
+import { capitalise } from '@/lib/text/format'
 import { unitCount } from '@/lib/text/units'
 
 /** A layer as the API sends it: integer rows over a square grid, cell centres in u (left to right) and v (top to bottom). */
@@ -93,6 +94,24 @@ export const heatRadius = (grid: number) => 0.55 / grid
 
 export const heatWeight = (perGame: number, max: number) => (perGame / max) ** 2
 
+function cellCard(p: MapProps, hot: Cell): TipCard {
+  const theirs = p.other?.get(hot.id)
+  const own = p.otherLabel === 'They' ? 'League' : 'They'
+  return {
+    title: `${capitalise(p.noun)} a game`,
+    rows: [
+      { name: own, value: per(hot.perGame), note: unitCount(p.games) },
+      ...(p.other
+        ? [
+            theirs
+              ? { name: p.otherLabel, value: per(theirs.perGame) }
+              : { name: p.otherLabel, value: 'none', note: 'no spots' },
+          ]
+        : []),
+    ],
+  }
+}
+
 export function MapPanel(p: MapProps) {
   const diffMax = Math.max(0.001, p.max / 2)
   const cell = 100 / p.grid
@@ -155,22 +174,7 @@ export function MapPanel(p: MapProps) {
                 }}
               />
             )}
-            {hot && where && (
-              <MapTip fx={where.fx} fy={where.fy} className="w-52">
-                <div className="font-medium">
-                  {per(hot.perGame)} {p.noun} a game
-                </div>
-                {p.other && (
-                  <div className="xn">
-                    {withLeague(p.otherLabel)}:{' '}
-                    {p.other.get(hot.id)
-                      ? `${per(p.other.get(hot.id)!.perGame)} a game`
-                      : withLeague('no league spots')}
-                  </div>
-                )}
-                <div className="xn">{unitCount(p.games)}</div>
-              </MapTip>
-            )}
+            {hot && where && <MapTip fx={where.fx} fy={where.fy} card={cellCard(p, hot)} />}
           </>
         }
         onMouseLeave={() => p.onHover(null)}

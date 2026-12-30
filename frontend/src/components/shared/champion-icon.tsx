@@ -4,6 +4,7 @@ import { X } from 'lucide-react'
 import { useChampions } from '@/api/generated'
 import { CDN } from '@/lib/game/ddragon'
 import { splashOf, tileOf } from '@/lib/game/head-art'
+import { tipOn } from '@/lib/app/tips'
 import { cn } from '@/lib/utils'
 
 export const DDRAGON = `${CDN}/img/champion`
@@ -25,6 +26,15 @@ export function ChampionIcon({
 }) {
   const { data } = useChampions(once)
   const icon = data?.status === 200 ? data.data.find((c) => c.name === name)?.icon : undefined
+  const state = quiet ? 'Locked' : banned ? 'Banned' : undefined
+  const tip = {
+    title: name,
+    sub: state,
+    picture: icon ? (
+      <ChampionIcon name={name} size={state ? 36 : 20} banned={banned} quiet={quiet} />
+    ) : undefined,
+    quiet: !state,
+  }
   return (
     <span
       className={cn(
@@ -32,10 +42,7 @@ export function ChampionIcon({
         className,
       )}
       style={{ width: size, height: size }}
-      ref={(el) => {
-        if (el && !el.parentElement?.closest('[data-tip]'))
-          el.dataset.tip = banned ? `${name} banned` : quiet ? `${name}, locked` : name
-      }}
+      {...tipOn<HTMLSpanElement>(tip)}
     >
       {/* a ban keeps the portrait recognisable in both themes: half grey, no fade, a red corner mark; a locked champion fades */}
       {icon && (
@@ -107,6 +114,8 @@ export const TileArt = ({ name }: { name: string }) => (
 
 type Spell = { name: string; image: { full: string } }
 
+const PASSIVE = 'Passive'
+
 function useSpells(name: string) {
   const id = useIconId(name)
   return useQuery({
@@ -124,11 +133,21 @@ function useSpells(name: string) {
   }).data
 }
 
+const spellTip = ({ key, name, src }: Spell & { key: string; src: string }) => ({
+  title: name,
+  ...(key === PASSIVE ? { sub: PASSIVE } : { keys: key }),
+  picture: <img src={src} alt="" width={20} height={20} className="rounded-sm" />,
+  quiet: true,
+})
+
 type SpellsProps = { name: string; size?: number; ultimate?: boolean }
 
 /** Passive and the four abilities of one champion, or its ultimate alone, from Data Dragon; names on hover. */
 export function Spells({ name, size = 28, ultimate }: SpellsProps) {
-  const spells = useSpells(name)?.map((s, i) => ({ ...s, key: ['Passive', 'Q', 'W', 'E', 'R'][i] }))
+  const spells = useSpells(name)?.map((s, i) => ({
+    ...s,
+    key: [PASSIVE, 'Q', 'W', 'E', 'R'][i]!,
+  }))
   return (
     <span className="flex gap-1">
       {(ultimate ? spells?.slice(-1) : spells)?.map((s) => (
@@ -136,7 +155,7 @@ export function Spells({ name, size = 28, ultimate }: SpellsProps) {
           key={s.src}
           src={s.src}
           alt={s.name}
-          data-tip={`${s.key}: ${s.name}`}
+          {...tipOn<HTMLImageElement>(spellTip(s))}
           width={size}
           height={size}
           className="rounded-sm"
