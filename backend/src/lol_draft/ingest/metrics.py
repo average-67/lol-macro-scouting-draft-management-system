@@ -40,7 +40,6 @@ EPIC = {
     "VoidGrub": "grubs",
     "RiftHerald": "herald",
     "Baron": "baron",
-    "VoraciousAtakhan": "atakhan",
 }
 
 
@@ -230,6 +229,8 @@ def setup(lanes: list[Lane]) -> str | None:
 def epic(kind: str) -> str | None:
     if kind.endswith("Drake") or kind == "ElderDragon":
         return "dragon"
+    if kind.endswith("Atakhan"):  # Voracious, Ruinous, then Thornbound from patch 25.9
+        return "atakhan"
     return EPIC.get(kind)
 
 

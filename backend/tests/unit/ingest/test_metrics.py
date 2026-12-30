@@ -2,6 +2,7 @@ import math
 
 from lol_draft.ingest.metrics import (
     cell,
+    epic,
     forward_fill,
     frame,
     gold_at,
@@ -104,3 +105,8 @@ def test_late_style_counts_groups_and_skips_base() -> None:
     together = [(7000.0 + 100 * i, 7000.0) for i in range(5)]
     split = [*together[:3], (3000.0, 12000.0), (500.0, 600.0)]  # one at base: only four outside
     assert late_style([together, split, together[:3]], base) == (1, 2)
+
+
+def test_atakhan_counts_under_each_of_its_names() -> None:
+    names = ("VoraciousAtakhan", "RuinousAtakhan", "ThornboundAtakhan")
+    assert [epic(n) for n in names] == ["atakhan"] * 3
