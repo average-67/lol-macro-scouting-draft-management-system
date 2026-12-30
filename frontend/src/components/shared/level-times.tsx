@@ -2,7 +2,6 @@ import type { ReactNode } from 'react'
 import type { LevelClock } from '@/api/generated'
 import { GREY_UNDER } from '@/lib/stats/shapes'
 import { tipOn } from '@/lib/app/tips'
-import type { TipCard } from '@/lib/stats/tip'
 import { clock, clockGap, sampleText } from '@/lib/text/format'
 import { withLeague } from '@/components/shared/league'
 import { cn } from '@/lib/utils'
@@ -33,27 +32,17 @@ function SignedGap({ gap }: { gap?: string }) {
   )
 }
 
-function cellCard(who: string, at: LevelClock): TipCard {
-  return {
-    title: `${who}, level ${at.level}`,
-    value: clock(at.clock_s),
-    count: sampleText(at.games),
-    few: at.games.count < GREY_UNDER,
-  }
-}
+type CellProps = { level: number; levels: LevelClock[] }
 
-type CellProps = { level: number; levels: LevelClock[]; who: string }
-
-function Cell({ level, levels, who }: CellProps) {
+function Cell({ level, levels }: CellProps) {
   const at = levels.find((l) => l.level === level)
-  const card = at && cellCard(who, at)
   const small = !at || at.games.count < GREY_UNDER
   const both = at?.clock_s != null && at.league_clock_s != null
   const pos = both ? levelPos(at.clock_s!, at.league_clock_s!) : 50
   return (
     <div
-      {...tipOn(card)}
-      tabIndex={at ? 0 : undefined}
+      {...tipOn(small ? undefined : sampleText(at.games))}
+      tabIndex={small ? undefined : 0}
       className={cn(
         '-m-1 min-w-0 rounded-sm p-1 focus-visible:outline-2 focus-visible:outline-ring',
         small && 'text-muted-foreground',
@@ -115,7 +104,7 @@ export function LevelTimes({ rows, label }: { rows: LevelRow[]; label: string })
           <li key={r.key} className={grid}>
             {r.name && <div className="@max-md:col-span-full">{r.name}</div>}
             {LEVELS.map(({ level }) => (
-              <Cell key={level} who={r.key} level={level} levels={r.levels} />
+              <Cell key={level} level={level} levels={r.levels} />
             ))}
           </li>
         ))}

@@ -5,9 +5,9 @@ it('writes a row for a clock time and a rank', () => {
   expect(clockRow('Usually at', 845, 875)).toEqual({
     name: 'Usually at',
     value: '14:05',
-    note: 'league 14:35',
+    league: { value: '14:35' },
   })
-  expect(clockRow('Usually at', 845, null).note).toBeUndefined()
+  expect(clockRow('Usually at', 845, null).league).toBeUndefined()
   expect(rankRow({ rank: 3, ranked: 52 }).value).toBe('3/52')
 })
 

@@ -87,7 +87,7 @@ function StartHero({ j }: { j?: Jungle }) {
                   rows: league.map(({ side, share }) => ({
                     name: `${capitalise(side)} side`,
                     look: FILL[side],
-                    note: `league ${percentText(share)}, ${xOfN(share)}`,
+                    league: { value: percentText(share), count: xOfN(share) },
                   })),
                 }
               : undefined,

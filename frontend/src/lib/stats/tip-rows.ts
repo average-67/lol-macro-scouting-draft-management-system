@@ -13,7 +13,7 @@ export const clockRow = (
 ): TipRow => ({
   name,
   value: clock(seconds),
-  note: league == null ? undefined : `league ${clock(league)}`,
+  league: league == null ? undefined : { value: clock(league) },
 })
 
 export const rankRow = (t: Pick<Trait, 'rank' | 'ranked'>): TipRow => ({

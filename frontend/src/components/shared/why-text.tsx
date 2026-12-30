@@ -85,27 +85,18 @@ function whyName(w: Why) {
   return `${by} in ${w.phase ? `phase ${w.phase}` : 'any phase'}`
 }
 
+const numbersOf = (rate: Share) => ({ value: percentText(rate), count: xOfN(rate) })
+
 function whyRow(w: Why): TipRow {
   if (!w.rate) return { name: whyName(w) }
   if (!isLeague(w)) return shareRow(whyName(w), w.rate)
-  return { name: whyName(w), note: `league ${percentText(w.rate)}, ${xOfN(w.rate)}` }
+  return { name: whyName(w), league: numbersOf(w.rate) }
 }
 
 type Reasons = Pick<Option, 'champion' | 'why'>
 
-const numbersOf = (rate: Share) => ({ value: percentText(rate), count: xOfN(rate) })
-
-const isLeagueBan = (w: Why) => isLeague(w) && w.code !== 'league_picks_role'
-
 export function whyTip({ champion, why: [first, ...rest] }: Reasons): TipCard {
-  const bans = first?.code === 'team_bans_phase'
-  const theirs = rest.find((w) => bans && w.rate && isLeagueBan(w) && w.phase === first.phase)
-  const card = {
-    title: champion,
-    sub: first && whyName(first),
-    league: theirs?.rate ? numbersOf(theirs.rate) : undefined,
-    rows: rest.filter((w) => w !== theirs).map(whyRow),
-  }
+  const card = { title: champion, sub: first && whyName(first), rows: rest.map(whyRow) }
   if (!first?.rate) return card
   const own = numbersOf(first.rate)
   return isLeague(first) ? { ...card, league: own } : { ...card, ...own, few: isSmall(first.rate) }

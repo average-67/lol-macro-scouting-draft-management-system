@@ -144,6 +144,10 @@ export function MapPanel(p: MapProps) {
     return nearestPoint(spots, u, v, 1.1 / p.grid)
   }
   const where = hot && zoom.toScreen(hot.u, hot.v)
+  const close = () => {
+    p.onHover(null)
+    if (p.pinned !== null) p.onPin(p.pinned)
+  }
   return (
     <figure className="flex h-full flex-col">
       <figcaption className="mb-2 flex flex-wrap items-baseline justify-between gap-x-2">
@@ -169,7 +173,14 @@ export function MapPanel(p: MapProps) {
                 }}
               />
             )}
-            {hot && where && <MapTip fx={where.fx} fy={where.fy} card={cellCard(p, hot)} />}
+            {hot && where && (
+              <MapTip
+                fx={where.fx}
+                fy={where.fy}
+                card={cellCard(p, hot)}
+                onClose={p.hover === null ? undefined : close}
+              />
+            )}
           </>
         }
         onMouseLeave={() => p.onHover(null)}
