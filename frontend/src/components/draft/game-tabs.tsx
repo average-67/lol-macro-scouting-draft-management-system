@@ -10,7 +10,7 @@ function tabTip(c: ReturnType<typeof poolColumns>[number], total: number): TipCa
     title: `Game ${c.n}`,
     sub: c.ready ? undefined : `Opens after game ${c.n - 1}`,
     count: c.ready ? `${c.open}/${total} champions open` : undefined,
-    strips: c.going.length > 0 ? [championStrip('Locked', c.going, true)] : undefined,
+    strips: c.going.length > 0 ? [championStrip('Locked', c.going)] : undefined,
   }
 }
 

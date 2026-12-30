@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react'
 import type { Option, Share } from '@/api/generated'
-import { ChampionPicture } from '@/components/shared/champion-picture'
-import { WideArt } from '@/components/shared/champion-icon'
+import { GoPicture } from '@/components/shared/go'
+import { ChampionIcon, WideArt } from '@/components/shared/champion-icon'
 import { PhotoTile } from '@/components/shared/photo-tile'
 import { withCounts } from '@/components/shared/share'
 import { useLinks } from '@/hooks/use-links'
@@ -42,6 +42,7 @@ export function markFresh(cells: Entry[][]): Entry[][] {
 type IconsProps = { list: Entry[]; banned?: boolean; of?: string }
 
 function Icons({ list, banned, of }: IconsProps) {
+  const links = useLinks(of)
   return (
     <ul className="grid max-w-60 grid-cols-5 gap-1.5">
       {list.map((e) => (
@@ -55,13 +56,15 @@ function Icons({ list, banned, of }: IconsProps) {
           )}
           className={cn('grid justify-items-center gap-0.5 rounded-sm', greyClass(e.share))}
         >
-          <ChampionPicture
-            of={of}
-            name={e.champion}
-            size={30}
-            banned={banned}
-            className={cn('rounded-md', e.fresh && 'outline-2 outline-gold')}
-          />
+          <GoPicture go={links.champion(e.champion)} label={e.champion}>
+            <ChampionIcon
+              name={e.champion}
+              size={30}
+              banned={banned}
+              bare
+              className={cn('rounded-md', e.fresh && 'outline-2 outline-gold')}
+            />
+          </GoPicture>
           <span className="text-caption tabular-nums">{percentText(e.share)}</span>
         </li>
       ))}

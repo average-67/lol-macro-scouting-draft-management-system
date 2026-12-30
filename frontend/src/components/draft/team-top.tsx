@@ -43,7 +43,11 @@ function Bans({ game, slug, side, turn }: BansProps) {
           >
             {champion ? (
               <>
-                <ChampionIcon name={champion} className="!size-full rounded-none grayscale-[55%]" />
+                <ChampionIcon
+                  name={champion}
+                  bare
+                  className="!size-full rounded-none grayscale-[55%]"
+                />
                 <span aria-hidden className="ban-line absolute inset-0" />
               </>
             ) : (

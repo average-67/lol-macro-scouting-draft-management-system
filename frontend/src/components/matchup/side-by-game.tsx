@@ -4,7 +4,7 @@ import { Legend } from '@/components/shared/legend'
 import { Counts, NAME_CELL, type Pair } from '@/components/shared/pair-counts'
 import { Table } from '@/components/ui/table'
 import { tipOn } from '@/lib/app/tips'
-import { pairCard } from '@/lib/stats/tip-cards'
+import { shareRow } from '@/lib/draft/share-row'
 import { cn } from '@/lib/utils'
 
 const SIDES =
@@ -39,20 +39,19 @@ type CellProps = {
 const Cell = ({ pair, title, sides: [left, right], look }: CellProps) => (
   <td
     tabIndex={0}
-    {...tipOn<HTMLTableCellElement>(
-      pairCard(title, [
-        { ...left, share: pair.left },
-        { ...right, share: pair.right },
-      ]),
-    )}
+    {...tipOn<HTMLTableCellElement>({
+      title,
+      rows: [
+        { ...shareRow(left.name, pair.left), look: left.look },
+        { ...shareRow(right.name, pair.right), look: right.look },
+      ],
+    })}
     className={cn(
       'h-14 border-t px-0.5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
       look,
     )}
   >
-    <span data-bar="" className="contents">
-      <Counts {...pair} beside={false} narrow filled />
-    </span>
+    <Counts {...pair} beside={false} narrow filled />
   </td>
 )
 
