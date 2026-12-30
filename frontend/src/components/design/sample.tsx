@@ -24,6 +24,15 @@ export const ROWS = [
   { name: 'Rell', own: [9, 48], other: [6, 51] },
 ] as const
 export const SIDES = ['Blue', 'Red'] as const
+export const WHO = {
+  name: 'Ahri',
+  role: 'Mid',
+  rows: [
+    { name: 'Kills a game', value: '3.4' },
+    { name: 'Deaths a game', value: '2.1' },
+    { name: 'Assists a game', value: '6.0' },
+  ],
+}
 export const HERO = {
   name: 'Ahri',
   ground: splashOf('Ahri'),

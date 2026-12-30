@@ -1,5 +1,6 @@
 import { Block, Note } from '@/components/shared/layout'
-import { BarList, LeagueLine } from '@/components/shared/bars'
+import { BarList } from '@/components/shared/bars'
+import { LeagueLine } from '@/components/shared/marks'
 import { useTop } from '@/components/shared/use-top'
 import { type Area, areaOf } from '@/lib/map/areas'
 import { isSmall } from '@/lib/stats/shapes'
