@@ -12,8 +12,10 @@ import { useArrival } from '@/hooks/use-arrival'
 import { usePick } from '@/hooks/use-pick'
 import { useTeamList } from '@/hooks/use-teams'
 import { FLEX_GAMES, flexPicks } from '@/lib/draft/flex'
-import { xOfN } from '@/lib/stats/shapes'
-import { gamesLine, tip } from '@/lib/stats/tip'
+import { shareRow } from '@/lib/draft/share-row'
+import { type Share, xOfN } from '@/lib/stats/shapes'
+import type { TipCard } from '@/lib/stats/tip'
+import { partsCard, shareCard } from '@/lib/stats/tip-cards'
 import { capitalise } from '@/lib/text/format'
 import { unitCount } from '@/lib/text/units'
 import { ChampionCard, ChampionHero, useBeside } from './champion-card'
@@ -31,6 +33,21 @@ type RolePoolProps = {
 }
 
 const SHOWN = 6
+
+const ROLE_LOOKS = ['bg-chart-1', 'bg-chart-2', 'bg-chart-5']
+
+function pickTip(champion: string, picked: Share, roles?: TeamChampion[]): TipCard {
+  if (!roles) return shareCard(champion, picked)
+  const parts = roles.map((x, i) => ({
+    ...shareRow(capitalise(x.role ?? ''), x.picked),
+    size: x.picked.count,
+    look: ROLE_LOOKS[i],
+  }))
+  return partsCard(champion, parts, {
+    sub: `Flex, picked in ${roles.length} roles`,
+    total: picked.total,
+  })
+}
 
 function RolePool({ role, list, flex, open, onPick }: RolePoolProps) {
   const top = useTop(role, list, SHOWN)
@@ -62,13 +79,7 @@ function RolePool({ role, list, flex, open, onPick }: RolePoolProps) {
               </>
             ),
             share: picked,
-            tip: tip(
-              champion,
-              roles && `Flex: played in ${roles.length} roles`,
-              ...(roles?.map((x) => `${capitalise(x.role ?? '')}: ${gamesLine(x.picked)}`) ?? [
-                `Picked: ${gamesLine(picked)}`,
-              ]),
-            ),
+            tip: pickTip(champion, picked, roles),
           }
         })}
       />

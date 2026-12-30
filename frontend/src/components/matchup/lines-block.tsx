@@ -31,7 +31,7 @@ function LineList({ lines, of, on, chosen }: LineListProps) {
         key: l.champion,
         label: l.champion,
         name: `${l.champion}, banned in their games`,
-        icon: <ChampionIcon name={l.champion} size={32} banned />,
+        icon: <ChampionIcon name={l.champion} size={32} banned bare />,
         link: links.champion(l.champion),
         a: l.rate,
         b: l.elsewhere ?? NONE,

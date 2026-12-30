@@ -4,7 +4,9 @@ import { IconShares } from '@/components/shared/icon-shares'
 import { championShare } from '@/components/start/champion-share'
 
 vi.mock('@tanstack/react-router', async () => (await import('../links-mock')).router)
-vi.mock('@/components/shared/champion-icon', () => ({ ChampionIcon: () => null }))
+vi.mock('@/components/shared/champion-icon', () => ({
+  ChampionIcon: () => null,
+}))
 
 describe('championShare', () => {
   it('links the picture to its champion, shows x/n and the league line per champion; greys under 8 games', () => {
@@ -19,7 +21,11 @@ describe('championShare', () => {
             how: 'picked',
             link: { to: '/teams/$team/champions' },
           }),
-          championShare({ champion: 'Jax', share: { count: 2, total: 5 }, how: 'banned_against' }),
+          championShare({
+            champion: 'Jax',
+            share: { count: 2, total: 5 },
+            how: 'banned_against',
+          }),
         ]}
       />,
     )
@@ -28,8 +34,8 @@ describe('championShare', () => {
     )
     expect(screen.getByText('12/20')).toBeTruthy()
     const [ahri, jax] = screen.getAllByRole('listitem')
-    expect(ahri.dataset.tip).toBe('Ahri\nPicked: 60%, 12/20 games\nThe league: 10%, 1,000 games')
-    expect(jax.dataset.tip).toBe('Jax\nBanned against them: 40%, 2/5 games, fewer than 8')
+    expect(ahri.dataset.tip).toBe('Ahri\nPicked\n60%, 12/20 games\nLeague: 10%, 1,000 games')
+    expect(jax.dataset.tip).toBe('Jax\nBanned against them\n40%, 2/5 games\nFewer than 8 games')
     expect(jax.className).toContain('text-muted-foreground')
   })
 })

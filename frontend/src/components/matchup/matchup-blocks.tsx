@@ -8,6 +8,7 @@ import { Stat, Stats } from '@/components/shared/stat'
 import { WideArt } from '@/components/shared/champion-icon'
 import { Share } from '@/components/shared/share'
 import { ChampionName, TeamName } from '@/components/shared/names'
+import { tipOn } from '@/lib/app/tips'
 import { isLeague, type Teams, WhyShort, whyTip } from '@/components/shared/why-text'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useLineup } from '@/hooks/use-lineup'
@@ -38,8 +39,9 @@ export function Options({ options, pending, res, teams }: OptionsProps) {
       {options.map((o) => (
         <li
           key={`${o.champion}${o.role}`}
-          data-tip={whyTip(o)}
-          className="relative isolate flex items-center gap-3 overflow-hidden rounded-md bg-raised p-3"
+          {...tipOn<HTMLLIElement>(whyTip(o))}
+          tabIndex={0}
+          className="relative isolate flex items-center gap-3 overflow-hidden rounded-md bg-raised p-3 focus-visible:outline-2 focus-visible:outline-ring"
         >
           <span
             aria-hidden
@@ -122,7 +124,9 @@ export function ComfortPools({ m, opponent, slugs }: Pair) {
   )
 }
 
-type MeetingsProps = Omit<Pair, 'm'> & { h: NonNullable<MatchupOut['head_to_head']> }
+type MeetingsProps = Omit<Pair, 'm'> & {
+  h: NonNullable<MatchupOut['head_to_head']>
+}
 
 export const Meetings = ({ h, team, opponent, slugs }: MeetingsProps) => (
   <Block

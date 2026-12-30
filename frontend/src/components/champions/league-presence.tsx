@@ -9,7 +9,7 @@ import { Select } from '@/components/filters/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { usePick } from '@/hooks/use-pick'
 import { NONE } from '@/lib/stats/shapes'
-import { gamesLine } from '@/lib/stats/tip'
+import { shareRow } from '@/lib/draft/share-row'
 
 const EVERY = 'all'
 
@@ -27,7 +27,10 @@ export function LeaguePresence({ team }: { team: string }) {
   const f = ok(useFilterValues(team).data)
   const leagues = leaguesOf(f?.leagues ?? [], f?.events ?? [])
   const chosen = league === EVERY ? '' : (league ?? '')
-  const q = usePresence({ league: chosen || undefined, patch: patch || undefined })
+  const q = usePresence({
+    league: chosen || undefined,
+    patch: patch || undefined,
+  })
   const p = ok(q.data)
   const rows = [...(p?.champions ?? [])]
     .sort(
@@ -53,7 +56,10 @@ export function LeaguePresence({ team }: { team: string }) {
           <Select
             label="Patch"
             value={patch}
-            options={(f?.patches ?? []).map((v) => ({ value: v.value, label: v.value }))}
+            options={(f?.patches ?? []).map((v) => ({
+              value: v.value,
+              label: v.value,
+            }))}
             onChange={setPatch}
           />
         </>
@@ -72,7 +78,7 @@ export function LeaguePresence({ team }: { team: string }) {
               key: c.champion,
               label: c.champion,
               name: `${c.champion}, picked`,
-              hint: `Banned: ${gamesLine(games(c.banned))}`,
+              rows: [shareRow('Banned', games(c.banned))],
               link: links.champion(c.champion),
               icon: <ChampionIcon name={c.champion} size={24} />,
               share: games(c.picked),

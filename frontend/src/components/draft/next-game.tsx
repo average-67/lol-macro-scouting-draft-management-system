@@ -1,3 +1,4 @@
+import { tipOn } from '@/lib/app/tips'
 import { ROLES } from '@/lib/draft/series'
 import { useState } from 'react'
 import type { Ledger } from '@/api/generated'
@@ -58,7 +59,15 @@ export function NextGame({ l, name }: NextGameProps) {
                             type="button"
                             aria-pressed={gone}
                             aria-label={`Ban ${c}`}
-                            data-tip={gone ? `${c} banned` : c}
+                            {...tipOn<HTMLButtonElement>(
+                              gone
+                                ? {
+                                    title: c,
+                                    sub: 'Banned',
+                                    picture: <ChampionIcon name={c} size={36} banned bare />,
+                                  }
+                                : { title: c, quiet: true },
+                            )}
                             onClick={() => flip(c)}
                             className={cn(
                               'press rounded-md p-0.5 hover:bg-foreground/15 focus-visible:outline-2 focus-visible:outline-ring',

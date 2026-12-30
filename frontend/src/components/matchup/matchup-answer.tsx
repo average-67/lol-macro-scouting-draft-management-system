@@ -8,7 +8,7 @@ import { useLinks } from '@/hooks/use-links'
 import { usePageSearch } from '@/hooks/use-teams'
 import { teamTarget } from '@/lib/nav/nav'
 import { numberOf } from '@/lib/stats/shapes'
-import { tip } from '@/lib/stats/tip'
+import { pairCard } from '@/lib/stats/tip-cards'
 import { capitalise } from '@/lib/text/format'
 import { unitCount } from '@/lib/text/units'
 
@@ -24,7 +24,12 @@ const EVEN = 5 // percentage points either side of half
 const favouriteOf = (chance: number, team: string, opponent: string) =>
   Math.abs(chance - 50) < EVEN ? undefined : chance > 50 ? team : opponent
 
-type StrengthProps = { m: MatchupOut; team: string; opponent: string; slugs: Slugs }
+type StrengthProps = {
+  m: MatchupOut
+  team: string
+  opponent: string
+  slugs: Slugs
+}
 
 /** Who is ahead, in the words the tests allow. */
 export function strengthOf({ m, team, opponent, slugs }: StrengthProps) {
@@ -36,7 +41,10 @@ export function strengthOf({ m, team, opponent, slugs }: StrengthProps) {
       ? `, but ${favourite} is the favourite`
       : ''
   if (s.word === 'edge')
-    return { name: better, line: `${better} has the edge on season record${but}.` }
+    return {
+      name: better,
+      line: `${better} has the edge on season record${but}.`,
+    }
   if (s.word === 'close') return { name: 'Close', line: `The two season records are close${but}.` }
   return {
     name: 'No verdict',
@@ -79,9 +87,25 @@ export function MatchupHero({ theirs, ...both }: MatchupHeroProps) {
                 value: `${m.win.chance}%`,
                 test: <Holds kind={m.win.kind ?? 'win_estimate'} />,
                 sample: team,
-                tip: tip(
-                  `Chance that ${team} wins one game: ${m.win.blue}% on blue, ${m.win.red}% on red`,
-                  `From ${unitCount(played(slugs.team))} of ${team} and ${unitCount(played(slugs.opponent))} of ${opponent}`,
+                tip: pairCard(
+                  `Chance ${team} wins a game`,
+                  [
+                    {
+                      name: 'On blue',
+                      value: `${m.win.blue}%`,
+                      part: m.win.blue,
+                      look: 'bg-rift-blue',
+                    },
+                    {
+                      name: 'On red',
+                      value: `${m.win.red}%`,
+                      part: m.win.red,
+                      look: 'bg-rift-red',
+                    },
+                  ],
+                  {
+                    hint: `From ${unitCount(played(slugs.team))} of ${team} and ${unitCount(played(slugs.opponent))} of ${opponent}`,
+                  },
                 ),
               },
             ]
@@ -97,7 +121,10 @@ export function MatchupHero({ theirs, ...both }: MatchupHeroProps) {
   )
 }
 
-type PlanTilesProps = { plan: NonNullable<ReturnType<typeof usePlan>>; slugs: Slugs }
+type PlanTilesProps = {
+  plan: NonNullable<ReturnType<typeof usePlan>>
+  slugs: Slugs
+}
 
 export function BanTile({ plan: { ban }, slugs }: PlanTilesProps) {
   const theirs = useLinks(slugs.opponent)

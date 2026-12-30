@@ -8,7 +8,8 @@ import { useLinks } from '@/hooks/use-links'
 import { Legend } from '@/components/shared/legend'
 import { greyClass } from '@/lib/stats/count'
 import { percentText, solid } from '@/lib/stats/shapes'
-import { gamesLine, tip } from '@/lib/stats/tip'
+import { tipOn } from '@/lib/app/tips'
+import { shareCard } from '@/lib/stats/tip-cards'
 import { cn } from '@/lib/utils'
 
 export type Entry = { champion: string; share: Share; fresh?: boolean }
@@ -46,10 +47,11 @@ function Icons({ list, banned, of }: IconsProps) {
       {list.map((e) => (
         <li
           key={e.champion}
-          data-tip={tip(
-            e.champion,
-            gamesLine(e.share),
-            e.fresh && 'New in this game of the series',
+          {...tipOn<HTMLLIElement>(
+            shareCard(e.champion, e.share, {
+              sub: banned ? 'Banned' : 'Picked',
+              hint: e.fresh ? 'New in this game of the series' : undefined,
+            }),
           )}
           className={cn('grid justify-items-center gap-0.5 rounded-sm', greyClass(e.share))}
         >
@@ -85,7 +87,11 @@ export function GameCards({ label, of, columns, rows }: GameCardsProps) {
             title={c.title}
             note={c.note}
             of={c.team ?? of}
-            rows={rows.map((r) => ({ name: r.name, banned: r.banned, cell: r.cells[i] }))}
+            rows={rows.map((r) => ({
+              name: r.name,
+              banned: r.banned,
+              cell: r.cells[i],
+            }))}
           />
         ))}
       </ul>
@@ -109,7 +115,7 @@ function GameCard({ title, note, of, rows }: GameCardProps) {
       {first ? (
         <PhotoTile
           go={links.champion(first.champion)}
-          tip={tip(first.champion, gamesLine(first.share))}
+          tip={shareCard(first.champion, first.share)}
           art={<WideArt name={first.champion} />}
           above={
             <>

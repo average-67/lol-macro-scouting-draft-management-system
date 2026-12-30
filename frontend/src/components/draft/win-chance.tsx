@@ -3,7 +3,8 @@ import { Ring } from '@/components/shared/plots'
 import { GapChart, type GapStep } from '@/components/shared/gap-chart'
 import { Note } from '@/components/shared/layout'
 import type { Side } from '@/lib/draft/series'
-import { pointsLine, tip } from '@/lib/stats/tip'
+import type { TipPoint } from '@/lib/stats/tip'
+import { seriesCard } from '@/lib/stats/tip-cards'
 import { signedText } from '@/lib/text/units'
 import { FILL } from './sides'
 
@@ -27,15 +28,23 @@ export function WinLine({ win }: { win?: Record<Side, number> }) {
   )
 }
 
-function winStep(step: number, value: number, base: number): GapStep {
+const percent = (value: number) => `${value}%`
+
+function winStep(points: TipPoint[], i: number, step: number, base: number): GapStep {
+  const value = points[i]!.value!
   const gap = value - base
   return {
     key: String(step),
     label: step,
     gap,
     text: signedText(gap),
-    amount: `${value}%`,
-    tip: tip(`Step ${step}: ${value}%`, pointsLine(value, base, 'before the draft')),
+    amount: percent(value),
+    tip: seriesCard('Chance to win a game', points, i, {
+      league: points.map(() => base),
+      against: 'before the draft',
+      text: percent,
+      top: 100,
+    }),
   }
 }
 
@@ -47,6 +56,11 @@ type WinStepsProps = {
 
 export function WinSteps({ win, side, name }: WinStepsProps) {
   const base = win.steps[0]?.[side]
+  const points = win.steps.map((s) => ({
+    name: `Step ${s.step}`,
+    value: s[side],
+    text: percent(s[side]),
+  }))
   return (
     <>
       {win.steps.length < 2 ? (
@@ -54,7 +68,7 @@ export function WinSteps({ win, side, name }: WinStepsProps) {
       ) : (
         <GapChart
           beside="the start"
-          steps={win.steps.map((s) => winStep(s.step, s[side], base))}
+          steps={win.steps.map((s, i) => winStep(points, i, s.step, base!))}
           least={10}
           axis="Draft step"
         />

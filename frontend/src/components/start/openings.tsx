@@ -1,6 +1,6 @@
 import type { HabitsOut } from '@/api/generated'
 import { useAccuracyRow } from '@/hooks/use-accuracy'
-import { gamesLine } from '@/lib/stats/tip'
+import { shareRow } from '@/lib/draft/share-row'
 import { BarList } from '../shared/bars'
 import { Block, Note, Part } from '../shared/layout'
 import type { TestedCall } from '../shared/holds-up'
@@ -25,7 +25,7 @@ export function StartsBlock({ h }: { h: HabitsOut }) {
           share: s.rate,
           ref: s.league,
           won: s.won,
-          hint: s.won.total > 0 ? `Won: ${gamesLine(s.won)}` : undefined,
+          rows: s.won.total > 0 ? [shareRow('Won', s.won)] : undefined,
         }))}
       />
     </Block>

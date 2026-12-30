@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react'
 import type { Option, Why, WhyCode } from '@/api/generated'
-import { gamesLine, tip } from '@/lib/stats/tip'
+import { shareRow } from '@/lib/draft/share-row'
+import type { TipCard, TipRow } from '@/lib/stats/tip'
+import { ChampionIcon } from './champion-icon'
 import { LeagueNumber } from './league'
 import { ChampionName, PlayerName } from './names'
 import { Share as ShareText } from './share'
@@ -76,6 +78,19 @@ export const WhyText = ({ w, teams, end }: WhyTextProps) => (
   </>
 )
 
+function whyRow(w: Why): TipRow {
+  const by = BY_LEAGUE[w.code]
+  const where =
+    w.code === 'league_picks_role' ? 'this role' : w.phase ? `phase ${w.phase}` : 'any phase'
+  const name = by ? `${by} in ${where}` : String(reason(w, w.subject ?? undefined, ''))
+  if (!w.rate) return { name }
+  const row = shareRow(name, w.rate)
+  return by ? { ...row, note: `league ${row.note}` } : row
+}
+
 /** Every reason for a suggested champion, for its tooltip. */
-export const whyTip = (o: Pick<Option, 'champion' | 'why'>) =>
-  tip(o.champion, ...o.why.map((w) => `${reason(w)}${w.rate ? ` ${gamesLine(w.rate)}` : ''}`))
+export const whyTip = (o: Pick<Option, 'champion' | 'why'>): TipCard => ({
+  title: o.champion,
+  picture: <ChampionIcon name={o.champion} size={36} bare />,
+  rows: o.why.map(whyRow),
+})

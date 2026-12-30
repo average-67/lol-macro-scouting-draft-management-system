@@ -4,14 +4,21 @@ import { ChampionIcon } from '@/components/shared/champion-icon'
 import { Glyph } from '@/components/shared/glyph'
 import type { Game, Roles, Side } from '@/lib/draft/series'
 import { callOf, openComfort, ROLES, SEATS, seatsOf } from '@/lib/draft/series'
-import { tip } from '@/lib/stats/tip'
+import { tipOn } from '@/lib/app/tips'
+import type { TipData } from '@/lib/stats/tip'
 import { cn } from '@/lib/utils'
+import { championStrip } from './champion-strip'
 import { BANNER, FILL, RING, TEXT } from './sides'
 
 const MORE = 4 // comfort picks beside the first one
 
 /** What the side to move is about to take, and the seat it goes to. */
-export type Turn = { kind: 'ban' | 'pick'; seq: number; champion?: string; role?: Role }
+export type Turn = {
+  kind: 'ban' | 'pick'
+  seq: number
+  champion?: string
+  role?: Role
+}
 
 type SeatProps = {
   role: Role
@@ -26,7 +33,9 @@ type SeatProps = {
   onChoose?: (champion: string) => void
 }
 
-type PortraitProps = Pick<SeatProps, 'role' | 'side' | 'taken' | 'now'> & { likely?: string }
+type PortraitProps = Pick<SeatProps, 'role' | 'side' | 'taken' | 'now'> & {
+  likely?: string
+}
 
 function Portrait({ role, side, taken, now, likely }: PortraitProps) {
   const champion = taken?.champion ?? now?.champion ?? likely
@@ -63,7 +72,7 @@ function Portrait({ role, side, taken, now, likely }: PortraitProps) {
 
 type ComfortProps = {
   champion: string
-  tip: string
+  tip: TipData
   onChoose?: (champion: string) => void
   className: string
   children: ReactNode
@@ -72,7 +81,7 @@ type ComfortProps = {
 function Comfort({ champion, tip, onChoose, className, children }: ComfortProps) {
   if (!onChoose)
     return (
-      <span data-tip={tip} className={className}>
+      <span {...tipOn<HTMLSpanElement>(tip)} className={className}>
         {children}
       </span>
     )
@@ -80,7 +89,7 @@ function Comfort({ champion, tip, onChoose, className, children }: ComfortProps)
     <button
       type="button"
       aria-label={`Choose ${champion}`}
-      data-tip={tip}
+      {...tipOn<HTMLButtonElement>(tip)}
       onClick={() => onChoose(champion)}
       className={cn('press focus-visible:outline-2 focus-visible:outline-ring', className)}
     >
@@ -89,17 +98,31 @@ function Comfort({ champion, tip, onChoose, className, children }: ComfortProps)
   )
 }
 
+const about = (champion: string, sub: string) => ({
+  title: champion,
+  sub,
+  picture: <ChampionIcon name={champion} size={36} bare />,
+})
+
+const locked = (taken: SeatProps['taken']) =>
+  taken && {
+    ...tipOn<HTMLLIElement>(about(taken.champion, `Picked at step ${taken.seq}`)),
+    tabIndex: 0,
+  }
+
 function Seat({ role, side, player, taken, now, call, comfort, onChoose }: SeatProps) {
   const red = side === 'red'
   const [likely, ...others] = comfort
   const champion = taken?.champion ?? now?.champion
-  const tipOf = (c: string) =>
-    tip(c, `Comfort pick of ${player}`, `${comfort.length} left: ${comfort.join(', ')}`)
+  const tipOf = (c: string) => ({
+    ...about(c, `Comfort pick of ${player}`),
+    strips: [championStrip('Left', comfort)],
+  })
   const face = <Portrait role={role} side={side} taken={taken} now={now} likely={likely} />
   return (
     <li
       data-seat={role}
-      data-tip={taken && `${taken.champion}, picked at step ${taken.seq}`}
+      {...locked(taken)}
       className={cn(
         'relative flex min-h-14 items-center gap-2 px-2 lg:min-h-0 lg:flex-1 lg:px-4',
         red && 'flex-row-reverse text-right',

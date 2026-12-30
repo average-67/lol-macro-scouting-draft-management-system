@@ -6,7 +6,8 @@ import { ChampionIcon } from '@/components/shared/champion-icon'
 import { GoLink } from '@/components/shared/go'
 import { Share as ShareText } from '@/components/shared/share'
 import type { Go } from '@/lib/nav/go'
-import { againstLine, gamesLine, tip } from '@/lib/stats/tip'
+import { tipOn } from '@/lib/app/tips'
+import { shareCard } from '@/lib/stats/tip-cards'
 import { useLinks } from '@/hooks/use-links'
 import { windowKey, WindowKind, windowLabel } from '@/lib/nav/window'
 import { unitCount } from '@/lib/text/units'
@@ -14,11 +15,21 @@ import { topRepeats } from '@/lib/draft/repeats'
 
 const HOW = { ban: 'Banned', first_pick: 'First picked' } as const
 
-type RepeatTileProps = { r: HabitsOut['repeats'][number]; how: string; link?: Go }
+type RepeatTileProps = {
+  r: HabitsOut['repeats'][number]
+  how: string
+  link?: Go
+}
 
 const RepeatTile = ({ r, how, link }: RepeatTileProps) => (
   <li
-    data-tip={tip(r.champion, `${how}: ${gamesLine(r.rate)}`, againstLine(r.rate, r.league))}
+    {...tipOn<HTMLLIElement>(
+      shareCard(r.champion, r.rate, {
+        sub: how,
+        league: r.league,
+        picture: <ChampionIcon name={r.champion} size={36} bare />,
+      }),
+    )}
     className="relative flex items-center gap-2.5 overflow-hidden rounded-md bg-raised pr-2"
   >
     <ChampionIcon name={r.champion} size={52} />

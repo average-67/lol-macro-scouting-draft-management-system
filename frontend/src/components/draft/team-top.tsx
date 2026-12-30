@@ -1,10 +1,22 @@
 import { ChampionIcon } from '@/components/shared/champion-icon'
 import { Holds } from '@/components/shared/holds'
 import { TeamBadge } from '@/components/teams/team-badge'
+import { tipOn } from '@/lib/app/tips'
+import type { TipData } from '@/lib/stats/tip'
 import { type Game, KIND, type Side, teamAt } from '@/lib/draft/series'
 import { cn } from '@/lib/utils'
 import type { Turn } from './seats'
 import { TEXT } from './sides'
+
+function banTip(seq: number, done?: { champion?: string | null }): TipData {
+  if (!done) return `Ban, step ${seq}`
+  if (!done.champion) return { title: 'No ban', sub: `Step ${seq}` }
+  return {
+    title: done.champion,
+    sub: `Ban, step ${seq}`,
+    picture: <ChampionIcon name={done.champion} size={36} banned bare />,
+  }
+}
 
 type BansProps = { game: Game; slug: string; side: Side; turn?: Turn }
 
@@ -21,7 +33,7 @@ function Bans({ game, slug, side, turn }: BansProps) {
         return (
           <li
             key={seq}
-            data-tip={`Ban, step ${seq}${done ? `: ${done.champion ?? 'none'}` : ''}`}
+            {...tipOn<HTMLLIElement>(banTip(seq, done))}
             className={cn(
               'relative aspect-square w-full max-w-11 overflow-hidden rounded-md border border-white/15 bg-black/45',
               i === 2 && 'mr-3',
