@@ -19,7 +19,7 @@ export function EmptyPoolRow({ p, of }: EmptyPoolRowProps) {
     <li
       data-tip={tip(
         p.player,
-        `Comfort champions open: ${p.left} of ${names.length}`,
+        `Comfort champions open: ${p.left}/${names.length}`,
         ...p.pool.map(
           (c) => `${c.champion}: ${gamesLine(c.games)}${open.has(c.champion) ? '' : ', gone'}`,
         ),
@@ -41,7 +41,7 @@ export function EmptyPoolRow({ p, of }: EmptyPoolRowProps) {
           ))}
         </span>
         <span className="text-label text-muted-foreground">
-          {p.left === 0 ? 'No comfort champion open' : `${p.left} of ${names.length} open`}
+          {p.left === 0 ? 'No comfort champion open' : `${p.left}/${names.length} open`}
         </span>
       </div>
     </li>

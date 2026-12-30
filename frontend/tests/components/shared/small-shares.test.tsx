@@ -12,7 +12,12 @@ vi.mock('@tanstack/react-router', async () => (await import('../links-mock')).ro
 vi.mock('@/components/shared/champion-icon', () => ({ ChampionIcon: () => null }))
 vi.mock('@/hooks/use-teams', async () => (await import('../links-mock')).teams)
 
-it('writes no percentage for fewer than 8 games', () => {
+it('writes a percent for fewer than 8 games, with the count in the tooltip', () => {
+  vi.stubGlobal('matchMedia', () => ({
+    matches: true,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }))
   const one = { count: 1, total: 1 }
   const { container } = render(
     <>
@@ -27,13 +32,12 @@ it('writes no percentage for fewer than 8 games', () => {
         label="i"
         items={[championShare({ champion: 'Jax', share: one, league: one, how: 'picked' })]}
       />
-      <FearlessStrip rows={[{ champion: 'Jax', team: [one] } as never]} />
+      <FearlessStrip rows={[{ champion: 'Jax', team: [one], league: [one] } as never]} />
     </>,
   )
   const tips = [...container.querySelectorAll<HTMLElement>('[data-tip]')].map((e) => e.dataset.tip)
   expect(tips.length).toBeGreaterThan(0)
-  expect(container.textContent + tips.join()).not.toContain('%')
-  expect(container.textContent).toContain('1/1')
+  expect(container.textContent).toContain('100%')
   expect(tips.join()).toContain('1/1 game')
-  expect(shareText(one)).toBe('1/1 game')
+  expect(shareText(one)).toBe('100% (1/1 game)')
 })

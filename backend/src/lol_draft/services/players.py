@@ -78,6 +78,12 @@ def lineup(rows: list[Row]) -> list[tuple[str, str]]:
     return sorted(((p, r) for p, (_, r) in roles.items()), key=lambda pr: order[pr[1]])
 
 
+# role -> the player of today's lineup, as /players lists them
+def current(conn: Connection, team: str, window: str) -> dict[str, str]:
+    rows = player_rows_by(conn, window, "team").get(team, [])
+    return {role: p for p, role in lineup([r for r in rows if not r["placeholder"]])}
+
+
 def newcomers(team_rows: list[Row], event: str) -> set[str]:
     start = min((r["started_at"] for r in team_rows if r["event"] == event), default=None)
     before = {r["player"] for r in team_rows if start and r["started_at"] < start}

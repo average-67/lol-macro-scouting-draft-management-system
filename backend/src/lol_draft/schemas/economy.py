@@ -65,13 +65,13 @@ class ControlWards(Out):
 
 
 class RoleLane(Out):
-    """The team's lane gold at 15:00 in one role against the opposing laner."""
+    """The current player's lane gold at 15:00 in one role against the opposing laner."""
 
     role: Role = Field(description="The role.")
     gold_diff_15: float | None = Field(
         description="Mean gold against the opposing laner; null under 2 games."
     )
-    games: int = Field(description="Games with a gold value at 15:00.")
+    games: int = Field(description="That player's games with a gold value at 15:00.")
 
 
 class OuterPlates(Out):
@@ -95,10 +95,10 @@ class OuterPlates(Out):
 
 
 class PlayerLine(Out):
-    """The team's main player in one role, against the league's players in that role."""
+    """The team's current player in one role, against the league's players in that role."""
 
     role: Role = Field(description="The role.")
-    name: str = Field(description="The player with most games in the role in scope.")
+    name: str = Field(description="The player of the team's latest game in the role.")
     games: int = Field(
         description="That player's games in the role in scope; a game he sat out is not one."
     )

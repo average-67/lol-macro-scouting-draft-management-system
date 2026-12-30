@@ -198,3 +198,15 @@ def test_a_ban_names_what_it_was_counted_from() -> None:
     assert why["Gnar"][0] == (WhyCode.in_player_pool, "6/6")
     later = d.bans(replace(s, phase=2), 9)
     assert not {WhyCode.team_banned_versus} & {w.code for o in later for w in o.why}
+
+
+def test_a_pick_with_one_reason_says_when_its_player_never_played_it() -> None:
+    lists = picks(Drafter(counts()), situation("pick"))
+    shown = [o for rows in lists.values() for o in rows]
+    never = [
+        o
+        for o in shown
+        if any(w.code == WhyCode.player_plays and w.rate and not w.rate.count for w in o.why)
+    ]
+    assert never
+    assert all(len(o.why) == 2 for o in never)

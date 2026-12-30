@@ -61,9 +61,8 @@ function AreaHero({ rows, noun, games, leagueGames, points, grid }: AreaHeroProp
       mark="ward"
       title={`Where most of their ${noun} are`}
       lead="The area of the map that holds the largest share."
-      sub="Areas are rough bands of the map."
+      sub={`${unitCount(games)}. Areas are rough bands of the map.`}
       name={top ? AREA_LABEL[top.area] : 'Too few to say'}
-      note={unitCount(games)}
       art={
         <span className="absolute inset-y-0 right-0 aspect-square h-full [mask-image:linear-gradient(to_right,transparent,black_40%)]">
           <img src={MAP_IMAGE} alt="" className="size-full opacity-60 saturate-50" />
@@ -208,7 +207,7 @@ export function Body({
               otherLabel="League"
               mode={mode}
               max={max}
-              caption={`${perGame(mine.total, games)} a game, ${unitCount(games)}`}
+              caption={`${perGame(mine.total, games)} a game`}
             />
             <MapPanel
               {...shared}
@@ -219,7 +218,7 @@ export function Body({
               otherLabel="They"
               mode={mode === 'difference' ? 'density' : mode}
               max={max}
-              caption={`${perGame(lg.total, leagueGames)} a game, ${unitCount(leagueGames)}`}
+              caption={`${perGame(lg.total, leagueGames)} a game`}
             />
           </div>
         </Block>

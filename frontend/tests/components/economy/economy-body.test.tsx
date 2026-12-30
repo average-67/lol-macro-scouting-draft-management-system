@@ -44,8 +44,8 @@ it('a lane and a farm row open the player of the lane, a lane without one stays 
   expect(screen.queryByRole('link', { name: 'top' })).toBeNull()
 })
 
-it('a lane two players shared carries the name of neither', () => {
+it('names the current player in the lane and in the farm row', () => {
   render(<EconomyBody e={economy} />)
   expect(screen.getAllByText(/^Caps/)).toHaveLength(2)
-  expect(screen.getAllByText(/^Upset/)).toHaveLength(1)
+  expect(screen.getAllByText(/^Upset/)).toHaveLength(2)
 })

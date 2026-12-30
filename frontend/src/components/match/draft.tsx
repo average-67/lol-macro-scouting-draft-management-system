@@ -1,42 +1,64 @@
+import { Check, type LucideIcon, X } from 'lucide-react'
 import { type HistoryStep, Side, StepKind, StepWho } from '@/api/generated'
-import { ChampionIcon } from '@/components/shared/champion-icon'
+import { ChampionIcon, WideArt } from '@/components/shared/champion-icon'
 import { Note, SubHead } from '@/components/shared/layout'
 import { TEXT } from '@/components/draft/sides'
 import { ChampionName, TeamName } from '@/components/shared/names'
+import { PhotoTile } from '@/components/shared/photo-tile'
+import { useLinks } from '@/hooks/use-links'
+import { capitalise } from '@/lib/text/format'
+import { cn } from '@/lib/utils'
 import type { MatchPartProps } from './part'
 
 const OTHER = { [Side.blue]: Side.red, [Side.red]: Side.blue } as const
-const KIND = { [StepKind.ban]: 'Ban', [StepKind.pick]: 'Pick' } as const
+const ROW = 'grid grid-cols-[repeat(auto-fit,minmax(5.25rem,1fr))] gap-2'
 
 type StepTileProps = { s: HistoryStep; of: string }
 
-function StepTile({ s, of }: StepTileProps) {
+const BanTile = ({ s, of }: StepTileProps) => (
+  <li className="grid content-center justify-items-center gap-1.5 rounded-md border border-negative/35 bg-negative/10 px-1 py-2.5 text-center">
+    {s.champion ? (
+      <>
+        <ChampionIcon name={s.champion} size={40} banned className="rounded-md" />
+        <span className="max-w-full text-label break-words text-muted-foreground line-through decoration-negative">
+          <ChampionName name={s.champion} of={of} />
+        </span>
+      </>
+    ) : (
+      <>
+        <span aria-hidden className="size-10 rounded-md bg-track" />
+        <span className="text-label text-muted-foreground">No ban</span>
+      </>
+    )}
+    <span className="text-caption text-muted-foreground">#{s.step}</span>
+  </li>
+)
+
+function PickTile({ s, of }: StepTileProps) {
+  const links = useLinks(of)
+  if (!s.champion) return null
   return (
-    <li className="grid content-start justify-items-center gap-1 rounded-md bg-raised px-1 py-2 text-center">
-      <span className="text-caption whitespace-nowrap text-muted-foreground">
-        {s.step}. {KIND[s.kind]}
-      </span>
-      {s.champion ? (
-        <>
-          <ChampionIcon
-            name={s.champion}
-            size={40}
-            banned={s.kind === StepKind.ban}
-            className="rounded-md"
-          />
-          <span className="max-w-full text-label break-words">
-            <ChampionName name={s.champion} of={of} />
-          </span>
-        </>
-      ) : (
-        <>
-          <span aria-hidden className="size-10 rounded-md bg-track" />
-          <span className="text-label text-muted-foreground">No ban</span>
-        </>
-      )}
+    <li>
+      <PhotoTile
+        art={<WideArt name={s.champion} />}
+        above={s.role && capitalise(s.role)}
+        name={s.champion}
+        note={`#${s.step}`}
+        go={links.champion(s.champion)}
+        className="min-h-32"
+      />
     </li>
   )
 }
+
+type HeadProps = { icon: LucideIcon; look: string; children: string }
+
+const Head = ({ icon: Icon, look, children }: HeadProps) => (
+  <p className={cn('mb-2 flex items-center gap-1.5 text-label font-semibold', look)}>
+    <Icon aria-hidden strokeWidth={3} className="size-3.5" />
+    {children}
+  </p>
+)
 
 type TeamStepsProps = { slug: string; side: Side; first: boolean; steps: HistoryStep[] }
 
@@ -49,11 +71,32 @@ function TeamSteps({ slug, side, first, steps }: TeamStepsProps) {
         <span className={TEXT[side]}>{side === Side.blue ? 'Blue' : 'Red'} side</span>
         {first && ' · First pick'}
       </SubHead>
-      <ol className="grid grid-cols-4 gap-2 sm:grid-cols-5 xl:grid-cols-10">
-        {steps.map((s) => (
-          <StepTile key={s.step} s={s} of={slug} />
-        ))}
-      </ol>
+      <div className="grid gap-4 @3xl:grid-cols-[2fr_3fr]">
+        <div className="flex flex-col">
+          <Head icon={X} look="text-negative">
+            Banned
+          </Head>
+          <ol className={cn(ROW, 'grow')}>
+            {steps
+              .filter((s) => s.kind === StepKind.ban)
+              .map((s) => (
+                <BanTile key={s.step} s={s} of={slug} />
+              ))}
+          </ol>
+        </div>
+        <div>
+          <Head icon={Check} look="text-positive">
+            Picked
+          </Head>
+          <ol className={ROW}>
+            {steps
+              .filter((s) => s.kind === StepKind.pick)
+              .map((s) => (
+                <PickTile key={s.step} s={s} of={slug} />
+              ))}
+          </ol>
+        </div>
+      </div>
     </section>
   )
 }
@@ -64,7 +107,7 @@ export function Draft({ s, game, team }: MatchPartProps) {
     { who: StepWho.opponent, slug: s.opponent, side: OTHER[game.side], first: !game.first_pick },
   ]
   return (
-    <div className="grid gap-4">
+    <div className="grid gap-7">
       {game.steps.length === 0 ? (
         <Note>The bans and picks of this game are not in the data.</Note>
       ) : (

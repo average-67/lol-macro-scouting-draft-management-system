@@ -1,13 +1,11 @@
-import { Fragment } from 'react'
 import type { Line } from '@/api/generated'
 import { useLines } from '@/api/generated'
 import { FailedNote } from '@/components/errors/failed-note'
 import { ChampionIcon } from '@/components/shared/champion-icon'
+import { ChampionPicture } from '@/components/shared/champion-picture'
 import { Holds } from '@/components/shared/holds'
-import { ChampionName, PlayerName, TeamName } from '@/components/shared/names'
-import { gamesLine } from '@/lib/stats/tip'
-import { Share } from '@/components/shared/share'
-import { BarList } from '@/components/shared/bars'
+import { PlayerName } from '@/components/shared/names'
+import { PairBars } from '@/components/shared/bars'
 import { Block, Note } from '@/components/shared/layout'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useLinks } from '@/hooks/use-links'
@@ -16,36 +14,28 @@ import { ok } from '@/lib/query/api'
 
 type Slugs = { team: string; opponent: string }
 
-type LineListProps = { lines: Line[]; of: string; chosen?: string }
+const NONE = { count: 0, total: 0 }
 
-function LineList({ lines, of, chosen }: LineListProps) {
+type LineListProps = { lines: Line[]; of: string; on: string; chosen?: string }
+
+function LineList({ lines, of, on, chosen }: LineListProps) {
   const links = useLinks(of)
   if (lines.length === 0) return <Note>Under 2 games in this window: no list.</Note>
   const gone = chosen && !lines.some((l) => l.champion === chosen)
   const list = (
-    <BarList
-      stacked
+    <PairBars
       unit="games"
+      names={[`Against ${on}`, 'Against everyone else']}
       chosen={chosen}
       items={lines.map((l) => ({
         key: l.champion,
         label: l.champion,
         name: `${l.champion}, banned in their games`,
-        icon: <ChampionIcon name={l.champion} banned />,
+        icon: <ChampionIcon name={l.champion} size={32} banned />,
         link: links.champion(l.champion),
-        share: l.rate,
-        hint: [
-          l.elsewhere && `Against everyone else: ${gamesLine(l.elsewhere)}`,
-          l.instead.length > 0 && `Likeliest instead: ${l.instead.join(', ')}`,
-        ]
-          .filter(Boolean)
-          .join('\n'),
-        note: (
-          <>
-            Against everyone else{' '}
-            {l.elsewhere ? <Share share={l.elsewhere} compact unit="games" percent /> : '—'}
-          </>
-        ),
+        a: l.rate,
+        b: l.elsewhere ?? NONE,
+        hint: l.instead.length > 0 ? `Likeliest instead: ${l.instead.join(', ')}` : undefined,
         more: l.in_pool_of && <InPool line={l} of={of} />,
       }))}
     />
@@ -64,32 +54,23 @@ function LineList({ lines, of, chosen }: LineListProps) {
 type InPoolProps = { line: Line; of: string }
 
 const InPool = ({ line, of }: InPoolProps) => (
-  <>
-    <span className="relative z-2">
+  <span className="relative z-2 flex flex-wrap items-center gap-x-2 gap-y-1">
+    <span>
       In <PlayerName name={line.in_pool_of!} of={of} />
-      &apos;s pool (<TeamName slug={of} />
-      ).
-      {line.instead.length > 0 && (
-        <>
-          {' '}
-          Likeliest instead:{' '}
-          {line.instead.map((c, i) => (
-            <Fragment key={c}>
-              {i > 0 && ', '}
-              <ChampionName name={c} of={of} />
-            </Fragment>
-          ))}
-          .
-        </>
-      )}
+      &apos;s pool
     </span>
     {line.instead.length > 0 && (
-      <span className="relative z-1 whitespace-nowrap">
-        &nbsp;
+      <>
+        <span>Likeliest instead:</span>
+        <span className="flex gap-1">
+          {line.instead.map((c) => (
+            <ChampionPicture key={c} name={c} of={of} size={22} />
+          ))}
+        </span>
         <Holds kind="instead_in_list" />
-      </span>
+      </>
     )}
-  </>
+  </span>
 )
 
 type LinesBlockProps = {
@@ -118,14 +99,13 @@ export function LinesBlock({ slugs, names, window, gone, side }: LinesBlockProps
       title={`What does ${by} ban against ${on}?`}
       lead="Share of the games between them, then against everyone else."
       sub="History only, not a forecast."
-      few="games"
     >
       {q.isPending ? (
         <Skeleton role="status" className="h-24" aria-label="Loading" />
       ) : !lines ? (
         <FailedNote res={q.data} />
       ) : (
-        <LineList lines={lines} of={of} chosen={side === 'target' ? chosen : undefined} />
+        <LineList lines={lines} of={of} on={on} chosen={side === 'target' ? chosen : undefined} />
       )}
     </Block>
   )

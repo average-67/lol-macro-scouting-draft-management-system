@@ -3982,7 +3982,7 @@
         "type": "object"
       },
       "PlayerLine": {
-        "description": "The team's main player in one role, against the league's players in that role.",
+        "description": "The team's current player in one role, against the league's players in that role.",
         "properties": {
           "cs_per_min_15": {
             "anyOf": [
@@ -4023,7 +4023,7 @@
             "type": "array"
           },
           "name": {
-            "description": "The player with most games in the role in scope.",
+            "description": "The player of the team's latest game in the role.",
             "title": "Name",
             "type": "string"
           },
@@ -4551,10 +4551,10 @@
         "type": "object"
       },
       "RoleLane": {
-        "description": "The team's lane gold at 15:00 in one role against the opposing laner.",
+        "description": "The current player's lane gold at 15:00 in one role against the opposing laner.",
         "properties": {
           "games": {
-            "description": "Games with a gold value at 15:00.",
+            "description": "That player's games with a gold value at 15:00.",
             "title": "Games",
             "type": "integer"
           },

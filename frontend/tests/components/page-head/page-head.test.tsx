@@ -115,7 +115,7 @@ it('takes the title from its props', () => {
 it('says how many of the games have in-game detail, on a page that counts only those', () => {
   const answer = { window: '2026', games: 40 }
   const { rerender } = render(<PageHead answer={answer} detail={31} />)
-  expect(scopeLine()?.textContent).toBe('31 of 40 games have in-game detail')
+  expect(scopeLine()?.textContent).toBe('31/40 games have in-game detail')
   rerender(<PageHead answer={answer} detail={40} />)
   expect(scopeLine()).toBeNull()
 })

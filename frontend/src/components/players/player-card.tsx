@@ -1,12 +1,14 @@
+import { Sword } from 'lucide-react'
 import type { Player, PoolChampion, Share } from '@/api/generated'
 import { Dashes } from '@/components/shared/bars'
 import { ChampionIcon, TileArt, useSplash } from '@/components/shared/champion-icon'
+import { GoPicture } from '@/components/shared/go'
 import { Hero, type HeroStat, PictureTile } from '@/components/shared/hero'
 import { Hint } from '@/components/shared/hint'
 import { LaneLeaders } from '@/components/shared/lane-leaders'
 import { Block } from '@/components/shared/layout'
 import { ChampionName } from '@/components/shared/names'
-import { Share as ShareText } from '@/components/shared/share'
+import { withCounts } from '@/components/shared/share'
 import {
   Table,
   TableBody,
@@ -16,7 +18,8 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { useLinks } from '@/hooks/use-links'
-import { fraction, isSmall, live, numberOf, percentText, rankOf } from '@/lib/stats/shapes'
+import { isSmall, live, numberOf, pct, percentText, shareText } from '@/lib/stats/shapes'
+import { cn } from '@/lib/utils'
 import { gamesLine, tip } from '@/lib/stats/tip'
 import { capitalise } from '@/lib/text/format'
 import { knownFor } from './known-for'
@@ -24,14 +27,16 @@ import { PlayerName } from './player-name'
 import { TraitList } from './trait-list'
 
 const ROWS = 6
+const MOST = 3
 const NOTHING: Share = { count: 0, total: 0 }
 const COLUMNS: {
   label: string
   of: (c: PoolChampion) => Share | null | undefined
+  look: string
 }[] = [
-  { label: 'Picked', of: (c) => c.games },
-  { label: 'Won', of: (c) => c.won },
-  { label: 'Picked when open', of: (c) => c.open_picked },
+  { label: 'Picked', of: (c) => c.games, look: 'bg-(--kind-smoke)' },
+  { label: 'Won', of: (c) => c.won, look: 'bg-(--kind-recon)' },
+  { label: 'Picked when open', of: (c) => c.open_picked, look: 'bg-(--kind-placeable)' },
 ]
 
 type PoolProps = { player: string; list: PoolChampion[]; elsewhere?: boolean }
@@ -40,7 +45,7 @@ function Pool({ player, list, elsewhere }: PoolProps) {
   const rows = list.slice(0, ROWS)
   const columns = COLUMNS.filter(({ of }) => rows.some((c) => live(of(c)))).map((x) => ({
     ...x,
-    most: Math.max(1, ...rows.map((c) => rankOf(x.of(c) ?? NOTHING))),
+    most: Math.max(1, ...rows.map((c) => pct(x.of(c) ?? NOTHING))),
   }))
   return (
     <Table
@@ -72,14 +77,22 @@ function Pool({ player, list, elsewhere }: PoolProps) {
                 <ChampionName name={c.champion} />
               </span>
             </TableCell>
-            {columns.map(({ label, of, most }) => {
+            {columns.map(({ label, of, most, look }) => {
               const share = of(c)
               return (
                 <TableCell key={label}>
                   {live(share) ? (
-                    <span className="inline-block w-24 text-left">
-                      <ShareText share={share} unit="games" percent compact />
-                      <Dashes part={Math.max(0, rankOf(share)) / most} />
+                    <span
+                      className={cn(
+                        'inline-block w-24 text-left',
+                        isSmall(share) && 'text-muted-foreground',
+                      )}
+                    >
+                      {percentText(share)}
+                      <Dashes
+                        part={pct(share) / most}
+                        look={cn(look, isSmall(share) && 'opacity-few')}
+                      />
                     </span>
                   ) : (
                     '—'
@@ -98,6 +111,7 @@ type PlayerProps = { p: Player }
 
 /** The player picked, on the champion they play most: what they are known for, and how that champion goes. */
 export function PlayerHero({ p, main }: PlayerProps & { main?: PoolChampion }) {
+  const links = useLinks()
   const known = knownFor(p)
   const stats: HeroStat[] = main
     ? [
@@ -122,9 +136,30 @@ export function PlayerHero({ p, main }: PlayerProps & { main?: PoolChampion }) {
       name={<PlayerName name={p.name} />}
       note={
         main && (
-          <>
-            Most on <ChampionName name={main.champion} />
-          </>
+          <span className="mt-1 inline-flex gap-2 align-middle">
+            {p.champions
+              .filter((c) => c.games.count > 0)
+              .slice(0, MOST)
+              .map((c) => (
+                <span
+                  key={c.champion}
+                  className="flex"
+                  data-tip={tip(
+                    c.champion,
+                    `Picked: ${gamesLine(c.games)}`,
+                    `Won: ${gamesLine(c.won)}`,
+                  )}
+                >
+                  <GoPicture
+                    go={links.champion(c.champion)}
+                    label={c.champion}
+                    className="lift shadow-none! hover:shadow-(--shadow-2)!"
+                  >
+                    <ChampionIcon name={c.champion} size={32} />
+                  </GoPicture>
+                </span>
+              ))}
+          </span>
         )
       }
       ground={useSplash(main?.champion)}
@@ -150,19 +185,32 @@ export function PlayerHero({ p, main }: PlayerProps & { main?: PoolChampion }) {
   )
 }
 
-const of = (s: Share) => (isSmall(s) ? fraction(s) : `${percentText(s)} (${fraction(s)})`)
-
 /** Another champion of theirs; it opens the page of that champion. */
 export function AlsoPlays({ c }: { c: PoolChampion }) {
   const links = useLinks()
+  const won = numberOf(c.won, 'games won')
   return (
     <PictureTile
       name="Also plays"
       call={{
         page: links.champion(c.champion),
         title: c.champion,
-        ...numberOf(c.won, 'games won'),
-        league: `Picked ${of(c.games)}${live(c.open_picked) ? `, when open ${of(c.open_picked)}` : ''}`,
+        ...won,
+        word: 'won',
+        league: (
+          <>
+            {withCounts(`Picked ${shareText(c.games)}`)}
+            {live(c.open_picked) && (
+              <span className="ml-2 whitespace-nowrap">
+                <span data-tip="Picked when open: not banned and not taken by the other team">
+                  <Sword aria-hidden className="mr-1 inline size-3.5 align-[-2px]" />
+                  <span className="sr-only">when open </span>
+                </span>
+                {withCounts(shareText(c.open_picked))}
+              </span>
+            )}
+          </>
+        ),
         art: <TileArt name={c.champion} />,
       }}
     />
@@ -196,7 +244,7 @@ export const TraitsBlock = ({ p }: PlayerProps) => (
     mark="level"
     title={`How does ${p.name} play?`}
     lead="Further right: higher in the role."
-    sub="Beside the role in their league. The line in the middle is the middle of the role."
+    sub="The bar is the rank in the role, the line in the middle is the middle rank. The cup: the average of the role in their league."
   >
     <TraitList traits={p.traits ?? []} />
   </Block>

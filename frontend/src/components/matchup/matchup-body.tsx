@@ -12,7 +12,8 @@ import { BANS_FIRST } from '@/lib/nav/nav'
 import { ok } from '@/lib/query/api'
 import { LinesBlock } from './lines-block'
 import { BanTile, MatchupHero, ReadyTile, type Slugs } from './matchup-answer'
-import { ComfortPools, Meetings, Options, SideByGame } from './matchup-blocks'
+import { ComfortPools, Meetings, Options } from './matchup-blocks'
+import { SideByGame } from './side-by-game'
 
 type BodyProps = {
   m: MatchupOut

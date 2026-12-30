@@ -26,7 +26,7 @@ describe('TraitList', () => {
     expect(screen.getByText('1.90')).toBeTruthy()
     expect(screen.getByText('25%')).toBeTruthy()
     expect(screen.getAllByText('18/20 games')).toHaveLength(2)
-    expect(screen.getByText('rank 2 of 20')).toBeTruthy()
+    expect(screen.getByText('#2/20')).toBeTruthy()
     expect(screen.getAllByText(/^holds /)).toHaveLength(1)
     expect(screen.getByText('holds trait_vision_per_min')).toBeTruthy()
   })

@@ -15,6 +15,7 @@ import { shareText } from '@/lib/stats/shapes'
 import { type HistoryOptions, historyOptions } from '@/lib/text/history-text'
 import { Skeleton } from '@/components/ui/skeleton'
 import { MatchRow } from './match-row'
+import { MeetingCard } from './meeting-card'
 
 type Cut = Pick<PageSearch, 'matchVs' | 'matchPick'>
 const NO_CUT: Cut = { matchVs: undefined, matchPick: undefined }
@@ -90,6 +91,7 @@ export function HistoryList({
   const { rows, toggle } = useTop('matches', h?.matches ?? [], LATEST)
   const offered = opponent ? { ...options, opponents: [] } : options
   const filtered = offered.opponents.length > 1 || offered.champions.length > 1 || cuts
+  const Card = opponent ? MeetingCard : MatchRow
   return (
     <Block
       mark="nexus"
@@ -120,10 +122,7 @@ export function HistoryList({
       <ul className="grid gap-1.5 @lg:grid-cols-2 @[54rem]:grid-cols-3">
         {rows.map((s) => (
           <li key={s.key}>
-            <MatchRow
-              s={s}
-              go={links.match(s.key, oneGame ? s.games[0]?.game_number : undefined)}
-            />
+            <Card s={s} go={links.match(s.key, oneGame ? s.games[0]?.game_number : undefined)} />
           </li>
         ))}
       </ul>

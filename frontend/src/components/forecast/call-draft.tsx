@@ -87,7 +87,7 @@ export function CallDraft({ replay, series, matches, team, teams, vs }: CallDraf
               {asks(turn, teams[0])}
             </h3>
             <p className="text-label text-muted-foreground">
-              Game {turn.game}, step {turn.step.step} of 20
+              Game {turn.game}, step {turn.step.step}/20
             </p>
           </div>
           <DraftSoFar

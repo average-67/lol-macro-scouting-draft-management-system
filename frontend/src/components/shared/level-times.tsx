@@ -4,6 +4,7 @@ import { GREY_UNDER } from '@/lib/stats/shapes'
 import { sampleLine } from '@/lib/stats/count'
 import { tip } from '@/lib/stats/tip'
 import { clock, clockGap, clockLine, sampleText } from '@/lib/text/format'
+import { withLeague } from '@/components/shared/league'
 import { cn } from '@/lib/utils'
 import { GapBar } from './gap-list'
 import { Holds } from './holds'
@@ -16,13 +17,25 @@ const LEVELS = [
 
 const EDGE = 0.08
 
-/** Place on the track, 50 = the league's clock, 0 and 100 = 8% earlier and later or more. */
+/** Place on the track, 50 = the league's clock, 0 and 100 = 8% faster and slower or more. */
 export const levelPos = (seconds: number, league: number) =>
   50 + 50 * Math.max(-1, Math.min(1, (seconds - league) / league / EDGE))
 
-type CellProps = { level: number; at?: LevelClock; who: string; named?: boolean; room?: boolean }
+function SignedGap({ gap }: { gap?: string }) {
+  const [time, word] = gap?.split(' ') ?? []
+  if (word !== 'faster' && word !== 'slower') return gap
+  return (
+    <>
+      <span aria-hidden>{word === 'faster' ? '-' : '+'}</span>
+      {time}
+      <span className="sr-only"> {word}</span>
+    </>
+  )
+}
 
-function Cell({ level, at, who, named, room }: CellProps) {
+type CellProps = { level: number; at?: LevelClock; who: string }
+
+function Cell({ level, at, who }: CellProps) {
   const small = !at || at.games.count < GREY_UNDER
   const both = at?.clock_s != null && at.league_clock_s != null
   const pos = both ? levelPos(at.clock_s!, at.league_clock_s!) : 50
@@ -43,23 +56,28 @@ function Cell({ level, at, who, named, room }: CellProps) {
       )}
     >
       <span className="sr-only">Level {level}: </span>
-      <span className={cn('mb-1.5 block py-1', room && 'pt-4.5')}>
+      <span className="mb-1.5 block py-1">
         {at?.league_clock_s == null ? (
           <span className="block h-bar" />
         ) : (
-          <GapBar
-            width={Math.abs(pos - 50)}
-            more={pos > 50}
-            small={small}
-            name={named ? 'league' : undefined}
-          />
+          <GapBar width={Math.abs(pos - 50)} more={pos > 50} small={small} />
         )}
       </span>
-      <div className="font-medium tabular-nums">{clock(at?.clock_s)}</div>
-      {!small && <div>{clockGap(at.clock_s, at.league_clock_s)}</div>}
-      <div className="text-caption text-muted-foreground tabular-nums">
-        <span className="block">league {clock(at?.league_clock_s)}</span>
-        {at && sampleText(at.games)}
+      <div className="flex flex-wrap items-baseline gap-x-2 tabular-nums">
+        <span className="font-medium">{clock(at?.clock_s)}</span>
+        <span className="text-caption text-muted-foreground [&_svg]:size-3.25">
+          {withLeague(`league ${clock(at?.league_clock_s)}`)}
+        </span>
+        {!small && (
+          <span className="ml-2">
+            <SignedGap gap={clockGap(at.clock_s, at.league_clock_s)} />
+          </span>
+        )}
+        {at && (
+          <span className={cn('text-caption text-muted-foreground', !small && 'count')}>
+            {sampleText(at.games)}
+          </span>
+        )}
       </div>
     </div>
   )
@@ -72,9 +90,6 @@ export function LevelTimes({ rows, label }: { rows: LevelRow[]; label: string })
     'grid grid-cols-3 gap-x-4 gap-y-1',
     rows.some((r) => r.name) && '@md:grid-cols-[5.5rem_repeat(3,minmax(0,1fr))]',
   )
-  const named = rows
-    .flatMap((r) => LEVELS.map(({ level }) => ({ row: r, level })))
-    .find((c) => c.row.levels.find((l) => l.level === c.level)?.league_clock_s != null)
   return (
     <div className="grid gap-3">
       <div className={grid}>
@@ -91,7 +106,7 @@ export function LevelTimes({ rows, label }: { rows: LevelRow[]; label: string })
           </div>
         ))}
       </div>
-      <ul aria-label={label} className="grid gap-3">
+      <ul aria-label={label} className="grid gap-7">
         {rows.map((r) => (
           <li key={r.key} className={grid}>
             {r.name && <div className="@max-md:col-span-full">{r.name}</div>}
@@ -101,8 +116,6 @@ export function LevelTimes({ rows, label }: { rows: LevelRow[]; label: string })
                 who={r.key}
                 level={level}
                 at={r.levels.find((l) => l.level === level)}
-                named={named?.row === r && named.level === level}
-                room={named?.row === r}
               />
             ))}
           </li>

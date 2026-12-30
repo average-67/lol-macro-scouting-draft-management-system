@@ -23,8 +23,8 @@ describe('clock', () => {
 
 describe('clockLine', () => {
   it('measures the gap to the league from the clocks as shown', () => {
-    expect(clockLine(1663, 1698)).toBe('0:35 earlier than the league (28:18)')
-    expect(clockLine(1703.4, 1698)).toBe('0:05 later than the league (28:18)')
+    expect(clockLine(1663, 1698)).toBe('0:35 faster than the league (28:18)')
+    expect(clockLine(1703.4, 1698)).toBe('0:05 slower than the league (28:18)')
     expect(clockLine(1698.2, 1698)).toBe('Same as the league (28:18)')
     expect(clockLine(1663, null)).toBeUndefined()
   })

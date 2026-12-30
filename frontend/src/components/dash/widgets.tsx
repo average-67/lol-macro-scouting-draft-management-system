@@ -7,6 +7,7 @@ import {
 } from '@/api/generated'
 import { ChampionIcon, LoadingArt } from '@/components/shared/champion-icon'
 import { Block, Note } from '@/components/shared/layout'
+import { WonRate } from '@/components/shared/won-rate'
 import { GapList } from '@/components/shared/gap-list'
 import { GoLink } from '@/components/shared/go'
 import { PhotoTile } from '@/components/shared/photo-tile'
@@ -16,7 +17,7 @@ import { useLinks } from '@/hooks/use-links'
 import type { GlyphName } from '@/lib/game/glyphs'
 import { teamTarget } from '@/lib/nav/nav'
 import { ok } from '@/lib/query/api'
-import { fraction, isSmall, live } from '@/lib/stats/shapes'
+import { isSmall, live } from '@/lib/stats/shapes'
 import { sampleLine } from '@/lib/stats/count'
 import { againstLine, gamesLine, tip } from '@/lib/stats/tip'
 import { capitalise, sampleText } from '@/lib/text/format'
@@ -79,8 +80,7 @@ const FIRST_TILES: Partial<Record<FirstThing, { mark: GlyphName; label: string }
 
 const COUNTS = [
   { name: 'Picked', look: 'bg-chart-1' },
-  { name: 'Won', look: 'bg-positive' },
-  { name: 'Banned against them', look: 'bg-chart-2' },
+  { name: 'Banned', look: 'bg-chart-2' },
 ]
 const CHAMPIONS = 8
 
@@ -96,6 +96,7 @@ export function Champions({ h, team }: OverviewProps) {
       mark="crown"
       title="Which champions do they pick most?"
       lead="Press one to see how they play it."
+      sub="The dark part of a bar: games they lost. The green percent: games they won. Banned: by the other team."
     >
       {top.length === 0 && <Note>No champion picked in these games.</Note>}
       <Plot
@@ -104,7 +105,8 @@ export function Champions({ h, team }: OverviewProps) {
         note="Number of games"
         items={top.map((c) => ({
           key: c.champion,
-          values: [c.picked, c.won, c.banned_against].map((s) => s.count),
+          values: [c.picked, c.banned_against].map((s) => s.count),
+          onTop: [c.picked.count - c.won.count],
           go: links.champion(c.champion),
           tip: tip(
             c.champion,
@@ -115,7 +117,7 @@ export function Champions({ h, team }: OverviewProps) {
           ),
           picture: <ChampionIcon name={c.champion} size={40} className="rounded-full" />,
           name: c.champion,
-          note: fraction(c.picked),
+          note: <WonRate won={c.won} />,
         }))}
       />
     </Block>
@@ -178,6 +180,9 @@ export function GoldAt15({ team, cut }: TeamProps) {
       {
         key: p.name,
         label: p.name,
+        icon: p.champions[0] && (
+          <ChampionIcon name={p.champions[0].champion} size={40} className="rounded-full" />
+        ),
         value: t.value,
         league: 0,
         text,
@@ -193,7 +198,7 @@ export function GoldAt15({ team, cut }: TeamProps) {
       {items.length === 0 ? (
         <Note>No game with a gold lead at 15:00.</Note>
       ) : (
-        <GapList name="even" least={200} items={items} />
+        <GapList least={200} items={items} />
       )}
     </Block>
   )

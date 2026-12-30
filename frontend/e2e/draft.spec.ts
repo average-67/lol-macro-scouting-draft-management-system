@@ -67,7 +67,7 @@ test('the rest is behind tabs, and a ban keeps the open one', async ({ page }) =
   ).toBeVisible()
   const cards = page.getByRole('list', { name: 'Team Liquid by game of the series' })
   await expect(cards.getByText('Game 1', { exact: true })).toBeVisible()
-  await expect(cards.getByText(/^\d+\/\d+$/).first()).toBeVisible()
+  await expect(cards.getByText(/\d+\/\d+/).first()).toBeVisible()
   await tab(page, 'This step')
   const effect = page
     .locator('section')

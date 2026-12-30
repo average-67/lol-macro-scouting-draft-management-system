@@ -151,7 +151,11 @@ def test_a_game_a_listed_player_sat_out_is_not_his(connect: Connect) -> None:
     assert [(p.name, p.played) for p in out.also_played] == [("c9top", Share(count=2, total=3))]
     lines = economy.build(conn, "c9", "all")
     assert lines is not None
-    assert (lines.players[0].name, lines.players[0].games) == ("c9top", 2)
+    assert (lines.players[0].name, lines.players[0].games) == ("sub", 1)
+    assert lines.roles[0].games == 1
+    built = items.build(conn, "c9", "all")
+    assert built is not None
+    assert "c9top" not in [p.name for p in built.players]
 
 
 def test_a_player_spelled_two_ways_has_his_latest_name_everywhere(connect: Connect) -> None:

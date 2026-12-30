@@ -1,19 +1,19 @@
-import { Table, TableBody, TableCell, TableRow } from '@/components/ui/table'
 import type { ChampionCount } from '@/api/generated'
+import { BarList } from '@/components/shared/bars'
 import { ChampionIcon } from '@/components/shared/champion-icon'
-import { ChampionName, TeamName } from '@/components/shared/names'
 import { Note, Part } from '@/components/shared/layout'
-import { Share } from '@/components/shared/share'
-import { shareTip } from '@/lib/stats/tip'
+import { TeamName } from '@/components/shared/names'
+import { useLinks } from '@/hooks/use-links'
 
 type CountsProps = {
   rows: ChampionCount[]
   by: { slug: string; name: string }
   into: { slug: string; name: string }
+  fill: string
 }
 
-export function Counts({ rows, by, into }: CountsProps) {
-  const title = `${by.name} picks against ${into.name}`
+export function Counts({ rows, by, into, fill }: CountsProps) {
+  const links = useLinks(by.slug)
   return (
     <Part
       title={
@@ -25,26 +25,18 @@ export function Counts({ rows, by, into }: CountsProps) {
       {rows.length === 0 ? (
         <Note>Too few games to show in this window.</Note>
       ) : (
-        <Table label={title}>
-          <TableBody>
-            {rows.map((r) => (
-              <TableRow
-                key={r.champion}
-                data-tip={shareTip(r.champion, r.rate, undefined, 'games')}
-              >
-                <TableCell>
-                  <span className="flex items-center gap-2.5">
-                    <ChampionIcon name={r.champion} />
-                    <ChampionName name={r.champion} of={by.slug} />
-                  </span>
-                </TableCell>
-                <TableCell>
-                  <Share share={r.rate} unit="games" percent compact />
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+        <BarList
+          label={`${by.name} picks against ${into.name}`}
+          unit="games"
+          items={rows.map((r) => ({
+            key: r.champion,
+            label: r.champion,
+            icon: <ChampionIcon name={r.champion} size={32} />,
+            link: links.champion(r.champion),
+            share: r.rate,
+            fill,
+          }))}
+        />
       )}
     </Part>
   )

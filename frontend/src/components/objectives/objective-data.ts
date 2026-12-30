@@ -1,3 +1,4 @@
+import type { GlyphName } from '@/lib/game/glyphs'
 import type { AccuracyKind, ObjectivesOut, Share } from '@/api/generated'
 
 export const FIRST = {
@@ -24,7 +25,7 @@ export type MacroLine = {
 const aGame = (n: number, games: number) => (n / Math.max(games, 1)).toFixed(1)
 
 export const dragonsAGame = ({ dragon_share: { dragons }, vision: { games } }: ObjectivesOut) =>
-  `${aGame(dragons.count, games.total)} of ${aGame(dragons.total, games.total)} a game`
+  `${aGame(dragons.count, games.total)}/${aGame(dragons.total, games.total)} a game`
 
 export const macroLines = (o: ObjectivesOut): MacroLine[] => [
   {
@@ -45,15 +46,33 @@ export const macroLines = (o: ObjectivesOut): MacroLine[] => [
   },
 ]
 
-export type EarlyMark = { label: string; seconds: number; sample: Share; league: number | null }
+export type EarlyMark = {
+  label: string
+  mark: GlyphName
+  seconds: number
+  sample: Share
+  league: number | null
+}
 
 /** First turret, herald, dragon and grubs with the league's median beside; each needs 2 takes for a clock. */
 export const earlyMarks = (o: ObjectivesOut): EarlyMark[] =>
   [
-    { label: 'First turret', ...o.first_turret },
-    ...o.first_takes.map((s) => ({ label: `First ${FIRST[s.first]}`, ...s })),
+    { label: 'First turret', mark: 'turret' as GlyphName, ...o.first_turret },
+    ...o.first_takes.map((s) => ({
+      label: `First ${FIRST[s.first]}`,
+      mark: FIRST[s.first] as GlyphName,
+      ...s,
+    })),
   ].flatMap((m) =>
     m.clock_s == null
       ? []
-      : [{ label: m.label, seconds: m.clock_s, sample: m.took, league: m.league_clock_s }],
+      : [
+          {
+            label: m.label,
+            mark: m.mark,
+            seconds: m.clock_s,
+            sample: m.took,
+            league: m.league_clock_s,
+          },
+        ],
   )

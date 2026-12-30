@@ -14,7 +14,7 @@ vi.mock('@/components/shared/champion-icon', () => ({
 
 afterEach(cleanup)
 
-it('every first clear opens Champions', () => {
+it('every first clear opens Champions, from its picture and its name', () => {
   const clears = ['Vi', 'Jarvan IV', 'Nocturne'].map((champion, i) => ({
     champion,
     games: 20 - i,
@@ -22,11 +22,11 @@ it('every first clear opens Champions', () => {
   }))
   render(<JungleBody o={{ jungle: null, first_clears: clears } as unknown as ObjectivesOut} />)
   expect(screen.getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(
-    clears.map((c) => `/own/champions/${c.champion}`),
+    ['Vi', 'Vi', 'Jarvan IV', 'Jarvan IV', 'Nocturne'].map((c) => `/own/champions/${c}`),
   )
 })
 
-it('puts the league of both sides under the number of the team', () => {
+it('puts the league of both sides beside the number of the team', () => {
   const jungle = {
     split: 'LCK - Split 3 2025',
     team: { count: 36, total: 96 },
@@ -34,5 +34,7 @@ it('puts the league of both sides under the number of the team', () => {
   }
   render(<JungleBody o={{ jungle, first_clears: [] } as unknown as ObjectivesOut} />)
   expect(screen.getAllByText('Bottom half')).toHaveLength(2)
-  expect(screen.getByText('60/96 games').nextSibling?.textContent).toBe('league 63%\u00a0blue')
+  expect(screen.getByText('60/96 games').closest('dd')?.textContent).toContain(
+    'league 63%\u00a0blue',
+  )
 })

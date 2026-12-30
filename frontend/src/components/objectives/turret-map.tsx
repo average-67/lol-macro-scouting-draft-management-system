@@ -2,7 +2,7 @@ import type { Turret } from '@/api/generated'
 import { at, PLATE, RiftMap } from '@/components/map/rift-marks'
 import { Glyph } from '@/components/shared/glyph'
 import { type Landmark, STRUCTURES } from '@/lib/map/rift'
-import { isSmall, rateText } from '@/lib/stats/shapes'
+import { isSmall, percentText } from '@/lib/stats/shapes'
 import { againstLine, gamesLine, tip } from '@/lib/stats/tip'
 import { clock, clockLine } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
@@ -62,7 +62,7 @@ export function TurretMap({ turrets }: TurretMapProps) {
                 <span className="sr-only">
                   {took ? 'They take' : 'They lose'} the {TURRET(t.turret)}:{' '}
                 </span>
-                {rateText(share)}
+                {percentText(share)}
               </span>
             </li>
           )

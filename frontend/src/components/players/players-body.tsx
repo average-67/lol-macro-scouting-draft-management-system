@@ -1,3 +1,4 @@
+import { capitalise } from '@/lib/text/format'
 import type { PlayersOut } from '@/api/generated'
 import {
   AlsoPlays,
@@ -14,8 +15,6 @@ import { useArrival } from '@/hooks/use-arrival'
 import { usePick } from '@/hooks/use-pick'
 import { useTeamName } from '@/hooks/use-teams'
 import { gamesLine, tip } from '@/lib/stats/tip'
-import { capitalise } from '@/lib/text/format'
-import { unitCount } from '@/lib/text/units'
 
 const TILES = 2 // champions beside the hero
 
@@ -46,13 +45,7 @@ export function Body({ players: p }: { players: PlayersOut }) {
               pl.champions[0] && `Picked most: ${pl.champions[0].champion}`,
             ),
             image: pl.champions[0] && <ChampionIcon name={pl.champions[0].champion} size={72} />,
-            note: (
-              <>
-                {capitalise(pl.role ?? 'player')}
-                <br />
-                {unitCount(pl.played.count)}
-              </>
-            ),
+            note: capitalise(pl.role ?? 'player'),
           }))}
         />
       </div>

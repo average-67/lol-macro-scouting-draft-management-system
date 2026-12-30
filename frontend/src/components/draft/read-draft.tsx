@@ -1,9 +1,21 @@
-import type { HabitsOut } from '@/api/generated'
+import type { HabitsOut, Share as ShareValue } from '@/api/generated'
 import { Block } from '@/components/shared/layout'
-import { shareText } from '@/lib/stats/shapes'
+import { ShareBar } from '@/components/shared/bars'
+import { Share } from '@/components/shared/share'
 import { unitCount } from '@/lib/text/units'
 import { fearlessSentence, FearlessStrip } from './draft-calls'
 import { entries, GameCards, markFresh } from './game-grid'
+
+const SHOWN = 5
+
+const NewPicks = ({ share }: { share: ShareValue }) => (
+  <span className="flex items-center gap-3">
+    <span className="grow">
+      <ShareBar share={share} />
+    </span>
+    <Share share={share} unit="picks" percent compact className="font-label font-bold" />
+  </span>
+)
 
 type ReadDraftProps = { h: HabitsOut; team: string; name: string }
 
@@ -29,9 +41,12 @@ export function ReadDraft({ h, team, name }: ReadDraftProps) {
           {
             name: 'Bans',
             banned: true,
-            cells: markFresh(games.map((g) => entries(g.top_bans))),
+            cells: markFresh(games.map((g) => entries(g.top_bans))).map((c) => c.slice(0, SHOWN)),
           },
-          { name: 'New picks', cells: games.map((g) => shareText(g.new_picks, 'picks')) },
+          {
+            name: 'New picks',
+            cells: games.map((g) => <NewPicks key={g.game_number} share={g.new_picks} />),
+          },
         ]}
       />
     </Block>
@@ -39,16 +54,16 @@ export function ReadDraft({ h, team, name }: ReadDraftProps) {
 }
 
 export function TopByGame({ h, team, name }: ReadDraftProps) {
-  const rows = h.fearless?.champions ?? []
+  const rows = (h.fearless?.champions ?? []).slice(0, 5)
   if (rows.length === 0) return null
   return (
     <Block
       mark="crown"
       title={`Which champions does ${name} want most?`}
       lead={fearlessSentence(rows)}
-      sub="Games where the champion was still open. A record, not a forecast."
+      sub="Games where the champion was still open. Left: they picked or banned it. Right: they did not. The bigger one is filled. A record, not a forecast."
     >
-      <FearlessStrip rows={rows.slice(0, 5)} of={team} />
+      <FearlessStrip rows={rows} of={team} />
     </Block>
   )
 }

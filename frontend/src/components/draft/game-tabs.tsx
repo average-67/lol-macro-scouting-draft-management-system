@@ -19,7 +19,7 @@ export function GameTabs({ s, total, name }: GameTabsProps) {
           onClick={() => s.view(c.n - 1)}
           data-tip={tip(
             `Game ${c.n}`,
-            c.ready ? `${c.open} of ${total} champions open` : `Opens after game ${c.n - 1}`,
+            c.ready ? `${c.open}/${total} champions open` : `Opens after game ${c.n - 1}`,
             c.going.length > 0 && `Locked: ${c.going.join(', ')}`,
           )}
           className={cn(

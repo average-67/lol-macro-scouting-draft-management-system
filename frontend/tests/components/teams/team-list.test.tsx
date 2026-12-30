@@ -22,6 +22,7 @@ const team = (slug: string, group: string, region: string, country: string): Tea
   sub: '10 games',
   group,
   games: 10,
+  series: 4,
   region,
   country,
 })
