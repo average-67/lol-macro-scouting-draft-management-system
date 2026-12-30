@@ -45,9 +45,8 @@ function playerTip(p: Player & { open: string[] }): TipCard {
 
 const answerTip = (o: LaneCounter, a: AnswersLeft): TipCard => ({
   title: `${o.champion} into ${a.champion}`,
-  sub: 'Gold at 15:00',
+  sub: `Gold at 15:00 from ${unitCount(o.lane_games)} of ${o.champion} in the role`,
   value: signedText(o.edge_gold),
-  count: `${unitCount(o.lane_games)} of ${o.champion} in the role`,
   rows: [
     o.met.total > 0 ? shareRow(`${a.champion} behind when they met`, o.met) : { name: 'Never met' },
   ],
