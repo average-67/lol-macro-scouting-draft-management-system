@@ -1,5 +1,6 @@
-import { countText, isSmall, numberOf, pct, shareText, wholePercent } from '@/lib/stats/shapes'
-import { pointsLine, tip } from '@/lib/stats/tip'
+import { countText, isSmall, numberOf, pct, wholePercent } from '@/lib/stats/shapes'
+import { ChartKind } from '@/lib/stats/tip'
+import { shareCard } from '@/lib/stats/tip-cards'
 import { useMemo, useState } from 'react'
 import type { MapOut, MapPhase } from '@/api/generated'
 import { MAP_IMAGE } from '@/components/shared/champion-icon'
@@ -30,6 +31,18 @@ import { unitCount } from '@/lib/text/units'
 const perGame = (n: number, games: number) => (n / Math.max(games, 1)).toFixed(1)
 
 const CLEAR = 8 // points from the league that say something
+
+const areaCard = (r: AreaRow, noun: string, leagueGames: number) => ({
+  ...shareCard(AREA_LABEL[r.area], r.rate, {
+    unit: noun,
+    sub: `Share of their ${noun}`,
+  }),
+  league: { value: wholePercent(r.league!), count: unitCount(leagueGames) },
+  chart: {
+    kind: ChartKind.bars,
+    bars: [{ part: pct(r.rate), line: r.league }],
+  },
+})
 
 type AreaHeroProps = {
   rows: AreaRow[]
@@ -75,14 +88,7 @@ function AreaHero({ rows, noun, games, leagueGames, points, grid }: AreaHeroProp
             label: 'Their share',
             ...numberOf(top.rate, noun),
             league: top.league === undefined ? undefined : `league ${wholePercent(top.league)}`,
-            tip:
-              top.league === undefined
-                ? undefined
-                : tip(
-                    `Share of their ${noun}: ${AREA_LABEL[top.area]}`,
-                    shareText(top.rate, noun),
-                    pointsLine(pct(top.rate), top.league, 'the league', unitCount(leagueGames)),
-                  ),
+            tip: top.league === undefined ? undefined : areaCard(top, noun, leagueGames),
           },
           { label: 'A game', value: perGame(top.rate.count, games), sample: unitCount(games) },
         ]

@@ -20,7 +20,9 @@ import {
 import { useLinks } from '@/hooks/use-links'
 import { isSmall, live, numberOf, pct, percentText, shareText } from '@/lib/stats/shapes'
 import { cn } from '@/lib/utils'
-import { gamesLine, tip } from '@/lib/stats/tip'
+import { tipOn } from '@/lib/app/tips'
+import { pairCard } from '@/lib/stats/tip-cards'
+import { shareRow } from '@/lib/stats/tip-rows'
 import { capitalise } from '@/lib/text/format'
 import { knownFor } from './known-for'
 import { PlayerName } from './player-name'
@@ -64,12 +66,14 @@ function Pool({ player, list, elsewhere }: PoolProps) {
         {rows.map((c) => (
           <TableRow
             key={c.champion}
-            data-tip={tip(
-              `${player} on ${c.champion}`,
-              `Picked: ${gamesLine(c.games)}`,
-              `Won: ${gamesLine(c.won)}`,
-              live(c.open_picked) && `Picked when open: ${gamesLine(c.open_picked)}`,
-            )}
+            {...tipOn({
+              title: c.champion,
+              sub: player,
+              rows: COLUMNS.flatMap(({ label, of, look }) => {
+                const share = of(c)
+                return live(share) ? [shareRow(label, share, look)] : []
+              }),
+            })}
           >
             <TableCell>
               <span className="flex items-center gap-2 font-medium">
@@ -122,7 +126,10 @@ export function PlayerHero({ p, main }: PlayerProps & { main?: PoolChampion }) {
               {
                 label: 'When open',
                 ...numberOf(main.open_picked),
-                tip: `How often ${p.name} took ${main.champion} when neither team had banned or picked it`,
+                tip: {
+                  title: `${main.champion} when open`,
+                  foot: ['Open: neither team had banned or picked it.'],
+                },
               },
             ]
           : []),
@@ -144,10 +151,15 @@ export function PlayerHero({ p, main }: PlayerProps & { main?: PoolChampion }) {
                 <span
                   key={c.champion}
                   className="flex"
-                  data-tip={tip(
-                    c.champion,
-                    `Picked: ${gamesLine(c.games)}`,
-                    `Won: ${gamesLine(c.won)}`,
+                  {...tipOn(
+                    pairCard(c.champion, [
+                      {
+                        name: 'Picked',
+                        share: c.games,
+                        look: COLUMNS[0]!.look,
+                      },
+                      { name: 'Won', share: c.won, look: COLUMNS[1]!.look },
+                    ]),
                   )}
                 >
                   <GoPicture

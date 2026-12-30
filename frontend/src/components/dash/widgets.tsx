@@ -1,7 +1,9 @@
 import {
   type FirstThing,
   type HabitsOut,
+  type Player,
   type PlayersParams,
+  type Trait,
   useObjectives,
   usePlayers,
 } from '@/api/generated'
@@ -17,11 +19,11 @@ import { useLinks } from '@/hooks/use-links'
 import type { GlyphName } from '@/lib/game/glyphs'
 import { teamTarget } from '@/lib/nav/nav'
 import { ok } from '@/lib/query/api'
-import { isSmall, live } from '@/lib/stats/shapes'
-import { sampleLine } from '@/lib/stats/count'
-import { againstLine, gamesLine, tip } from '@/lib/stats/tip'
+import { seriesCard, shareCard } from '@/lib/stats/tip-cards'
+import { firstCard, rankRow, shareRow } from '@/lib/stats/tip-rows'
 import { capitalise, sampleText } from '@/lib/text/format'
-import { signedText } from '@/lib/text/units'
+import { signedText, unitCount } from '@/lib/text/units'
+import { countText, isSmall, live } from '@/lib/stats/shapes'
 
 /** The filters of the page, as the endpoints take them. */
 type Cut = PlayersParams
@@ -64,6 +66,7 @@ export function Firsts({ h, team, side, everyGame }: FirstsProps) {
               title={label}
               share={take.took}
               league={take.league ? 100 * take.league.share : undefined}
+              tip={firstCard(label, take)}
               mark={mark}
             />
           ))}
@@ -78,6 +81,26 @@ const FIRST_TILES: Partial<Record<FirstThing, { mark: GlyphName; label: string }
   grubs: { mark: 'grubs', label: 'First grubs' },
 }
 
+const championCard = (c: HabitsOut['champions'][number], five: Player[]) =>
+  shareCard(c.champion, c.picked, {
+    sub: 'Games picked',
+    league: c.league,
+    look: 'bg-chart-1',
+    rows: [
+      shareRow('Won', c.won),
+      shareRow('Banned against them', c.banned_against),
+      ...five
+        .flatMap((p) =>
+          p.champions
+            .filter((x) => x.champion === c.champion && x.games.count > 0)
+            .map((x) => ({ name: p.name, games: x.games.count })),
+        )
+        .toSorted((a, b) => b.games - a.games)
+        .slice(0, 2)
+        .map((p) => ({ name: `Games by ${p.name}`, value: countText(p.games) })),
+    ],
+  })
+
 const COUNTS = [
   { name: 'Picked', look: 'bg-chart-1' },
   { name: 'Banned', look: 'bg-chart-2' },
@@ -85,8 +108,9 @@ const COUNTS = [
 const CHAMPIONS = 8
 
 /** The champions they pick most, in games: picked, won, and banned against them. */
-export function Champions({ h, team }: OverviewProps) {
+export function Champions({ h, team, cut }: OverviewProps & TeamProps) {
   const links = useLinks(team)
+  const five = ok(usePlayers(team, cut).data)?.players ?? []
   const top = h.champions
     .filter((c) => c.picked.count > 0)
     .toSorted((a, b) => b.picked.count - a.picked.count)
@@ -108,13 +132,7 @@ export function Champions({ h, team }: OverviewProps) {
           values: [c.picked, c.banned_against].map((s) => s.count),
           onTop: [c.picked.count - c.won.count],
           go: links.champion(c.champion),
-          tip: tip(
-            c.champion,
-            `Picked: ${gamesLine(c.picked)}`,
-            againstLine(c.picked, c.league),
-            `Won: ${gamesLine(c.won)}`,
-            `Banned against them: ${gamesLine(c.banned_against)}`,
-          ),
+          tip: championCard(c, five),
           picture: <ChampionIcon name={c.champion} size={40} className="rounded-full" />,
           name: c.champion,
           note: <WonRate won={c.won} />,
@@ -142,11 +160,17 @@ export function Five({ team, cut }: TeamProps) {
             <li key={p.name} className="@max-md:first:col-span-2">
               <PhotoTile
                 go={links.player(p.name)}
-                tip={tip(
-                  `${p.name}, ${role}`,
-                  `Picked ${champion}: ${gamesLine(games, 'games')}`,
-                  `Won: ${gamesLine(won, 'games')}`,
-                )}
+                tip={shareCard(p.name, won, {
+                  sub: `Won on ${champion}`,
+                  rows: p.champions
+                    .slice(1, 4)
+                    .filter((c) => c.games.count > 0)
+                    .map((c) => ({
+                      name: c.champion,
+                      icon: <ChampionIcon name={c.champion} size={20} bare />,
+                      value: unitCount(c.games.count),
+                    })),
+                })}
                 art={
                   <LoadingArt
                     name={champion}
@@ -165,6 +189,33 @@ export function Five({ team, cut }: TeamProps) {
       </ul>
     </Block>
   )
+}
+
+const MINUTES = [10, 15, 20]
+
+function goldCard({ name, traits = [] }: Player, at: Trait) {
+  const points = MINUTES.map((minute) => {
+    const t = traits.find((x) => x.trait === `gold_diff_${minute}`)
+    return {
+      name: `${minute}:00`,
+      value: t ? Math.round(t.value) : null,
+      text: t ? signedText(t.value) : '',
+      few: t && isSmall(t.played),
+    }
+  })
+  return {
+    ...seriesCard(name, points, MINUTES.indexOf(15), {
+      sub: 'Gold lead at 15:00',
+      text: signedText,
+      count: sampleText(at.played),
+    }),
+    rows: [
+      ...[points[0]!, points[2]!].flatMap((p) =>
+        p.value === null ? [] : [{ name: `At ${p.name}`, value: p.text }],
+      ),
+      rankRow(at),
+    ],
+  }
 }
 
 /** Gold against the lane opponent at 15 minutes: to the right is ahead. */
@@ -189,7 +240,7 @@ export function GoldAt15({ team, cut }: TeamProps) {
         games: sampleText(t.played),
         small: isSmall(t.played),
         link: links.player(p.name),
-        tip: tip(p.name, `Gold lead at 15:00: ${text}`, `Mean of ${sampleLine(t.played)}`),
+        tip: goldCard(p, t),
       },
     ]
   })

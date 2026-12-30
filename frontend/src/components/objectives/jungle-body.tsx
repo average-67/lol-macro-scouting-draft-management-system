@@ -5,10 +5,11 @@ import { Hero, PictureTile } from '@/components/shared/hero'
 import { Block, Note } from '@/components/shared/layout'
 import { PhotoTile } from '@/components/shared/photo-tile'
 import { useTop } from '@/components/shared/use-top'
+import { FILL } from '@/components/draft/sides'
 import { useLinks } from '@/hooks/use-links'
-import { GREY_UNDER, numberOf, percentOf, percentText, solid } from '@/lib/stats/shapes'
-import { fewNote, gamesLine, tip } from '@/lib/stats/tip'
-import { clock } from '@/lib/text/format'
+import { GREY_UNDER, numberOf, percentOf, percentText, solid, xOfN } from '@/lib/stats/shapes'
+import { fewNote } from '@/lib/stats/tip'
+import { capitalise, clock } from '@/lib/text/format'
 import { unitCount } from '@/lib/text/units'
 import { StartArt } from './start-art'
 
@@ -80,10 +81,17 @@ function StartHero({ j }: { j?: Jungle }) {
             league: league.length
               ? `league ${league.map((l) => `${percentText(l.share)}\u00a0${l.side}`).join(', ')}`
               : undefined,
-            tip: tip(
-              `${half}: ${gamesLine(there(known))}`,
-              ...league.map((l) => `League on ${l.side} side: ${gamesLine(l.share)}`),
-            ),
+            tip: league.length
+              ? {
+                  title: half,
+                  sub: 'By side',
+                  rows: league.map(({ side, share }) => ({
+                    name: `${capitalise(side)} side`,
+                    look: FILL[side],
+                    note: `league ${percentText(share)}, ${xOfN(share)}`,
+                  })),
+                }
+              : undefined,
           },
           { label: 'Seen at', value: '1:35', sample: 'game clock' },
         ]
@@ -156,10 +164,7 @@ function ClearTile({ c }: { c: Timed }) {
         name={c.champion}
         value={clock(c.median_s)}
         sample={c.games < GREY_UNDER && unitCount(c.games)}
-        tip={tip(
-          `First camp on ${c.champion}: ${clock(c.median_s)}`,
-          `Median of ${unitCount(c.games)}${fewNote(c.games)}`,
-        )}
+        tip={`Median of ${unitCount(c.games)}${fewNote(c.games)}`}
         className="min-h-32"
       />
     </li>

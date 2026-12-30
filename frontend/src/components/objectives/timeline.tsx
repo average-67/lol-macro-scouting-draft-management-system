@@ -4,8 +4,8 @@ import { Note, Seg } from '@/components/shared/layout'
 import { Against } from '@/components/shared/row'
 import { TimeDots } from '@/components/shared/time-dots'
 import { isSmall } from '@/lib/stats/shapes'
-import { gamesLine, tip } from '@/lib/stats/tip'
-import { capitalise, clock, clockLine } from '@/lib/text/format'
+import { shareCard } from '@/lib/stats/tip-cards'
+import { capitalise, clock } from '@/lib/text/format'
 import { TURRET } from './objective-data'
 
 const VIEWS = [
@@ -37,11 +37,11 @@ function row(t: Turret, view: View) {
       { key: 'team', seconds },
     ],
     few,
-    tip: tip(
-      `${name}: they ${view} it at ${clock(seconds)}`,
-      clockLine(seconds, t.league_clock_s),
-      gamesLine(games),
-    ),
+    tip: shareCard(name, games, {
+      sub: view === 'take' ? 'Games they took it' : 'Games they lost it',
+      league: view === 'take' ? t.league : undefined,
+      look: LOOKS[view],
+    }),
   }
 }
 

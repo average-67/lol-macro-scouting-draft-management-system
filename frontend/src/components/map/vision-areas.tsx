@@ -4,7 +4,9 @@ import { LeagueLine } from '@/components/shared/marks'
 import { useTop } from '@/components/shared/use-top'
 import { type Area, areaOf } from '@/lib/map/areas'
 import { isSmall } from '@/lib/stats/shapes'
-import { gapLine, tip } from '@/lib/stats/tip'
+import { tipOn } from '@/lib/app/tips'
+import type { TipData } from '@/lib/stats/tip'
+import { capitalise } from '@/lib/text/format'
 import { unitCount } from '@/lib/text/units'
 import { MAP_IMAGE } from '@/components/shared/champion-icon'
 import { Against } from '@/components/shared/row'
@@ -63,7 +65,7 @@ type CellTileProps = {
   name: string
   league?: Cell
   most: number
-  tip: string
+  tip: TipData
   pinned: boolean
   lit: boolean
   onHover: (id: number | null) => void
@@ -77,7 +79,7 @@ function CellTile({ c, name, league, most, tip, pinned, lit, onHover, onPin }: C
     <button
       type="button"
       aria-pressed={pinned}
-      data-tip={tip}
+      {...tipOn(tip)}
       onClick={() => onPin(c.id)}
       onMouseEnter={() => onHover(c.id)}
       onMouseLeave={() => onHover(null)}
@@ -105,7 +107,7 @@ function CellTile({ c, name, league, most, tip, pinned, lit, onHover, onPin }: C
           <span className="font-medium">{name}</span>
           <Against text={c.perGame.toFixed(2)} league={league?.perGame.toFixed(2)} />
         </span>
-        <span aria-hidden className="relative block h-bar rounded-full bg-track">
+        <span aria-hidden data-bar="" className="relative block h-bar rounded-full bg-track">
           <span
             className="bar-fill block h-full rounded-full bg-bar"
             style={{ width: `${(100 * c.perGame) / most}%` }}
@@ -168,11 +170,11 @@ export function BusiestCells({
               name={name(c)}
               league={league.get(c.id)}
               most={most}
-              tip={tip(
-                name(c),
-                `${c.perGame.toFixed(2)} ${noun} a game, ${unitCount(games)}`,
-                gapLine(c.perGame, league.get(c.id)?.perGame, (v) => v.toFixed(2)),
-              )}
+              tip={{
+                title: name(c),
+                sub: `${capitalise(noun)} a game`,
+                count: unitCount(games),
+              }}
               pinned={c.id === pinned}
               lit={c.id === hover}
               onHover={onHover}

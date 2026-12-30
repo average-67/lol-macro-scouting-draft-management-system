@@ -57,9 +57,9 @@ test('a new kind changes the card that is there', async ({ page }) => {
 test('one side is counted over the games of that side', async ({ page }) => {
   const games = async (side: string) => {
     await open(page, `${APP.teamPath}/maps?kind=kills${side}`)
-    const caption = page.locator('main [data-tip*=" a game, "]').first()
+    const caption = page.locator('main button[data-tip*=" a game"]').first()
     return Number(
-      (await caption.getAttribute('data-tip'))!.match(/, ([\d,]+) games/)![1].replace(',', ''),
+      (await caption.getAttribute('data-tip'))!.match(/([\d,]+) games/)![1].replace(',', ''),
     )
   }
   const [both, blue, red] = [await games(''), await games('&side=blue'), await games('&side=red')]
