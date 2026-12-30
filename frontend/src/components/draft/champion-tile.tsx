@@ -1,5 +1,5 @@
 import type { ComponentProps, ReactNode } from 'react'
-import { ChampionIcon, DDRAGON } from '@/components/shared/champion-icon'
+import { DDRAGON } from '@/components/shared/champion-icon'
 import { tipOn } from '@/lib/app/tips'
 import type { TipData } from '@/lib/stats/tip'
 import { cn } from '@/lib/utils'
@@ -15,21 +15,7 @@ type ChampionTileProps = ComponentProps<'button'> & {
 }
 
 const tileTip = (name: string, gone?: string): TipData =>
-  gone
-    ? {
-        title: name,
-        sub: gone,
-        picture: (
-          <ChampionIcon
-            name={name}
-            size={36}
-            banned={gone.startsWith('Banned')}
-            quiet={!gone.startsWith('Banned')}
-            bare
-          />
-        ),
-      }
-    : { title: name, quiet: true }
+  gone ? { title: name, sub: gone } : { title: name, quiet: true }
 
 /** A champion to choose: the picture with its name under it, everywhere in the room the same. */
 export function ChampionTile(props: ChampionTileProps) {

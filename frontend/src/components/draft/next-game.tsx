@@ -60,13 +60,7 @@ export function NextGame({ l, name }: NextGameProps) {
                             aria-pressed={gone}
                             aria-label={`Ban ${c}`}
                             {...tipOn<HTMLButtonElement>(
-                              gone
-                                ? {
-                                    title: c,
-                                    sub: 'Banned',
-                                    picture: <ChampionIcon name={c} size={36} banned bare />,
-                                  }
-                                : { title: c, quiet: true },
+                              gone ? { title: c, sub: 'Banned' } : { title: c, quiet: true },
                             )}
                             onClick={() => flip(c)}
                             className={cn(

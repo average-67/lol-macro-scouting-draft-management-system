@@ -11,11 +11,7 @@ import { TEXT } from './sides'
 function banTip(seq: number, done?: { champion?: string | null }): TipData {
   if (!done) return `Ban, step ${seq}`
   if (!done.champion) return { title: 'No ban', sub: `Step ${seq}` }
-  return {
-    title: done.champion,
-    sub: `Ban, step ${seq}`,
-    picture: <ChampionIcon name={done.champion} size={36} banned bare />,
-  }
+  return { title: done.champion, sub: `Ban, step ${seq}` }
 }
 
 type BansProps = { game: Game; slug: string; side: Side; turn?: Turn }

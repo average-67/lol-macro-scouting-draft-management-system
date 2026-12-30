@@ -13,7 +13,7 @@ import { usePick } from '@/hooks/use-pick'
 import { useTeamList } from '@/hooks/use-teams'
 import { FLEX_GAMES, flexPicks } from '@/lib/draft/flex'
 import { shareRow } from '@/lib/draft/share-row'
-import { type Share, xOfN } from '@/lib/stats/shapes'
+import { fraction, type Share, xOfN } from '@/lib/stats/shapes'
 import type { TipCard } from '@/lib/stats/tip'
 import { partsCard, shareCard } from '@/lib/stats/tip-cards'
 import { capitalise } from '@/lib/text/format'
@@ -40,11 +40,12 @@ function pickTip(champion: string, picked: Share, roles?: TeamChampion[]): TipCa
   if (!roles) return shareCard(champion, picked)
   const parts = roles.map((x, i) => ({
     ...shareRow(capitalise(x.role ?? ''), x.picked),
+    note: fraction(x.picked),
     size: x.picked.count,
     look: ROLE_LOOKS[i],
   }))
   return partsCard(champion, parts, {
-    sub: `Flex, picked in ${roles.length} roles`,
+    sub: `Flex, games picked in ${roles.length} roles`,
     total: picked.total,
   })
 }

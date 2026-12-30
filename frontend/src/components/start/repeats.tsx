@@ -23,13 +23,7 @@ type RepeatTileProps = {
 
 const RepeatTile = ({ r, how, link }: RepeatTileProps) => (
   <li
-    {...tipOn<HTMLLIElement>(
-      shareCard(r.champion, r.rate, {
-        sub: how,
-        league: r.league,
-        picture: <ChampionIcon name={r.champion} size={36} bare />,
-      }),
-    )}
+    {...tipOn<HTMLLIElement>(shareCard(r.champion, r.rate, { sub: how, league: r.league }))}
     className="relative flex items-center gap-2.5 overflow-hidden rounded-md bg-raised pr-2"
   >
     <ChampionIcon name={r.champion} size={52} />

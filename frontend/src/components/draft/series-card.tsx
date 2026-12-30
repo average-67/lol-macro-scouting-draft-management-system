@@ -10,7 +10,6 @@ import { shareText, xOfN } from '@/lib/stats/shapes'
 import { tipOn } from '@/lib/app/tips'
 import { shareRow } from '@/lib/draft/share-row'
 import type { TipCard } from '@/lib/stats/tip'
-import { ChampionIcon } from '@/components/shared/champion-icon'
 import { signedText } from '@/lib/text/units'
 import { ROLES, seriesLine } from '@/lib/draft/series'
 import { GameCards, optionEntries } from './game-grid'
@@ -18,17 +17,9 @@ import { GameCards, optionEntries } from './game-grid'
 type LanesProps = { lanes: NonNullable<Board['lanes']> }
 
 function laneTip(ln: NonNullable<Board['lanes']>[number]): TipCard {
-  const champions = Object.values(ln.champions)
   return {
     title: `${ROLES[ln.role]} lane`,
-    sub: champions.join(' against '),
-    picture: (
-      <span className="flex gap-1">
-        {champions.map((c) => (
-          <ChampionIcon key={c} name={c} size={28} bare />
-        ))}
-      </span>
-    ),
+    sub: Object.values(ln.champions).join(' against '),
     rows: [
       { name: 'Gold at 15:00, expected', value: signedText(ln.edge_gold) },
       shareRow('Ahead when they met', ln.met),

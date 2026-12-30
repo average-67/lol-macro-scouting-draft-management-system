@@ -30,7 +30,7 @@ const Champions = ({ names, of }: ChampionsProps) =>
     </Fragment>
   ))
 
-function playerTip(p: Player, open: string[]): TipCard {
+function playerTip(p: Player & { open: string[] }): TipCard {
   const row = (name: string, gone?: boolean) => ({
     name,
     icon: <ChampionIcon name={name} size={20} quiet={gone} bare />,
@@ -38,14 +38,16 @@ function playerTip(p: Player, open: string[]): TipCard {
   })
   return {
     title: p.player,
-    count: `${open.length} left`,
-    rows: [...open.map((c) => row(c)), ...p.denied.map((c) => row(c, true))],
+    count: `${p.open.length} left`,
+    rows: [...p.open.map((c) => row(c)), ...p.denied.map((c) => row(c, true))],
   }
 }
 
 const answerTip = (o: LaneCounter, a: AnswersLeft): TipCard => ({
   title: `${o.champion} into ${a.champion}`,
-  sub: `Gold at 15:00, ${unitCount(o.lane_games)} of ${o.champion} in the role`,
+  sub: 'Gold at 15:00',
+  value: signedText(o.edge_gold),
+  count: `${unitCount(o.lane_games)} of ${o.champion} in the role`,
   rows: [
     o.met.total > 0 ? shareRow(`${a.champion} behind when they met`, o.met) : { name: 'Never met' },
   ],
@@ -76,7 +78,7 @@ export function ComfortLeft({ l }: { l: Ledger }) {
                 .map((p) => (
                   <li
                     key={p.player}
-                    {...tipOn<HTMLLIElement>(playerTip(p, p.open))}
+                    {...tipOn<HTMLLIElement>(playerTip(p))}
                     className="flex items-center gap-3 py-1.5"
                   >
                     <span className="w-20 shrink-0 truncate font-medium">

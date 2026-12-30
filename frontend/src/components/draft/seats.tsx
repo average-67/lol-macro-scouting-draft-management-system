@@ -98,15 +98,12 @@ function Comfort({ champion, tip, onChoose, className, children }: ComfortProps)
   )
 }
 
-const about = (champion: string, sub: string) => ({
-  title: champion,
-  sub,
-  picture: <ChampionIcon name={champion} size={36} bare />,
-})
-
 const locked = (taken: SeatProps['taken']) =>
   taken && {
-    ...tipOn<HTMLLIElement>(about(taken.champion, `Picked at step ${taken.seq}`)),
+    ...tipOn<HTMLLIElement>({
+      title: taken.champion,
+      sub: `Picked at step ${taken.seq}`,
+    }),
     tabIndex: 0,
   }
 
@@ -115,7 +112,8 @@ function Seat({ role, side, player, taken, now, call, comfort, onChoose }: SeatP
   const [likely, ...others] = comfort
   const champion = taken?.champion ?? now?.champion
   const tipOf = (c: string) => ({
-    ...about(c, `Comfort pick of ${player}`),
+    title: c,
+    sub: `Comfort pick of ${player}`,
     strips: [championStrip('Left', comfort)],
   })
   const face = <Portrait role={role} side={side} taken={taken} now={now} likely={likely} />

@@ -36,7 +36,6 @@ export function LaneMap({ game, gameNo, roles }: LaneMapProps) {
           {...tipOn<HTMLSpanElement>({
             title: champion,
             sub: `${ROLES[role]}, ${side} side`,
-            picture: <ChampionIcon name={champion} size={36} bare />,
           })}
           className={cn(
             'absolute size-8 -translate-1/2 overflow-hidden rounded-full border-2 shadow-2',

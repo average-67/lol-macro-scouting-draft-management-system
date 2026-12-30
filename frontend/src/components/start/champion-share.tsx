@@ -32,9 +32,5 @@ export const championShare = ({
   share,
   league,
   link,
-  tip: shareCard(champion, share, {
-    sub: VERB[how],
-    league,
-    picture: <ChampionIcon name={champion} size={36} bare />,
-  }),
+  tip: shareCard(champion, share, { sub: VERB[how], league }),
 })

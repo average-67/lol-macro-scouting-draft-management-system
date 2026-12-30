@@ -2,7 +2,6 @@ import type { ReactNode } from 'react'
 import type { Option, Why, WhyCode } from '@/api/generated'
 import { shareRow } from '@/lib/draft/share-row'
 import type { TipCard, TipRow } from '@/lib/stats/tip'
-import { ChampionIcon } from './champion-icon'
 import { LeagueNumber } from './league'
 import { ChampionName, PlayerName } from './names'
 import { Share as ShareText } from './share'
@@ -91,6 +90,5 @@ function whyRow(w: Why): TipRow {
 /** Every reason for a suggested champion, for its tooltip. */
 export const whyTip = (o: Pick<Option, 'champion' | 'why'>): TipCard => ({
   title: o.champion,
-  picture: <ChampionIcon name={o.champion} size={36} bare />,
   rows: o.why.map(whyRow),
 })
