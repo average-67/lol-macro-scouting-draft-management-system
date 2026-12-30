@@ -3,8 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { PlayerFlag } from '@/components/shared/player-flag'
 
 vi.mock('@/hooks/use-place', () => ({
-  usePlace: (handle: string) =>
-    handle === 'Faker' ? { country: 'kr', region: 'South Korea' } : {},
+  useCountry: (handle: string) => (handle === 'Faker' ? 'kr' : undefined),
 }))
 
 describe('PlayerFlag', () => {
