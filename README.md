@@ -6,7 +6,7 @@
 - **You can practise against it.** In the draft room, the opponent can draft itself from our forecast while you draft against it.
 - **You can try to beat it.** Take a past series, call each ban and pick before you see it, and compare your score with ours.
 
-On games it had not seen, the real ban was among our five names in 59% of steps (37,716/64,289). The league's five most banned champions got 37% (23,638/64,289).
+On games it had not seen, the real ban was among our five names in 59% of steps (2,618/4,429). The league's five most banned champions got 41% (1,811/4,429).
 
 ![Beat the forecast: your call, our call and what the team took](docs/img/2026-12-28-lookout-forecast.png)
 
