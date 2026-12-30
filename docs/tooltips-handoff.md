@@ -5,33 +5,35 @@ Every tooltip of Lookout is being rebuilt on the branch `refactoor-tooltips`: pi
 ## State
 
 - Wave 0, audit: done. The table is at the end of this file.
-- Wave 1, foundation: done. One layer opens and draws every tooltip of the page: labels, cards, bars, the neutral colours, mouse, keyboard and touch. The shared parts all use it. The texts are still the old ones, on the new surface.
-- Wave 2, picture cards, the other charts, the builders, the frame of the app: open.
-- Wave 3, every page moved to the new cards, then the old code deleted: open.
+- Wave 1, foundation: done. One layer opens and draws every tooltip of the page: labels, cards, the neutral colours, mouse, keyboard and touch.
+- Wave 2: done. Cards with pictures, the charts (bars, one cut bar, line, ring), the builders in `lib/stats/tip-cards.ts`, the shared parts, the pictures at the top of a page, the maps and the frame of the app.
+- After wave 2 the owner looked at the first cards and set four rules (see "The four rules"). The shared code follows them. An open tooltip glides from mark to mark inside a tile, as in the shadcn example "Tooltip - Advanced".
+- Wave 3, the texts of the pages: in work. The table says for each place whether it is done. A place that is open still shows its old text, but already without brackets, without the gap in words and with the trophy.
+- The page `/design` is being brought up to date at the same time.
 - Wave 4, review in the running app by somebody new: open.
 
 The branch starts from `main`. Before the work, on a clean checkout, the type-check, lint, format check, tests and build all passed, so there is no old failure to leave alone.
 
 ## What is left
 
-- [ ] `components/shared/tip-chart.tsx` draws bars only. The cut bar, the line and the ring are missing.
-- [ ] `lib/stats/tip-cards.ts`, the builders for the usual cards, is not written.
-- [ ] `components/design/tip-infos.tsx` and `tip-charts.tsx` hold one sample each.
-- [ ] Every row of the table below with the state "open".
-- [ ] After that: delete the old helpers in `lib/stats/tip.ts` (`tip`, `gamesLine`, `againstLine`, `gapLine`, `pointsLine`, `shareTip`) and the branch for texts with line breaks in `components/shared/tip-body.tsx`.
+- [ ] Every row of the table below with the state "open": the pages still pass strings with line breaks as `data-tip`. Move each one to a card with a builder.
+- [ ] `/design`: samples that look older than the same part on a page, and parts that are missing there.
+- [ ] After that, delete what only the old texts need: `tip`, `fewNote`, `gamesLine`, `againstLine`, `gapLine`, `pointsLine` and `shareTip` in `lib/stats/tip.ts`, `clockLine` in `lib/text/format.ts`, `sampleLine` in `lib/stats/count.ts`, the branch for strings in `components/shared/tip-body.tsx`, and the string branch in `components/shared/hero.tsx`.
+- [ ] A test that no page writes `data-tip=` itself and that no tooltip holds a bracket or a gap in words.
+- [ ] The browser tests (`npm run e2e`) have not run on this branch yet.
 
 ## See it
 
 1. Start the API in the repo root: `uv run lol-draft serve` (port 8100, needs a data file in `backend/data/`).
-1. In `frontend/`: `npm ci`, then `npm run dev`.
-1. Open `http://localhost:5173/design` and go to "Tooltips". It shows each type open in place and as something to point at, in the colours of the game and in the neutral ones. The switch at the top of that page shows few games and no games, and it has the switch for dark and light. The numbers there are made up; they are on that page only.
+2. In `frontend/`: `npm ci`, then `npm run dev`.
+3. Open `http://localhost:5173/design` and go to "Tooltips". It shows each type open in place and as something to point at, in the colours of the game and in the neutral ones. The switch at the top of that page shows few games and no games, and it has the switch for dark and light. The numbers there are made up; they are on that page only.
 
 ## How it works
 
 | File in `frontend/src/` | What it does |
 | -- | -- |
 | `lib/stats/tip.ts` | The type `TipCard` and what follows from it: `tipText` (the card as plain lines), `tipWords` (what a screen reader hears), `rowsOf` |
-| `lib/stats/tip-cards.ts` | Builders for the usual cards. Not written yet, see "What is left" |
+| `lib/stats/tip-cards.ts` | Builders for the usual cards: `shareCard`, `pairCard`, `valueCard`, `partsCard`, `sumCard`, `seriesCard`, `countTip` |
 | `lib/app/tips.ts` | `tipOn(tip)`: what a page spreads on an element to give it a tooltip |
 | `components/shared/tip-layer.tsx` | The one bubble of the page: which tooltip, when, where. Mounted in `components/app/shell.tsx` |
 | `components/shared/tip-body.tsx` | Draws a label or a card |
@@ -53,7 +55,16 @@ import { tipOn } from '@/lib/app/tips'
 <button type="button" aria-label="Undo" {...tipOn({ title: 'Undo', keys: 'Ctrl Z' })}>
 ```
 
-A card. It is plain data, so the page says what it knows and nothing about how it looks:
+A share with the league, from a builder. That is most of them:
+
+```tsx
+import { tipOn } from '@/lib/app/tips'
+import { shareCard } from '@/lib/stats/tip-cards'
+
+<li tabIndex={0} {...tipOn(shareCard('Full buy', buy.won, { unit: 'games', league: buy.league_won }))}>
+```
+
+A card of your own. It is plain data, so the page says what it knows and nothing about how it looks:
 
 ```tsx
 <li
@@ -63,14 +74,19 @@ A card. It is plain data, so the page says what it knows and nothing about how i
     sub: 'Mid, picked',
     picture: <ChampionIcon name="Ahri" size={36} />,
     value: '39%',
+    league: { value: '28%', count: '1,204 games' },
     count: '12/31 games',
-    chart: { kind: ChartKind.bars, bars: [{ part: 39, line: 28 }] },
-    rows: [{ league: true, name: 'League', value: '28%', note: '1,204 games' }],
+    rows: [
+      { name: 'Blue side', look: 'bg-rift-blue', value: '54%', note: '7/13 games' },
+      { name: 'Red side', look: 'bg-rift-red', value: '28%', note: '5/18 games' },
+    ],
   })}
 >
 ```
 
-An element that needs its own `ref` passes it as the second argument, `tipOn(tip, ref)`. The thing pointed at must be able to take the keyboard focus when the card says more than the page prints.
+- Hand over the full card. The layer takes out what the place itself prints and draws (`onlyNew` in `lib/app/tip-target.ts`). It knows a drawn share by the attribute `data-bar`: `ShareBar`, `Ring` and their like have it, a drawing of your own needs `data-bar=""`.
+- An element that needs its own `ref` passes it as the second argument, `tipOn(tip, ref)`.
+- The thing pointed at must be able to take the keyboard focus when the card says more than the page prints.
 
 Which type:
 
@@ -78,7 +94,16 @@ Which type:
 - **Info**: something with an identity (champion, item, player). Picture, name, two to four values.
 - **Chart**: a number with a history or a breakdown. The value and one small chart.
 
-The rules for the words and the look are in `docs/design.md` under "Tooltips". The short form: the title says what is counted, the number comes first and its count behind it, every number has its sample, a card uses the colours of the thing pointed at, and it does not draw the same picture again.
+The rules for the words and the look are in `docs/design.md` under "Tooltips". The short form: the title says what is counted, the number comes first and its count under it, every number has its sample, and a card uses the colours of the thing pointed at.
+
+## The four rules
+
+The owner set them after looking at the first new cards on the real pages. They win over the table at the end of this file.
+
+1. **A tooltip says what the page does not say.** It never draws again what is drawn under the pointer, and never only repeats the name and the number that stand there. A chart in a card is always a second picture: the parts behind the number, the run behind one step. Where the page knows nothing more, the tooltip is a small label with the sample, "40/47 games".
+2. **No brackets** in a tooltip.
+3. **The league is the trophy with its percent right beside the percent of the team**, "85% 🏆 71%". Never the word, never a row of its own. Another side ("the role", another region) stands there by its short name.
+4. **No gap in words.** No "14 points more than the league", no "0:32 faster", no "pts". The two numbers say it.
 
 ## Decisions
 
@@ -89,38 +114,41 @@ The rules for the words and the look are in `docs/design.md` under "Tooltips". T
 - **The bubble can be pointed at.** It stays open while the pointer rests on it (WCAG 2.2, 1.4.13), so somebody with a magnifier can read it. Nothing in it can be clicked.
 - **Touch**: a tap opens a tooltip on things that do nothing else. On links and buttons a tap does its job, and holding for 350 ms opens the tooltip.
 - **Neutral colours** (`data-tip-theme="neutral"`) are for the frame of the app: sidebar, header, filters, the report editor. Each repo has only the colours of its own game, so the demo shows that game and neutral. For the other game, open the sibling app.
-- **A share keeps its bar with the league line in the card**, also over a row that has such a bar. The owner approved it in the table. Everywhere else a card does not draw the picture again that the pointer is on: it shows what stands behind it.
+- **The page hands over the full card, the layer takes out what is there already.** So a shared part needs no switch for "the page prints this", and `data-tip` keeps the whole text for tests and screen readers. The first plan kept the bar in the card, also over a row with the same bar; the owner took that back (rule 1).
 - **The league is a line, never a second bar.** That is the rule of `docs/design.md`; the first plan said two bars in a few places.
-- **Few cases** are faded and say "Fewer than 8" by themselves, and no gap to the league is claimed for them.
+- **Few cases** are faded and say "Fewer than 8" by themselves.
 
-Rows of the table below that changed their type after the owner's OK, after five fresh readers had checked the plan against the code:
+Rows of the table below that changed their type after the owner's OK:
 
-- A few charts would only have drawn the same picture again: the strip over the ten last results and the lines in gap charts. They are a label or rows now.
-- Wherever the plan said two bars, one for the team and one for the league, it is one bar with the league line. Leads with a sign and clock times have rows only.
+- The four rules changed most rows that say "bar against the league": the page draws that bar already, so the tooltip is the sample as a label, or a second picture that the page does not have.
+- Wherever the plan said two bars, one for the team and one for the league, it is one bar with the league line. Leads with a sign and clock times have numbers only.
 - A ring has two to four parts. With more parts it is one cut bar.
 - Notes behind a title or a word stay popovers that open on a press; only their surface is new.
+- Six labels of the report editor are small cards of two lines, because a label holds one line.
 - Lists of champions (open, gone, locked) are strips of icons, because up to 40 champions are locked by game 5.
 - `players/trait-list.tsx` and `shared/level-times.tsx` are small cards, because the row already draws the bar.
+
 
 ## Known problems
 
 - A small thing with a tooltip inside a card that is one big link does not open it by tap on a phone: the browser gives the tap to the link. What matters there has to be on the card's own tooltip or on the page.
 - The bubble on a map cannot be pointed at, and the marks of a map take no keyboard focus. The same numbers are in the list beside the map.
 - An open tooltip follows a change of its text. If only its picture changes, it keeps the old picture until it opens again.
-- Popovers that open out of the frame (the display menu, the lists of the filters) sit outside the neutral container, so a chart in a tooltip there would take the game's colours. Today they hold labels only.
+- An icon with its own name tooltip inside something bigger that has a tooltip wins when the pointer is on it. `quiet` (its name is already said) or `bare` (no tooltip) on the icon stops that.
 - Touch was checked with the touch mode of Chrome, not on a real phone, and the words for screen readers in the page, not with a real screen reader.
 
 ## Popover candidates
 
 A tooltip holds nothing to click. These spots want a link or a button and stay `Hint` popovers:
 
-Not listed yet: comes with wave 2.
+- `components/shared/layout.tsx`, `TitleTip`: the note behind the title of a block. No text there holds a link today.
 
 ## Better with new data
 
 These would need a new request or a new picture, so they are not built:
 
-Nothing so far.
+- `components/dash/last-matches.tsx`: the card of a past match could show the score of each game; the history answer has it (`HistorySeries.games`), the card does not use it yet.
+- `components/page-head/team-kpis.tsx`: the numbers at the top of a page have no league number to stand beside them, because the answer does not carry one.
 
 ## Commands
 
@@ -146,52 +174,52 @@ Line numbers are those of the branch point on `main` (7674e98c). Paths are under
 
 | Where | Text before | Data there | Type | State |
 | -- | -- | -- | -- | -- |
-| `components/app/display-menu.tsx:76` | Name of the look option | name, icon | Label | open |
-| `components/app/theme-toggle.tsx:10` | "Switch to light theme" | theme | Label | open |
-| `components/app/winter/figures.tsx:70` | Name of what the snowman wears | name | Label | open |
-| `components/dash/last-matches.tsx:59` | "6/10 series" | wins, series, order of the last results | Label: the ten results already stand under it | open |
-| `components/dash/last-matches.tsx:100` | Opponent, "Won: 2:1" | opponent, badge, score, day | Info: team badge, score | open |
-| `components/filters/select.tsx:75` | Why a filter is off, or its hint | text | Label | open |
-| `components/page-head/head-art.tsx:49` | Map or champion with its record | picture, wins, share | Info: picture, record | open |
-| `components/page-head/head-kpis.tsx:24` | Share, cases, gap to the league | share, league | Chart: bar against the league | open |
-| `components/report/board.tsx:282` | "x: the count on the tile it was copied from" | badge | Label | open |
-| `components/report/kept.tsx:63` | "Data text: ..." | text | Label | open |
-| `components/report/kept.tsx:152` | "Drag to move or copy it, press to move it one place earlier" | none | Label | open |
-| `components/report/map-drop.tsx:81` | "Drag it, or use the arrow keys; Delete removes it" | none | Label | open |
-| `components/report/panel-parts.tsx:130, 141` | "Undo (Ctrl+Z)", "Redo (Ctrl+Shift+Z)" | none | Label with a key mark | open |
-| `components/report/panel.tsx:65` | Name of the entry | name | Label | open |
-| `components/report/section-frame.tsx:74, 88, 99, 110` | Drag, copy, back to the data, delete | title | Label | open |
-| `components/report/sheet-theme.tsx:47` | Name of the accent | name, colour | Label with a colour dot | open |
-| `components/shared/bars.tsx:170, 269` | Name, cases, gap to the league (or two teams) | share, league, icon | Chart: bar against the league; two bars for PairBars | open |
-| `components/shared/bento.tsx:211, 221` | "Whole row", "Smaller", "Drag to move" | none | Label | open |
-| `components/shared/call-cards.tsx:156` | "12/20 rounds" | share, league | Chart: bar against the league | open |
-| `components/shared/columns.tsx:85, 92` | Step text from the page | parts with value and colour | Passes on the card of a step: its parts as a ring or a cut bar | open |
-| `components/shared/date-text.tsx:9` | Full date | date | Label | open |
-| `components/shared/gap-chart.tsx:126` | Step text from the page | all steps with gaps | Passes on the card of a step: the amounts behind the gap | open |
-| `components/shared/gap-list.tsx:68` | Value, gap to the league, sample | value, league, icon | Rows: own, league, gap; a bar only for amounts | open |
-| `components/shared/heat-cell.tsx:33, 43` | Row and column, cases | share | Chart: one bar | open |
-| `components/shared/hero.tsx:144` | Text of a headline number | share or value, league, sample | Chart when it is a share, else Info without a picture | open |
-| `components/shared/hero.tsx:286, 290` | "12/20 rounds" | share | Label | open |
-| `components/shared/holds-up.tsx:41` | Test result in words | result, ours, guess, sample | Chart: our score beside a guess, one line of words | open |
-| `components/shared/icon-shares.tsx:29` | Name, cases, league | icon, share, league | Info: icon, share, league | open |
-| `components/shared/layout.tsx:19` | What a block says and how it counts | lead and sub texts | Note that opens on a press, new surface. Some texts hold links, so it stays a popover | open |
-| `components/shared/league.tsx:15` | "League" | none | Label | open |
-| `components/shared/legend.tsx:29` | What the mark means | name, colour | Label with its colour mark | open |
-| `components/shared/photo-tile.tsx:77, 86` | Text from the page | picture, share | Info: rows only, the tile already shows the picture | open |
-| `components/shared/photo-tile.tsx:56` | "12/20" | share | Label | open |
-| `components/shared/pick-tiles.tsx:60` | Text from the page | picture, share | Info: rows only | open |
-| `components/shared/player-flag.tsx:33` | Country name | flag | Label with the flag | open |
-| `components/shared/plots.tsx:67` | Text from the page (Plot) | values with colours, picture | Chart: bars, one row for each value | open |
-| `components/shared/plots.tsx:153, 351` | Name, two shares or a part of a whole (Mirror, SplitRing) | shares, colours | Chart: two bars; a ring for SplitRing | open |
-| `components/shared/plots.tsx:289, 297` | Share, league (Ring) | share, league | Chart: bar against the league | open |
-| `components/shared/row.tsx:168, 187` | Passes on the text of a row | from the page | Carrier, no text of its own | open |
-| `components/shared/share.tsx:10` | "12/20 rounds" behind a percent | share | Label | open |
-| `components/shared/share.tsx:70` | "12/20 rounds" | share | Label | open |
-| `components/shared/stack.tsx:25` | Text of a part | all parts, colours | Passes on the card of a part: a ring or a cut bar, this part marked | open |
-| `components/shared/stat.tsx:110` | Share, cases, league, hint | share, league | Chart: bar against the league | open |
-| `components/shared/time-dots.tsx:99` | Time of a dot | seconds, league | Info: rows with clock times | open |
-| `components/teams/team-counts.tsx:10` | "24 maps, 10 series" | counts | Label | open |
-| `components/map/map-tip.tsx:29` | Frame of the bubble on a map | from the page | Carrier, no text of its own: gets the look of the new card | open |
+| `components/app/display-menu.tsx:76` | Name of the look option | name, icon | Label | done |
+| `components/app/theme-toggle.tsx:10` | "Switch to light theme" | theme | Label | done |
+| `components/app/winter/figures.tsx:70` | Name of what the snowman wears | name | Label | done |
+| `components/dash/last-matches.tsx:59` | "6/10 series" | wins, series, order of the last results | Label: the ten results already stand under it | done |
+| `components/dash/last-matches.tsx:100` | Opponent, "Won: 2:1" | opponent, badge, score, day | Info: team badge, score | done |
+| `components/filters/select.tsx:75` | Why a filter is off, or its hint | text | Label | done |
+| `components/page-head/head-art.tsx:49` | Map or champion with its record | picture, wins, share | Info: picture, record | done |
+| `components/page-head/head-kpis.tsx:24` | Share, cases, gap to the league | share, league | Chart: bar against the league | done |
+| `components/report/board.tsx:282` | "x: the count on the tile it was copied from" | badge | Label | done |
+| `components/report/kept.tsx:63` | "Data text: ..." | text | Label | done |
+| `components/report/kept.tsx:152` | "Drag to move or copy it, press to move it one place earlier" | none | Label | done |
+| `components/report/map-drop.tsx:81` | "Drag it, or use the arrow keys; Delete removes it" | none | Label | done |
+| `components/report/panel-parts.tsx:130, 141` | "Undo (Ctrl+Z)", "Redo (Ctrl+Shift+Z)" | none | Label with a key mark | done |
+| `components/report/panel.tsx:65` | Name of the entry | name | Label | done |
+| `components/report/section-frame.tsx:74, 88, 99, 110` | Drag, copy, back to the data, delete | title | Label | done |
+| `components/report/sheet-theme.tsx:47` | Name of the accent | name, colour | Label with a colour dot | done |
+| `components/shared/bars.tsx:170, 269` | Name, cases, gap to the league (or two teams) | share, league, icon | Chart: bar against the league; two bars for PairBars | done |
+| `components/shared/bento.tsx:211, 221` | "Whole row", "Smaller", "Drag to move" | none | Label | done |
+| `components/shared/call-cards.tsx:156` | "12/20 rounds" | share, league | Chart: bar against the league | done |
+| `components/shared/columns.tsx:85, 92` | Step text from the page | parts with value and colour | Passes on the card of a step: its parts as a ring or a cut bar | done |
+| `components/shared/date-text.tsx:9` | Full date | date | Label | done |
+| `components/shared/gap-chart.tsx:126` | Step text from the page | all steps with gaps | Passes on the card of a step: the amounts behind the gap | done |
+| `components/shared/gap-list.tsx:68` | Value, gap to the league, sample | value, league, icon | Rows: own, league, gap; a bar only for amounts | done |
+| `components/shared/heat-cell.tsx:33, 43` | Row and column, cases | share | Chart: one bar | done |
+| `components/shared/hero.tsx:144` | Text of a headline number | share or value, league, sample | Chart when it is a share, else Info without a picture | done |
+| `components/shared/hero.tsx:286, 290` | "12/20 rounds" | share | Label | done |
+| `components/shared/holds-up.tsx:41` | Test result in words | result, ours, guess, sample | Chart: our score beside a guess, one line of words | done |
+| `components/shared/icon-shares.tsx:29` | Name, cases, league | icon, share, league | Info: icon, share, league | done |
+| `components/shared/layout.tsx:19` | What a block says and how it counts | lead and sub texts | Note that opens on a press, new surface. Some texts hold links, so it stays a popover | done |
+| `components/shared/league.tsx:15` | "League" | none | Label | done |
+| `components/shared/legend.tsx:29` | What the mark means | name, colour | Label with its colour mark | done |
+| `components/shared/photo-tile.tsx:77, 86` | Text from the page | picture, share | Info: rows only, the tile already shows the picture | done |
+| `components/shared/photo-tile.tsx:56` | "12/20" | share | Label | done |
+| `components/shared/pick-tiles.tsx:60` | Text from the page | picture, share | Info: rows only | done |
+| `components/shared/player-flag.tsx:33` | Country name | flag | Label with the flag | done |
+| `components/shared/plots.tsx:67` | Text from the page (Plot) | values with colours, picture | Chart: bars, one row for each value | done |
+| `components/shared/plots.tsx:153, 351` | Name, two shares or a part of a whole (Mirror, SplitRing) | shares, colours | Chart: two bars; a ring for SplitRing | done |
+| `components/shared/plots.tsx:289, 297` | Share, league (Ring) | share, league | Chart: bar against the league | done |
+| `components/shared/row.tsx:168, 187` | Passes on the text of a row | from the page | Carrier, no text of its own | done |
+| `components/shared/share.tsx:10` | "12/20 rounds" behind a percent | share | Label | done |
+| `components/shared/share.tsx:70` | "12/20 rounds" | share | Label | done |
+| `components/shared/stack.tsx:25` | Text of a part | all parts, colours | Passes on the card of a part: a ring or a cut bar, this part marked | done |
+| `components/shared/stat.tsx:110` | Share, cases, league, hint | share, league | Chart: bar against the league | done |
+| `components/shared/time-dots.tsx:99` | Time of a dot | seconds, league | Info: rows with clock times | done |
+| `components/teams/team-counts.tsx:10` | "24 maps, 10 series" | counts | Label | done |
+| `components/map/map-tip.tsx:29` | Frame of the bubble on a map | from the page | Carrier, no text of its own: gets the look of the new card | done |
 
 ### Only in Lookout
 
@@ -250,13 +278,13 @@ Line numbers are those of the branch point on `main` (7674e98c). Paths are under
 | `components/players/player-card.tsx:205` | "Picked when open: ..." | none | Label | open |
 | `components/players/players-body.tsx:42` | Player, played, top champion | champion icon, share | Info: champion icon, 2 values | open |
 | `components/players/trait-list.tsx:59` | Trait, gap to the role, rank | value, rank, field | Info: value, rank, gap; the row already draws the bar | open |
-| `components/shared/champion-icon.tsx:37` | Champion name, banned or locked | champion icon | Info: champion icon, name, state | open |
-| `components/shared/champion-icon.tsx:139` | "Q: Name" | spell icon, key | Info: spell icon, key, name | open |
-| `components/shared/item-icon.tsx:15, 70` | Item, share, what it counts | item icon, share | Info: item icon, share | open |
+| `components/shared/champion-icon.tsx:37` | Champion name, banned or locked | champion icon | Info: champion icon, name, state | done |
+| `components/shared/champion-icon.tsx:139` | "Q: Name" | spell icon, key | Info: spell icon, key, name | done |
+| `components/shared/item-icon.tsx:15, 70` | Item, share, what it counts | item icon, share | Info: item icon, share | done |
 | `components/shared/lane-leaders.tsx:87` | "Meetings where the asked champion was behind at 15:00" | none | Label | open |
 | `components/shared/level-times.tsx:44` | Level time, league, games | clock, league | Info: time, games, gap; the cell prints the rest | open |
 | `components/shared/why-text.tsx:80` | Champion, reasons with cases | reasons, shares | Info: champion icon, up to 4 reasons | open |
 | `components/start/champion-share.tsx:35` | Champion, share, league | champion icon, share, league | Chart: bar against the league, icon on top | open |
 | `components/start/repeats.tsx:21` | Champion, banned or picked, league | champion icon, share, league | Chart: bar against the league, icon on top | open |
-| `hooks/use-head-art.ts:56` | Champion, record | picture, share | Info: picture, record | open |
-| `components/map/map-explorer.tsx:159` | Wards or kills a game at a spot, league, games | own, league, games | Info without a picture: own and league rows | open |
+| `hooks/use-head-art.ts:56` | Champion, record | picture, share | Info: picture, record | done |
+| `components/map/map-explorer.tsx:159` | Wards or kills a game at a spot, league, games | own, league, games | Info without a picture: own and league rows | done |
