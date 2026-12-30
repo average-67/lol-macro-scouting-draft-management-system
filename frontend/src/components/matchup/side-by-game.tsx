@@ -37,7 +37,7 @@ function Cell({ pair, names, look }: CellProps) {
       tabIndex={0}
       {...tipOn(cellCard(tips))}
       className={cn(
-        'h-14 border-t px-0.5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
+        'relative h-14 border-t px-0.5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
         look,
       )}
     >

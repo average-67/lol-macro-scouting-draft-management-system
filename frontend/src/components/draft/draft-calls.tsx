@@ -28,14 +28,11 @@ const NEVER_OPEN = { count: 0, total: 0 }
 const restOf = ({ count, total }: Share): Share => ({ count: total - count, total })
 
 function takenTips({ champion, team, league }: BucketRow, game: number): HalfTips {
-  const title = `${champion}, game ${game}`
+  const sub = `${champion}, game ${game}`
   const [own, theirs] = [team[game - 1] ?? NEVER_OPEN, league[game - 1]]
   return [
-    shareCard(title, own, { sub: 'Taken when open', league: theirs }),
-    shareCard(title, restOf(own), {
-      sub: 'Not taken when open',
-      league: theirs && restOf(theirs),
-    }),
+    shareCard('Taken when open', own, { sub, league: theirs }),
+    shareCard('Not taken when open', restOf(own), { sub, league: theirs && restOf(theirs) }),
   ]
 }
 
@@ -87,7 +84,7 @@ export function FearlessStrip({ rows, of }: FearlessStripProps) {
                     tabIndex={0}
                     {...tipOn(cellCard(tips))}
                     className={cn(
-                      'group/pair h-14 border-t px-0.5 last:pr-9 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
+                      'group/pair relative h-14 border-t px-0.5 last:pr-9 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
                       beside && 'nth-2:pl-9',
                     )}
                   >

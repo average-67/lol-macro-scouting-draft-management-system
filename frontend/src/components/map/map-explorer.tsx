@@ -174,12 +174,7 @@ export function MapPanel(p: MapProps) {
               />
             )}
             {hot && where && (
-              <MapTip
-                fx={where.fx}
-                fy={where.fy}
-                card={cellCard(p, hot)}
-                onClose={p.hover === null ? undefined : close}
-              />
+              <MapTip fx={where.fx} fy={where.fy} card={cellCard(p, hot)} onClose={close} />
             )}
           </>
         }
