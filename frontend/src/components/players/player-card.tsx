@@ -117,7 +117,7 @@ export function PlayerHero({ p, main }: PlayerProps & { main?: PoolChampion }) {
                 label: 'When open',
                 ...numberOf(main.open_picked),
                 tip: {
-                  title: `${main.champion} when open`,
+                  title: 'Picked when open',
                   foot: ['Open: neither team had banned or picked it.'],
                 },
               },
@@ -141,7 +141,12 @@ export function PlayerHero({ p, main }: PlayerProps & { main?: PoolChampion }) {
                 <span
                   key={c.champion}
                   className="flex"
-                  {...tipOn(shareCard(c.champion, c.games, { rows: [shareRow('Won', c.won)] }))}
+                  {...tipOn(
+                    shareCard(c.champion, c.games, {
+                      sub: 'Picked',
+                      rows: [shareRow('Won', c.won)],
+                    }),
+                  )}
                 >
                   <GoPicture
                     go={links.champion(c.champion)}
@@ -195,7 +200,7 @@ export function AlsoPlays({ c }: { c: PoolChampion }) {
             {withCounts(`Picked ${shareText(c.games)}`)}
             {live(c.open_picked) && (
               <span className="ml-2 whitespace-nowrap">
-                <span {...tipOn('Picked when open: not banned and not taken by the other team')}>
+                <span {...tipOn('Picked when open: neither team had banned or picked it')}>
                   <Sword aria-hidden className="mr-1 inline size-3.5 align-[-2px]" />
                   <span className="sr-only">when open </span>
                 </span>

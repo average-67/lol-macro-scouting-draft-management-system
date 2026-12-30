@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import type { Option, Why, WhyCode } from '@/api/generated'
-import { isSmall, percentText, xOfN } from '@/lib/stats/shapes'
+import { isSmall, percentText, type Share, xOfN } from '@/lib/stats/shapes'
 import type { TipCard, TipRow } from '@/lib/stats/tip'
 import { shareRow } from '@/lib/stats/tip-cards'
 import { LeagueNumber } from './league'
@@ -93,15 +93,24 @@ function whyRow(w: Why): TipRow {
 
 type Reasons = Pick<Option, 'champion' | 'why'>
 
-/** The first reason for a suggested champion, and the next one under it. */
-export function whyTip({ champion, why: [first, next] }: Reasons): TipCard {
-  const card = { title: champion, sub: first && whyName(first), rows: next && [whyRow(next)] }
+const numbersOf = (rate: Share) => ({ value: percentText(rate), count: xOfN(rate) })
+
+const isLeagueBan = (w: Why) => isLeague(w) && w.code !== 'league_picks_role'
+
+export function whyTip({ champion, why: [first, ...rest] }: Reasons): TipCard {
+  const bans = first?.code === 'team_bans_phase'
+  const theirs = rest.find((w) => bans && w.rate && isLeagueBan(w) && w.phase === first.phase)
+  const card = {
+    title: champion,
+    sub: first && whyName(first),
+    league: theirs?.rate ? numbersOf(theirs.rate) : undefined,
+    rows: rest.filter((w) => w !== theirs).map(whyRow),
+  }
   if (!first?.rate) return card
-  const own = { value: percentText(first.rate), count: xOfN(first.rate) }
+  const own = numbersOf(first.rate)
   return isLeague(first) ? { ...card, league: own } : { ...card, ...own, few: isSmall(first.rate) }
 }
 
-/** The reasons its place does not print; the keyboard gets the printed ones too. */
 export const moreWhy = ({ champion, why }: Reasons, printed: Why[]): TipCard => ({
   ...whyTip({ champion, why: why.filter((w) => !printed.includes(w)) }),
   parts: printed.map(whyRow),

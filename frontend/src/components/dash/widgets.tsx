@@ -82,9 +82,8 @@ const FIRST_TILES: Partial<Record<FirstThing, { mark: GlyphName; label: string }
   grubs: { mark: 'grubs', label: 'First grubs' },
 }
 
-const championCard = (champion: string, five: Player[]): TipCard => ({
-  title: champion,
-  rows: five
+export function championCard(champion: string, picked: number, five: Player[]): TipCard {
+  const own = five
     .flatMap((p) =>
       p.champions
         .filter((x) => x.champion === champion && x.games.count > 0)
@@ -92,8 +91,10 @@ const championCard = (champion: string, five: Player[]): TipCard => ({
     )
     .toSorted((a, b) => b.games - a.games)
     .slice(0, 3)
-    .map((p) => ({ name: p.name, value: unitCount(p.games) })),
-})
+  const others = picked - own.reduce((sum, p) => sum + p.games, 0)
+  const rows = own.length > 0 && others > 0 ? [...own, { name: 'Others', games: others }] : own
+  return { title: champion, rows: rows.map((p) => ({ name: p.name, value: unitCount(p.games) })) }
+}
 
 const COUNTS = [
   { name: 'Picked', look: 'bg-chart-1' },
@@ -126,7 +127,7 @@ export function Champions({ h, team, cut }: OverviewProps & TeamProps) {
           values: [c.picked, c.banned_against].map((s) => s.count),
           onTop: [c.picked.count - c.won.count],
           go: links.champion(c.champion),
-          tip: championCard(c.champion, five),
+          tip: championCard(c.champion, c.picked.count, five),
           barTips: [
             shareCard('Picked', c.picked, { league: c.league }),
             shareCard('Banned against them', c.banned_against),

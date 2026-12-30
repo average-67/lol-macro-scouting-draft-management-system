@@ -12,7 +12,7 @@ import { useArrival } from '@/hooks/use-arrival'
 import { usePick } from '@/hooks/use-pick'
 import { useTeamList } from '@/hooks/use-teams'
 import { FLEX_GAMES, flexPicks } from '@/lib/draft/flex'
-import { countText, percentText, type Share, xOfN } from '@/lib/stats/shapes'
+import { countText, type Share, xOfN } from '@/lib/stats/shapes'
 import type { TipCard } from '@/lib/stats/tip'
 import { partsCard, shareCard } from '@/lib/stats/tip-cards'
 import { capitalise } from '@/lib/text/format'
@@ -43,7 +43,8 @@ function pickTip(champion: string, picked: Share, roles?: TeamChampion[]): TipCa
     size: x.picked.count,
     look: ROLE_LOOKS[i],
   }))
-  return partsCard(champion, parts, { value: percentText(picked), count: xOfN(picked) })
+  const all = parts.reduce((sum, p) => sum + p.size, 0)
+  return partsCard(champion, parts, { sub: 'All roles', count: unitCount(all) })
 }
 
 function RolePool({ role, list, flex, open, onPick }: RolePoolProps) {

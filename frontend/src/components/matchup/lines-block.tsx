@@ -30,12 +30,10 @@ function LineList({ lines, of, on, chosen }: LineListProps) {
       items={lines.map((l) => ({
         key: l.champion,
         label: l.champion,
-        name: `${l.champion}, banned in their games`,
         icon: <ChampionIcon name={l.champion} size={32} banned bare />,
         link: links.champion(l.champion),
         a: l.rate,
         b: l.elsewhere ?? NONE,
-        hint: l.instead.length > 0 ? `Likeliest instead: ${l.instead.join(', ')}` : undefined,
         more: l.in_pool_of && <InPool line={l} of={of} />,
       }))}
     />

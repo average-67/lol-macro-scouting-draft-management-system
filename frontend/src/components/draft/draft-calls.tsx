@@ -1,4 +1,4 @@
-import type { BucketRow } from '@/api/generated'
+import type { BucketRow, Share } from '@/api/generated'
 import { Table } from '@/components/ui/table'
 import { ChampionIcon } from '../shared/champion-icon'
 import { ChampionName } from '../shared/names'
@@ -6,7 +6,7 @@ import { Legend } from '../shared/legend'
 import { Counts, NAME_CELL, useBeside } from '../shared/pair-counts'
 import { isFaded, live, rankOf, solid } from '@/lib/stats/shapes'
 import { tipOn } from '@/lib/app/tips'
-import { shareCard } from '@/lib/stats/tip-cards'
+import { cellCard, type HalfTips, shareCard } from '@/lib/stats/tip-cards'
 import { cn } from '@/lib/utils'
 
 /** Their top champion in game 1 and games 3 to 5, over the games where it was still open. Under 8 of those: left out. */
@@ -25,11 +25,19 @@ export function fearlessSentence(rows: BucketRow[]) {
 const GAMES = [1, 2, 3, 4, 5]
 const NEVER_OPEN = { count: 0, total: 0 }
 
-const takenCard = ({ champion, team, league }: BucketRow, game: number) =>
-  shareCard(`${champion}, game ${game}`, team[game - 1] ?? NEVER_OPEN, {
-    sub: 'Taken when open',
-    league: league[game - 1],
-  })
+const restOf = ({ count, total }: Share): Share => ({ count: total - count, total })
+
+function takenTips({ champion, team, league }: BucketRow, game: number): HalfTips {
+  const title = `${champion}, game ${game}`
+  const [own, theirs] = [team[game - 1] ?? NEVER_OPEN, league[game - 1]]
+  return [
+    shareCard(title, own, { sub: 'Taken when open', league: theirs }),
+    shareCard(title, restOf(own), {
+      sub: 'Not taken when open',
+      league: theirs && restOf(theirs),
+    }),
+  ]
+}
 
 type FearlessStripProps = { rows: BucketRow[]; of?: string }
 
@@ -72,11 +80,12 @@ export function FearlessStrip({ rows, of }: FearlessStripProps) {
               </th>
               {games.map((g) => {
                 const own = row.team[g - 1]
+                const tips = takenTips(row, g)
                 return (
                   <td
                     key={g}
                     tabIndex={0}
-                    {...tipOn(takenCard(row, g))}
+                    {...tipOn(cellCard(tips))}
                     className={cn(
                       'group/pair h-14 border-t px-0.5 last:pr-9 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
                       beside && 'nth-2:pl-9',
@@ -85,7 +94,8 @@ export function FearlessStrip({ rows, of }: FearlessStripProps) {
                     {live(own) ? (
                       <Counts
                         left={own}
-                        right={{ count: own.total - own.count, total: own.total }}
+                        right={restOf(own)}
+                        tips={tips}
                         beside={beside}
                         narrow
                         always

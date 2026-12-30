@@ -20,12 +20,18 @@ describe('WhyText', () => {
 
 const LEAGUE: Why = { code: 'league_bans_phase', phase: 1, rate }
 const TEAM: Why = { code: 'team_bans_phase', phase: 1, rate: { count: 3, total: 12 } }
+const PICKS: Why = { code: 'player_plays', subject: 'Quid', rate: { count: 3, total: 12 } }
 const EARLIER: Why = { code: 'team_banned_series' }
 
 describe('whyTip', () => {
-  it('says the first reason with its games, and one more', () => {
+  it('says the first reason with the league beside it, and all the others', () => {
     expect(tipText(whyTip({ champion: 'Ahri', why: [TEAM, LEAGUE, EARLIER] }))).toBe(
-      'Ahri\nThis team bans it in phase 1\n25%, 3/12 games\nBanned in phase 1: league 53%, 8/15 games',
+      'Ahri\nThis team bans it in phase 1\n25%, 3/12 games\nLeague: 53%, 8/15 games\nThis team banned it earlier in the series',
+    )
+  })
+  it('puts the bans of the league beside bans only', () => {
+    expect(tipText(whyTip({ champion: 'Ahri', why: [PICKS, LEAGUE] }))).toBe(
+      'Ahri\nQuid plays it\n25%, 3/12 games\nBanned in phase 1: league 53%, 8/15 games',
     )
   })
   it('gives a league reason to the trophy', () => {

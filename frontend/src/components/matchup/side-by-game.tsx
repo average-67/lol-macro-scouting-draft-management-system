@@ -4,7 +4,7 @@ import { Legend } from '@/components/shared/legend'
 import { Counts, NAME_CELL, type Pair } from '@/components/shared/pair-counts'
 import { Table } from '@/components/ui/table'
 import { tipOn } from '@/lib/app/tips'
-import { shareCard } from '@/lib/stats/tip-cards'
+import { cellCard, type HalfTips, shareCard } from '@/lib/stats/tip-cards'
 import { cn } from '@/lib/utils'
 
 const SIDES =
@@ -28,20 +28,23 @@ const LEGEND = [
   { name: '2nd pick', look: 'bg-(--kind-flash)' },
 ]
 
-type CellProps = { pair: Pair; left: string; look: string }
+type CellProps = { pair: Pair; names: [left: string, right: string]; look: string }
 
-const Cell = ({ pair, left, look }: CellProps) => (
-  <td
-    tabIndex={0}
-    {...tipOn(shareCard(left, pair.left))}
-    className={cn(
-      'h-14 border-t px-0.5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
-      look,
-    )}
-  >
-    <Counts {...pair} beside={false} narrow filled />
-  </td>
-)
+function Cell({ pair, names, look }: CellProps) {
+  const tips: HalfTips = [shareCard(names[0], pair.left), shareCard(names[1], pair.right)]
+  return (
+    <td
+      tabIndex={0}
+      {...tipOn(cellCard(tips))}
+      className={cn(
+        'h-14 border-t px-0.5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
+        look,
+      )}
+    >
+      <Counts {...pair} tips={tips} beside={false} narrow filled />
+    </td>
+  )
+}
 
 type SideByGameProps = { m: MatchupOut; opponent: string }
 
@@ -74,8 +77,12 @@ export function SideByGame({ m, opponent }: SideByGameProps) {
               <th scope="row" className={cn(NAME_CELL, 'border-t')}>
                 Game {g.game_number}
               </th>
-              <Cell pair={sidesOf(g.side)} left="On blue" look={SIDES} />
-              <Cell pair={pairOf(g.first_pick)} left="Picked first" look={PICKS} />
+              <Cell pair={sidesOf(g.side)} names={['On blue', 'On red']} look={SIDES} />
+              <Cell
+                pair={pairOf(g.first_pick)}
+                names={['Picked first', 'Picked second']}
+                look={PICKS}
+              />
             </tr>
           ))}
         </tbody>

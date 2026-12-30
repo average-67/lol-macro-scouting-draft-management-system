@@ -45,7 +45,6 @@ export function PickItem({ item, icon, size, unbuilt }: PickItemProps) {
   )
 }
 
-/** `what`: what the counts mean, the sub of each tooltip. */
 type ItemRowProps = {
   label: string
   items: ItemCount[]
