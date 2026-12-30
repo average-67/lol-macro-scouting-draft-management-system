@@ -34,6 +34,7 @@ it('asks only for the steps our lists were scored on, with the draft before each
     ['1|1', 'Vi'],
     ['2|2', 'Zed'],
   ])
+  expect(turns.map((t) => t.group)).toEqual(['1 1', '2 1'])
   expect(turns[1].before.map((s) => s.champion)).toEqual(['Vi'])
 })
 

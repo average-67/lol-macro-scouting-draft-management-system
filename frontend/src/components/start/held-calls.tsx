@@ -1,6 +1,7 @@
 import type { AccuracyKind, Flag, Player } from '@/api/generated'
 import { useChampions, useFlags, usePlayers } from '@/api/generated'
 import { type Call, CallCards, type CallPage, pictured } from '@/components/shared/call-cards'
+import { rankPos } from '@/components/players/trait-list'
 import { Holds } from '@/components/shared/holds'
 import { Block, Note } from '@/components/shared/layout'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -27,8 +28,8 @@ const GAP = 0.03
 const TOLD = new Set<AccuracyKind>(['gd15', 'after_win_red', 'trait_gold_diff_15'])
 
 const NOTE: Partial<Record<AccuracyKind, string>> = {
-  vision: 'All five players together',
-  wards_cleared: 'All five players together',
+  vision: 'All five players',
+  wards_cleared: 'All five players',
 }
 
 const teamCall = (f: Flag, icons: string[], page: CallPage): Call => {
@@ -49,22 +50,31 @@ const teamCall = (f: Flag, icons: string[], page: CallPage): Call => {
 }
 
 const playerCall = (
-  { flag, player, trait }: PlayerCall,
+  { flag, trait }: PlayerCall,
   icon: string | undefined,
   page: CallPage,
 ): Call => {
   const role = flagLeague(flag)
   const label = flagLabel({ ...flag, subject: null })
-  const rank = trait && `rank ${trait.rank} of ${fieldOf(trait)}`
   return {
     id: `${flag.kind}${flag.subject}`,
     page,
     ...(icon ? pictured(splashOf(icon)) : {}),
     title: flag.subject ?? '',
-    note: rank ? `${label}, ${rank} in ${player?.role}` : label,
+    note: trait ? (
+      <>
+        {label}
+        <span className="ml-2 whitespace-nowrap">
+          #<span className="text-sm leading-none font-semibold">{trait.rank}</span>/{fieldOf(trait)}
+        </span>
+      </>
+    ) : (
+      label
+    ),
     value: flagValue(flag),
-    league: role && `role ${role.text}`,
+    league: role && `league ${role.text}`,
     versus: role?.versus,
+    place: trait && rankPos(trait),
     sample: xOfN(flag),
     test: <Holds kind={flag.kind} />,
   }

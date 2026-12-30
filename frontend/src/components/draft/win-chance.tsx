@@ -53,7 +53,7 @@ export function WinSteps({ win, side, name }: WinStepsProps) {
         <Note>The graph starts after the first ban.</Note>
       ) : (
         <GapChart
-          names={['Win chance', 'Before the draft']}
+          beside="the start"
           steps={win.steps.map((s) => winStep(s.step, s[side], base))}
           least={10}
           axis="Draft step"

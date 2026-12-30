@@ -28,7 +28,10 @@ vi.mock('@/hooks/use-teams', async () => (await import('../links-mock')).teams)
 vi.mock('@/hooks/use-carried-search', () => ({ useCarriedSearch: () => ({ vs: 'them' }) }))
 vi.mock('@/components/filters/select', () => ({ Select: () => null }))
 vi.mock('@/components/shared/holds', () => ({ Holds: () => null }))
-vi.mock('@/components/shared/champion-icon', () => ({ ChampionIcon: () => null }))
+vi.mock('@/components/shared/champion-icon', () => ({
+  ChampionIcon: () => null,
+  WideArt: () => null,
+}))
 
 const jax = {
   champion: 'Jax',

@@ -149,7 +149,7 @@ export function ItemsBody({ i }: { i: ItemsOut }) {
           mark="potion"
           title="When is the first item finished?"
           test={<Holds kind="first_item_clock" />}
-          lead="Filled dot left of the hollow one: earlier than the league in the role."
+          lead="Bright line: faster than the league in the role. Gray line: slower."
           sub="Median game clock of the first finished item, 1,500 gold or more."
         >
           <FirstItemStrip players={i.players} />

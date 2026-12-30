@@ -1,14 +1,9 @@
-import {
-  type AccuracyRow,
-  type Line,
-  useChampions,
-  useForecastRoute,
-  useLines,
-} from '@/api/generated'
+import { type Line, useChampions, useForecastRoute, useLines } from '@/api/generated'
 import type { Call } from '@/components/shared/call-cards'
 import { Hero } from '@/components/shared/hero'
 import { Holds } from '@/components/shared/holds'
 import { ChampionName, PlayerName } from '@/components/shared/names'
+import { ShareIcon } from '@/components/shared/share'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useAccuracyRow } from '@/hooks/use-accuracy'
 import { useTeamList } from '@/hooks/use-teams'
@@ -17,7 +12,7 @@ import { splashOf } from '@/lib/game/head-art'
 import { BANS_FIRST, teamTarget } from '@/lib/nav/nav'
 import { once } from '@/lib/query/query'
 import { ok } from '@/lib/query/api'
-import { isSmall, numberOf, percentOf, rateText, shareText } from '@/lib/stats/shapes'
+import { isSmall, numberOf, shareText } from '@/lib/stats/shapes'
 import { unitCount } from '@/lib/text/units'
 import { stripes } from './stripes'
 import { useUs } from './use-us'
@@ -26,8 +21,6 @@ const NAMED = 3
 
 export const banLine = ({ champion, elsewhere }: Line) =>
   `They ban ${champion}${elsewhere ? `, against others in ${shareText(elsewhere)}` : ''}`
-
-const listed = (names: string[]) => [names.slice(0, -1).join(', '), names.at(-1)].join(' and ')
 
 type AnswerProps = { team: string; window: string; games: number }
 
@@ -38,16 +31,6 @@ export function Answer({ team, window, games }: AnswerProps) {
     <Plan key={`${team}|${us}`} them={team} us={us} window={window} games={games} />
   ) : null
 }
-
-/** How often a list like ours held the real ban, beside the plain guess. */
-const oddsOf = (row?: AccuracyRow) => ({
-  ...(row?.ours ? numberOf(row.ours, 'bans') : { value: '', sample: '' }),
-  ...(row?.ours &&
-    row.guess && {
-      league: `plain guess ${rateText(row.guess)}`,
-      versus: { own: percentOf(row.ours), league: percentOf(row.guess), percent: true },
-    }),
-})
 
 /** The names of both first bans, and what they ban against us; `gone`: champions no longer free. */
 export function usePlan(them: string, us: string, window: string, gone?: string[]) {
@@ -66,7 +49,6 @@ export function usePlan(them: string, us: string, window: string, gone?: string[
 /** What to expect from them, and who to have ready or else ban next; undefined while they load. */
 export function useWaits(them: string, window: string) {
   const us = useUs(them) ?? ''
-  const { name } = useTeamList()
   const plan = usePlan(them, us, window)
   const champions = ok(useChampions(once).data)
   const list = useAccuracyRow('ban_in_list')
@@ -83,7 +65,7 @@ export function useWaits(them: string, window: string) {
         page: { ...teamTarget(them, 'matchup', { vs: us, window }), hash: BANS_FIRST },
         ...art(...expect.slice(0, NAMED)),
         title: expect.slice(0, NAMED).join(', '),
-        ...oddsOf(list),
+        ...(list?.ours ? numberOf(list.ours, 'bans') : { value: '', sample: '' }),
         test: <Holds kind="ban_in_list" />,
       },
     },
@@ -109,7 +91,6 @@ export function useWaits(them: string, window: string) {
         page: teamTarget(us, 'draft', { vs: them, window }),
         ...art(next.champion),
         title: next.in_pool_of ? `${next.champion}, ${next.in_pool_of} plays it` : next.champion,
-        league: `${name(them)} may leave it open`,
         ...numberOf(next.rate, 'games'),
         test: <Holds kind="ban_in_list" />,
       },
@@ -131,7 +112,7 @@ function Plan({ them, us, window, games }: PlanProps) {
   return (
     <Hero
       mark="crown"
-      title={`How should ${name(us)} draft against ${name(them)}?`}
+      title={`How to draft against ${name(them)}`}
       lead="From both teams' latest drafts."
       sub="Names to expect and names to have ready, not a promise: the badge opens its test on later games."
       name={
@@ -150,7 +131,7 @@ function Plan({ them, us, window, games }: PlanProps) {
             ) : (
               'They may leave it open'
             )}
-            : {shareText(ban.rate)}
+            : <ShareIcon share={ban.rate} />
           </>
         ) : (
           'The name they ban most'
@@ -163,8 +144,8 @@ function Plan({ them, us, window, games }: PlanProps) {
         { label: 'Beat the forecast', to: teamTarget(them, 'forecast', { vs: us }) },
       ]}
     >
-      {isSmall({ count: 0, total: games }) ? `Only ${unitCount(games)} so far: expect` : 'Expect'}{' '}
-      {name(them)} to ban {listed(expect.slice(0, NAMED))}.
+      {isSmall({ count: 0, total: games }) && `Only ${unitCount(games)} so far. `}
+      Likely bans: {expect.slice(0, NAMED).join(', ')}.
       {ready && ` Have ${ready.champion} ready for ${ready.line.in_pool_of}.`}
     </Hero>
   )

@@ -25,4 +25,5 @@ export const TONE: Record<GlyphName, Tone> = {
   bot: 'violet',
   support: 'pink',
   crown: 'violet',
+  star: 'violet',
 }

@@ -31,7 +31,9 @@ vi.mock('@/hooks/use-teams', async () => ({
 vi.mock('@/hooks/use-lineup', async () => (await import('../lineup-mock')).everyone)
 vi.mock('@/hooks/use-links', async () => (await import('../links-mock')).links)
 vi.mock('@tanstack/react-router', async () => (await import('../links-mock')).router)
-vi.mock('@/components/shared/champion-icon', () => ({ ChampionIcon: () => null }))
+vi.mock('@/components/shared/champion-icon', () => ({
+  ChampionIcon: ({ name }: { name: string }) => <i>{name}</i>,
+}))
 
 afterEach(cleanup)
 
@@ -49,10 +51,10 @@ describe('LinesBlock', () => {
 
   it('shows protect with its counts and pool, badging only the likeliest instead', () => {
     show('protect')
-    expect(screen.getByText('Azir')).toBeTruthy()
+    expect(screen.getAllByText('Azir')[0]).toBeTruthy()
     expect(screen.getByText(/3\/4/)).toBeTruthy()
     expect(document.body.textContent).toContain("In Faker's pool")
-    expect(document.body.textContent).toContain('Likeliest instead: Ahri, Orianna, Syndra')
+    expect(document.body.textContent).toMatch(/Likeliest instead:.*Ahri.*Orianna.*Syndra/)
     expect(screen.getAllByText('instead_in_list')).toHaveLength(1)
   })
 

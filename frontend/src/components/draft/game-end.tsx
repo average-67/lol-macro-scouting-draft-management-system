@@ -36,7 +36,7 @@ function Winner({ slug, name, on, onPick }: WinnerProps) {
       aria-pressed={on}
       onClick={onPick}
       className={cn(
-        'row-live grid w-full justify-items-center gap-2 rounded-lg bg-white/8 p-3 font-semibold',
+        'lift grid w-full justify-items-center gap-2 rounded-lg bg-white/8 p-3 font-semibold',
         on && 'bg-accent-tint ring-2 ring-brand',
       )}
     >

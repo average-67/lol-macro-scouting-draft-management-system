@@ -1,18 +1,12 @@
 import { Block, Note } from '@/components/shared/layout'
-import { BarList } from '@/components/shared/bars'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
+import { BarList, LeagueLine } from '@/components/shared/bars'
 import { useTop } from '@/components/shared/use-top'
 import { type Area, areaOf } from '@/lib/map/areas'
 import { isSmall } from '@/lib/stats/shapes'
 import { gapLine, tip } from '@/lib/stats/tip'
 import { unitCount } from '@/lib/text/units'
+import { MAP_IMAGE } from '@/components/shared/champion-icon'
+import { Against } from '@/components/shared/row'
 import { cn } from '@/lib/utils'
 import type { Cell } from './map-explorer'
 import { AREA_LABEL, type AreaRow } from './vision-data'
@@ -34,9 +28,8 @@ export function AreaShares({
     <Block
       mark="ward"
       title="Share by area"
-      aside={unitCount(games)}
       lead="Bar past the line: more than the league. Press one to filter the map."
-      sub={`Share of their ${noun} by area of the map.`}
+      sub={`Share of their ${noun} by area of the map, ${unitCount(games)}.`}
     >
       <BarList
         unit={noun}
@@ -53,6 +46,73 @@ export function AreaShares({
         }))}
       />
     </Block>
+  )
+}
+
+const ZOOM = 3
+const WIDE = 2
+
+const cropOf = (at: number, zoom: number) => {
+  const start = Math.min(0, Math.max(100 - zoom, 50 - at * zoom))
+  return { start: `${start}%`, mark: `${start + at * zoom}%` }
+}
+
+type CellTileProps = {
+  c: Cell
+  name: string
+  league?: Cell
+  most: number
+  tip: string
+  pinned: boolean
+  lit: boolean
+  onHover: (id: number | null) => void
+  onPin: (id: number) => void
+}
+
+function CellTile({ c, name, league, most, tip, pinned, lit, onHover, onPin }: CellTileProps) {
+  const x = cropOf(c.u, 100 * ZOOM)
+  const y = cropOf(c.v, 100 * ZOOM * WIDE)
+  return (
+    <button
+      type="button"
+      aria-pressed={pinned}
+      data-tip={tip}
+      onClick={() => onPin(c.id)}
+      onMouseEnter={() => onHover(c.id)}
+      onMouseLeave={() => onHover(null)}
+      onFocus={() => onHover(c.id)}
+      onBlur={() => onHover(null)}
+      className={cn(
+        'press lift block w-full overflow-hidden rounded-md border border-transparent bg-raised text-left focus-visible:outline-2 focus-visible:outline-ring',
+        (pinned || lit) && 'border-brand',
+      )}
+    >
+      <span aria-hidden className="relative block aspect-2/1 overflow-hidden bg-black">
+        <img
+          src={MAP_IMAGE}
+          alt=""
+          className="absolute max-w-none"
+          style={{ width: `${100 * ZOOM}%`, left: x.start, top: y.start }}
+        />
+        <span
+          className="absolute size-7 -translate-1/2 rounded-full border-2 border-bar bg-bar/30"
+          style={{ left: x.mark, top: y.mark }}
+        />
+      </span>
+      <span className="grid gap-2 p-3">
+        <span className="flex flex-wrap items-baseline justify-between gap-x-2">
+          <span className="font-medium">{name}</span>
+          <Against text={c.perGame.toFixed(2)} league={league?.perGame.toFixed(2)} />
+        </span>
+        <span aria-hidden className="relative block h-bar rounded-full bg-track">
+          <span
+            className="bar-fill block h-full rounded-full bg-bar"
+            style={{ width: `${(100 * c.perGame) / most}%` }}
+          />
+          {league && <LeagueLine at={(100 * league.perGame) / most} />}
+        </span>
+      </span>
+    </button>
   )
 }
 
@@ -81,6 +141,7 @@ export function BusiestCells({
 }) {
   const name = (c: Cell) => AREA_LABEL[areaOf(c.u, c.v, grid)]
   const { rows, toggle } = useTop('cells', cells, 8)
+  const most = Math.max(0.01, ...rows.flatMap((c) => [c.perGame, league.get(c.id)?.perGame ?? 0]))
   const emptyPin = pinned !== null && !cells.some((c) => c.id === pinned)
   return (
     <Block
@@ -88,79 +149,37 @@ export function BusiestCells({
       title="Where exactly?"
       lead={
         pinned === null || emptyPin
-          ? 'Point at a row to light its cell on both maps. Press its cell numbers to pin it.'
-          : 'Pinned cell only. Press it again to clear.'
+          ? 'Point at a place to light it on both maps. Press it to pin it.'
+          : 'Pinned place only. Press it again to clear.'
       }
-      aside={unitCount(games)}
-      sub={`The busiest map cells${area ? ' in ' + AREA_LABEL[area].toLowerCase() : ''}, busiest first.`}
+      sub={`The busiest places on the map${area ? ' in ' + AREA_LABEL[area].toLowerCase() : ''}, busiest first, ${unitCount(games)}.`}
     >
       {emptyPin && (
         <p className="mb-3 text-muted-foreground">
-          The pinned cell holds none of their {noun} here, so all cells are listed.
+          The pinned place holds none of their {noun} here, so all places are listed.
         </p>
       )}
-      <Table
-        label="Busiest cells table"
-        className="max-sm:[&_td]:px-1.5 max-sm:[&_th]:px-1.5 sm:min-w-[420px]"
-      >
-        <TableHeader>
-          <TableRow>
-            <TableHead>Area</TableHead>
-            <TableHead
-              tabIndex={0}
-              data-tip="Across from the left edge and down from the top of the map"
-            >
-              Cell, % across and down
-            </TableHead>
-            <TableHead>A game</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {rows.map((c, i) => {
-            const beside = league.get(c.id)
-            return (
-              <TableRow
-                key={c.id}
-                data-tip={tip(
-                  name(c),
-                  `${c.perGame.toFixed(2)} ${noun} a game, ${unitCount(games)}`,
-                  beside && gapLine(c.perGame, beside.perGame, (v) => v.toFixed(2)),
-                )}
-                className={cn((c.id === pinned || c.id === hover) && 'bg-accent-tint')}
-                onMouseEnter={() => onHover(c.id)}
-                onMouseLeave={() => onHover(null)}
-              >
-                <TableCell>
-                  {i > 0 && name(cells[i - 1]) === name(c) ? (
-                    <span className="sr-only">{name(c)}</span>
-                  ) : (
-                    name(c)
-                  )}
-                </TableCell>
-                <TableCell className="whitespace-nowrap text-muted-foreground tabular-nums">
-                  <button
-                    type="button"
-                    aria-pressed={c.id === pinned}
-                    onClick={() => onPin(c.id)}
-                    onFocus={() => onHover(c.id)}
-                    onBlur={() => onHover(null)}
-                    className="press tap min-h-7 rounded-md px-2 focus-visible:outline-2 focus-visible:outline-ring"
-                  >
-                    <span className="sr-only">Pin the {name(c)} cell at </span>
-                    {Math.round(c.u * 100)}, {Math.round(c.v * 100)}
-                  </button>
-                </TableCell>
-                <TableCell className="tabular-nums">
-                  {c.perGame.toFixed(2)}
-                  <span className="xn block whitespace-nowrap">
-                    {beside ? `league ${beside.perGame.toFixed(2)}` : 'no league spots'}
-                  </span>
-                </TableCell>
-              </TableRow>
-            )
-          })}
-        </TableBody>
-      </Table>
+      <ul aria-label="Busiest places" className="grid grid-cols-2 gap-2 @3xl:grid-cols-4">
+        {rows.map((c) => (
+          <li key={c.id}>
+            <CellTile
+              c={c}
+              name={name(c)}
+              league={league.get(c.id)}
+              most={most}
+              tip={tip(
+                name(c),
+                `${c.perGame.toFixed(2)} ${noun} a game, ${unitCount(games)}`,
+                gapLine(c.perGame, league.get(c.id)?.perGame, (v) => v.toFixed(2)),
+              )}
+              pinned={c.id === pinned}
+              lit={c.id === hover}
+              onHover={onHover}
+              onPin={onPin}
+            />
+          </li>
+        ))}
+      </ul>
       {cells.length === 0 && <Note>None of their {noun} in the chosen place.</Note>}
       {toggle}
     </Block>

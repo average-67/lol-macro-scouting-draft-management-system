@@ -2,9 +2,11 @@ import type { BucketRow } from '@/api/generated'
 import { Table } from '@/components/ui/table'
 import { ChampionIcon } from '../shared/champion-icon'
 import { ChampionName } from '../shared/names'
-import { HeatCell } from '../shared/heat-cell'
-import { solid, rankOf } from '@/lib/stats/shapes'
+import { Legend } from '../shared/legend'
+import { Counts, NAME_CELL, useBeside } from '../shared/pair-counts'
+import { isFaded, live, rankOf, solid } from '@/lib/stats/shapes'
 import { gamesLine, tip } from '@/lib/stats/tip'
+import { cn } from '@/lib/utils'
 
 /** Their top champion in game 1 and games 3 to 5, over the games where it was still open. Under 8 of those: left out. */
 export function fearlessSentence(rows: BucketRow[]) {
@@ -14,7 +16,7 @@ export function fearlessSentence(rows: BucketRow[]) {
       .sort((a, b) => rankOf(b.team[g]) - rankOf(a.team[g]))[0]
     if (!top) return []
     const { count, total } = top.team[g]
-    return [`${top.champion} in game ${g + 1} (${count} of ${total} games where it was open)`]
+    return [`${top.champion} in game ${g + 1} (${count}/${total} games where it was open)`]
   })
   return said.length ? `Their most picked or banned champion: ${said.join(', ')}.` : ''
 }
@@ -23,46 +25,83 @@ const GAMES = [1, 2, 3, 4, 5]
 
 type FearlessStripProps = { rows: BucketRow[]; of?: string }
 
-/** Game 1 to 5 as five cells per champion: shade is the share, the text is x/n; hover for the sentence. */
 export function FearlessStrip({ rows, of }: FearlessStripProps) {
+  const beside = useBeside()
+  const games = GAMES.filter((g) => rows.some((r) => live(r.team[g - 1])))
+  const few = rows.some((r) => r.team.some(isFaded))
   return (
-    <Table
-      label="Taken when open, by game of the series"
-      className="table-fixed"
-      style={{ minWidth: 128 + 88 * GAMES.length }}
-    >
-      <thead>
-        <tr>
-          <th className="w-32">Champion</th>
-          {GAMES.map((g) => (
-            <th key={g}>Game {g}</th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((row) => (
-          <tr key={row.champion}>
-            <td className="font-medium">
-              <span className="flex items-center gap-2">
-                <ChampionIcon name={row.champion} size={36} className="rounded-md" />
-                <ChampionName name={row.champion} of={of} />
-              </span>
-            </td>
-            {row.team.map((r, i) => (
-              <td key={GAMES[i]}>
-                <HeatCell
-                  share={r}
-                  depth={r.total === 0 ? 0 : r.count / r.total}
-                  tip={tip(
-                    `${row.champion}, game ${GAMES[i]}`,
-                    r.total === 0 ? 'Not open in this window' : `Taken when open: ${gamesLine(r)}`,
-                  )}
-                />
-              </td>
+    <>
+      <Legend
+        items={[
+          { name: 'Taken', look: 'bg-chart-1' },
+          { name: 'Not taken', look: 'bg-chart-2' },
+        ]}
+        few={few && 'games'}
+      >
+        <span className="ml-auto">Number of games</span>
+      </Legend>
+      <Table label="Taken when open, by game of the series">
+        <thead>
+          <tr>
+            <th scope="col" className={cn(NAME_CELL, '@3xl:w-40')}>
+              Champion
+            </th>
+            {games.map((g) => (
+              <th key={g} scope="col" className={cn('px-2 last:pr-9', beside && 'nth-2:pl-9')}>
+                Game {g}
+              </th>
             ))}
           </tr>
-        ))}
-      </tbody>
-    </Table>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={row.champion}>
+              <th scope="row" className={cn(NAME_CELL, 'border-t')}>
+                <span className="flex items-center gap-2 @md:gap-3">
+                  <ChampionIcon name={row.champion} size={32} className="rounded-full" />
+                  <ChampionName name={row.champion} of={of} />
+                </span>
+              </th>
+              {games.map((g) => {
+                const [own, league] = [row.team[g - 1], row.league[g - 1]]
+                return (
+                  <td
+                    key={g}
+                    tabIndex={0}
+                    data-tip={
+                      beside && live(own)
+                        ? undefined
+                        : tip(
+                            `${row.champion}, game ${g}`,
+                            live(own)
+                              ? `Taken when open: ${gamesLine(own)}`
+                              : 'Not open in this window',
+                            live(league) && `League: ${gamesLine(league)}`,
+                          )
+                    }
+                    className={cn(
+                      'group/pair h-14 border-t px-0.5 last:pr-9 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
+                      beside && 'nth-2:pl-9',
+                    )}
+                  >
+                    {live(own) ? (
+                      <Counts
+                        left={own}
+                        right={{ count: own.total - own.count, total: own.total }}
+                        beside={beside}
+                        narrow
+                        always
+                      />
+                    ) : (
+                      <span className="text-faint">—</span>
+                    )}
+                  </td>
+                )
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </Table>
+    </>
   )
 }

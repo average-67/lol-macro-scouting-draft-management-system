@@ -31,6 +31,7 @@ export const draftTurns = (r: ReplayOut, series: HistorySeries): DraftTurn[] =>
           game: g.game_number,
           taken: [step.champion],
           list: s.shown,
+          group: step.kind === 'ban' ? `${g.game_number} ${step.step < 7 ? 1 : 2}` : undefined,
           call: s,
           step,
           before: steps.filter((x) => x.step < s.step),

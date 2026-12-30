@@ -30,7 +30,7 @@ describe('player pools', () => {
     const href = (name: string) => screen.getByRole('link', { name }).getAttribute('href')
     expect(href('Ahri')).toBe('/own/champions/Ahri')
     expect(href('Faker')).toBe('/own/players/Faker')
-    expect(screen.getByText('1 of 2 open')).toBeTruthy()
+    expect(screen.getByText('1/2 open')).toBeTruthy()
   })
 
   it('lists the meetings with a ban on the pool as x of n', () => {

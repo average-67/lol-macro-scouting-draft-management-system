@@ -1,4 +1,5 @@
 import { useMemo, type ReactNode } from 'react'
+import { withLeague } from '@/components/shared/league'
 import { cn } from '@/lib/utils'
 import { Landmarks } from './rift-marks'
 import { Legend, Mark } from '@/components/shared/legend'
@@ -161,10 +162,10 @@ export function MapPanel(p: MapProps) {
                 </div>
                 {p.other && (
                   <div className="xn">
-                    {p.otherLabel}:{' '}
+                    {withLeague(p.otherLabel)}:{' '}
                     {p.other.get(hot.id)
                       ? `${per(p.other.get(hot.id)!.perGame)} a game`
-                      : 'no league spots'}
+                      : withLeague('no league spots')}
                   </div>
                 )}
                 <div className="xn">{unitCount(p.games)}</div>
@@ -230,12 +231,12 @@ export function MapLegend({ mode, max, noun }: { mode: MapMode; max: number; nou
     return (
       <Legend
         items={[
-          { name: 'more than the league', look: 'bg-chart-1', mark: Mark.dot },
-          { name: 'fewer than the league', look: 'bg-chart-2', mark: Mark.dot },
+          { name: 'Above league', look: 'bg-chart-1', mark: Mark.dot },
+          { name: 'Below league', look: 'bg-chart-2', mark: Mark.dot },
         ]}
       >
         <span>
-          Brighter is a bigger gap, up to {per(max / 2)} {noun} a game
+          Brighter: bigger gap, up to {per(max / 2)} {noun} a game
         </span>
       </Legend>
     )

@@ -1,24 +1,24 @@
-import type { MatchupOut, Option } from '@/api/generated'
+import type { MatchupOut, Option, Why } from '@/api/generated'
 import { FailedNote } from '@/components/errors/failed-note'
 import { LaneLeaders } from '@/components/shared/lane-leaders'
 import { Holds } from '@/components/shared/holds'
 import { BarList } from '@/components/shared/bars'
 import { Block, Note, SubHead } from '@/components/shared/layout'
 import { Stat, Stats } from '@/components/shared/stat'
-import { HeatCell } from '@/components/shared/heat-cell'
-import { ChampionIcon } from '@/components/shared/champion-icon'
+import { WideArt } from '@/components/shared/champion-icon'
+import { Share } from '@/components/shared/share'
 import { ChampionName, TeamName } from '@/components/shared/names'
-import { type Teams, WhyText, whyTip } from '@/components/shared/why-text'
+import { isLeague, type Teams, WhyShort, whyTip } from '@/components/shared/why-text'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Table } from '@/components/ui/table'
 import { useLineup } from '@/hooks/use-lineup'
-import { pct } from '@/lib/stats/shapes'
-import { shareTip } from '@/lib/stats/tip'
 import { Counts } from './champion-lists'
 import { EmptyPoolRow } from './player-pools'
 
 type Pair = { m: MatchupOut; team: string; opponent: string; slugs: Slugs }
 type Slugs = { team: string; opponent: string }
+
+const shortWhy = (why: Why[]) =>
+  why.slice(0, 2).sort((a, b) => Number(isLeague(a)) - Number(isLeague(b)))
 
 type OptionsProps = {
   options?: Option[]
@@ -34,74 +34,51 @@ export function Options({ options, pending, res, teams }: OptionsProps) {
   if (!options) return <FailedNote res={res} />
   if (options.length === 0) return <Note>No list for this matchup.</Note>
   return (
-    <ul className="divide-y divide-border">
+    <ol className="grid h-full auto-rows-fr gap-2">
       {options.map((o) => (
         <li
           key={`${o.champion}${o.role}`}
           data-tip={whyTip(o)}
-          className="-mx-1.5 grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-3 rounded-sm px-1.5 py-2"
+          className="relative isolate flex items-center gap-3 overflow-hidden rounded-md bg-raised p-3"
         >
-          <span className="inline-flex sm:row-span-2">
-            <ChampionIcon name={o.champion} size={32} />
+          <span
+            aria-hidden
+            className="absolute inset-y-0 right-0 -z-10 w-3/5 [mask-image:linear-gradient(to_right,transparent,black)] opacity-60"
+          >
+            <WideArt name={o.champion} />
           </span>
-          <div className="font-medium">
-            <ChampionName name={o.champion} of={teams.of} />{' '}
-            <span className="text-label font-normal text-faint capitalize">{o.role ?? ''}</span>
+          <div className="min-w-0 grow">
+            <p className="font-semibold">
+              <ChampionName name={o.champion} of={teams.of} />{' '}
+              <span className="text-label font-normal text-muted-foreground capitalize">
+                {o.role ?? ''}
+              </span>
+            </p>
+            <ul className="mt-1 grid gap-0.5 text-label text-muted-foreground">
+              {shortWhy(o.why).map((w) => (
+                <li key={`${w.code}${w.subject}`} className="flex items-baseline gap-2">
+                  {w.rate && (
+                    <Share
+                      share={w.rate}
+                      unit="games"
+                      percent
+                      compact
+                      className="min-w-9 font-label font-bold text-foreground"
+                    />
+                  )}
+                  <span>
+                    <WhyShort w={w} teams={teams} />
+                  </span>
+                </li>
+              ))}
+            </ul>
           </div>
-          <span className="sm:row-span-2">
+          <span className="shrink-0 rounded-md bg-card/85 empty:hidden">
             <LaneLeaders champion={o.champion} role={o.role} />
           </span>
-          <ul className="text-label text-muted-foreground max-sm:col-span-full max-sm:mt-1 sm:col-start-2">
-            {o.why.slice(0, 2).map((w, i) => (
-              <li key={i}>
-                <WhyText w={w} teams={teams} />
-              </li>
-            ))}
-          </ul>
         </li>
       ))}
-    </ul>
-  )
-}
-
-export function SideByGame({ m, opponent }: Pick<Pair, 'm' | 'opponent'>) {
-  return (
-    <Block
-      mark="sword"
-      title={`${opponent}, game by game`}
-      lead="Stronger colour: more of those games."
-      sub="Over every series of theirs in this window."
-      few="games"
-    >
-      <Table label="Side and first pick by game">
-        <thead>
-          <tr>
-            <th>Game</th>
-            <th className="w-[38%]">On red side</th>
-            <th className="w-[38%]">Picked first</th>
-          </tr>
-        </thead>
-        <tbody>
-          {m.side_by_game.map((g) => (
-            <tr key={g.game_number}>
-              <td>Game {g.game_number}</td>
-              {[
-                { share: g.side, name: 'on red side' },
-                { share: g.first_pick, name: 'picked first' },
-              ].map(({ share, name }) => (
-                <td key={name}>
-                  <HeatCell
-                    share={share}
-                    depth={pct(share) / 100}
-                    tip={shareTip(`Game ${g.game_number}, ${name}`, share)}
-                  />
-                </td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </Table>
-    </Block>
+    </ol>
   )
 }
 
@@ -155,22 +132,24 @@ export const Meetings = ({ h, team, opponent, slugs }: MeetingsProps) => (
     test={<Holds kind={h.kind ?? 'head_to_head'} />}
   >
     <Stats label="Head to head">
-      <Stat label="Games won" share={h.games} unit="games" />
-      <Stat label="Series won" share={h.series_won} unit="series" />
-      <Stat label="Picked first" share={h.first_pick} unit="games" />
-      <Stat label="Won on blue" share={h.blue} unit="games" />
-      <Stat label="Won on red" share={h.red} unit="games" />
+      <Stat label="Games won" share={h.games} unit="games" fill="bg-(--kind-recon)" />
+      <Stat label="Series won" share={h.series_won} unit="series" fill="bg-(--kind-placeable)" />
+      <Stat label="Picked first" share={h.first_pick} unit="games" fill="bg-(--kind-flash)" />
+      <Stat label="Won on blue" share={h.blue} unit="games" fill="bg-rift-blue" />
+      <Stat label="Won on red" share={h.red} unit="games" fill="bg-rift-red" />
     </Stats>
     <div className="mt-5 grid gap-8 @md:grid-cols-2">
       <Counts
         by={{ slug: slugs.team, name: team }}
         into={{ slug: slugs.opponent, name: opponent }}
         rows={h.team_picks}
+        fill="bg-chart-1"
       />
       <Counts
         by={{ slug: slugs.opponent, name: opponent }}
         into={{ slug: slugs.team, name: team }}
         rows={h.opponent_picks}
+        fill="bg-chart-2"
       />
     </div>
   </Block>

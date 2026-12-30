@@ -1,3 +1,5 @@
+import { Gamepad2 } from 'lucide-react'
+
 export const APP = {
   name: 'Lookout',
   letter: 'l',
@@ -5,6 +7,7 @@ export const APP = {
   capitals: /^(lec|lck|lpl|lcs|lcp|cblol|ljl|vcs|pcs|lla|msi|ewc|ccs|lco|tcl|lcl|na|emea|ldl|gcs)$/,
   /** What one played game is called. */
   unit: 'games',
+  unitIcon: Gamepad2,
   cases: 'games',
   /** A team whose games came without detail. */
   resultsOnly: 'Results and drafts only',

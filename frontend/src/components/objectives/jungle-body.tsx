@@ -110,7 +110,7 @@ function ClearPicture({ name, c }: { name: string; c: Timed }) {
         value: clock(c.median_s),
         sample: 'first scuttle or grub',
         few: c.games < GREY_UNDER,
-        league: `Median of ${unitCount(c.games)}`,
+        tip: `Median of ${unitCount(c.games)}`,
         art: <TileArt name={c.champion} />,
       }}
     />
@@ -155,7 +155,7 @@ function ClearTile({ c }: { c: Timed }) {
         art={<WideArt name={c.champion} />}
         name={c.champion}
         value={clock(c.median_s)}
-        sample={unitCount(c.games)}
+        sample={c.games < GREY_UNDER && unitCount(c.games)}
         tip={tip(
           `First camp on ${c.champion}: ${clock(c.median_s)}`,
           `Median of ${unitCount(c.games)}${fewNote(c.games)}`,

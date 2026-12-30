@@ -50,15 +50,19 @@ A number is a flag only if it holds on later games and says more than the team's
 
 ## Draft lists
 
-- Every open champion gets a chance from about 15 counts (18 for bans): what the player, the team, the league and the opponent did with it. A count is a share of the games where the champion was open, because a champion nobody took says something only then. A player's own picks lose half their weight in 25 games and in 5, both counted. The counts of every league together fade by days (80 and 12), because Open Access adds five games for each starter game, and a count by games would then forget in two days what it was meant to keep for two weeks.
+- Every open champion gets a chance from about 15 counts (21 for bans): what the player, the team, the league and the opponent did with it. A count is a share of the games where the champion was open, because a champion nobody took says something only then. A player's own picks lose half their weight in 25 games and in 5, both counted. The counts of every league together fade by days (80 and 12), because Open Access adds five games for each starter game, and a count by games would then forget in two days what it was meant to keep for two weeks.
 - Hand-set weights are gone. `scripts/fit_draft_lists.py` learns them from the starter games of 2025, one set per part of the draft. It reads no Open Access rows, because GRID's terms allow no fitting on them.
 - What a list cannot see is a champion new to the player, or a ban nobody has made lately. The match page names that reason for every miss.
 - The lists are tested against the league's list and against the team's own last 15 games.
 - The next-game shortlist and "what they pick instead" run the same code in the app and in the test, so the published number is the rule's own.
 
+A team also repeats its bans when it is again the one to ban first, or again the second. The lists count three things: the ban of the same turn in the previous game, the ban of that turn in its last such game of an earlier series, and its recent bans on that side of the draft. Learned on the starter games of 2025, the first name of the first three bans is right in 811 of 2,658 starter bans of 2026: 666 without the three, 753 with the previous game alone (the last step +2.2 points [0.9, 3.5]). The five names together stay the same (1,746, before 1,745), and so do the last two bans (302 of 1,771, before 304). Other moving windows, by patch and by event, did not beat the ones in use.
+
 ## Beat the forecast
 
 A coach believes a forecast after testing it. So a past series can be called step by step, against the first name of our list. Each answer is shown with the count behind it, and it is the only page that replays a past series: "Just show me" gives the steps without a call. The list for each step comes from earlier games only (`/replay`), and it was made knowing the role of the next pick, so the page tells you the role too.
+
+The score also counts bans in any order, because a team sometimes makes the same bans in another order (first name, first three bans of 2026: 888 of 2,658, against 811 step by step). It counts only among the bans of that round already called, so it never gives away a later one.
 
 The opponent in the draft room plays our likeliest open name, always the first one. A random draw from the list would look more alive and would show something we do not forecast.
 

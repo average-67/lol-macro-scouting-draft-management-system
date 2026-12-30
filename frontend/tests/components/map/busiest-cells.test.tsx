@@ -23,22 +23,19 @@ afterEach(cleanup)
 
 it('says when the pinned cell holds nothing of theirs', () => {
   show(9)
-  expect(screen.getByText(/The pinned cell holds none of their control wards here/)).toBeTruthy()
+  expect(screen.getByText(/The pinned place holds none of their control wards here/)).toBeTruthy()
   cleanup()
   show(2)
-  expect(screen.getByText(/Pinned cell only/)).toBeTruthy()
+  expect(screen.getByText(/Pinned place only/)).toBeTruthy()
   cleanup()
   show(null)
-  expect(screen.getByText(/Point at a row/)).toBeTruthy()
+  expect(screen.getByText(/Point at a place/)).toBeTruthy()
 })
 
-it('puts the league under the number of the team', () => {
+it('puts the league beside the number of the team', () => {
   show(2)
-  const [head, first, second] = screen.getAllByRole('row')
-  expect(head.textContent).toBe('AreaCell, % across and downA game')
-  expect(first.textContent).toContain('0.40league 0.25')
-  expect(second.textContent).toContain('0.40no league spots')
-  expect(
-    screen.getAllByRole('button', { name: /^Pin the/ }).map((b) => b.getAttribute('aria-pressed')),
-  ).toEqual(['false', 'true'])
+  const places = screen.getAllByRole('button').filter((b) => b.hasAttribute('aria-pressed'))
+  expect(places[0].textContent).toMatch(/0\.40.*0\.25/)
+  expect(places[1].textContent).toMatch(/0\.40$/)
+  expect(places.map((b) => b.getAttribute('aria-pressed'))).toEqual(['false', 'true'])
 })

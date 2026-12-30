@@ -8,7 +8,7 @@ import { ItemRow } from '@/components/shared/item-icon'
 import { Part, Seg } from '@/components/shared/layout'
 import { Table, TableBody, TableCell, TableRow } from '@/components/ui/table'
 import { gamesLine, tip } from '@/lib/stats/tip'
-import { rateText } from '@/lib/stats/shapes'
+import { percentText } from '@/lib/stats/shapes'
 import { cn } from '@/lib/utils'
 import { picture, ROWS } from './sample'
 import { Spec, useSample } from './spec'
@@ -88,7 +88,7 @@ export function GameKit() {
                   style={{ left: `${p.x}%`, top: `${p.y}%` }}
                 >
                   <span className={cn(PLATE, 'font-semibold text-foreground tabular-nums')}>
-                    {rateText(share)}
+                    {percentText(share)}
                   </span>
                 </button>
               )
@@ -138,7 +138,7 @@ export function GameKit() {
             <FearlessStrip
               rows={ROWS.slice(0, 4).map((r) => ({
                 champion: r.name,
-                league: [],
+                league: [30, 30, 28, 20, 10].map((n) => of([Math.round(n / 3), n])),
                 total: r.own[0],
                 team: [48, 40, 24, 12, 6].map((n) => of([Math.round((n * r.own[0]) / 48), n])),
               }))}

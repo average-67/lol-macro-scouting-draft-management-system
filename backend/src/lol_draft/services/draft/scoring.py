@@ -122,6 +122,10 @@ class Drafter:
             n = self.c.games()
             rate = Share(count=self.c.role_meta().get(role, Counter())[champion], total=n)
             why.append(Why(code=WhyCode.league_picks_role, rate=rate))
+        if len(why) == 1 and lane.seat:
+            played = self.c.shown_games(lane.seat.player, champion)
+            if played.total and not played.count:
+                why.append(Why(code=WhyCode.player_plays, subject=lane.seat.name, rate=played))
         return why
 
     # picks: the roles the team has not filled yet; bans: every role

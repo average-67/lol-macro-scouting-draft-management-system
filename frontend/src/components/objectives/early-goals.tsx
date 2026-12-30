@@ -75,7 +75,7 @@ function Game({ g }: GameProps) {
         className="size-9"
       />
       <span className="text-center leading-5 font-semibold text-pretty">
-        <GoLink go={links.match(g.match, g.game_number)} whole className="no-underline">
+        <GoLink go={links.match(g.match, g.game_number)} whole>
           {name(g.opponent)}
           <GoSign />
         </GoLink>

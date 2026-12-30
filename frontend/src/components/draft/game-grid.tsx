@@ -3,10 +3,11 @@ import type { Option, Share } from '@/api/generated'
 import { ChampionPicture } from '@/components/shared/champion-picture'
 import { WideArt } from '@/components/shared/champion-icon'
 import { PhotoTile } from '@/components/shared/photo-tile'
+import { withCounts } from '@/components/shared/share'
 import { useLinks } from '@/hooks/use-links'
 import { Legend } from '@/components/shared/legend'
 import { greyClass } from '@/lib/stats/count'
-import { fraction, solid } from '@/lib/stats/shapes'
+import { percentText, solid } from '@/lib/stats/shapes'
 import { gamesLine, tip } from '@/lib/stats/tip'
 import { cn } from '@/lib/utils'
 
@@ -41,7 +42,7 @@ type IconsProps = { list: Entry[]; banned?: boolean; of?: string }
 
 function Icons({ list, banned, of }: IconsProps) {
   return (
-    <ul className="flex flex-wrap gap-x-2 gap-y-1.5">
+    <ul className="grid max-w-60 grid-cols-5 gap-1.5">
       {list.map((e) => (
         <li
           key={e.champion}
@@ -55,11 +56,11 @@ function Icons({ list, banned, of }: IconsProps) {
           <ChampionPicture
             of={of}
             name={e.champion}
-            size={34}
+            size={30}
             banned={banned}
             className={cn('rounded-md', e.fresh && 'outline-2 outline-gold')}
           />
-          <span className="text-caption tabular-nums">{fraction(e.share)}</span>
+          <span className="text-caption tabular-nums">{percentText(e.share)}</span>
         </li>
       ))}
     </ul>
@@ -73,9 +74,7 @@ export function GameCards({ label, of, columns, rows }: GameCardsProps) {
   )
   return (
     <>
-      {fresh && (
-        <Legend items={[{ name: 'Not seen in the earlier games', look: 'border-2 border-gold' }]} />
-      )}
+      {fresh && <Legend items={[{ name: 'Not seen before', look: 'border-2 border-gold' }]} />}
       <ul
         aria-label={label}
         className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,11.5rem),1fr))] gap-3"
@@ -126,7 +125,7 @@ function GameCard({ title, note, of, rows }: GameCardProps) {
           {title} {note && <span className="xn">{note}</span>}
         </p>
       )}
-      <dl className="grid gap-3 p-3">
+      <dl className="grid grow content-between gap-4 p-3">
         {rows.map((r) => {
           const cell = r === lead ? (r.cell as Entry[]).slice(1) : r.cell
           return (
@@ -134,7 +133,7 @@ function GameCard({ title, note, of, rows }: GameCardProps) {
               <dt className="mb-1.5 text-label text-muted-foreground">{r.name}</dt>
               <dd className="text-label">
                 {!Array.isArray(cell) ? (
-                  cell || '—'
+                  withCounts(cell) || '—'
                 ) : cell.length > 0 ? (
                   <Icons list={cell} banned={r.banned} of={of} />
                 ) : (

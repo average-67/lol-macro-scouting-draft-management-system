@@ -55,7 +55,7 @@ function Title({ game, no, seq, name }: TitleProps) {
       </h2>
       <p className="mb-3 text-label text-muted-foreground">
         {seq
-          ? `Step ${seq} of 20, phase ${seq <= 12 ? 1 : 2}`
+          ? `Step ${seq}/20, phase ${seq <= 12 ? 1 : 2}`
           : isFinished(game) && 'All 20 steps are done'}
       </p>
     </>

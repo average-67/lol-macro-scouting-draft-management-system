@@ -4,7 +4,7 @@ import { FirstInhibitor } from '@/components/objectives/first-inhibitor'
 
 const s = (count: number, total: number) => ({ count, total })
 
-it('shows the lanes and gives no comparison for a side with few games', () => {
+it('shows the lanes and only the count for a side with few games', () => {
   render(
     <FirstInhibitor
       first={{
@@ -18,10 +18,8 @@ it('shows the lanes and gives no comparison for a side with few games', () => {
     />,
   )
   expect(screen.getByText('Mid')).toBeTruthy()
-  expect(screen.getByText('60%')).toBeTruthy()
-  expect(screen.getByText(/3\/24 games/)).toBeTruthy()
-  expect(screen.getByText('1:01 earlier')).toBeTruthy()
-  expect(screen.queryByText(/later/)).toBeNull()
+  expect(screen.getByText('83%')).toBeTruthy()
+  expect(screen.getByText('3/24')).toBeTruthy()
 })
 
 it('says so when no inhibitor fell', () => {
