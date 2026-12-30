@@ -39,7 +39,7 @@ export function Options({ options, pending, res, teams }: OptionsProps) {
       {options.map((o) => (
         <li
           key={`${o.champion}${o.role}`}
-          {...tipOn<HTMLLIElement>(whyTip(o))}
+          {...tipOn(whyTip(o))}
           tabIndex={0}
           className="relative isolate flex items-center gap-3 overflow-hidden rounded-md bg-raised p-3 focus-visible:outline-2 focus-visible:outline-ring"
         >

@@ -8,7 +8,6 @@ import { useTop } from '@/components/shared/use-top'
 import { FILL } from '@/components/draft/sides'
 import { useLinks } from '@/hooks/use-links'
 import { GREY_UNDER, numberOf, percentOf, percentText, solid, xOfN } from '@/lib/stats/shapes'
-import { fewNote } from '@/lib/stats/tip'
 import { capitalise, clock } from '@/lib/text/format'
 import { unitCount } from '@/lib/text/units'
 import { StartArt } from './start-art'
@@ -164,7 +163,7 @@ function ClearTile({ c }: { c: Timed }) {
         name={c.champion}
         value={clock(c.median_s)}
         sample={c.games < GREY_UNDER && unitCount(c.games)}
-        tip={`Median of ${unitCount(c.games)}${fewNote(c.games)}`}
+        tip={`Median of ${unitCount(c.games)}`}
         className="min-h-32"
       />
     </li>

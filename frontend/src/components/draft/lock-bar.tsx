@@ -45,7 +45,7 @@ export function LockBar({ kind, chosen, option, effect, busy, onLock, onSkip }: 
       </p>
       <p
         className="min-h-[18px] max-w-full truncate text-caption text-muted-foreground"
-        {...tipOn<HTMLParagraphElement>(
+        {...tipOn(
           option && {
             ...whyTip(option),
             picture: <ChampionIcon name={option.champion} size={36} bare />,
@@ -63,7 +63,7 @@ export function LockBar({ kind, chosen, option, effect, busy, onLock, onSkip }: 
           size="touch"
           disabled={!chosen || busy}
           aria-label={chosen ? `${word} ${chosen.name}` : word}
-          {...tipOn<HTMLButtonElement>(kind === 'pick' && effect ? later(effect) : undefined)}
+          {...tipOn(kind === 'pick' && effect ? later(effect) : undefined)}
           onClick={onLock}
           className="h-12 flex-1 justify-center text-lg font-bold"
         >

@@ -48,7 +48,7 @@ function Icons({ list, banned, of }: IconsProps) {
       {list.map((e) => (
         <li
           key={e.champion}
-          {...tipOn<HTMLLIElement>(
+          {...tipOn(
             shareCard(e.champion, e.share, {
               sub: banned ? 'Banned' : 'Picked',
               hint: e.fresh ? 'New in this game of the series' : undefined,

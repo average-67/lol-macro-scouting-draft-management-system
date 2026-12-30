@@ -81,7 +81,7 @@ type ComfortProps = {
 function Comfort({ champion, tip, onChoose, className, children }: ComfortProps) {
   if (!onChoose)
     return (
-      <span {...tipOn<HTMLSpanElement>(tip)} className={className}>
+      <span {...tipOn(tip)} className={className}>
         {children}
       </span>
     )
@@ -89,7 +89,7 @@ function Comfort({ champion, tip, onChoose, className, children }: ComfortProps)
     <button
       type="button"
       aria-label={`Choose ${champion}`}
-      {...tipOn<HTMLButtonElement>(tip)}
+      {...tipOn(tip)}
       onClick={() => onChoose(champion)}
       className={cn('press focus-visible:outline-2 focus-visible:outline-ring', className)}
     >
@@ -100,10 +100,7 @@ function Comfort({ champion, tip, onChoose, className, children }: ComfortProps)
 
 const locked = (taken: SeatProps['taken']) =>
   taken && {
-    ...tipOn<HTMLLIElement>({
-      title: taken.champion,
-      sub: `Picked at step ${taken.seq}`,
-    }),
+    ...tipOn<HTMLLIElement>({ title: taken.champion, sub: `Picked at step ${taken.seq}` }),
     tabIndex: 0,
   }
 

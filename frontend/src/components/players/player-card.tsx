@@ -21,8 +21,7 @@ import { useLinks } from '@/hooks/use-links'
 import { isSmall, live, numberOf, pct, percentText, shareText } from '@/lib/stats/shapes'
 import { cn } from '@/lib/utils'
 import { tipOn } from '@/lib/app/tips'
-import { pairCard } from '@/lib/stats/tip-cards'
-import { shareRow } from '@/lib/stats/tip-rows'
+import { pairCard, shareRow } from '@/lib/stats/tip-cards'
 import { capitalise } from '@/lib/text/format'
 import { knownFor } from './known-for'
 import { PlayerName } from './player-name'
@@ -71,7 +70,7 @@ function Pool({ player, list, elsewhere }: PoolProps) {
               sub: player,
               rows: COLUMNS.flatMap(({ label, of, look }) => {
                 const share = of(c)
-                return live(share) ? [shareRow(label, share, look)] : []
+                return live(share) ? [shareRow(label, share, { look })] : []
               }),
             })}
           >
@@ -214,7 +213,7 @@ export function AlsoPlays({ c }: { c: PoolChampion }) {
             {withCounts(`Picked ${shareText(c.games)}`)}
             {live(c.open_picked) && (
               <span className="ml-2 whitespace-nowrap">
-                <span data-tip="Picked when open: not banned and not taken by the other team">
+                <span {...tipOn('Picked when open: not banned and not taken by the other team')}>
                   <Sword aria-hidden className="mr-1 inline size-3.5 align-[-2px]" />
                   <span className="sr-only">when open </span>
                 </span>

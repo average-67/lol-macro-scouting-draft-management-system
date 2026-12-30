@@ -9,7 +9,7 @@ import { Select } from '@/components/filters/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { usePick } from '@/hooks/use-pick'
 import { NONE } from '@/lib/stats/shapes'
-import { shareRow } from '@/lib/draft/share-row'
+import { shareRow } from '@/lib/stats/tip-cards'
 
 const EVERY = 'all'
 

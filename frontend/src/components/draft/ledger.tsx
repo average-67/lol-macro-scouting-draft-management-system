@@ -16,8 +16,8 @@ import { Holds } from '@/components/shared/holds'
 import { openComfort } from '@/lib/draft/series'
 import { percentText } from '@/lib/stats/shapes'
 import { tipOn } from '@/lib/app/tips'
-import { shareRow } from '@/lib/draft/share-row'
 import type { TipCard } from '@/lib/stats/tip'
+import { shareRow } from '@/lib/stats/tip-cards'
 import { signedText, unitCount } from '@/lib/text/units'
 
 type ChampionsProps = { names: string[]; of: string }
@@ -77,7 +77,7 @@ export function ComfortLeft({ l }: { l: Ledger }) {
                 .map((p) => (
                   <li
                     key={p.player}
-                    {...tipOn<HTMLLIElement>(playerTip(p))}
+                    {...tipOn(playerTip(p))}
                     className="flex items-center gap-3 py-1.5"
                   >
                     <span className="w-20 shrink-0 truncate font-medium">
@@ -140,7 +140,7 @@ export function LaneAnswers({ l, us, them }: SidesProps) {
                       <li
                         key={o.champion}
                         className="flex items-center gap-1.5 rounded-sm"
-                        {...tipOn<HTMLLIElement>(answerTip(o, a))}
+                        {...tipOn(answerTip(o, a))}
                       >
                         <ChampionIcon name={o.champion} size={20} />
                         <ChampionName name={o.champion} of={other(a.team)} />{' '}

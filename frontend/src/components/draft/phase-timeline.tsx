@@ -31,7 +31,7 @@ export function PhaseTimeline({ game, next }: PhaseTimelineProps) {
           {Array.from({ length: p.to - p.from + 1 }, (_, i) => p.from + i).map((seq) => (
             <span
               key={seq}
-              {...tipOn<HTMLSpanElement>({
+              {...tipOn({
                 title: p.label,
                 sub: `Step ${seq} of 20`,
                 rows: [

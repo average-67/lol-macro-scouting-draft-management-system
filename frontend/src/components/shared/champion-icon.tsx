@@ -29,14 +29,6 @@ export function ChampionIcon({
   const { data } = useChampions(once)
   const icon = data?.status === 200 ? data.data.find((c) => c.name === name)?.icon : undefined
   const state = quiet ? 'Locked' : banned ? 'Banned' : undefined
-  const tip = {
-    title: name,
-    sub: state,
-    picture: icon ? (
-      <ChampionIcon name={name} size={state ? 36 : 20} banned={banned} quiet={quiet} />
-    ) : undefined,
-    quiet: !state,
-  }
   return (
     <span
       className={cn(
@@ -44,7 +36,7 @@ export function ChampionIcon({
         className,
       )}
       style={{ width: size, height: size }}
-      {...tipOn<HTMLSpanElement>(bare ? undefined : tip)}
+      {...tipOn(bare ? undefined : { title: name, sub: state, quiet: !state })}
     >
       {/* a ban keeps the portrait recognisable in both themes: half grey, no fade, a red corner mark; a locked champion fades */}
       {icon && (
@@ -135,13 +127,6 @@ function useSpells(name: string) {
   }).data
 }
 
-const spellTip = ({ key, name, src }: Spell & { key: string; src: string }) => ({
-  title: name,
-  ...(key === PASSIVE ? { sub: PASSIVE } : { keys: key }),
-  picture: <img src={src} alt="" width={20} height={20} className="rounded-sm" />,
-  quiet: true,
-})
-
 type SpellsProps = { name: string; size?: number; ultimate?: boolean }
 
 /** Passive and the four abilities of one champion, or its ultimate alone, from Data Dragon; names on hover. */
@@ -157,7 +142,7 @@ export function Spells({ name, size = 28, ultimate }: SpellsProps) {
           key={s.src}
           src={s.src}
           alt={s.name}
-          {...tipOn<HTMLImageElement>(spellTip(s))}
+          {...tipOn({ title: s.name, [s.key === PASSIVE ? 'sub' : 'keys']: s.key, quiet: true })}
           width={size}
           height={size}
           className="rounded-sm"

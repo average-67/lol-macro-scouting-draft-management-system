@@ -12,8 +12,6 @@ export const clock = (seconds: number | null | undefined) => {
 }
 
 /** "0:13 faster" or "0:05 slower" than the league, from the clocks as shown; nothing when one is missing. */
-export const EVENT = ['earlier', 'later'] as const
-
 export const clockGap = (
   seconds: number | null | undefined,
   league: number | null | undefined,
@@ -24,12 +22,6 @@ export const clockGap = (
   if (gap === 0) return 'same as the league'
   return `${clock(Math.abs(gap))} ${gap < 0 ? less : more}`
 }
-
-export const clockLine = (
-  seconds: number | null | undefined,
-  league: number | null | undefined,
-  _words?: readonly [string, string],
-) => (seconds == null || league == null ? undefined : `The league: ${clock(league)}`)
 
 export const capitalise = (a: string) => a.replace(/^./, (c) => c.toUpperCase())
 

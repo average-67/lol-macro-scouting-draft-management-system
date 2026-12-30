@@ -2,8 +2,8 @@ import type { EmptyPool } from '@/api/generated'
 import { ChampionPicture } from '@/components/shared/champion-picture'
 import { PlayerName } from '@/components/shared/names'
 import { tipOn } from '@/lib/app/tips'
-import { shareRow } from '@/lib/draft/share-row'
 import type { TipCard } from '@/lib/stats/tip'
+import { shareRow } from '@/lib/stats/tip-cards'
 import { ChampionIcon } from '@/components/shared/champion-icon'
 import { cn } from '@/lib/utils'
 
@@ -39,7 +39,7 @@ export function EmptyPoolRow({ p, of }: EmptyPoolRowProps) {
   const names = p.pool.length > 0 ? p.pool.map((c) => c.champion) : p.champions
   return (
     <li
-      {...tipOn<HTMLLIElement>(poolTip(p, names))}
+      {...tipOn(poolTip(p, names))}
       className="-mx-1.5 grid grid-cols-[7rem_1fr] items-center gap-3 rounded-sm px-1.5 py-2"
     >
       <span className="font-medium">

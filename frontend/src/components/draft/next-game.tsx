@@ -59,7 +59,7 @@ export function NextGame({ l, name }: NextGameProps) {
                             type="button"
                             aria-pressed={gone}
                             aria-label={`Ban ${c}`}
-                            {...tipOn<HTMLButtonElement>(
+                            {...tipOn(
                               gone ? { title: c, sub: 'Banned' } : { title: c, quiet: true },
                             )}
                             onClick={() => flip(c)}

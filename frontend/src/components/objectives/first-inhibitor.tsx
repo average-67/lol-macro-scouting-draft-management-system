@@ -4,7 +4,7 @@ import { Note } from '@/components/shared/layout'
 import { Legend } from '@/components/shared/legend'
 import { Stat, Stats } from '@/components/shared/stat'
 import { tipOn } from '@/lib/app/tips'
-import { shareRow } from '@/lib/stats/tip-rows'
+import { shareRow } from '@/lib/stats/tip-cards'
 import { capitalise, clock } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
 
@@ -73,8 +73,8 @@ export function FirstInhibitor({ first }: { first: Inhibitor }) {
               {...tipOn({
                 title: `${capitalise(l.lane)} lane`,
                 rows: [
-                  shareRow(BARS[0]!.name, l.took, BARS[0]!.look),
-                  shareRow(BARS[1]!.name, l.lost, BARS[1]!.look),
+                  shareRow(BARS[0]!.name, l.took, { look: BARS[0]!.look }),
+                  shareRow(BARS[1]!.name, l.lost, { look: BARS[1]!.look }),
                 ],
               })}
               tabIndex={0}

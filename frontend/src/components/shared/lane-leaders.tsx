@@ -8,6 +8,7 @@ import { ChampionIcon } from './champion-icon'
 import { Share as ShareText } from './share'
 import { Holds } from './holds'
 import { Seg } from './layout'
+import { tipOn } from '@/lib/app/tips'
 import { capitalise } from '@/lib/text/format'
 import { xOfN } from '@/lib/stats/shapes'
 import { signedText, unitCount } from '@/lib/text/units'
@@ -87,11 +88,11 @@ function Leaders({ champion, role: start }: { champion: string; role?: Role | nu
               <span className="font-medium">{signedText(l.edge_gold)}</span>
               <span
                 className="xn"
-                data-tip={
+                {...tipOn(
                   l.met.total > 0
                     ? `${champion} was behind at 15:00 in ${xOfN(l.met, 'games')}`
-                    : undefined
-                }
+                    : undefined,
+                )}
               >
                 {l.met.total > 0 ? (
                   <ShareText share={l.met} unit="games" percent compact />

@@ -8,8 +8,8 @@ import { Share } from '@/components/shared/share'
 import { Table } from '@/components/ui/table'
 import { shareText, xOfN } from '@/lib/stats/shapes'
 import { tipOn } from '@/lib/app/tips'
-import { shareRow } from '@/lib/draft/share-row'
 import type { TipCard } from '@/lib/stats/tip'
+import { shareRow } from '@/lib/stats/tip-cards'
 import { signedText } from '@/lib/text/units'
 import { ROLES, seriesLine } from '@/lib/draft/series'
 import { GameCards, optionEntries } from './game-grid'
@@ -37,7 +37,7 @@ export const Lanes = ({ lanes }: LanesProps) => (
     <Table label="Lanes table">
       <tbody>
         {lanes.map((ln) => (
-          <tr key={ln.role} {...tipOn<HTMLTableRowElement>(laneTip(ln))}>
+          <tr key={ln.role} {...tipOn(laneTip(ln))}>
             <td className="w-24">{ROLES[ln.role]}</td>
             <td>
               <span className="flex items-center gap-2">

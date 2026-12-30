@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import type { Option, Why, WhyCode } from '@/api/generated'
-import { shareRow } from '@/lib/draft/share-row'
 import type { TipCard, TipRow } from '@/lib/stats/tip'
+import { shareRow } from '@/lib/stats/tip-cards'
 import { LeagueNumber } from './league'
 import { ChampionName, PlayerName } from './names'
 import { Share as ShareText } from './share'

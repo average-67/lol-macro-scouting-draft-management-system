@@ -32,7 +32,7 @@ export function GameTabs({ s, total, name }: GameTabsProps) {
           aria-selected={s.shown === c.n - 1}
           disabled={!c.reached}
           onClick={() => s.view(c.n - 1)}
-          {...tipOn<HTMLButtonElement>(tabTip(c, total))}
+          {...tipOn(tabTip(c, total))}
           className={cn(
             'min-h-11 rounded-md border px-3 text-left leading-4 text-label',
             s.shown === c.n - 1 ? 'border-brand bg-accent-tint' : 'border-border',

@@ -57,7 +57,6 @@ function takenCards(row: BucketRow, games: number[]): TipCard[] {
       count: live(own) ? xOfN(own) : undefined,
       league,
       text: wholePercent,
-      top: 100,
     })
     const theirs = row.league[g - 1]
     return {
@@ -118,7 +117,7 @@ export function FearlessStrip({ rows, of }: FearlessStripProps) {
                     <td
                       key={g}
                       tabIndex={0}
-                      {...tipOn<HTMLTableCellElement>(cards[i])}
+                      {...tipOn(cards[i])}
                       className={cn(
                         'group/pair h-14 border-t px-0.5 last:pr-9 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
                         beside && 'nth-2:pl-9',

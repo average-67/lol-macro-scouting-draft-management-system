@@ -1,6 +1,6 @@
 import type { HabitsOut } from '@/api/generated'
 import { useAccuracyRow } from '@/hooks/use-accuracy'
-import { shareRow } from '@/lib/draft/share-row'
+import { shareRow } from '@/lib/stats/tip-cards'
 import { BarList } from '../shared/bars'
 import { Block, Note, Part } from '../shared/layout'
 import type { TestedCall } from '../shared/holds-up'

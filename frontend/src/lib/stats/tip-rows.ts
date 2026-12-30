@@ -1,21 +1,10 @@
-import type { FirstSide, LevelClock, Share, Trait } from '@/api/generated'
+import type { FirstSide, LevelClock, Trait } from '@/api/generated'
 import { fieldOf } from '@/lib/text/flags'
 import { clock } from '@/lib/text/format'
 import { unitCount } from '@/lib/text/units'
-import { numberOf, wholePercent } from './shapes'
+import { wholePercent } from './shapes'
 import type { TipRow } from './tip'
 import { shareCard } from './tip-cards'
-
-export function shareRow(name: string, share: Share, look?: string): TipRow {
-  const { value, sample, few } = numberOf(share)
-  return {
-    name,
-    look,
-    value: share.total ? value : undefined,
-    note: sample,
-    few,
-  }
-}
 
 export const clockRow = (
   name: string,

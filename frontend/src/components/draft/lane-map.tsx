@@ -33,7 +33,7 @@ export function LaneMap({ game, gameNo, roles }: LaneMapProps) {
       {pins.map(({ side, role, champion, at }) => (
         <span
           key={side + role}
-          {...tipOn<HTMLSpanElement>({
+          {...tipOn({
             title: champion,
             sub: `${ROLES[role]}, ${side} side`,
           })}

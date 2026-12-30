@@ -1,7 +1,6 @@
 import type { ItemCount } from '@/api/generated'
 import { tipOn } from '@/lib/app/tips'
-import { isSmall, percentText, xOfN } from '@/lib/stats/shapes'
-import type { TipCard } from '@/lib/stats/tip'
+import { shareCard } from '@/lib/stats/tip-cards'
 import { cn } from '@/lib/utils'
 import { useLinks } from '@/hooks/use-links'
 import { usePick } from '@/hooks/use-pick'
@@ -11,15 +10,10 @@ import { ICON_SIZE, IconShares } from './icon-shares'
 /** `quiet`: the row around it already says the name. */
 type ItemIconProps = { item: string; icon: number; size?: number; quiet?: boolean }
 
-const itemPicture = (icon: number, size: number) => (
-  <img src={itemImage(icon)} alt="" width={size} height={size} className="rounded-sm" />
-)
-
 export function ItemIcon({ item, icon, size = 32, quiet }: ItemIconProps) {
-  const tip = { title: item, picture: itemPicture(icon, 20), quiet: true }
   return (
     <img
-      {...tipOn<HTMLImageElement>(quiet ? undefined : tip)}
+      {...tipOn(quiet ? undefined : { title: item, quiet: true })}
       src={itemImage(icon)}
       alt={item}
       width={size}
@@ -51,12 +45,6 @@ export function PickItem({ item, icon, size, unbuilt }: PickItemProps) {
   )
 }
 
-function itemShare({ item, icon, rate }: ItemCount, what: string): TipCard {
-  const card = { title: item, sub: what, picture: itemPicture(icon, 36) }
-  if (!rate.total) return { ...card, foot: ['None in this window'] }
-  return { ...card, value: percentText(rate), count: xOfN(rate), few: isSmall(rate) }
-}
-
 /** `what`: what the counts mean, the sub of each tooltip. */
 type ItemRowProps = {
   label: string
@@ -80,7 +68,7 @@ export function ItemRow({ label, items, what, pickable, unbuilt }: ItemRowProps)
         ),
         share: i.rate,
         link: pickable ? undefined : links.item(i.item),
-        tip: itemShare(i, what),
+        tip: shareCard(i.item, i.rate, { sub: what }),
       }))}
     />
   )

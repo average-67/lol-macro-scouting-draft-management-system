@@ -29,7 +29,7 @@ function Bans({ game, slug, side, turn }: BansProps) {
         return (
           <li
             key={seq}
-            {...tipOn<HTMLLIElement>(banTip(seq, done))}
+            {...tipOn(banTip(seq, done))}
             className={cn(
               'relative aspect-square w-full max-w-11 overflow-hidden rounded-md border border-white/15 bg-black/45',
               i === 2 && 'mr-3',

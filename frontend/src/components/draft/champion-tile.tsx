@@ -26,7 +26,7 @@ export function ChampionTile(props: ChampionTileProps) {
       aria-label={note ? undefined : gone ? `${name}, ${gone.toLowerCase()}` : name}
       aria-pressed={chosen}
       disabled={!!gone}
-      {...tipOn<HTMLButtonElement>(tip ?? tileTip(name, gone))}
+      {...tipOn(tip ?? tileTip(name, gone))}
       {...button}
       className="group grid w-full justify-items-center gap-1 rounded-md py-1 text-center focus-visible:outline-2 focus-visible:outline-ring"
     >

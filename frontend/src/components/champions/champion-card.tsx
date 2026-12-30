@@ -63,7 +63,7 @@ type MetProps = { share: Share }
 const Met = ({ share }: MetProps) => {
   const said = `When they met, ahead in ${xOfN(share, 'games')}`
   return (
-    <span data-tip={said} className="relative w-fit">
+    <span {...tipOn(said)} className="relative w-fit">
       <Swords aria-hidden className="mr-1 inline size-3.5 align-[-2px]" />
       <span aria-hidden>{percentText(share)}</span>
       <span className="sr-only">
@@ -190,7 +190,7 @@ export function ChampionCard({ c, shown = 0, other }: ChampionCardProps) {
           {c.ultimates_per_game !== null && (
             <Part title="Ultimates used">
               <p
-                {...tipOn<HTMLParagraphElement>({
+                {...tipOn({
                   title: 'Ultimates a game',
                   value: String(c.ultimates_per_game),
                   count: `Mean of ${unitCount(c.detail_games)} with in-game detail`,
