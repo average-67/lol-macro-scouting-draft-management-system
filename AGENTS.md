@@ -6,7 +6,7 @@ Lookout: League of Legends draft preparation for esports coaches (Cloud9 x JetBr
 
 Data
 
-- GRID data is licensed for this hackathon only. Never commit, paste, upload or republish GRID files, raw events, per-event tables, per-round positions or GRID IDs (licence 3(a)). Results, statistics, charts, single matches, match history and replays may be shown (4(b)). GRID Open Access data follows the same rule.
+- GRID data is licensed for this hackathon only. Never commit, paste or republish GRID files, raw events, per-event tables, per-round positions or GRID IDs, and never offer them for download (licence 3(a)). Our own private database server, closed to the public internet, may hold them. Results, statistics, charts, single matches, match history and replays may be shown (4(b)). GRID Open Access data follows the same rule.
 - Where an AI tool offers an option to exclude inputs from training or retention, enable it (4(c)).
 - Name every other data source in the README and in the submission (Liquipedia, Logopedia, Leaguepedia today).
 - Every number shown to coaches carries its sample size (`x/n games`).
