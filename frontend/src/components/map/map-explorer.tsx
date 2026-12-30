@@ -36,6 +36,7 @@ export type Cell = {
   v: number
   count: number
   perGame: number
+  games: number
 }
 
 /** Merge rows of one layer into cells for the chosen side; `perGame` is count over that layer's games. */
@@ -54,6 +55,7 @@ export function cellsOf(layer: Layer, games: number, side: 'all' | 'blue' | 'red
       v: layer.v?.[i] ?? 0,
       count: 0,
       perGame: 0,
+      games,
     }
     c.count += row[ni]
     byCell.set(id, c)
@@ -97,15 +99,21 @@ export const heatWeight = (perGame: number, max: number) => (perGame / max) ** 2
 function cellCard(p: MapProps, hot: Cell): TipCard {
   const theirs = p.other?.get(hot.id)
   const own = p.otherLabel === 'They' ? 'League' : 'They'
+  const row = (name: string, value: string, note?: string) => ({
+    name,
+    value,
+    note,
+    league: name === 'League',
+  })
   return {
     title: `${capitalise(p.noun)} a game`,
     rows: [
-      { name: own, value: per(hot.perGame), note: unitCount(p.games) },
+      row(own, per(hot.perGame), unitCount(p.games)),
       ...(p.other
         ? [
             theirs
-              ? { name: p.otherLabel, value: per(theirs.perGame) }
-              : { name: p.otherLabel, value: 'none', note: 'no spots' },
+              ? row(p.otherLabel, per(theirs.perGame), unitCount(theirs.games))
+              : row(p.otherLabel, 'none', 'no spots'),
           ]
         : []),
     ],

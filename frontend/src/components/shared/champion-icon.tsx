@@ -16,12 +16,14 @@ export function ChampionIcon({
   size = 24,
   banned,
   quiet,
+  bare,
   className,
 }: {
   name: string
   size?: number
   banned?: boolean
   quiet?: boolean
+  bare?: boolean
   className?: string
 }) {
   const { data } = useChampions(once)
@@ -42,7 +44,7 @@ export function ChampionIcon({
         className,
       )}
       style={{ width: size, height: size }}
-      {...tipOn<HTMLSpanElement>(tip)}
+      {...tipOn<HTMLSpanElement>(bare ? undefined : tip)}
     >
       {/* a ban keeps the portrait recognisable in both themes: half grey, no fade, a red corner mark; a locked champion fades */}
       {icon && (
