@@ -12,8 +12,8 @@ Every tooltip of Lookout was rebuilt on the branch `refactoor-tooltips`: picture
 - `/design` shows every shared part as the pages draw it now, with the tooltips next to it.
 - After the pages came more wishes of the owner, all built: one look for the two teams of the left bar and for the cards of `/teams`, a light along the edge of those cards and of every tile, Head to head and the match report without the button "The other team is not in the data", and no text in a tooltip larger than its title.
 - Wave 4, review in the running app: done, in four rounds, by agents that wrote none of this. They looked at the facts of every card, at the pages as a coach, as a designer and as the next developer, at the code, at other teams and other states of the pages, at mouse, finger, keyboard and the words for a screen reader, and at the fixes themselves. What they found is fixed or stands under "Known problems".
-- The owner asked for the pull request into `main` on 2026-12-31. Both apps go in together, because they share the files.
-- `main` is merged in up to #176. Type-check, lint, format check, unit tests and build pass.
+- Merged into `main` on 2026-12-31 as one commit: #177, and #216 in Vantage. The branch `refactoor-tooltips` keeps the single steps. Start new work on a new branch from `main`.
+- `main` is merged in up to #177. Type-check, lint, format check, unit tests and build pass.
 - Browser tests (`npm run e2e`), run once at the end on the finished build: 29 of 44 pass, 15 fail. The same 15 fail on `main` with the same data, so none is new; see "Known problems". After the last wishes the tests of the pages they changed (`teams`, `matchup`, `report`, `start`) ran again on the new build: 13 of 15 pass, and the two that fail are among the 15.
 
 The branch starts from `main`. Before the work, on a clean checkout, the type-check, lint, format check, tests and build all passed, so there is no old failure to leave alone.
