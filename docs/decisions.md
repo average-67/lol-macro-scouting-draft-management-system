@@ -79,7 +79,7 @@ An Elo rating over results plus the side. A team's strength is its own rating an
 
 ## Data checks on every load
 
-`database/checks.sql` runs inside the load's transaction: two teams and one winner in every game, 20 draft steps, ten players, kills and assists that add up, and eighteen more like these. One wrong row and nothing is saved. Where events and `draftActions` disagree, `draftActions` wins, because in every disagreement it was the events that missed steps.
+`database/sql/checks.sql` runs inside the load's transaction: two teams and one winner in every game, 20 draft steps, ten players, kills and assists that add up, and eighteen more like these. One wrong row and nothing is saved. Where events and `draftActions` disagree, `draftActions` wins, because in every disagreement it was the events that missed steps.
 
 ## Items, ultimates and inhibitors
 

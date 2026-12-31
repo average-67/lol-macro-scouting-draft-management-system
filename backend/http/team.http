@@ -63,10 +63,34 @@ GET {{host}}/api/teams/{{team}}/forecast?opponent={{opponent}}
   client.test("value", () => client.assert(response.body.bans.length > 0));
 %}
 
-### One game, minute by minute
-GET {{host}}/api/teams/cloud9/matches/2026-10-03-cloud9-lyon/1
+### How they play each champion
+GET {{host}}/api/teams/{{team}}/champions
 
 > {%
   client.test("status", () => client.assert(response.status === 200));
-  client.test("value", () => client.assert(response.body.seats.length === 10));
+  client.test("value", () => client.assert(response.body.champions.length > 0));
+%}
+
+### What each player builds, and when
+GET {{host}}/api/teams/{{team}}/items
+
+> {%
+  client.test("status", () => client.assert(response.status === 200));
+  client.test("value", () => client.assert(response.body.players.length === 5));
+%}
+
+### Calls about the team that held up
+GET {{host}}/api/teams/{{team}}/flags
+
+> {%
+  client.test("status", () => client.assert(response.status === 200));
+  client.test("value", () => client.assert(response.body.games > 0));
+%}
+
+### Bans they aim at each other, with the replacements
+GET {{host}}/api/teams/{{team}}/lines?opponent={{opponent}}
+
+> {%
+  client.test("status", () => client.assert(response.status === 200));
+  client.test("value", () => client.assert(response.body.games > 0));
 %}

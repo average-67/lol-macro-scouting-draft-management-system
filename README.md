@@ -35,10 +35,10 @@ A small loader asks GRID every night what changed and writes it into PostgreSQL.
 
 | Folder | What it is |
 | -- | -- |
-| [frontend/](frontend) | the pages: React, TypeScript, Tailwind |
-| [backend/](backend) | the API: Python, FastAPI |
-| [grid_loader/](grid_loader) | the nightly load from GRID |
-| [database/](database) | tables, views, checks, migrations |
+| [frontend/](frontend/README.md) | the pages: React, TypeScript, Tailwind |
+| [backend/](backend/README.md) | the API: Python, FastAPI |
+| [grid_loader/](grid_loader/README.md) | the nightly load from GRID |
+| [database/](database/README.md) | tables, views, checks, migrations |
 | [e2e/](e2e) | browser tests of the running app |
 
 ## Run it

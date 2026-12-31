@@ -1,0 +1,24 @@
+### Every match; the newest with a replay is used below
+GET {{host}}/api/teams/{{team}}/history
+
+> {%
+  client.test("status", () => client.assert(response.status === 200));
+  client.test("value", () => client.assert(response.body.matches.length > 0));
+  client.global.set("series", response.body.matches.find((m) => m.replay).key);
+%}
+
+### One game, minute by minute
+GET {{host}}/api/teams/{{team}}/matches/{{series}}/1
+
+> {%
+  client.test("status", () => client.assert(response.status === 200));
+  client.test("value", () => client.assert(response.body.seats.length === 10));
+%}
+
+### The drafts of the match beside our calls
+GET {{host}}/api/teams/{{team}}/replay/{{series}}
+
+> {%
+  client.test("status", () => client.assert(response.status === 200));
+  client.test("value", () => client.assert(response.body.key.length > 0));
+%}
