@@ -19,6 +19,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { windowKey } from '@/lib/nav/window'
 import { GoLink } from '@/components/shared/layout/go'
 import { Card } from '@/components/ui/card'
+import { LyingSnow } from '@/components/app/winter/lying-snow'
 
 type PageHeadProps = {
   answer?: Answer | null
@@ -101,6 +102,8 @@ export function PageHead({ answer, detail, children, filters, title, sub, scrim 
             )}
           </div>
         </Card>
+        <LyingSnow size="big" corner="left" />
+        <LyingSnow size="small" corner="right" />
       </div>
       {filters && <PageFilters keys={filters} answer={answer} actions={children} />}
       {children && !filters && (
