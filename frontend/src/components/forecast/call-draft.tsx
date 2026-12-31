@@ -15,6 +15,7 @@ import { earlier } from '@/lib/forecast/earlier'
 import { stood } from '@/lib/forecast/miss'
 import { APP } from '@/lib/game/app'
 import { splashOf } from '@/lib/game/head-art'
+import { teamTarget } from '@/lib/nav/nav'
 import { ok } from '@/lib/query/api'
 import { once } from '@/lib/query/query'
 import { cn } from '@/lib/utils'
@@ -130,10 +131,8 @@ export function CallDraft({ replay, series, matches, team, teams, vs }: CallDraf
         </div>
       ) : (
         <SeriesEnd
-          team={team}
-          page="draft"
+          to={teamTarget(team, 'draft', { vs })}
           plan="Try the draft"
-          vs={vs}
           match={links.match(series.key)}
           again={calls.again}
           called={calls.calls.some(Boolean)}
