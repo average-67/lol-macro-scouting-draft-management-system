@@ -8,7 +8,7 @@ from lol_draft.core.part import WHOLE, Part
 from lol_draft.core.windows import ALL
 from lol_draft.schemas.enums import PoolSource, Role
 from lol_draft.schemas.players import Player, PlayersOut, PoolChampion
-from lol_draft.services import traits
+from lol_draft.services import player_numbers, traits
 from lol_draft.services.levels import Levels
 from lol_draft.services.pools import OPEN, ban_states
 from lol_draft.services.rows import careers, player_rows_by
@@ -112,6 +112,7 @@ def build(store: Store, team: str, window: str, part: Part = WHOLE) -> PlayersOu
                 update={
                     "traits": traits.of_player(seen, role, team, found, len(seen)),
                     "levels": levels.of(role, seen),
+                    "numbers": player_numbers.numbers(store, window, team, role, mine),
                 }
             )
         if p in new:
@@ -135,6 +136,8 @@ def build(store: Store, team: str, window: str, part: Part = WHOLE) -> PlayersOu
         players=players,
         also_played=sorted(also, key=lambda p: p.name),
         event=event,
+        assists=player_numbers.assists(store, team, sliced, [p for p, _ in picks]),
+        roster=player_numbers.roster(sliced),
     )
 
 
@@ -157,5 +160,7 @@ def cut(out: PlayersOut, player: str | None, role: Role | None, champion: str | 
             "players": rows(out.players),
             "also_played": rows(out.also_played),
             "event": None,
+            "assists": [],
+            "roster": [],
         }
     )

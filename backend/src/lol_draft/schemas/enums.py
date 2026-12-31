@@ -102,6 +102,51 @@ class MapKind(StrEnum):
     wards = "wards"
     kills = "kills"
     deaths = "deaths"
+    jungler = "jungler"
+
+
+class Lane(StrEnum):
+    top = "top"
+    mid = "mid"
+    bot = "bot"
+
+
+class WonWhen(StrEnum):
+    ahead_15 = "ahead_15"
+    behind_15 = "behind_15"
+    under_25 = "under_25"
+    from_25_to_35 = "from_25_to_35"
+    over_35 = "over_35"
+
+
+class NumberKey(StrEnum):
+    kills = "kills"
+    deaths = "deaths"
+    assists = "assists"
+    gold_per_min = "gold_per_min"
+    kill_share = "kill_share"
+    damage_taken_per_min = "damage_taken_per_min"
+    enemy_half = "enemy_half"
+
+
+class TakeKind(StrEnum):
+    dragon = "dragon"
+    grubs = "grubs"
+    herald = "herald"
+    baron = "baron"
+    atakhan = "atakhan"
+    tower = "tower"
+    inhibitor = "inhibitor"
+
+
+class DragonKind(StrEnum):
+    infernal = "infernal"
+    mountain = "mountain"
+    ocean = "ocean"
+    cloud = "cloud"
+    hextech = "hextech"
+    chemtech = "chemtech"
+    elder = "elder"
 
 
 class MapPhase(StrEnum):

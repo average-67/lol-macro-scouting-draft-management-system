@@ -2,8 +2,9 @@ from pydantic import Field
 
 from lol_draft.core.evidence import Share
 from lol_draft.schemas.base import Out
+from lol_draft.schemas.common import Compared
 from lol_draft.schemas.enums import FirstThing
-from lol_draft.schemas.jungle import Jungle
+from lol_draft.schemas.jungle import EarlyJungle, Jungle
 from lol_draft.schemas.window import Windowed
 
 
@@ -189,6 +190,43 @@ class VisionBefore(Out):
     )
 
 
+class FirstBlood(Out):
+    """The first kill of the game: how often the team got it, when, and what came of it."""
+
+    took: Compared = Field(description="count = first kills of the game; total = games.")
+    clock_s: float | None = Field(
+        description="Median game clock (seconds) when they got it; null under 2."
+    )
+    won: Share = Field(description="count = games won; total = games with the first kill.")
+
+
+class DragonSoul(Out):
+    """Games in which the team took four elemental dragons."""
+
+    reached: Compared = Field(description="count = games with the soul; total = games.")
+    won: Share = Field(description="count = games won; total = games with the soul.")
+
+
+class Barons(Out):
+    """What the team gets out of a Baron."""
+
+    games: Compared = Field(description="count = games with a Baron; total = games.")
+    barons: int = Field(description="Barons the team took in scope.")
+    buildings_per_baron: float | None = Field(
+        description="Turrets and inhibitors taken within 180 s of a Baron, per Baron; null "
+        "under 2 Barons."
+    )
+    league_buildings_per_baron: float | None = Field(
+        description="The same over the same leagues' games the team did not play; null under 2."
+    )
+    gold_per_baron: float | None = Field(
+        description="Gold earned while the buff lasted, per Baron; null under 2 Barons."
+    )
+    league_gold_per_baron: float | None = Field(
+        description="The same over the same leagues' games the team did not play; null under 2."
+    )
+
+
 class ObjectivesOut(Windowed):
     """Turrets, the first turret, first takes, dragons and vision.
 
@@ -222,4 +260,14 @@ class ObjectivesOut(Windowed):
         default=None,
         description="Where the jungler starts, against the league (the whole window: null with "
         "side, and with no game of a known start).",
+    )
+    early_jungle: EarlyJungle = Field(
+        description="Level 1, scuttles and the jungler's kills by lane, before 14:00."
+    )
+    first_blood: FirstBlood = Field(description="The first kill of the game.")
+    dragon_soul: DragonSoul = Field(description="The dragon soul: reached, and games won with it.")
+    barons: Barons = Field(description="What follows a Baron.")
+    late_grouping: Compared = Field(
+        description="From 20:00 on, every 15 s with four or more players away from the base: "
+        "count = moments they stood as one group; total = all such moments."
     )

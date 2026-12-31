@@ -15,6 +15,7 @@ from lol_draft.services import (
     maps,
     matchup,
     objectives,
+    one_game,
     players,
 )
 from lol_draft.services.rows import team_games
@@ -31,6 +32,7 @@ if TYPE_CHECKING:
     from lol_draft.schemas.maps import MapOut
     from lol_draft.schemas.matchup import MatchupOut
     from lol_draft.schemas.objectives import ObjectivesOut
+    from lol_draft.schemas.one_game import OneGameOut
     from lol_draft.schemas.players import PlayersOut
     from lol_draft.schemas.window import Windowed
     from lol_draft.services.draft.counters import Counters
@@ -77,6 +79,10 @@ class Answers:
         if topic.needs_detail and self.find(OBJECTIVES, Question(q.team, q.window)) is None:
             raise NotFound(ErrorCode.no_round_detail, **named, feature=topic.name, **q.cuts)
         raise NotFound(ErrorCode.no_games_in_window, **named, **q.cuts)
+
+    def game(self, team: str, series: str, number: int) -> OneGameOut | None:
+        key = ("one game", team, series, number)
+        return self.store.keep_recent(key, lambda: one_game.build(self.store, team, series, number))
 
     def warm(self, team: str) -> None:
         for topic in TOPICS:

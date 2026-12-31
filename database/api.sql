@@ -99,7 +99,16 @@ select
   (rw.stats ->> 'damagePercentage')::double precision / 100 damage_share,
   g.started_at,
   tg.is_winner win,
-  g.has_timeline detail
+  g.has_timeline detail,
+  pg.kills,
+  pg.deaths,
+  pg.assists,
+  tg.kills team_kills,
+  pg.lane_cs + pg.jungle_cs cs,
+  pg.gold_earned gold,
+  pg.damage_dealt damage,
+  pg.damage_taken,
+  pg.enemy_half_share enemy_half
 from
   player_games pg
   join games g on g.id = pg.game_id
@@ -133,7 +142,8 @@ select
   case
     when o.kind = 'plate' then concat(o.lane, o.tower_tier)
     else o.lane::text
-  end lane
+  end lane,
+  o.dragon_type::text dragon
 from
   events.objectives o
   join teams t on t.id = o.team_id
@@ -249,7 +259,8 @@ with
   blood as (
     select distinct
       on (game_id) game_id,
-      killer_team_id
+      killer_team_id,
+      happened_at::int t
     from
       events.kills
     where
@@ -337,7 +348,10 @@ select
   s.gold_15,
   s.wards_cleared,
   s.vision_score,
-  j.top jungle_top_start
+  j.top jungle_top_start,
+  case
+    when b.killer_team_id = tg.team_id then b.t
+  end first_blood_at
 from
   team_games tg
   join games g on g.id = tg.game_id
@@ -375,8 +389,6 @@ from
   and pg.player_id = pm.player_id
   join team_games tg on tg.game_id = pm.game_id
   join teams t on t.id = tg.team_id
-where
-  pm.minute between 5 and 30
 group by
   1,
   2,
@@ -443,7 +455,30 @@ from
   and tg.team_id = m.team_id
   join teams t on t.id = m.team_id
 where
-  m.x is not null;
+  m.x is not null
+union all
+select
+  'jungler',
+  m.game_id,
+  t.slug,
+  tg.side::text,
+  m.minute * 60 + (u.i::int - 1) * 5,
+  u.x,
+  u.y,
+  (u.x - 619 / 14990.0) * 14990 / 13946,
+  (1 - u.y - 506 / 15100.0) * 15100 / 13930
+from
+  events.movement m
+  join player_games pg on pg.game_id = m.game_id
+  and pg.player_id = m.player_id
+  and pg.role = 'jungle'
+  join team_games tg on tg.game_id = m.game_id
+  and tg.team_id = m.team_id
+  join teams t on t.id = m.team_id
+  cross join lateral unnest(m.xs, m.ys) with ordinality u (x, y, i)
+where
+  u.x is not null
+  and u.i % 3 = 1;
 
 create view api.purchases as
 select
@@ -489,6 +524,146 @@ select
 from
   events.level_ups l
   join players p on p.id = l.player_id;
+
+create view api.tactics as
+select
+  a.game_id game,
+  t.slug team,
+  a.has_invaded invaded,
+  a.early_lane_setup = 'lane swap' lane_swap,
+  a.late_moments,
+  a.late_moments_together late_together
+from
+  team_tactics a
+  join teams t on t.id = a.team_id;
+
+create view api.barons as
+select
+  o.game_id game,
+  t.slug team,
+  count(*)::int barons,
+  sum(b.buildings)::int buildings,
+  tg.baron_buff_gold gold
+from
+  events.objectives o
+  join teams t on t.id = o.team_id
+  join team_games tg on tg.game_id = o.game_id
+  and tg.team_id = o.team_id
+  cross join lateral (
+    select
+      count(*) buildings
+    from
+      events.objectives h
+    where
+      h.game_id = o.game_id
+      and h.team_id = o.team_id
+      and h.kind in ('tower', 'inhibitor')
+      and h.happened_at between o.happened_at and o.happened_at + 180
+  ) b
+where
+  o.kind = 'baron'
+group by
+  o.game_id,
+  t.slug,
+  tg.baron_buff_gold;
+
+create view api.assist_pairs as
+select
+  a.game_id game,
+  t.slug team,
+  k.slug killer,
+  p.slug assister,
+  a.kills::int
+from
+  assist_pairs a
+  join player_games pg on pg.game_id = a.game_id
+  and pg.player_id = a.killer_id
+  join teams t on t.id = pg.team_id
+  join players k on k.id = a.killer_id
+  join players p on p.id = a.assister_id;
+
+create view api.kills as
+select
+  k.game_id game,
+  k.happened_at::int t,
+  t.slug team,
+  p.slug killer,
+  v.slug victim,
+  array(
+    select
+      a.slug
+    from
+      players a
+    where
+      a.id = any (k.assister_ids)
+    order by
+      a.slug
+  ) assisters,
+  case
+    when tg.side = 'blue' then k.victim_x
+    else (1 - z.y) * 13946 / 14990 + 619 / 14990.0
+  end x,
+  case
+    when tg.side = 'blue' then k.victim_y
+    else 1 - (1 - z.x) * 13930 / 15100 - 506 / 15100.0
+  end y,
+  case
+    when z.x < 0.2
+    and z.y > 0.35
+    or z.y > 0.8
+    and z.x < 0.65 then 'top'
+    when z.y < 0.2
+    and z.x > 0.35
+    or z.x > 0.8
+    and z.y < 0.65 then 'bot'
+    when abs(z.x - z.y) < 0.12 then 'mid'
+  end lane
+from
+  events.kills k
+  join team_games tg on tg.game_id = k.game_id
+  and tg.team_id = k.killer_team_id
+  join teams t on t.id = k.killer_team_id
+  join players v on v.id = k.victim_id
+  left join players p on p.id = k.killer_id
+  cross join lateral (
+    select
+      (k.victim_x - 619 / 14990.0) * 14990 / 13946 x,
+      (1 - k.victim_y - 506 / 15100.0) * 15100 / 13930 y
+  ) z;
+
+create view api.movement as
+select
+  m.game_id game,
+  t.slug team,
+  p.slug player,
+  m.happened_at t,
+  m.map_x x,
+  m.map_y y
+from
+  movement_points m
+  join teams t on t.id = m.team_id
+  join players p on p.id = m.player_id
+where
+  m.x is not null
+  and m.happened_at % 15 = 0;
+
+create view api.planned as
+select
+  m.started_at,
+  l.name league,
+  a.slug team_1,
+  a.name team_1_name,
+  b.slug team_2,
+  b.name team_2_name,
+  m.best_of::int
+from
+  matches m
+  join tournaments t on t.id = m.tournament_id
+  join leagues l on l.id = t.league_id
+  join teams a on a.id = m.team_1_id
+  join teams b on b.id = m.team_2_id
+where
+  m.status = 'planned';
 
 create view api.versions as
 select

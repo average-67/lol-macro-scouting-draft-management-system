@@ -152,6 +152,7 @@ def test_every_team_answer_declares_its_window() -> None:
             not path.startswith("/api/teams/{team}/")
             or path.endswith("/forecast")
             or "/replay/" in path
+            or "/matches/" in path
         ):
             continue
         ref = item["get"]["responses"]["200"]["content"]["application/json"]["schema"]["$ref"]

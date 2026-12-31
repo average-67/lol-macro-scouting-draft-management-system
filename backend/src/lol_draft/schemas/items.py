@@ -43,6 +43,15 @@ class RuneSeen(Out):
     )
 
 
+class LaterItem(ItemCount):
+    """An item bought second, third or fourth."""
+
+    place: int = Field(description="2, 3 or 4: which finished item of the game it was.")
+    clock_s: float | None = Field(
+        description="Median game clock (seconds) of the purchase; null under 2 games."
+    )
+
+
 class PlayerItems(Out):
     """What one player builds in one role: a record, beside the league in the role."""
 
@@ -74,6 +83,10 @@ class PlayerItems(Out):
     )
     first_two: list[ItemPair] = Field(
         description="First two finished items, most games first (ties by name), top 3."
+    )
+    later: list[LaterItem] = Field(
+        description="The second, third and fourth finished item: per place the top 3, most games "
+        "first (ties by name); total = games with that many finished items."
     )
     boots: list[ItemCount] = Field(
         description="The first upgraded boots bought, most games first (ties by name), top 3; "

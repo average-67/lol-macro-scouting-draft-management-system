@@ -2,6 +2,8 @@ from pydantic import Field
 
 from lol_draft.core.evidence import Share
 from lol_draft.schemas.base import Out
+from lol_draft.schemas.common import Compared
+from lol_draft.schemas.enums import Lane
 
 
 class BySide(Out):
@@ -22,4 +24,35 @@ class Jungle(Out):
     team: Share = Field(
         description="The team's season in scope: count = top-half starts; total = games with a "
         "known start."
+    )
+
+
+class LaneKills(Out):
+    """The jungler's kills in one lane."""
+
+    lane: Lane = Field(description="top, mid or bot.")
+    kills: Compared = Field(
+        description="count = kills in the lane; total = kills in the three lanes. A kill in the "
+        "river or the jungle is in neither."
+    )
+
+
+class EarlyJungle(Out):
+    """What the team does on the map before 14:00."""
+
+    games: int = Field(description="The team's games in scope.")
+    invaded: Compared = Field(
+        description="count = games in which a player stood in the enemy jungle before its "
+        "camps came (1:30, from 2026 on 0:55); total = games."
+    )
+    lane_swapped: Compared = Field(
+        description="count = games with two or more players top and at most one bot from 1:40 to "
+        "3:00; total = games with a known setup."
+    )
+    scuttles: Compared = Field(
+        description="count = scuttle crabs they took before 14:00; total = those of both teams."
+    )
+    jungler_kills: list[LaneKills] = Field(
+        description="Kills before 14:00 the jungler made or helped with, top to bot. A record, "
+        "never a forecast."
     )

@@ -6,16 +6,19 @@ if TYPE_CHECKING:
     from datetime import datetime
 
 MIN_MINUTES = 10
-GRIDS = {MapKind.wards: 10, MapKind.kills: 5, MapKind.deaths: 5}
+GAME_GRID = 20
+GRIDS = {MapKind.wards: 10, MapKind.kills: 5, MapKind.deaths: 5, MapKind.jungler: 10}
 BASE = 0.2
 IMAGE_X = (619 / 14990, 13946 / 14990)
 IMAGE_Y = (506 / 15100, 13930 / 15100)
 EDGE = 1 - 1e-9
 
 
+LANING_END = 840
+
 PHASES: dict[MapPhase, tuple[int, int | None]] = {
-    MapPhase.laning: (0, 840),
-    MapPhase.mid: (840, 1500),
+    MapPhase.laning: (0, LANING_END),
+    MapPhase.mid: (LANING_END, 1500),
     MapPhase.late: (1500, None),
 }
 

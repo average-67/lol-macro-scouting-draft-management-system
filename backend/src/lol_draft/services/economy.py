@@ -16,8 +16,9 @@ from lol_draft.schemas.economy import (
     OuterPlates,
     PlayerLine,
     RoleLane,
+    WonShare,
 )
-from lol_draft.schemas.enums import Role, Trend
+from lol_draft.schemas.enums import Role, Trend, WonWhen
 from lol_draft.services.levels import Levels
 from lol_draft.services.objectives import K, Mean, Scope, line
 from lol_draft.services.players import current
@@ -31,6 +32,7 @@ GD15_WORD_GOLD = 500
 GD15_WORD_GAMES = 10
 K_CS = 17
 CS_OFF = 0.5
+SHORT, LONG = 25, 35
 
 
 def gd15_mean(mine: list[Row]) -> Mean:
@@ -130,7 +132,7 @@ def control_wards(mine: list[Row], league: list[Row]) -> ControlWards:
     return ControlWards(buys_per_min=base.team, league_buys_per_min=base.league, games=base.games)
 
 
-LADDER = range(5, 31, 5)
+LADDER = (5, 10, 15, 20, 25, 30)
 
 
 type Leads = dict[tuple[int, str], dict[int, float]]
@@ -159,6 +161,21 @@ def ladder(mine: list[Row], league: list[Row], leads: Leads) -> list[LadderStep]
     return out
 
 
+def won_when(mine: list[Row]) -> list[WonShare]:
+    lead = [r for r in mine if r["gd15"] is not None]
+    found = {
+        WonWhen.ahead_15: [r for r in lead if r["gd15"] > 0],
+        WonWhen.behind_15: [r for r in lead if r["gd15"] < 0],
+        WonWhen.under_25: [r for r in mine if r["minutes"] < SHORT],
+        WonWhen.from_25_to_35: [r for r in mine if SHORT <= r["minutes"] <= LONG],
+        WonWhen.over_35: [r for r in mine if r["minutes"] > LONG],
+    }
+    return [
+        WonShare(when=when, won=Share(count=sum(r["win"] for r in rows), total=len(rows)))
+        for when, rows in found.items()
+    ]
+
+
 def build(store: Store, team: str, window: str, part: Part = WHOLE) -> EconomyOut | None:
     s = Scope(store, team, window, part)
     if s.last is None or not s.mine:
@@ -168,9 +185,10 @@ def build(store: Store, team: str, window: str, part: Part = WHOLE) -> EconomyOu
     own = [p for p in _in(seats, s.mine) if p["team"] == team]
     return EconomyOut(
         gd15=gd15(s.mine),
-        ladder=ladder(s.mine, s.league, gold_leads(store)),
+        ladder=ladder(s.mine, s.league, gold_leads(store, LADDER)),
         control_wards=control_wards(s.mine, s.league),
         outer_plates=outer_plates(s.mine, s.league),
+        won_when=won_when(s.mine),
         roles=lanes(_in(seats, s.rows), s.mine, team, five),
         players=players(own, _in(seats, s.league), five, Levels(store, team, window)),
     )
@@ -195,5 +213,6 @@ def cut(out: EconomyOut, player: str | None, role: Role | None) -> EconomyOut:
             "ladder": [],
             "control_wards": None,
             "outer_plates": None,
+            "won_when": [],
         }
     )

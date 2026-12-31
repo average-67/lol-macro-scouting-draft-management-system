@@ -1,8 +1,4 @@
-create or replace function is_one_group (
-  xs double precision[],
-  ys double precision[],
-  far double precision
-) returns boolean language plpgsql immutable parallel safe as $$
+create or replace function is_one_group (xs double precision[], ys double precision[], far double precision) returns boolean language plpgsql immutable parallel safe as $$
 declare
   n int := cardinality(xs);
   seen boolean[] := array_fill(false, array[n]);
@@ -410,7 +406,14 @@ select
   ) jungle_start,
   (
     select
-      coalesce(bool_or((p.x + p.y) / 2 > 0.5), false)
+      coalesce(
+        bool_or(
+          (p.x + p.y) / 2 > 0.55
+          and greatest(p.x, p.y) < 0.85
+          and abs(p.x - p.y) > 0.12
+        ),
+        false
+      )
     from
       (
         select
@@ -429,7 +432,10 @@ select
       ) p
     where
       p.t > 20
-      and p.t <= 90
+      and p.t <= case
+        when g.started_at < '2026-01-01 00:00+00' then 90
+        else 55
+      end
   ) has_invaded,
   (
     select

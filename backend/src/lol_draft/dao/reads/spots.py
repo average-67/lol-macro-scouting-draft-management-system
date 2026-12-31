@@ -16,7 +16,13 @@ if TYPE_CHECKING:
 
 type SpotCounts = dict[tuple[MapPhase, int, int], int]
 
-LAYERS = {MapKind.wards: "ward", MapKind.kills: "kill", MapKind.deaths: "death"}
+LAYERS = {
+    MapKind.wards: "ward",
+    MapKind.kills: "kill",
+    MapKind.deaths: "death",
+    MapKind.jungler: "jungler",
+}
+AWAY = (MapKind.wards, MapKind.jungler)
 BY_CELL, BY_MINUTE, BY_PHASE = 0b0001, 0b1110, 0b0111
 
 
@@ -38,7 +44,7 @@ def _phase(at: ColumnElement[int]) -> ColumnElement[str]:
 
 def _wanted(kind: MapKind) -> list[ColumnElement[bool]]:
     c = t.spots.c
-    outside_base = c.view_x + c.view_y > BASE if kind == MapKind.wards else true()
+    outside_base = c.view_x + c.view_y > BASE if kind in AWAY else true()
     return [c.kind == LAYERS[kind], outside_base]
 
 

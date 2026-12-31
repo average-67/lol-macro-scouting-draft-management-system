@@ -41,12 +41,22 @@ PLAYER = {
     "vision_score": 30.0,
     "wards_cleared": 5,
     "damage_share": 0.2,
+    "kills": 2,
+    "deaths": 1,
+    "assists": 4,
+    "team_kills": 10,
+    "cs": 240,
+    "gold": 12000,
+    "damage": 90000,
+    "damage_taken": 24000,
+    "enemy_half": 0.4,
 }
 TEAM = {
     "dragons": 2,
     "dragons_total": 4,
     "first_herald": False,
     "first_blood": False,
+    "first_blood_at": None,
     "first_grubs": False,
     "control_wards": 4,
     "wards_bought": 4,
@@ -93,6 +103,12 @@ class World:
     untracked: set[str] = field(default_factory=set)
     facts: dict[str, Row] = field(default_factory=dict)
     places: dict[str, Row] = field(default_factory=dict)
+    tactics: list[Row] = field(default_factory=list)
+    barons: list[Row] = field(default_factory=list)
+    assist_pairs: list[Row] = field(default_factory=list)
+    kills: list[Row] = field(default_factory=list)
+    movement: list[Row] = field(default_factory=list)
+    planned: list[Row] = field(default_factory=list)
     evaluation: Evaluation | None = None
     series: dict[str, int] = field(default_factory=dict)
 
@@ -194,8 +210,9 @@ class World:
 
     def _events(self, shared: Row, side: str, s: Side) -> None:
         self.gold_leads += [shared | {"minute": m, "gold_lead": v} for m, v in s.lead.items()]
-        for kind, at, lane in ((*take, None)[:3] for take in s.takes):
-            self.takes.append(shared | {"t": at, "kind": kind, "player": None, "lane": lane})
+        for kind, at, lane, dragon in ((*take, None, None)[:4] for take in s.takes):
+            what = {"t": at, "kind": kind, "player": None, "lane": lane, "dragon": dragon}
+            self.takes.append(shared | what)
         self.wards += [shared | {"t": at, "x": x, "y": y} for x, y, at in s.wards]
         for kind, places in (("kill", s.kills), ("death", s.deaths), ("ward", s.ward_spots)):
             self.spots += [
@@ -248,6 +265,12 @@ class World:
             t.runes: self.runes,
             t.ultimates: self.ultimates,
             t.level_ups: self.levels,
+            t.tactics: self.tactics,
+            t.barons: self.barons,
+            t.assist_pairs: self.assist_pairs,
+            t.kills: self.kills,
+            t.movement: self.movement,
+            t.planned: self.planned,
             t.teams: [
                 {"team": team, "name": name, "tracked": team not in self.untracked, "tag": team[:4]}
                 | NO_FACTS

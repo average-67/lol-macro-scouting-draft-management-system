@@ -13,7 +13,7 @@ if TYPE_CHECKING:
 GRID_GAMES, OA_GAMES = 6, 4
 KEEP = {"game", "team", "side", "minutes", "started_at", "win", "detail"}
 PLAYER_KEEP = {"game", "team", "player", "name", "champion", "started_at", "win", "placeholder"}
-PLAYER_KEEP |= {"role", "detail"}
+PLAYER_KEEP |= {"role", "detail", "kills", "deaths", "assists", "team_kills"}
 
 
 def _result_only(db: World, first: int) -> None:

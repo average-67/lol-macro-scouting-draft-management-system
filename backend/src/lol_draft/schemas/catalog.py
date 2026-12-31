@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from pydantic import Field
 
 from lol_draft.core.evidence import Share
@@ -53,6 +55,22 @@ class TeamEntry(Out):
     logo_dark: str | None = Field(
         default=None, description="Path of the logo for a dark background, when it has one."
     )
+
+
+class PlannedTeam(Out):
+    """One team of a planned match."""
+
+    slug: str = Field(description="Name slug; it is in /api/teams only when the app follows it.")
+    name: str = Field(description="Display name.")
+
+
+class PlannedMatch(Out):
+    """A match on the calendar that is not played yet."""
+
+    starts_at: datetime = Field(description="Planned start, UTC.")
+    league: str = Field(description='The league, e.g. "LEC".')
+    teams: list[PlannedTeam] = Field(description="The two teams.")
+    best_of: int | None = Field(description="Games at most in the series; null when not known.")
 
 
 class PlayerPlace(Out):

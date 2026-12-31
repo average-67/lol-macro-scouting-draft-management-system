@@ -15,9 +15,12 @@ type Item = tuple[str, int]
 LEVELS = (6, 11, 16)
 
 
-def _items(bought: list[Purchase], kind: str) -> tuple[int | None, list[Item]]:
-    mine = [(t, (item, int(icon))) for t, item, icon, k in bought if k == kind]
-    return (mine[0][0] if mine else None), list(dict.fromkeys(item for _, item in mine))
+def _items(bought: list[Purchase], kind: str) -> dict[Item, int]:
+    clocks: dict[Item, int] = {}
+    for t, item, icon, k in bought:
+        if k == kind:
+            clocks.setdefault((item, int(icon)), t)
+    return clocks
 
 
 @kept
@@ -29,13 +32,14 @@ def build_rows(store: Store, window: str) -> dict[PlayerGame, Row]:
     out = {}
     for r in detail_player_rows(store, window):
         key = (r["game"], r["player"])
-        clock, items = _items(bought.get(key, []), "finished")
+        items = _items(bought.get(key, []), "finished")
         counted = r["champion"] not in NO_ULTIMATE_COUNT
         reached = dict(levels.get(key, []))
         out[key] = r | {
-            "first_item": clock,
-            "items": items,
-            "boots": _items(bought.get(key, []), "boots")[1],
+            "first_item": next(iter(items.values()), None),
+            "items": list(items),
+            "item_clocks": list(items.values()),
+            "boots": list(_items(bought.get(key, []), "boots")),
             "runes": {rune for (rune,) in runes.get(key, [])},
             "ultimates": len(used.get(key, [])) if counted else None,
             **{f"level_{n}": reached.get(n) for n in LEVELS},

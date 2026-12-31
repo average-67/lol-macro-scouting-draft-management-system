@@ -282,6 +282,32 @@
         "title": "AnswersLeft",
         "type": "object"
       },
+      "AssistPair": {
+        "description": "How often one player of the lineup helps another to a kill.",
+        "properties": {
+          "assister": {
+            "description": "Who helped.",
+            "title": "Assister",
+            "type": "string"
+          },
+          "killer": {
+            "description": "Who got the kill.",
+            "title": "Killer",
+            "type": "string"
+          },
+          "kills": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = kills with this help; total = the killer's kills in these games."
+          }
+        },
+        "required": [
+          "killer",
+          "assister",
+          "kills"
+        ],
+        "title": "AssistPair",
+        "type": "object"
+      },
       "BanImpact": {
         "description": "How the team's results differ when its player's champion is banned against it or open.",
         "properties": {
@@ -318,6 +344,78 @@
         ],
         "title": "BanImpactCode",
         "type": "string"
+      },
+      "Barons": {
+        "description": "What the team gets out of a Baron.",
+        "properties": {
+          "barons": {
+            "description": "Barons the team took in scope.",
+            "title": "Barons",
+            "type": "integer"
+          },
+          "buildings_per_baron": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Turrets and inhibitors taken within 180 s of a Baron, per Baron; null under 2 Barons.",
+            "title": "Buildings Per Baron"
+          },
+          "games": {
+            "$ref": "#/components/schemas/Compared",
+            "description": "count = games with a Baron; total = games."
+          },
+          "gold_per_baron": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Gold earned while the buff lasted, per Baron; null under 2 Barons.",
+            "title": "Gold Per Baron"
+          },
+          "league_buildings_per_baron": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The same over the same leagues' games the team did not play; null under 2.",
+            "title": "League Buildings Per Baron"
+          },
+          "league_gold_per_baron": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The same over the same leagues' games the team did not play; null under 2.",
+            "title": "League Gold Per Baron"
+          }
+        },
+        "required": [
+          "games",
+          "barons",
+          "buildings_per_baron",
+          "league_buildings_per_baron",
+          "gold_per_baron",
+          "league_gold_per_baron"
+        ],
+        "title": "Barons",
+        "type": "object"
       },
       "BestOf": {
         "enum": [
@@ -845,6 +943,25 @@
         "title": "ComfortLeft",
         "type": "object"
       },
+      "Compared": {
+        "description": "One share of the team beside the league's.",
+        "properties": {
+          "league": {
+            "$ref": "#/components/schemas/Share",
+            "description": "The same over the same leagues' games the team did not play, both sides."
+          },
+          "team": {
+            "$ref": "#/components/schemas/Share",
+            "description": "The team's count over its chances in scope."
+          }
+        },
+        "required": [
+          "team",
+          "league"
+        ],
+        "title": "Compared",
+        "type": "object"
+      },
       "ControlWards": {
         "description": "Control Wards bought per minute, read off the purchase events.",
         "properties": {
@@ -973,6 +1090,19 @@
         "title": "DraftChange",
         "type": "object"
       },
+      "DragonKind": {
+        "enum": [
+          "infernal",
+          "mountain",
+          "ocean",
+          "cloud",
+          "hextech",
+          "chemtech",
+          "elder"
+        ],
+        "title": "DragonKind",
+        "type": "string"
+      },
       "DragonShare": {
         "description": "The dragons the team took of all dragons in its games, beside the league's.",
         "properties": {
@@ -990,6 +1120,25 @@
           "league"
         ],
         "title": "DragonShare",
+        "type": "object"
+      },
+      "DragonSoul": {
+        "description": "Games in which the team took four elemental dragons.",
+        "properties": {
+          "reached": {
+            "$ref": "#/components/schemas/Compared",
+            "description": "count = games with the soul; total = games."
+          },
+          "won": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = games won; total = games with the soul."
+          }
+        },
+        "required": [
+          "reached",
+          "won"
+        ],
+        "title": "DragonSoul",
         "type": "object"
       },
       "EarlyGoal": {
@@ -1015,6 +1164,45 @@
           "happened"
         ],
         "title": "EarlyGoal",
+        "type": "object"
+      },
+      "EarlyJungle": {
+        "description": "What the team does on the map before 14:00.",
+        "properties": {
+          "games": {
+            "description": "The team's games in scope.",
+            "title": "Games",
+            "type": "integer"
+          },
+          "invaded": {
+            "$ref": "#/components/schemas/Compared",
+            "description": "count = games in which a player stood in the enemy jungle before its camps came (1:30, from 2026 on 0:55); total = games."
+          },
+          "jungler_kills": {
+            "description": "Kills before 14:00 the jungler made or helped with, top to bot. A record, never a forecast.",
+            "items": {
+              "$ref": "#/components/schemas/LaneKills"
+            },
+            "title": "Jungler Kills",
+            "type": "array"
+          },
+          "lane_swapped": {
+            "$ref": "#/components/schemas/Compared",
+            "description": "count = games with two or more players top and at most one bot from 1:40 to 3:00; total = games with a known setup."
+          },
+          "scuttles": {
+            "$ref": "#/components/schemas/Compared",
+            "description": "count = scuttle crabs they took before 14:00; total = those of both teams."
+          }
+        },
+        "required": [
+          "games",
+          "invaded",
+          "lane_swapped",
+          "scuttles",
+          "jungler_kills"
+        ],
+        "title": "EarlyJungle",
         "type": "object"
       },
       "EconomyOut": {
@@ -1085,6 +1273,14 @@
           "window": {
             "$ref": "#/components/schemas/Window",
             "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes."
+          },
+          "won_when": {
+            "description": "Games won by the lead at 15:00 and by game length, in the order of `when`: a record, never a forecast. Empty with `player` or `role`.",
+            "items": {
+              "$ref": "#/components/schemas/WonShare"
+            },
+            "title": "Won When",
+            "type": "array"
           }
         },
         "required": [
@@ -1092,6 +1288,7 @@
           "outer_plates",
           "ladder",
           "control_wards",
+          "won_when",
           "roles",
           "players",
           "window",
@@ -1329,6 +1526,38 @@
           "games"
         ],
         "title": "FiltersOut",
+        "type": "object"
+      },
+      "FirstBlood": {
+        "description": "The first kill of the game: how often the team got it, when, and what came of it.",
+        "properties": {
+          "clock_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Median game clock (seconds) when they got it; null under 2.",
+            "title": "Clock S"
+          },
+          "took": {
+            "$ref": "#/components/schemas/Compared",
+            "description": "count = first kills of the game; total = games."
+          },
+          "won": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = games won; total = games with the first kill."
+          }
+        },
+        "required": [
+          "took",
+          "clock_s",
+          "won"
+        ],
+        "title": "FirstBlood",
         "type": "object"
       },
       "FirstClear": {
@@ -2603,6 +2832,57 @@
         "title": "Jungle",
         "type": "object"
       },
+      "Kill": {
+        "description": "One kill of the game.",
+        "properties": {
+          "killer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Who got it; null for a turret, minions or monsters.",
+            "title": "Killer"
+          },
+          "t": {
+            "description": "Game clock in seconds.",
+            "title": "T",
+            "type": "integer"
+          },
+          "u": {
+            "description": "Cell centre across the image, 0 at the left edge.",
+            "title": "U",
+            "type": "number"
+          },
+          "v": {
+            "description": "Cell centre down the image, 0 at the top edge.",
+            "title": "V",
+            "type": "number"
+          },
+          "victim": {
+            "description": "Who died.",
+            "title": "Victim",
+            "type": "string"
+          },
+          "who": {
+            "$ref": "#/components/schemas/StepWho",
+            "description": "Whose kill it is: team or opponent."
+          }
+        },
+        "required": [
+          "u",
+          "v",
+          "t",
+          "who",
+          "killer",
+          "victim"
+        ],
+        "title": "Kill",
+        "type": "object"
+      },
       "LadderStep": {
         "description": "The team's gold lead at one checkpoint minute, beside the league's.",
         "properties": {
@@ -2648,6 +2928,15 @@
         ],
         "title": "LadderStep",
         "type": "object"
+      },
+      "Lane": {
+        "enum": [
+          "top",
+          "mid",
+          "bot"
+        ],
+        "title": "Lane",
+        "type": "string"
       },
       "LaneCounter": {
         "description": "A champion expected to be stronger in lane at 15:00 than the asked champion.",
@@ -2716,6 +3005,25 @@
         "title": "LaneCounters",
         "type": "object"
       },
+      "LaneKills": {
+        "description": "The jungler's kills in one lane.",
+        "properties": {
+          "kills": {
+            "$ref": "#/components/schemas/Compared",
+            "description": "count = kills in the lane; total = kills in the three lanes. A kill in the river or the jungle is in neither."
+          },
+          "lane": {
+            "$ref": "#/components/schemas/Lane",
+            "description": "top, mid or bot."
+          }
+        },
+        "required": [
+          "lane",
+          "kills"
+        ],
+        "title": "LaneKills",
+        "type": "object"
+      },
       "LaneMatch": {
         "description": "Expected lane gold at 15:00 between two picked laners: a lane fact, not a win chance.",
         "properties": {
@@ -2754,6 +3062,72 @@
           "met"
         ],
         "title": "LaneMatch",
+        "type": "object"
+      },
+      "LaterItem": {
+        "description": "An item bought second, third or fourth.",
+        "properties": {
+          "clock_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Median game clock (seconds) of the purchase; null under 2 games.",
+            "title": "Clock S"
+          },
+          "icon": {
+            "description": "Data Dragon item id, e.g. 3078: the file name of img/item/{icon}.png.",
+            "title": "Icon",
+            "type": "integer"
+          },
+          "item": {
+            "description": "Item name as the game spells it, e.g. \"Trinity Force\".",
+            "title": "Item",
+            "type": "string"
+          },
+          "place": {
+            "description": "2, 3 or 4: which finished item of the game it was.",
+            "title": "Place",
+            "type": "integer"
+          },
+          "rate": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = games it is counted in; total = the base named."
+          }
+        },
+        "required": [
+          "item",
+          "icon",
+          "rate",
+          "place",
+          "clock_s"
+        ],
+        "title": "LaterItem",
+        "type": "object"
+      },
+      "LeadPoint": {
+        "description": "The gold lead at one minute.",
+        "properties": {
+          "gold_lead": {
+            "description": "The team's gold minus the opponent's.",
+            "title": "Gold Lead",
+            "type": "integer"
+          },
+          "minute": {
+            "description": "Minute of the game.",
+            "title": "Minute",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "minute",
+          "gold_lead"
+        ],
+        "title": "LeadPoint",
         "type": "object"
       },
       "Ledger": {
@@ -3056,7 +3430,8 @@
         "enum": [
           "wards",
           "kills",
-          "deaths"
+          "deaths",
+          "jungler"
         ],
         "title": "MapKind",
         "type": "string"
@@ -3430,12 +3805,41 @@
         "title": "NextPick",
         "type": "object"
       },
+      "NumberKey": {
+        "enum": [
+          "kills",
+          "deaths",
+          "assists",
+          "gold_per_min",
+          "kill_share",
+          "damage_taken_per_min",
+          "enemy_half"
+        ],
+        "title": "NumberKey",
+        "type": "string"
+      },
       "ObjectivesOut": {
         "description": "Turrets, the first turret, first takes, dragons and vision.\n\nThe same leagues: those of the team's own games.",
         "properties": {
+          "barons": {
+            "$ref": "#/components/schemas/Barons",
+            "description": "What follows a Baron."
+          },
           "dragon_share": {
             "$ref": "#/components/schemas/DragonShare",
             "description": "The dragons they took of all dragons."
+          },
+          "dragon_soul": {
+            "$ref": "#/components/schemas/DragonSoul",
+            "description": "The dragon soul: reached, and games won with it."
+          },
+          "early_jungle": {
+            "$ref": "#/components/schemas/EarlyJungle",
+            "description": "Level 1, scuttles and the jungler's kills by lane, before 14:00."
+          },
+          "first_blood": {
+            "$ref": "#/components/schemas/FirstBlood",
+            "description": "The first kill of the game."
           },
           "first_clears": {
             "description": "Per jungle champion of the team, most games first (ties by name): the time of its first scuttle or grub kill.",
@@ -3481,6 +3885,10 @@
             ],
             "description": "Where the jungler starts, against the league (the whole window: null with side, and with no game of a known start)."
           },
+          "late_grouping": {
+            "$ref": "#/components/schemas/Compared",
+            "description": "From 20:00 on, every 15 s with four or more players away from the base: count = moments they stood as one group; total = all such moments."
+          },
           "turrets": {
             "description": "The nine lane turrets, top1 to bot3.",
             "items": {
@@ -3521,10 +3929,121 @@
           "dragon_share",
           "vision",
           "wards_cleared",
+          "early_jungle",
+          "first_blood",
+          "dragon_soul",
+          "barons",
+          "late_grouping",
           "window",
           "games"
         ],
         "title": "ObjectivesOut",
+        "type": "object"
+      },
+      "OneGameOut": {
+        "description": "One game of a series: the score, the gold, the objectives and the map.",
+        "properties": {
+          "detail": {
+            "description": "Whether the game has in-game detail; false: `seats` only, the lists below are empty.",
+            "title": "Detail",
+            "type": "boolean"
+          },
+          "fights": {
+            "description": "The kills in time order.",
+            "items": {
+              "$ref": "#/components/schemas/Kill"
+            },
+            "title": "Fights",
+            "type": "array"
+          },
+          "game_number": {
+            "description": "Place in the series, 1-5.",
+            "title": "Game Number",
+            "type": "integer"
+          },
+          "gold": {
+            "description": "The gold lead by minute.",
+            "items": {
+              "$ref": "#/components/schemas/LeadPoint"
+            },
+            "title": "Gold",
+            "type": "array"
+          },
+          "grid": {
+            "description": "Cells per side of the map image the places are rounded to.",
+            "title": "Grid",
+            "type": "integer"
+          },
+          "key": {
+            "description": "The series, the `date-team-team` key of /history.",
+            "title": "Key",
+            "type": "string"
+          },
+          "kills": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = the team's kills; total = kills of both teams."
+          },
+          "length_s": {
+            "description": "Length of the game in seconds.",
+            "title": "Length S",
+            "type": "integer"
+          },
+          "opponent": {
+            "description": "The opponent's team slug.",
+            "title": "Opponent",
+            "type": "string"
+          },
+          "paths": {
+            "description": "Where the ten players went.",
+            "items": {
+              "$ref": "#/components/schemas/Path"
+            },
+            "title": "Paths",
+            "type": "array"
+          },
+          "seats": {
+            "description": "Ten players: the team top to support, the opponent.",
+            "items": {
+              "$ref": "#/components/schemas/Seat"
+            },
+            "title": "Seats",
+            "type": "array"
+          },
+          "side": {
+            "$ref": "#/components/schemas/Side",
+            "description": "The team's side."
+          },
+          "takes": {
+            "description": "The objectives in time order.",
+            "items": {
+              "$ref": "#/components/schemas/Take"
+            },
+            "title": "Takes",
+            "type": "array"
+          },
+          "won": {
+            "description": "Whether the team won.",
+            "title": "Won",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "key",
+          "game_number",
+          "opponent",
+          "side",
+          "won",
+          "length_s",
+          "detail",
+          "kills",
+          "seats",
+          "gold",
+          "takes",
+          "fights",
+          "paths",
+          "grid"
+        ],
+        "title": "OneGameOut",
         "type": "object"
       },
       "Option": {
@@ -3640,6 +4159,35 @@
         "title": "OuterPlates",
         "type": "object"
       },
+      "Path": {
+        "description": "Where one player went, a place every 15 s; none while dead.",
+        "properties": {
+          "name": {
+            "description": "Player name, as in `seats`.",
+            "title": "Name",
+            "type": "string"
+          },
+          "steps": {
+            "description": "The places in time order.",
+            "items": {
+              "$ref": "#/components/schemas/Step"
+            },
+            "title": "Steps",
+            "type": "array"
+          },
+          "who": {
+            "$ref": "#/components/schemas/StepWho",
+            "description": "team or opponent."
+          }
+        },
+        "required": [
+          "who",
+          "name",
+          "steps"
+        ],
+        "title": "Path",
+        "type": "object"
+      },
       "PhaseEntry": {
         "description": "One part of the game the map can show alone, with what the team has in it.",
         "properties": {
@@ -3744,6 +4292,71 @@
         "title": "PlanGoal",
         "type": "object"
       },
+      "PlannedMatch": {
+        "description": "A match on the calendar that is not played yet.",
+        "properties": {
+          "best_of": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Games at most in the series; null when not known.",
+            "title": "Best Of"
+          },
+          "league": {
+            "description": "The league, e.g. \"LEC\".",
+            "title": "League",
+            "type": "string"
+          },
+          "starts_at": {
+            "description": "Planned start, UTC.",
+            "format": "date-time",
+            "title": "Starts At",
+            "type": "string"
+          },
+          "teams": {
+            "description": "The two teams.",
+            "items": {
+              "$ref": "#/components/schemas/PlannedTeam"
+            },
+            "title": "Teams",
+            "type": "array"
+          }
+        },
+        "required": [
+          "starts_at",
+          "league",
+          "teams",
+          "best_of"
+        ],
+        "title": "PlannedMatch",
+        "type": "object"
+      },
+      "PlannedTeam": {
+        "description": "One team of a planned match.",
+        "properties": {
+          "name": {
+            "description": "Display name.",
+            "title": "Name",
+            "type": "string"
+          },
+          "slug": {
+            "description": "Name slug; it is in /api/teams only when the app follows it.",
+            "title": "Slug",
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "name"
+        ],
+        "title": "PlannedTeam",
+        "type": "object"
+      },
       "Player": {
         "description": "One player of the team, with their champion pool in scope.",
         "properties": {
@@ -3777,6 +4390,15 @@
             "description": "Player name as the data gives it.",
             "title": "Name",
             "type": "string"
+          },
+          "numbers": {
+            "default": [],
+            "description": "Plain numbers in the order of `number`, a record and never a forecast; empty for players outside the lineup, and a number with no game is left out.",
+            "items": {
+              "$ref": "#/components/schemas/PlayerNumber"
+            },
+            "title": "Numbers",
+            "type": "array"
           },
           "played": {
             "$ref": "#/components/schemas/Share",
@@ -3890,6 +4512,14 @@
             "title": "First Two",
             "type": "array"
           },
+          "later": {
+            "description": "The second, third and fourth finished item: per place the top 3, most games first (ties by name); total = games with that many finished items.",
+            "items": {
+              "$ref": "#/components/schemas/LaterItem"
+            },
+            "title": "Later",
+            "type": "array"
+          },
           "league_first_item_by_12": {
             "$ref": "#/components/schemas/Share",
             "description": "The same over the players in the role in the same leagues' games the team did not play, also games with no finished item."
@@ -3934,6 +4564,7 @@
           "league_first_item_by_12",
           "first_items",
           "first_two",
+          "later",
           "boots",
           "runes"
         ],
@@ -3999,6 +4630,38 @@
           "league_cs_per_min_15"
         ],
         "title": "PlayerLine",
+        "type": "object"
+      },
+      "PlayerNumber": {
+        "description": "One plain number of the player, beside the league in the role.",
+        "properties": {
+          "games": {
+            "description": "His games with the number.",
+            "title": "Games",
+            "type": "integer"
+          },
+          "league": {
+            "description": "The mean over the window's players in the role in games the team did not play, 3 decimals.",
+            "title": "League",
+            "type": "number"
+          },
+          "number": {
+            "$ref": "#/components/schemas/NumberKey",
+            "description": "kills, deaths, assists: per game; gold_per_min and damage_taken_per_min: per minute; kill_share: the team's kills he made or helped with (0 to 1); enemy_half: his time on the enemy half of the map (0 to 1)."
+          },
+          "value": {
+            "description": "His mean over `games`, 3 decimals.",
+            "title": "Value",
+            "type": "number"
+          }
+        },
+        "required": [
+          "number",
+          "value",
+          "league",
+          "games"
+        ],
+        "title": "PlayerNumber",
         "type": "object"
       },
       "PlayerPlace": {
@@ -4067,6 +4730,14 @@
             "title": "Also Played",
             "type": "array"
           },
+          "assists": {
+            "description": "Who helps whom to a kill, for every two players of the lineup with one. Empty with `player`, `role` or `champion`.",
+            "items": {
+              "$ref": "#/components/schemas/AssistPair"
+            },
+            "title": "Assists",
+            "type": "array"
+          },
           "event": {
             "anyOf": [
               {
@@ -4092,6 +4763,14 @@
             "title": "Players",
             "type": "array"
           },
+          "roster": {
+            "description": "Everyone who played for the team in scope, top to support, the latest first. Empty with `player`, `role` or `champion`.",
+            "items": {
+              "$ref": "#/components/schemas/Stay"
+            },
+            "title": "Roster",
+            "type": "array"
+          },
           "window": {
             "$ref": "#/components/schemas/Window",
             "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes."
@@ -4101,6 +4780,8 @@
           "players",
           "also_played",
           "event",
+          "assists",
+          "roster",
           "window",
           "games"
         ],
@@ -4628,6 +5309,114 @@
         "title": "SeasonStrength",
         "type": "object"
       },
+      "Seat": {
+        "description": "One player of the game with the final score.",
+        "properties": {
+          "assists": {
+            "description": "Assists.",
+            "title": "Assists",
+            "type": "integer"
+          },
+          "champion": {
+            "description": "The champion played.",
+            "title": "Champion",
+            "type": "string"
+          },
+          "cs": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Creeps, lane and jungle; null without the number.",
+            "title": "Cs"
+          },
+          "damage": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "All damage dealt, minions and turrets included; null without in-game detail.",
+            "title": "Damage"
+          },
+          "deaths": {
+            "description": "Deaths.",
+            "title": "Deaths",
+            "type": "integer"
+          },
+          "gold": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Gold earned; null without the number.",
+            "title": "Gold"
+          },
+          "kills": {
+            "description": "Kills.",
+            "title": "Kills",
+            "type": "integer"
+          },
+          "name": {
+            "description": "Player name as the data gives it.",
+            "title": "Name",
+            "type": "string"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Role"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The role; null when none could be voted."
+          },
+          "vision": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Vision score; null without in-game detail.",
+            "title": "Vision"
+          },
+          "who": {
+            "$ref": "#/components/schemas/StepWho",
+            "description": "team or opponent."
+          }
+        },
+        "required": [
+          "who",
+          "role",
+          "name",
+          "champion",
+          "kills",
+          "deaths",
+          "assists",
+          "cs",
+          "gold",
+          "damage",
+          "vision"
+        ],
+        "title": "Seat",
+        "type": "object"
+      },
       "SeriesState": {
         "description": "Where the series stands after the given games and steps.",
         "properties": {
@@ -4982,6 +5771,70 @@
         "title": "StageSummary",
         "type": "object"
       },
+      "Stay": {
+        "description": "How long one player has been in the team's games of the scope.",
+        "properties": {
+          "first": {
+            "description": "Date of his first game for the team in scope, YYYY-MM-DD.",
+            "title": "First",
+            "type": "string"
+          },
+          "games": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = his games; total = the team's games."
+          },
+          "last": {
+            "description": "Date of his last one, YYYY-MM-DD.",
+            "title": "Last",
+            "type": "string"
+          },
+          "name": {
+            "description": "Player name as the data gives it.",
+            "title": "Name",
+            "type": "string"
+          },
+          "role": {
+            "$ref": "#/components/schemas/Role",
+            "description": "The role he played most."
+          }
+        },
+        "required": [
+          "name",
+          "role",
+          "first",
+          "last",
+          "games"
+        ],
+        "title": "Stay",
+        "type": "object"
+      },
+      "Step": {
+        "description": "Where a player stood.",
+        "properties": {
+          "t": {
+            "description": "Game clock in seconds.",
+            "title": "T",
+            "type": "integer"
+          },
+          "u": {
+            "description": "Cell centre across the image, 0 at the left edge.",
+            "title": "U",
+            "type": "number"
+          },
+          "v": {
+            "description": "Cell centre down the image, 0 at the top edge.",
+            "title": "V",
+            "type": "number"
+          }
+        },
+        "required": [
+          "u",
+          "v",
+          "t"
+        ],
+        "title": "Step",
+        "type": "object"
+      },
       "StepKind": {
         "enum": [
           "ban",
@@ -5220,6 +6073,68 @@
           "ban"
         ],
         "title": "SuggestionAction",
+        "type": "string"
+      },
+      "Take": {
+        "description": "One objective of the game.",
+        "properties": {
+          "dragon": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DragonKind"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The kind of a dragon; else null."
+          },
+          "kind": {
+            "$ref": "#/components/schemas/TakeKind",
+            "description": "What was taken; the three grubs are one row each."
+          },
+          "lane": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Lane"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The lane of a turret or inhibitor; else null."
+          },
+          "t": {
+            "description": "Game clock in seconds.",
+            "title": "T",
+            "type": "integer"
+          },
+          "who": {
+            "$ref": "#/components/schemas/StepWho",
+            "description": "Who took it: team or opponent."
+          }
+        },
+        "required": [
+          "t",
+          "who",
+          "kind",
+          "lane",
+          "dragon"
+        ],
+        "title": "Take",
+        "type": "object"
+      },
+      "TakeKind": {
+        "enum": [
+          "dragon",
+          "grubs",
+          "herald",
+          "baron",
+          "atakhan",
+          "tower",
+          "inhibitor"
+        ],
+        "title": "TakeKind",
         "type": "string"
       },
       "TeamChampion": {
@@ -5515,7 +6430,7 @@
           },
           "trait": {
             "$ref": "#/components/schemas/TraitKey",
-            "description": "vision_per_min: vision score per minute; wards_cleared_per_min: wards cleared per minute; damage_share: share of the team's damage to champions (0 to 1); cs_per_min_15: creeps per minute at 15:00; cs_diff_N, xp_diff_N, gold_diff_N: creeps, experience and net worth minus the lane opponent's at minute N (10, 15, 20). `test` is trait_<trait> in /api/accuracy: it repeats when the player's value in one event ranks the same at his next event beyond his win share."
+            "description": "vision_per_min: vision score per minute; wards_cleared_per_min: wards cleared per minute; damage_share: share of all damage the team dealt (0 to 1); cs_per_min_15: creeps per minute at 15:00; cs_diff_N, xp_diff_N, gold_diff_N: creeps, experience and net worth minus the lane opponent's at minute N (10, 15, 20). `test` is trait_<trait> in /api/accuracy: it repeats when the player's value in one event ranks the same at his next event beyond his win share."
           },
           "value": {
             "description": "The player's mean over `played.count` games in scope, 3 decimals.",
@@ -5950,6 +6865,36 @@
           "event_range"
         ],
         "title": "WindowKind",
+        "type": "string"
+      },
+      "WonShare": {
+        "description": "Games won out of the games of one kind.",
+        "properties": {
+          "when": {
+            "$ref": "#/components/schemas/WonWhen",
+            "description": "ahead_15 and behind_15: the gold lead at 15:00; under_25, from_25_to_35 and over_35: the length of the game in minutes."
+          },
+          "won": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = games won; total = the team's games of the kind."
+          }
+        },
+        "required": [
+          "when",
+          "won"
+        ],
+        "title": "WonShare",
+        "type": "object"
+      },
+      "WonWhen": {
+        "enum": [
+          "ahead_15",
+          "behind_15",
+          "under_25",
+          "from_25_to_35",
+          "over_35"
+        ],
+        "title": "WonWhen",
         "type": "string"
       }
     }
@@ -6753,6 +7698,88 @@
           }
         },
         "summary": "Check that the data is loaded",
+        "tags": [
+          "data"
+        ]
+      }
+    },
+    "/api/planned": {
+      "get": {
+        "description": "Decision: who is the next opponent to prepare for?\n\nMatches on the calendar with at least one team of /api/teams, soonest first; empty when none is planned.",
+        "operationId": "planned",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PlannedMatch"
+                  },
+                  "title": "Response Planned",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Planned matches, soonest first."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "unauthorized": {
+                    "value": {
+                      "code": "unauthorized",
+                      "params": {}
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "LOL_DRAFT_PASSWORD is set and HTTP Basic is missing or wrong"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "rate_limited": {
+                    "value": {
+                      "code": "rate_limited",
+                      "params": {}
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "more than the rate limit (1200 requests a minute by default) from one client"
+          }
+        },
+        "summary": "List the matches still to be played",
         "tags": [
           "data"
         ]
@@ -8915,17 +9942,17 @@
     },
     "/api/teams/{team}/maps/{kind}": {
       "get": {
-        "description": "Decision: where to ward, contest and pressure on the map against this team.\n\nSpots per map cell on a 20 x 20 grid of the map image, every cell with a spot, beside every team-game of its own leagues in the window. With `phase` the cells count only the spots of that part of the game; `phases` and `minutes` are the same in every phase. A ward map counts only the games outside 2026-01 to 2026-06 (undercounted placements): `team_games` counts them, `no_data_games` the rest.",
+        "description": "Decision: where to ward, contest and pressure on the map against this team.\n\nSpots per map cell of the map image, every cell with a spot, beside every team-game of its own leagues in the window. With `phase` the cells count only the spots of that part of the game; `phases` and `minutes` are the same in every phase. A ward map counts only the games outside 2026-01 to 2026-06 (undercounted placements): `team_games` counts them, `no_data_games` the rest. `jungler`: where the jungler stands, one place every 15 s outside the base.",
         "operationId": "maps",
         "parameters": [
           {
-            "description": "wards, kills or deaths.",
+            "description": "wards, kills, deaths or jungler.",
             "in": "path",
             "name": "kind",
             "required": true,
             "schema": {
               "$ref": "#/components/schemas/MapKind",
-              "description": "wards, kills or deaths."
+              "description": "wards, kills, deaths or jungler."
             }
           },
           {
@@ -9119,7 +10146,197 @@
             "description": "more than the rate limit (1200 requests a minute by default) from one client"
           }
         },
-        "summary": "Show where one team's wards, kills or deaths fall",
+        "summary": "Show where one team's wards, kills, deaths or jungler are",
+        "tags": [
+          "team"
+        ]
+      }
+    },
+    "/api/teams/{team}/matches/{series}/{game_number}": {
+      "get": {
+        "description": "Decision: how did this game go, and where was it won?\n\n`series` is the `key` of a /history row and `game_number` one of its games. The final score of the ten players, the gold lead by minute, every objective with its time, the kills and where the players went. Places are rounded to a coarse grid of the map. A game without in-game detail has the score only. An unknown key or game: 404.",
+        "operationId": "one_game",
+        "parameters": [
+          {
+            "description": "Team name slug from /api/teams, e.g. example-esports. Unknown: 404.",
+            "in": "path",
+            "name": "team",
+            "required": true,
+            "schema": {
+              "description": "Team name slug from /api/teams, e.g. example-esports. Unknown: 404.",
+              "examples": [
+                "example-esports"
+              ],
+              "maxLength": 40,
+              "title": "Team",
+              "type": "string"
+            }
+          },
+          {
+            "description": "A series key from /history, `date-team-team`.",
+            "in": "path",
+            "name": "series",
+            "required": true,
+            "schema": {
+              "description": "A series key from /history, `date-team-team`.",
+              "examples": [
+                "2026-03-12-example-esports-sample-gaming"
+              ],
+              "maxLength": 80,
+              "title": "Series",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Game of the series, 1-5.",
+            "in": "path",
+            "name": "game_number",
+            "required": true,
+            "schema": {
+              "description": "Game of the series, 1-5.",
+              "maximum": 5,
+              "minimum": 1,
+              "title": "Game Number",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OneGameOut"
+                }
+              }
+            },
+            "description": "The game."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "unauthorized": {
+                    "value": {
+                      "code": "unauthorized",
+                      "params": {}
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "LOL_DRAFT_PASSWORD is set and HTTP Basic is missing or wrong"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "no_games_in_window": {
+                    "value": {
+                      "code": "no_games_in_window",
+                      "params": {
+                        "game_number": 5,
+                        "team": "team-slug",
+                        "window": "2026"
+                      }
+                    }
+                  },
+                  "no_round_detail": {
+                    "value": {
+                      "code": "no_round_detail",
+                      "params": {
+                        "feature": "objectives",
+                        "team": "team-slug",
+                        "window": "2026"
+                      }
+                    }
+                  },
+                  "team_not_found": {
+                    "value": {
+                      "code": "team_not_found",
+                      "params": {
+                        "team": "team-slug"
+                      }
+                    }
+                  },
+                  "window_not_found": {
+                    "value": {
+                      "code": "window_not_found",
+                      "params": {
+                        "window": "2026"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "unknown team or window, or nothing stored for it (`no_games_in_window`: the cut that emptied the answer is named: `side`, `game_number`, `opponent` or `phase` when sent; `no_round_detail`: the team has games in the window but none with in-game detail, as objectives, economy, items and the maps need)."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "invalid_opponent": {
+                    "value": {
+                      "code": "invalid_opponent",
+                      "params": {
+                        "reason": "no_games_in_window",
+                        "team": "team-slug",
+                        "window": "2026"
+                      }
+                    }
+                  },
+                  "invalid_request": {
+                    "value": {
+                      "code": "invalid_request",
+                      "params": {
+                        "field": "team",
+                        "reason": "string_too_long"
+                      }
+                    }
+                  },
+                  "same_team": {
+                    "value": {
+                      "code": "same_team",
+                      "params": {
+                        "team": "team-slug"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "both game_number and side, a filter the route cannot apply (`invalid_request`, params field, reason `filter_not_applicable`), the opponent is the team (`same_team`), an opponent without games in the window (`invalid_opponent`, params team, window, reason), or a value over its length limit"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "rate_limited": {
+                    "value": {
+                      "code": "rate_limited",
+                      "params": {}
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "more than the rate limit (1200 requests a minute by default) from one client"
+          }
+        },
+        "summary": "Show one game: score, gold, objectives and the map",
         "tags": [
           "team"
         ]

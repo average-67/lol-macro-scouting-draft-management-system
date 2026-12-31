@@ -89,6 +89,7 @@ GETS = [
     "/api/accuracy",
     "/api/champions/Aatrox/lane-counters",
     "/api/teams/beta/forecast?opponent=alpha-esports",
+    "/api/planned",
     "/api/players",
     "/api/champions/presence",
     "/api/teams/alpha-esports/filters",
@@ -103,7 +104,7 @@ GETS = [
 def test_the_walk_covers_every_route() -> None:
     asked = {url.partition("?")[0] for url in GETS}
     for path, methods in contract()["paths"].items():
-        if "get" not in methods or "/replay/" in path:
+        if "get" not in methods or "/replay/" in path or "/matches/" in path:
             continue
         pattern = re.sub(r"\{[^}]+\}", "[^/]+", path)
         assert any(re.fullmatch(pattern, url) for url in asked), path

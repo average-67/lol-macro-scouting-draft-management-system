@@ -9,6 +9,7 @@ from lol_draft.schemas.catalog import (
     ChampionEntry,
     FiltersOut,
     HealthOut,
+    PlannedMatch,
     PlayerPlacesOut,
     TeamEntry,
 )
@@ -42,6 +43,17 @@ def router() -> APIRouter:
     )
     def teams(data: Data) -> list[TeamEntry]:
         return data.catalog.teams
+
+    @r.get(
+        "/planned",
+        summary="List the matches still to be played",
+        description="Decision: who is the next opponent to prepare for?\n\n"
+        "Matches on the calendar with at least one team of /api/teams, soonest first; empty "
+        "when none is planned.",
+        response_description="Planned matches, soonest first.",
+    )
+    def planned(data: Data) -> list[PlannedMatch]:
+        return data.catalog.planned()
 
     @r.get(
         "/players",

@@ -63,6 +63,15 @@ player_games = Table(
     Column("started_at", DateTime(timezone=True)),
     Column("win", Boolean),
     Column("detail", Boolean),
+    Column("kills", Integer),
+    Column("deaths", Integer),
+    Column("assists", Integer),
+    Column("team_kills", Integer),
+    Column("cs", Integer),
+    Column("gold", Integer),
+    Column("damage", Integer),
+    Column("damage_taken", Integer),
+    Column("enemy_half", Double),
 )
 
 team_games = Table(
@@ -91,6 +100,7 @@ team_games = Table(
     Column("wards_cleared", Integer),
     Column("vision_score", Double),
     Column("jungle_top_start", Boolean),
+    Column("first_blood_at", Integer),
 )
 
 teams = Table(
@@ -131,6 +141,7 @@ takes = Table(
     Column("team", String),
     Column("player", String),
     Column("lane", String),
+    Column("dragon", String),
 )
 
 ward_places = Table(
@@ -191,6 +202,74 @@ level_ups = Table(
     Column("player", String),
     Column("level", Integer),
     Column("t", Integer),
+)
+
+tactics = Table(
+    "tactics",
+    metadata,
+    Column("game", Integer),
+    Column("team", String),
+    Column("invaded", Boolean),
+    Column("lane_swap", Boolean),
+    Column("late_moments", Integer),
+    Column("late_together", Integer),
+)
+
+barons = Table(
+    "barons",
+    metadata,
+    Column("game", Integer),
+    Column("team", String),
+    Column("barons", Integer),
+    Column("buildings", Integer),
+    Column("gold", Integer),
+)
+
+assist_pairs = Table(
+    "assist_pairs",
+    metadata,
+    Column("game", Integer),
+    Column("team", String),
+    Column("killer", String),
+    Column("assister", String),
+    Column("kills", Integer),
+)
+
+kills = Table(
+    "kills",
+    metadata,
+    Column("game", Integer),
+    Column("t", Integer),
+    Column("team", String),
+    Column("killer", String),
+    Column("victim", String),
+    Column("assisters", ARRAY(String)),
+    Column("x", Double),
+    Column("y", Double),
+    Column("lane", String),
+)
+
+movement = Table(
+    "movement",
+    metadata,
+    Column("game", Integer),
+    Column("team", String),
+    Column("player", String),
+    Column("t", Integer),
+    Column("x", Double),
+    Column("y", Double),
+)
+
+planned = Table(
+    "planned",
+    metadata,
+    Column("started_at", DateTime(timezone=True)),
+    Column("league", String),
+    Column("team_1", String),
+    Column("team_1_name", String),
+    Column("team_2", String),
+    Column("team_2_name", String),
+    Column("best_of", Integer),
 )
 
 versions = Table(

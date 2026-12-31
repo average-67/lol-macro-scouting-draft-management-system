@@ -8,6 +8,14 @@ from lol_draft.schemas.enums import GameResult, HistoryHow, Role, Side
 
 TEAM = "Team name slug from /api/teams, e.g. example-esports. Unknown: 404."
 Team = Annotated[str, PathParam(max_length=40, description=TEAM, examples=["example-esports"])]
+SeriesKey = Annotated[
+    str,
+    PathParam(
+        max_length=80,
+        description="A series key from /history, `date-team-team`.",
+        examples=["2026-03-12-example-esports-sample-gaming"],
+    ),
+]
 Opponent = Annotated[
     str,
     Query(

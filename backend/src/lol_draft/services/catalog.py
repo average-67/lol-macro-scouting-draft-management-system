@@ -1,5 +1,6 @@
 import re
 from collections import Counter
+from datetime import UTC, datetime
 from functools import cached_property
 from typing import TYPE_CHECKING
 
@@ -11,6 +12,7 @@ from lol_draft.dao.reads.games import (
     champion_presence,
     games,
     latest_event,
+    planned_matches,
     player_places,
     tracked_teams,
 )
@@ -18,6 +20,8 @@ from lol_draft.schemas.catalog import (
     ChampionEntry,
     FiltersOut,
     HealthOut,
+    PlannedMatch,
+    PlannedTeam,
     PlayerPlacesOut,
     TeamEntry,
     ValueGames,
@@ -82,6 +86,19 @@ class Catalog:
     @cached_property
     def teams(self) -> list[TeamEntry]:
         return team_entries(self._store, self._logos)
+
+    def planned(self) -> list[PlannedMatch]:
+        now = datetime.now(UTC)
+        return [
+            PlannedMatch(
+                starts_at=m["started_at"],
+                league=m["league"],
+                teams=[PlannedTeam(slug=m[t], name=m[f"{t}_name"]) for t in ("team_1", "team_2")],
+                best_of=m["best_of"],
+            )
+            for m in planned_matches(self._store)
+            if m["started_at"] > now and self.slugs & {m["team_1"], m["team_2"]}
+        ]
 
     @cached_property
     def places(self) -> PlayerPlacesOut:

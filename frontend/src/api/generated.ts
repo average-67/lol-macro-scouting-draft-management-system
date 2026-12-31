@@ -312,6 +312,18 @@ export interface AnswersLeft {
   team: string;
 }
 
+/**
+ * How often one player of the lineup helps another to a kill.
+ */
+export interface AssistPair {
+  /** Who helped. */
+  assister: string;
+  /** Who got the kill. */
+  killer: string;
+  /** count = kills with this help; total = the killer's kills in these games. */
+  kills: Share;
+}
+
 export type BanImpactCode = typeof BanImpactCode[keyof typeof BanImpactCode];
 
 
@@ -332,6 +344,34 @@ export interface BanImpact {
   kind?: AccuracyKind;
   /** count = games they won; total = their games where it was in the pool and banned by neither team and not locked by an earlier game of the series. */
   open: Share;
+}
+
+/**
+ * One share of the team beside the league's.
+ */
+export interface Compared {
+  /** The same over the same leagues' games the team did not play, both sides. */
+  league: Share;
+  /** The team's count over its chances in scope. */
+  team: Share;
+}
+
+/**
+ * What the team gets out of a Baron.
+ */
+export interface Barons {
+  /** Barons the team took in scope. */
+  barons: number;
+  /** Turrets and inhibitors taken within 180 s of a Baron, per Baron; null under 2 Barons. */
+  buildings_per_baron: number | null;
+  /** count = games with a Baron; total = games. */
+  games: Compared;
+  /** Gold earned while the buff lasted, per Baron; null under 2 Barons. */
+  gold_per_baron: number | null;
+  /** The same over the same leagues' games the team did not play; null under 2. */
+  league_buildings_per_baron: number | null;
+  /** The same over the same leagues' games the team did not play; null under 2. */
+  league_gold_per_baron: number | null;
 }
 
 export type BestOf = typeof BestOf[keyof typeof BestOf];
@@ -881,6 +921,19 @@ export interface Coverage {
   total: number;
 }
 
+export type DragonKind = typeof DragonKind[keyof typeof DragonKind];
+
+
+export const DragonKind = {
+  infernal: 'infernal',
+  mountain: 'mountain',
+  ocean: 'ocean',
+  cloud: 'cloud',
+  hextech: 'hextech',
+  chemtech: 'chemtech',
+  elder: 'elder',
+} as const;
+
 /**
  * The dragons the team took of all dragons in its games, beside the league's.
  */
@@ -889,6 +942,16 @@ export interface DragonShare {
   dragons: Share;
   /** The same over the same leagues' games the team did not play, both sides. */
   league: Share;
+}
+
+/**
+ * Games in which the team took four elemental dragons.
+ */
+export interface DragonSoul {
+  /** count = games with the soul; total = games. */
+  reached: Compared;
+  /** count = games won; total = games with the soul. */
+  won: Share;
 }
 
 export type FirstThing = typeof FirstThing[keyof typeof FirstThing];
@@ -912,6 +975,41 @@ export interface EarlyGoal {
   first: FirstThing;
   /** True when the team took it first in this game. */
   happened: boolean;
+}
+
+export type Lane = typeof Lane[keyof typeof Lane];
+
+
+export const Lane = {
+  top: 'top',
+  mid: 'mid',
+  bot: 'bot',
+} as const;
+
+/**
+ * The jungler's kills in one lane.
+ */
+export interface LaneKills {
+  /** count = kills in the lane; total = kills in the three lanes. A kill in the river or the jungle is in neither. */
+  kills: Compared;
+  /** top, mid or bot. */
+  lane: Lane;
+}
+
+/**
+ * What the team does on the map before 14:00.
+ */
+export interface EarlyJungle {
+  /** The team's games in scope. */
+  games: number;
+  /** count = games in which a player stood in the enemy jungle before its camps came (1:30, from 2026 on 0:55); total = games. */
+  invaded: Compared;
+  /** Kills before 14:00 the jungler made or helped with, top to bot. A record, never a forecast. */
+  jungler_kills: LaneKills[];
+  /** count = games with two or more players top and at most one bot from 1:40 to 3:00; total = games with a known setup. */
+  lane_swapped: Compared;
+  /** count = scuttle crabs they took before 14:00; total = those of both teams. */
+  scuttles: Compared;
 }
 
 /**
@@ -1000,6 +1098,27 @@ export interface RoleLane {
   role: Role;
 }
 
+export type WonWhen = typeof WonWhen[keyof typeof WonWhen];
+
+
+export const WonWhen = {
+  ahead_15: 'ahead_15',
+  behind_15: 'behind_15',
+  under_25: 'under_25',
+  from_25_to_35: 'from_25_to_35',
+  over_35: 'over_35',
+} as const;
+
+/**
+ * Games won out of the games of one kind.
+ */
+export interface WonShare {
+  /** ahead_15 and behind_15: the gold lead at 15:00; under_25, from_25_to_35 and over_35: the length of the game in minutes. */
+  when: WonWhen;
+  /** count = games won; total = the team's games of the kind. */
+  won: Share;
+}
+
 /**
  * Gold at 15, lane gold, creep score. The same leagues: those of the team's own games.
  */
@@ -1020,6 +1139,8 @@ export interface EconomyOut {
   roles: RoleLane[];
   /** The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. */
   window: Window;
+  /** Games won by the lead at 15:00 and by game length, in the order of `when`: a record, never a forecast. Empty with `player` or `role`. */
+  won_when: WonShare[];
 }
 
 /**
@@ -1179,6 +1300,18 @@ export interface FiltersOut {
   seasons: ValueGames[];
   /** The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. */
   window: Window;
+}
+
+/**
+ * The first kill of the game: how often the team got it, when, and what came of it.
+ */
+export interface FirstBlood {
+  /** Median game clock (seconds) when they got it; null under 2. */
+  clock_s: number | null;
+  /** count = first kills of the game; total = games. */
+  took: Compared;
+  /** count = games won; total = games with the first kill. */
+  won: Share;
 }
 
 /**
@@ -1630,6 +1763,22 @@ export interface ItemPair {
 }
 
 /**
+ * An item bought second, third or fourth.
+ */
+export interface LaterItem {
+  /** Median game clock (seconds) of the purchase; null under 2 games. */
+  clock_s: number | null;
+  /** Data Dragon item id, e.g. 3078: the file name of img/item/{icon}.png. */
+  icon: number;
+  /** Item name as the game spells it, e.g. "Trinity Force". */
+  item: string;
+  /** 2, 3 or 4: which finished item of the game it was. */
+  place: number;
+  /** count = games it is counted in; total = the base named. */
+  rate: Share;
+}
+
+/**
  * A small rune that left an item in the inventory.
  */
 export interface RuneSeen {
@@ -1655,6 +1804,8 @@ export interface PlayerItems {
   first_items: ItemCount[];
   /** First two finished items, most games first (ties by name), top 3. */
   first_two: ItemPair[];
+  /** The second, third and fourth finished item: per place the top 3, most games first (ties by name); total = games with that many finished items. */
+  later: LaterItem[];
   /** The same over the players in the role in the same leagues' games the team did not play, also games with no finished item. */
   league_first_item_by_12: Share;
   /** The same over the players in the role in the same leagues' games the team did not play; null under 2 such games. */
@@ -1692,6 +1843,24 @@ export interface Jungle {
 }
 
 /**
+ * One kill of the game.
+ */
+export interface Kill {
+  /** Who got it; null for a turret, minions or monsters. */
+  killer: string | null;
+  /** Game clock in seconds. */
+  t: number;
+  /** Cell centre across the image, 0 at the left edge. */
+  u: number;
+  /** Cell centre down the image, 0 at the top edge. */
+  v: number;
+  /** Who died. */
+  victim: string;
+  /** Whose kill it is: team or opponent. */
+  who: StepWho;
+}
+
+/**
  * The champions expected to be stronger in lane at 15:00 than one champion, by 250+ gold.
  *
  * `test` is lane_flag: how often the flagged champion led its lane at 15:00 in later games.
@@ -1703,6 +1872,16 @@ export interface LaneCounters {
   role: Role;
   /** Biggest expected lead first, ties by name. */
   stronger: LaneCounter[];
+}
+
+/**
+ * The gold lead at one minute.
+ */
+export interface LeadPoint {
+  /** The team's gold minus the opponent's. */
+  gold_lead: number;
+  /** Minute of the game. */
+  minute: number;
 }
 
 /**
@@ -1917,6 +2096,7 @@ export const MapKind = {
   wards: 'wards',
   kills: 'kills',
   deaths: 'deaths',
+  jungler: 'jungler',
 } as const;
 
 /**
@@ -2144,6 +2324,19 @@ export interface MatchupOut {
   window: Window;
 }
 
+export type NumberKey = typeof NumberKey[keyof typeof NumberKey];
+
+
+export const NumberKey = {
+  kills: 'kills',
+  deaths: 'deaths',
+  assists: 'assists',
+  gold_per_min: 'gold_per_min',
+  kill_share: 'kill_share',
+  damage_taken_per_min: 'damage_taken_per_min',
+  enemy_half: 'enemy_half',
+} as const;
+
 /**
  * One lane turret: how often and when they took it, and lost their own.
  */
@@ -2206,8 +2399,16 @@ export interface WardsCleared {
  * The same leagues: those of the team's own games.
  */
 export interface ObjectivesOut {
+  /** What follows a Baron. */
+  barons: Barons;
   /** The dragons they took of all dragons. */
   dragon_share: DragonShare;
+  /** The dragon soul: reached, and games won with it. */
+  dragon_soul: DragonSoul;
+  /** Level 1, scuttles and the jungler's kills by lane, before 14:00. */
+  early_jungle: EarlyJungle;
+  /** The first kill of the game. */
+  first_blood: FirstBlood;
   /** Per jungle champion of the team, most games first (ties by name): the time of its first scuttle or grub kill. */
   first_clears: FirstClear[];
   /** A herald, grubs or dragon by 9:00. */
@@ -2222,6 +2423,8 @@ export interface ObjectivesOut {
   games: number;
   /** Where the jungler starts, against the league (the whole window: null with side, and with no game of a known start). */
   jungle?: Jungle | null;
+  /** From 20:00 on, every 15 s with four or more players away from the base: count = moments they stood as one group; total = all such moments. */
+  late_grouping: Compared;
   /** The nine lane turrets, top1 to bot3. */
   turrets: Turret[];
   /** Vision score per minute. */
@@ -2232,6 +2435,159 @@ export interface ObjectivesOut {
   wards_cleared: WardsCleared;
   /** The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. */
   window: Window;
+}
+
+/**
+ * Where a player stood.
+ */
+export interface Step {
+  /** Game clock in seconds. */
+  t: number;
+  /** Cell centre across the image, 0 at the left edge. */
+  u: number;
+  /** Cell centre down the image, 0 at the top edge. */
+  v: number;
+}
+
+/**
+ * Where one player went, a place every 15 s; none while dead.
+ */
+export interface Path {
+  /** Player name, as in `seats`. */
+  name: string;
+  /** The places in time order. */
+  steps: Step[];
+  /** team or opponent. */
+  who: StepWho;
+}
+
+/**
+ * One player of the game with the final score.
+ */
+export interface Seat {
+  /** Assists. */
+  assists: number;
+  /** The champion played. */
+  champion: string;
+  /** Creeps, lane and jungle; null without the number. */
+  cs: number | null;
+  /** All damage dealt, minions and turrets included; null without in-game detail. */
+  damage: number | null;
+  /** Deaths. */
+  deaths: number;
+  /** Gold earned; null without the number. */
+  gold: number | null;
+  /** Kills. */
+  kills: number;
+  /** Player name as the data gives it. */
+  name: string;
+  /** The role; null when none could be voted. */
+  role: Role | null;
+  /** Vision score; null without in-game detail. */
+  vision: number | null;
+  /** team or opponent. */
+  who: StepWho;
+}
+
+export type TakeKind = typeof TakeKind[keyof typeof TakeKind];
+
+
+export const TakeKind = {
+  dragon: 'dragon',
+  grubs: 'grubs',
+  herald: 'herald',
+  baron: 'baron',
+  atakhan: 'atakhan',
+  tower: 'tower',
+  inhibitor: 'inhibitor',
+} as const;
+
+/**
+ * One objective of the game.
+ */
+export interface Take {
+  /** The kind of a dragon; else null. */
+  dragon: DragonKind | null;
+  /** What was taken; the three grubs are one row each. */
+  kind: TakeKind;
+  /** The lane of a turret or inhibitor; else null. */
+  lane: Lane | null;
+  /** Game clock in seconds. */
+  t: number;
+  /** Who took it: team or opponent. */
+  who: StepWho;
+}
+
+/**
+ * One game of a series: the score, the gold, the objectives and the map.
+ */
+export interface OneGameOut {
+  /** Whether the game has in-game detail; false: `seats` only, the lists below are empty. */
+  detail: boolean;
+  /** The kills in time order. */
+  fights: Kill[];
+  /** Place in the series, 1-5. */
+  game_number: number;
+  /** The gold lead by minute. */
+  gold: LeadPoint[];
+  /** Cells per side of the map image the places are rounded to. */
+  grid: number;
+  /** The series, the `date-team-team` key of /history. */
+  key: string;
+  /** count = the team's kills; total = kills of both teams. */
+  kills: Share;
+  /** Length of the game in seconds. */
+  length_s: number;
+  /** The opponent's team slug. */
+  opponent: string;
+  /** Where the ten players went. */
+  paths: Path[];
+  /** Ten players: the team top to support, the opponent. */
+  seats: Seat[];
+  /** The team's side. */
+  side: Side;
+  /** The objectives in time order. */
+  takes: Take[];
+  /** Whether the team won. */
+  won: boolean;
+}
+
+/**
+ * One team of a planned match.
+ */
+export interface PlannedTeam {
+  /** Display name. */
+  name: string;
+  /** Name slug; it is in /api/teams only when the app follows it. */
+  slug: string;
+}
+
+/**
+ * A match on the calendar that is not played yet.
+ */
+export interface PlannedMatch {
+  /** Games at most in the series; null when not known. */
+  best_of: number | null;
+  /** The league, e.g. "LEC". */
+  league: string;
+  /** Planned start, UTC. */
+  starts_at: string;
+  /** The two teams. */
+  teams: PlannedTeam[];
+}
+
+/**
+ * One plain number of the player, beside the league in the role.
+ */
+export interface PlayerNumber {
+  /** His games with the number. */
+  games: number;
+  /** The mean over the window's players in the role in games the team did not play, 3 decimals. */
+  league: number;
+  /** kills, deaths, assists: per game; gold_per_min and damage_taken_per_min: per minute; kill_share: the team's kills he made or helped with (0 to 1); enemy_half: his time on the enemy half of the map (0 to 1). */
+  number: NumberKey;
+  /** His mean over `games`, 3 decimals. */
+  value: number;
 }
 
 export type PoolSource = typeof PoolSource[keyof typeof PoolSource];
@@ -2274,7 +2630,7 @@ export interface Trait {
   rank: number;
   /** Players in the role with 8+ games of the measure. */
   ranked: number;
-  /** vision_per_min: vision score per minute; wards_cleared_per_min: wards cleared per minute; damage_share: share of the team's damage to champions (0 to 1); cs_per_min_15: creeps per minute at 15:00; cs_diff_N, xp_diff_N, gold_diff_N: creeps, experience and net worth minus the lane opponent's at minute N (10, 15, 20). `test` is trait_<trait> in /api/accuracy: it repeats when the player's value in one event ranks the same at his next event beyond his win share. */
+  /** vision_per_min: vision score per minute; wards_cleared_per_min: wards cleared per minute; damage_share: share of all damage the team dealt (0 to 1); cs_per_min_15: creeps per minute at 15:00; cs_diff_N, xp_diff_N, gold_diff_N: creeps, experience and net worth minus the lane opponent's at minute N (10, 15, 20). `test` is trait_<trait> in /api/accuracy: it repeats when the player's value in one event ranks the same at his next event beyond his win share. */
   trait: TraitKey;
   /** The player's mean over `played.count` games in scope, 3 decimals. */
   value: number;
@@ -2292,6 +2648,8 @@ export interface Player {
   levels?: LevelClock[];
   /** Player name as the data gives it. */
   name: string;
+  /** Plain numbers in the order of `number`, a record and never a forecast; empty for players outside the lineup, and a number with no game is left out. */
+  numbers?: PlayerNumber[];
   /** count = the games he played for the team, in any role (one he was listed for and sat out is left out); total = the team's games. */
   played: Share;
   /** The player's role; null when none could be voted. */
@@ -2330,17 +2688,37 @@ export interface PlayerPlacesOut {
 }
 
 /**
+ * How long one player has been in the team's games of the scope.
+ */
+export interface Stay {
+  /** Date of his first game for the team in scope, YYYY-MM-DD. */
+  first: string;
+  /** count = his games; total = the team's games. */
+  games: Share;
+  /** Date of his last one, YYYY-MM-DD. */
+  last: string;
+  /** Player name as the data gives it. */
+  name: string;
+  /** The role he played most. */
+  role: Role;
+}
+
+/**
  * The team's lineup: per role the player of its latest game in scope, with pools.
  */
 export interface PlayersOut {
   /** Players of the team's last five games who are not in the lineup, by name. */
   also_played: Player[];
+  /** Who helps whom to a kill, for every two players of the lineup with one. Empty with `player`, `role` or `champion`. */
+  assists: AssistPair[];
   /** The event of the team's latest game in scope. Null with `player`, `role` or `champion`: the cut cannot narrow it. */
   event: string | null;
   /** The team's games in the window, all of them: side, game_number and opponent do not cut it. Print it as the header count. */
   games: number;
   /** One per role, top to support. */
   players: Player[];
+  /** Everyone who played for the team in scope, top to support, the latest first. Empty with `player`, `role` or `champion`. */
+  roster: Stay[];
   /** The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. */
   window: Window;
 }
@@ -3730,6 +4108,171 @@ export function useHealth<TData = Awaited<ReturnType<typeof health>>, TError = E
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getHealthQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type plannedResponse200 = {
+  data: PlannedMatch[]
+  status: 200
+}
+
+export type plannedResponse401 = {
+  data: ErrorOut
+  status: 401
+}
+
+export type plannedResponse404 = {
+  data: ErrorOut
+  status: 404
+}
+
+export type plannedResponse422 = {
+  data: ErrorOut
+  status: 422
+}
+
+export type plannedResponse429 = {
+  data: ErrorOut
+  status: 429
+}
+
+export type plannedResponseSuccess = (plannedResponse200) & {
+  headers: Headers;
+};
+export type plannedResponseError = (plannedResponse401 | plannedResponse404 | plannedResponse422 | plannedResponse429) & {
+  headers: Headers;
+};
+
+export type plannedResponse = (plannedResponseSuccess | plannedResponseError)
+
+export const getPlannedUrl = () => {
+
+
+
+
+  return `/api/planned`
+}
+
+/**
+ * Decision: who is the next opponent to prepare for?
+ *
+ * Matches on the calendar with at least one team of /api/teams, soonest first; empty when none is planned.
+ * @summary List the matches still to be played
+ */
+export const planned = async ( options?: RequestInit): Promise<plannedResponse> => {
+
+  const res = await fetch(getPlannedUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: plannedResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as plannedResponse
+}
+
+
+
+
+
+export const getPlannedQueryKey = () => {
+    return [
+    `/api/planned`
+    ] as const;
+    }
+
+
+export const getPlannedQueryOptions = <TData = Awaited<ReturnType<typeof planned>>, TError = ErrorOut>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof planned>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getPlannedQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof planned>>> = ({ signal }) => planned({ signal, ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof planned>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type PlannedQueryResult = NonNullable<Awaited<ReturnType<typeof planned>>>
+export type PlannedQueryError = ErrorOut
+
+
+/**
+ * Decision: who is the next opponent to prepare for?
+ *
+ * Matches on the calendar with at least one team of /api/teams, soonest first; empty when none is planned.
+ * @summary List the matches still to be played
+ */
+export function usePlanned<TData = Awaited<ReturnType<typeof planned>>, TError = ErrorOut>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof planned>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof planned>>,
+          TError,
+          Awaited<ReturnType<typeof planned>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Decision: who is the next opponent to prepare for?
+ *
+ * Matches on the calendar with at least one team of /api/teams, soonest first; empty when none is planned.
+ * @summary List the matches still to be played
+ */
+export function usePlanned<TData = Awaited<ReturnType<typeof planned>>, TError = ErrorOut>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof planned>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof planned>>,
+          TError,
+          Awaited<ReturnType<typeof planned>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Decision: who is the next opponent to prepare for?
+ *
+ * Matches on the calendar with at least one team of /api/teams, soonest first; empty when none is planned.
+ * @summary List the matches still to be played
+ */
+export function usePlanned<TData = Awaited<ReturnType<typeof planned>>, TError = ErrorOut>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof planned>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Decision: who is the next opponent to prepare for?
+ *
+ * Matches on the calendar with at least one team of /api/teams, soonest first; empty when none is planned.
+ * @summary List the matches still to be played
+ */
+export function usePlanned<TData = Awaited<ReturnType<typeof planned>>, TError = ErrorOut>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof planned>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getPlannedQueryOptions(options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -5762,8 +6305,8 @@ export const getMapsUrl = (team: string,
 /**
  * Decision: where to ward, contest and pressure on the map against this team.
  *
- * Spots per map cell on a 20 x 20 grid of the map image, every cell with a spot, beside every team-game of its own leagues in the window. With `phase` the cells count only the spots of that part of the game; `phases` and `minutes` are the same in every phase. A ward map counts only the games outside 2026-01 to 2026-06 (undercounted placements): `team_games` counts them, `no_data_games` the rest.
- * @summary Show where one team's wards, kills or deaths fall
+ * Spots per map cell of the map image, every cell with a spot, beside every team-game of its own leagues in the window. With `phase` the cells count only the spots of that part of the game; `phases` and `minutes` are the same in every phase. A ward map counts only the games outside 2026-01 to 2026-06 (undercounted placements): `team_games` counts them, `no_data_games` the rest. `jungler`: where the jungler stands, one place every 15 s outside the base.
+ * @summary Show where one team's wards, kills, deaths or jungler are
  */
 export const maps = async (team: string,
     kind: MapKind,
@@ -5825,8 +6368,8 @@ export type MapsQueryError = ErrorOut
 /**
  * Decision: where to ward, contest and pressure on the map against this team.
  *
- * Spots per map cell on a 20 x 20 grid of the map image, every cell with a spot, beside every team-game of its own leagues in the window. With `phase` the cells count only the spots of that part of the game; `phases` and `minutes` are the same in every phase. A ward map counts only the games outside 2026-01 to 2026-06 (undercounted placements): `team_games` counts them, `no_data_games` the rest.
- * @summary Show where one team's wards, kills or deaths fall
+ * Spots per map cell of the map image, every cell with a spot, beside every team-game of its own leagues in the window. With `phase` the cells count only the spots of that part of the game; `phases` and `minutes` are the same in every phase. A ward map counts only the games outside 2026-01 to 2026-06 (undercounted placements): `team_games` counts them, `no_data_games` the rest. `jungler`: where the jungler stands, one place every 15 s outside the base.
+ * @summary Show where one team's wards, kills, deaths or jungler are
  */
 export function useMaps<TData = Awaited<ReturnType<typeof maps>>, TError = ErrorOut>(
  team: string,
@@ -5843,8 +6386,8 @@ export function useMaps<TData = Awaited<ReturnType<typeof maps>>, TError = Error
 /**
  * Decision: where to ward, contest and pressure on the map against this team.
  *
- * Spots per map cell on a 20 x 20 grid of the map image, every cell with a spot, beside every team-game of its own leagues in the window. With `phase` the cells count only the spots of that part of the game; `phases` and `minutes` are the same in every phase. A ward map counts only the games outside 2026-01 to 2026-06 (undercounted placements): `team_games` counts them, `no_data_games` the rest.
- * @summary Show where one team's wards, kills or deaths fall
+ * Spots per map cell of the map image, every cell with a spot, beside every team-game of its own leagues in the window. With `phase` the cells count only the spots of that part of the game; `phases` and `minutes` are the same in every phase. A ward map counts only the games outside 2026-01 to 2026-06 (undercounted placements): `team_games` counts them, `no_data_games` the rest. `jungler`: where the jungler stands, one place every 15 s outside the base.
+ * @summary Show where one team's wards, kills, deaths or jungler are
  */
 export function useMaps<TData = Awaited<ReturnType<typeof maps>>, TError = ErrorOut>(
  team: string,
@@ -5861,8 +6404,8 @@ export function useMaps<TData = Awaited<ReturnType<typeof maps>>, TError = Error
 /**
  * Decision: where to ward, contest and pressure on the map against this team.
  *
- * Spots per map cell on a 20 x 20 grid of the map image, every cell with a spot, beside every team-game of its own leagues in the window. With `phase` the cells count only the spots of that part of the game; `phases` and `minutes` are the same in every phase. A ward map counts only the games outside 2026-01 to 2026-06 (undercounted placements): `team_games` counts them, `no_data_games` the rest.
- * @summary Show where one team's wards, kills or deaths fall
+ * Spots per map cell of the map image, every cell with a spot, beside every team-game of its own leagues in the window. With `phase` the cells count only the spots of that part of the game; `phases` and `minutes` are the same in every phase. A ward map counts only the games outside 2026-01 to 2026-06 (undercounted placements): `team_games` counts them, `no_data_games` the rest. `jungler`: where the jungler stands, one place every 15 s outside the base.
+ * @summary Show where one team's wards, kills, deaths or jungler are
  */
 export function useMaps<TData = Awaited<ReturnType<typeof maps>>, TError = ErrorOut>(
  team: string,
@@ -5873,8 +6416,8 @@ export function useMaps<TData = Awaited<ReturnType<typeof maps>>, TError = Error
 /**
  * Decision: where to ward, contest and pressure on the map against this team.
  *
- * Spots per map cell on a 20 x 20 grid of the map image, every cell with a spot, beside every team-game of its own leagues in the window. With `phase` the cells count only the spots of that part of the game; `phases` and `minutes` are the same in every phase. A ward map counts only the games outside 2026-01 to 2026-06 (undercounted placements): `team_games` counts them, `no_data_games` the rest.
- * @summary Show where one team's wards, kills or deaths fall
+ * Spots per map cell of the map image, every cell with a spot, beside every team-game of its own leagues in the window. With `phase` the cells count only the spots of that part of the game; `phases` and `minutes` are the same in every phase. A ward map counts only the games outside 2026-01 to 2026-06 (undercounted placements): `team_games` counts them, `no_data_games` the rest. `jungler`: where the jungler stands, one place every 15 s outside the base.
+ * @summary Show where one team's wards, kills, deaths or jungler are
  */
 export function useMaps<TData = Awaited<ReturnType<typeof maps>>, TError = ErrorOut>(
  team: string,
@@ -5884,6 +6427,187 @@ export function useMaps<TData = Awaited<ReturnType<typeof maps>>, TError = Error
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getMapsQueryOptions(team,kind,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type oneGameResponse200 = {
+  data: OneGameOut
+  status: 200
+}
+
+export type oneGameResponse401 = {
+  data: ErrorOut
+  status: 401
+}
+
+export type oneGameResponse404 = {
+  data: ErrorOut
+  status: 404
+}
+
+export type oneGameResponse422 = {
+  data: ErrorOut
+  status: 422
+}
+
+export type oneGameResponse429 = {
+  data: ErrorOut
+  status: 429
+}
+
+export type oneGameResponseSuccess = (oneGameResponse200) & {
+  headers: Headers;
+};
+export type oneGameResponseError = (oneGameResponse401 | oneGameResponse404 | oneGameResponse422 | oneGameResponse429) & {
+  headers: Headers;
+};
+
+export type oneGameResponse = (oneGameResponseSuccess | oneGameResponseError)
+
+export const getOneGameUrl = (team: string,
+    series: string,
+    gameNumber: number,) => {
+
+
+
+
+  return `/api/teams/${encodeURIComponent(String(team))}/matches/${encodeURIComponent(String(series))}/${encodeURIComponent(String(gameNumber))}`
+}
+
+/**
+ * Decision: how did this game go, and where was it won?
+ *
+ * `series` is the `key` of a /history row and `game_number` one of its games. The final score of the ten players, the gold lead by minute, every objective with its time, the kills and where the players went. Places are rounded to a coarse grid of the map. A game without in-game detail has the score only. An unknown key or game: 404.
+ * @summary Show one game: score, gold, objectives and the map
+ */
+export const oneGame = async (team: string,
+    series: string,
+    gameNumber: number, options?: RequestInit): Promise<oneGameResponse> => {
+
+  const res = await fetch(getOneGameUrl(team,series,gameNumber),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: oneGameResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as oneGameResponse
+}
+
+
+
+
+
+export const getOneGameQueryKey = (team: string,
+    series: string,
+    gameNumber: number,) => {
+    return [
+    `/api/teams/${team}/matches/${series}/${gameNumber}`
+    ] as const;
+    }
+
+
+export const getOneGameQueryOptions = <TData = Awaited<ReturnType<typeof oneGame>>, TError = ErrorOut>(team: string,
+    series: string,
+    gameNumber: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof oneGame>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getOneGameQueryKey(team,series,gameNumber);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof oneGame>>> = ({ signal }) => oneGame(team,series,gameNumber, { signal, ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: team !== null && team !== undefined && series !== null && series !== undefined && gameNumber !== null && gameNumber !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof oneGame>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type OneGameQueryResult = NonNullable<Awaited<ReturnType<typeof oneGame>>>
+export type OneGameQueryError = ErrorOut
+
+
+/**
+ * Decision: how did this game go, and where was it won?
+ *
+ * `series` is the `key` of a /history row and `game_number` one of its games. The final score of the ten players, the gold lead by minute, every objective with its time, the kills and where the players went. Places are rounded to a coarse grid of the map. A game without in-game detail has the score only. An unknown key or game: 404.
+ * @summary Show one game: score, gold, objectives and the map
+ */
+export function useOneGame<TData = Awaited<ReturnType<typeof oneGame>>, TError = ErrorOut>(
+ team: string,
+    series: string,
+    gameNumber: number, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof oneGame>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof oneGame>>,
+          TError,
+          Awaited<ReturnType<typeof oneGame>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Decision: how did this game go, and where was it won?
+ *
+ * `series` is the `key` of a /history row and `game_number` one of its games. The final score of the ten players, the gold lead by minute, every objective with its time, the kills and where the players went. Places are rounded to a coarse grid of the map. A game without in-game detail has the score only. An unknown key or game: 404.
+ * @summary Show one game: score, gold, objectives and the map
+ */
+export function useOneGame<TData = Awaited<ReturnType<typeof oneGame>>, TError = ErrorOut>(
+ team: string,
+    series: string,
+    gameNumber: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof oneGame>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof oneGame>>,
+          TError,
+          Awaited<ReturnType<typeof oneGame>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Decision: how did this game go, and where was it won?
+ *
+ * `series` is the `key` of a /history row and `game_number` one of its games. The final score of the ten players, the gold lead by minute, every objective with its time, the kills and where the players went. Places are rounded to a coarse grid of the map. A game without in-game detail has the score only. An unknown key or game: 404.
+ * @summary Show one game: score, gold, objectives and the map
+ */
+export function useOneGame<TData = Awaited<ReturnType<typeof oneGame>>, TError = ErrorOut>(
+ team: string,
+    series: string,
+    gameNumber: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof oneGame>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Decision: how did this game go, and where was it won?
+ *
+ * `series` is the `key` of a /history row and `game_number` one of its games. The final score of the ten players, the gold lead by minute, every objective with its time, the kills and where the players went. Places are rounded to a coarse grid of the map. A game without in-game detail has the score only. An unknown key or game: 404.
+ * @summary Show one game: score, gold, objectives and the map
+ */
+export function useOneGame<TData = Awaited<ReturnType<typeof oneGame>>, TError = ErrorOut>(
+ team: string,
+    series: string,
+    gameNumber: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof oneGame>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getOneGameQueryOptions(team,series,gameNumber,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

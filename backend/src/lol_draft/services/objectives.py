@@ -4,6 +4,7 @@ from typing import TYPE_CHECKING, Any
 
 from lol_draft.core.evidence import Share
 from lol_draft.core.maps import (
+    LANING_END,
     VISION_KINDS,
     VISION_SECONDS,
     blue_view,
@@ -29,7 +30,7 @@ from lol_draft.schemas.objectives import (
     VisionBefore,
     WardsCleared,
 )
-from lol_draft.services import jungle
+from lol_draft.services import jungle, macro
 from lol_draft.services.inhibitors import first_inhibitor
 from lol_draft.services.rows import latest_home, league_rows
 
@@ -60,7 +61,6 @@ CLOCKED = {
 
 EPIC_BY = 540
 
-PLATE_FALL = 840
 OUTER = {
     "top",
     "mid",
@@ -72,7 +72,7 @@ OUTER = {
 
 
 def outer_plates(plates: list[str] | None) -> int:
-    return sum(e.split(":")[0] in OUTER and int(e.split(":")[1]) < PLATE_FALL for e in plates or [])
+    return sum(e.split(":")[0] in OUTER and int(e.split(":")[1]) < LANING_END for e in plates or [])
 
 
 def _ratio(top: float | None, bottom: float | None) -> float | None:
@@ -352,4 +352,9 @@ def build(store: Store, team: str, window: str, part: Part = WHOLE) -> Objective
         wards_cleared=wards_cleared(s.mine, event, total),
         vision_before=vision_before(store, s.mine),
         jungle=jungle.build(store, team, window) if part == WHOLE else None,
+        early_jungle=macro.early_jungle(store, s.mine, s.league),
+        first_blood=macro.first_blood(s.mine, s.league),
+        dragon_soul=macro.dragon_soul(store, s.mine, s.league),
+        barons=macro.baron_use(store, s.mine, s.league),
+        late_grouping=macro.late_grouping(store, s.mine, s.league),
     )

@@ -16,7 +16,7 @@ from lol_draft.api.deps import (
     SidePartFilter,
     TeamFilters,
 )
-from lol_draft.api.params import Gone, Team
+from lol_draft.api.params import Gone, SeriesKey, Team
 from lol_draft.api.policy import Filters, Matchup
 from lol_draft.api.responses import problem
 from lol_draft.core.errors import NotFound
@@ -33,6 +33,7 @@ from lol_draft.schemas.lines import LinesOut
 from lol_draft.schemas.maps import MapOut
 from lol_draft.schemas.matchup import MatchupOut
 from lol_draft.schemas.objectives import ObjectivesOut
+from lol_draft.schemas.one_game import OneGameOut
 from lol_draft.schemas.players import PlayersOut
 from lol_draft.schemas.replay import ReplayOut
 from lol_draft.schemas.sheet import SheetOut
@@ -198,18 +199,19 @@ def router() -> APIRouter:
 
     @r.get(
         "/maps/{kind}",
-        summary="Show where one team's wards, kills or deaths fall",
+        summary="Show where one team's wards, kills, deaths or jungler are",
         description="Decision: where to ward, contest and pressure on the map against this "
         "team.\n\n"
-        "Spots per map cell on a 20 x 20 grid of the map image, every cell with a spot, beside "
+        "Spots per map cell of the map image, every cell with a spot, beside "
         "every team-game of its own leagues in the window. "
         "With `phase` the cells count only the spots of that part of the game; `phases` and "
         "`minutes` are the same in every phase. A ward map counts only the games outside 2026-01 "
-        "to 2026-06 (undercounted placements): `team_games` counts them, `no_data_games` the rest.",
+        "to 2026-06 (undercounted placements): `team_games` counts them, `no_data_games` the rest. "
+        "`jungler`: where the jungler stands, one place every 15 s outside the base.",
         response_description="The map layer.",
     )
     def maps(
-        kind: Annotated[MapKind, Path(description="wards, kills or deaths.")],
+        kind: Annotated[MapKind, Path(description="wards, kills, deaths or jungler.")],
         f: DetailFilters,
         data: Data,
         phase: Annotated[
@@ -338,6 +340,31 @@ def _record_routes(r: APIRouter) -> None:
         return history_service.cut(out, history_service.Cut(*found))
 
     @r.get(
+        "/matches/{series}/{game_number}",
+        summary="Show one game: score, gold, objectives and the map",
+        description="Decision: how did this game go, and where was it won?\n\n"
+        "`series` is the `key` of a /history row and `game_number` one of its games. The final "
+        "score of the ten players, the gold lead by minute, every objective with its time, the "
+        "kills and where the players went. Places are rounded to a coarse grid of the map. A "
+        "game without in-game detail has the score only. An unknown key or game: 404.",
+        response_description="The game.",
+    )
+    def one_game(
+        team: Team,
+        policy: Policy,
+        data: Data,
+        series: SeriesKey,
+        game_number: Annotated[int, Path(ge=1, le=5, description="Game of the series, 1-5.")],
+    ) -> OneGameOut:
+        policy.team(team)
+        found = data.answers.game(team, series, game_number)
+        if found is None:
+            raise NotFound(
+                ErrorCode.no_games_in_window, team=team, series=series, game_number=game_number
+            )
+        return found
+
+    @r.get(
         "/replay/{series}",
         summary="Replay one series' drafts against the board's call",
         description="Decision: would the board have named what this team took, step by step?\n\n"
@@ -352,14 +379,7 @@ def _record_routes(r: APIRouter) -> None:
         team: Team,
         policy: Policy,
         data: Data,
-        series: Annotated[
-            str,
-            Path(
-                max_length=80,
-                description="A series key from /history, `date-team-team`.",
-                examples=["2026-03-12-example-esports-sample-gaming"],
-            ),
-        ],
+        series: SeriesKey,
     ) -> ReplayOut:
         policy.team(team)
         found = data.replays.find(team, series)

@@ -3,7 +3,7 @@ from pydantic import Field
 from lol_draft.core.evidence import Share
 from lol_draft.schemas.base import Out
 from lol_draft.schemas.common import LevelClock
-from lol_draft.schemas.enums import AccuracyKind, Role
+from lol_draft.schemas.enums import AccuracyKind, Role, WonWhen
 from lol_draft.schemas.window import Windowed
 
 
@@ -116,6 +116,16 @@ class PlayerLine(Out):
     )
 
 
+class WonShare(Out):
+    """Games won out of the games of one kind."""
+
+    when: WonWhen = Field(
+        description="ahead_15 and behind_15: the gold lead at 15:00; under_25, from_25_to_35 and "
+        "over_35: the length of the game in minutes."
+    )
+    won: Share = Field(description="count = games won; total = the team's games of the kind.")
+
+
 class EconomyOut(Windowed):
     """Gold at 15, lane gold, creep score. The same leagues: those of the team's own games."""
 
@@ -134,6 +144,10 @@ class EconomyOut(Windowed):
     control_wards: ControlWards | None = Field(
         description="Control Wards bought per minute. Null with `player` or `role`: the cut "
         "cannot narrow it."
+    )
+    won_when: list[WonShare] = Field(
+        description="Games won by the lead at 15:00 and by game length, in the order of `when`: "
+        "a record, never a forecast. Empty with `player` or `role`."
     )
     roles: list[RoleLane] = Field(description="One per role, top to support.")
     players: list[PlayerLine] = Field(description="One per role with games, top to support.")

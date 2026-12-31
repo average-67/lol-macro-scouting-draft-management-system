@@ -84,6 +84,12 @@ def player_places(store: Store) -> dict[str, Row]:
 
 
 @kept
+def planned_matches(store: Store) -> list[Row]:
+    c = t.planned.c
+    return store.dicts(select(t.planned).order_by(c.started_at, c.team_1))
+
+
+@kept
 def champion_names(store: Store) -> list[str]:
     champion = t.draft.c.champion
     query = select(champion).distinct().where(champion.is_not(None), store.in_scope(t.draft))

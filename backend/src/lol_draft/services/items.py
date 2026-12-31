@@ -6,7 +6,15 @@ from lol_draft.core.evidence import Share
 from lol_draft.core.order import ranked
 from lol_draft.core.samples import median_of
 from lol_draft.schemas.enums import Role
-from lol_draft.schemas.items import Item, ItemCount, ItemPair, ItemsOut, PlayerItems, RuneSeen
+from lol_draft.schemas.items import (
+    Item,
+    ItemCount,
+    ItemPair,
+    ItemsOut,
+    LaterItem,
+    PlayerItems,
+    RuneSeen,
+)
 from lol_draft.services.builds import build_rows, league_builds
 from lol_draft.services.players import current
 
@@ -20,6 +28,7 @@ type Row = dict[str, Any]
 
 FIRST_ITEM_BY = 720
 TOP = 3
+LATER = (2, 3, 4)
 
 
 def first_item_clock(rows: list[Row]) -> float | None:
@@ -56,6 +65,24 @@ def _first_two(rows: list[Row]) -> list[ItemPair]:
     ]
 
 
+def _later(rows: list[Row], place: int) -> list[LaterItem]:
+    clocks: dict[builds.Item, list[int]] = defaultdict(list)
+    for r in rows:
+        if len(r["items"]) >= place:
+            clocks[r["items"][place - 1]].append(r["item_clocks"][place - 1])
+    total = sum(map(len, clocks.values()))
+    return [
+        LaterItem(
+            item=name,
+            icon=icon,
+            rate=Share(count=n, total=total),
+            place=place,
+            clock_s=median_of(clocks[name, icon]),
+        )
+        for (name, icon), n in ranked(Counter({k: len(v) for k, v in clocks.items()}), TOP)
+    ]
+
+
 def _player(role: str, mine: list[Row], league: list[Row]) -> PlayerItems:
     runes = Counter(rune for r in mine for rune in r["runes"])
     return PlayerItems(
@@ -70,6 +97,7 @@ def _player(role: str, mine: list[Row], league: list[Row]) -> PlayerItems:
         league_first_item_by_12=first_item_by_12(league),
         first_items=first_of(mine, "items"),
         first_two=_first_two(mine),
+        later=[item for place in LATER for item in _later(mine, place)],
         boots=first_of(mine, "boots"),
         runes=[
             RuneSeen(rune=rune, seen=Share(count=n, total=len(mine))) for rune, n in ranked(runes)

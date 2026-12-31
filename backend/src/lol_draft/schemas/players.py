@@ -3,7 +3,7 @@ from pydantic import Field
 from lol_draft.core.evidence import Share
 from lol_draft.schemas.base import Out
 from lol_draft.schemas.common import LevelClock
-from lol_draft.schemas.enums import AccuracyKind, PoolSource, Role, TraitKey
+from lol_draft.schemas.enums import AccuracyKind, NumberKey, PoolSource, Role, TraitKey
 from lol_draft.schemas.window import Windowed
 
 
@@ -29,7 +29,7 @@ class Trait(Out):
 
     trait: TraitKey = Field(
         description="vision_per_min: vision score per minute; wards_cleared_per_min: wards "
-        "cleared per minute; damage_share: share of the team's damage to champions (0 to 1); "
+        "cleared per minute; damage_share: share of all damage the team dealt (0 to 1); "
         "cs_per_min_15: creeps per minute at 15:00; cs_diff_N, xp_diff_N, gold_diff_N: creeps, "
         "experience and net worth minus the lane opponent's at minute N (10, 15, 20). `test` is "
         "trait_<trait> in /api/accuracy: it repeats when the player's value in one event "
@@ -57,6 +57,42 @@ class Trait(Out):
     )
 
 
+class PlayerNumber(Out):
+    """One plain number of the player, beside the league in the role."""
+
+    number: NumberKey = Field(
+        description="kills, deaths, assists: per game; gold_per_min and damage_taken_per_min: per "
+        "minute; kill_share: the team's kills he made or helped with (0 to 1); enemy_half: his "
+        "time on the enemy half of the map (0 to 1)."
+    )
+    value: float = Field(description="His mean over `games`, 3 decimals.")
+    league: float = Field(
+        description="The mean over the window's players in the role in games the team did not "
+        "play, 3 decimals."
+    )
+    games: int = Field(description="His games with the number.")
+
+
+class AssistPair(Out):
+    """How often one player of the lineup helps another to a kill."""
+
+    killer: str = Field(description="Who got the kill.")
+    assister: str = Field(description="Who helped.")
+    kills: Share = Field(
+        description="count = kills with this help; total = the killer's kills in these games."
+    )
+
+
+class Stay(Out):
+    """How long one player has been in the team's games of the scope."""
+
+    name: str = Field(description="Player name as the data gives it.")
+    role: Role = Field(description="The role he played most.")
+    first: str = Field(description="Date of his first game for the team in scope, YYYY-MM-DD.")
+    last: str = Field(description="Date of his last one, YYYY-MM-DD.")
+    games: Share = Field(description="count = his games; total = the team's games.")
+
+
 class Player(Out):
     """One player of the team, with their champion pool in scope."""
 
@@ -78,6 +114,11 @@ class Player(Out):
         default=[],
         description="The player's measures, in the order of `trait`; empty for players outside "
         "the lineup or without a role, and a measure with no game is left out.",
+    )
+    numbers: list[PlayerNumber] = Field(
+        default=[],
+        description="Plain numbers in the order of `number`, a record and never a forecast; "
+        "empty for players outside the lineup, and a number with no game is left out.",
     )
     levels: list[LevelClock] = Field(
         default=[],
@@ -104,4 +145,12 @@ class PlayersOut(Windowed):
     event: str | None = Field(
         description="The event of the team's latest game in scope. Null with `player`, `role` or "
         "`champion`: the cut cannot narrow it."
+    )
+    assists: list[AssistPair] = Field(
+        description="Who helps whom to a kill, for every two players of the lineup with one. "
+        "Empty with `player`, `role` or `champion`."
+    )
+    roster: list[Stay] = Field(
+        description="Everyone who played for the team in scope, top to support, the latest "
+        "first. Empty with `player`, `role` or `champion`."
     )

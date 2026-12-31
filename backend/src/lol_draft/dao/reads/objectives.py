@@ -77,9 +77,13 @@ def vision_events(store: Store) -> tuple[dict[TeamGame, list[Take]], dict[TeamGa
 
 
 @kept
-def gold_leads(store: Store) -> dict[TeamGame, dict[int, float]]:
+def gold_leads(store: Store, minutes: tuple[int, ...]) -> dict[TeamGame, dict[int, float]]:
     c = t.gold_leads.c
-    query = select(c.game, c.team, c.minute, c.gold_lead).order_by(c.game, c.team, c.minute)
+    query = (
+        select(c.game, c.team, c.minute, c.gold_lead)
+        .where(c.minute.in_(minutes))
+        .order_by(c.game, c.team, c.minute)
+    )
     out: dict[TeamGame, dict[int, float]] = defaultdict(dict)
     for game, team, minute, lead in store.rows(query):
         out[game, team][minute] = lead
