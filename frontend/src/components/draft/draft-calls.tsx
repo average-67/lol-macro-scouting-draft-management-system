@@ -36,6 +36,8 @@ function takenTips({ champion, team, league }: BucketRow, game: number): HalfTip
   ]
 }
 
+const SIDE_ROOM = 'nth-2:px-9 last:px-9'
+
 type FearlessStripProps = { rows: BucketRow[]; of?: string }
 
 export function FearlessStrip({ rows, of }: FearlessStripProps) {
@@ -60,7 +62,7 @@ export function FearlessStrip({ rows, of }: FearlessStripProps) {
               Champion
             </th>
             {games.map((g) => (
-              <th key={g} scope="col" className={cn('px-2 last:pr-9', beside && 'nth-2:pl-9')}>
+              <th key={g} scope="col" className={cn('px-2', beside && SIDE_ROOM)}>
                 Game {g}
               </th>
             ))}
@@ -84,8 +86,8 @@ export function FearlessStrip({ rows, of }: FearlessStripProps) {
                     tabIndex={0}
                     {...tipOn(cellCard(tips))}
                     className={cn(
-                      'group/pair relative h-14 border-t px-0.5 last:pr-9 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
-                      beside && 'nth-2:pl-9',
+                      'group/pair relative h-14 border-t px-0.5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
+                      beside && SIDE_ROOM,
                     )}
                   >
                     {live(own) ? (
