@@ -47,9 +47,3 @@ export const numberOf = (s: Share, unit: string = APP.unit) => ({
   sample: xOfN(s, unit),
   ...(isSmall(s) && { few: true }),
 })
-
-export const sumShares = (parts: Share[]): Share =>
-  parts.reduce((a, p) => ({ count: a.count + p.count, total: a.total + p.total }), {
-    count: 0,
-    total: 0,
-  })

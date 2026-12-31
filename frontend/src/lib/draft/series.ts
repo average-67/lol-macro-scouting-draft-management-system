@@ -165,7 +165,7 @@ export function seriesLine(state: SeriesStatus, name: (s: string) => string) {
     : `Game ${state.game_number}/${state.best_of}: ${score}`
 }
 
-export type PoolTable = {
+type PoolTable = {
   team: string
   players: { player: string; games: Record<number, Share> }[]
 }

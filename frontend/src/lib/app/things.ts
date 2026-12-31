@@ -7,7 +7,7 @@ export type Picture = {
   tint?: string
 }
 export type Use = 'swing' | 'shoot' | 'lift'
-export type Drawn = {
+type Drawn = {
   size: readonly [width: number, height: number]
   grip: readonly [x: number, y: number]
   use: Use

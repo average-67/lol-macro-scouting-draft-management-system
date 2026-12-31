@@ -38,7 +38,7 @@ export const isPage = (v: unknown): v is PageName =>
 
 export const BANS_FIRST = 'bans-first'
 
-export type Use = 'needs' | 'uses'
+type Use = 'needs' | 'uses'
 export const USES: Partial<Record<PageName | 'start', { vs: Use }>> = {
   draft: { vs: 'needs' },
   matchup: { vs: 'needs' },

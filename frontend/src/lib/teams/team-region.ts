@@ -1,7 +1,7 @@
 import type { Place } from './team-info'
 
 export const REGIONS = ['Americas', 'EMEA', 'Korea', 'China', 'Pacific'] as const
-export type Region = (typeof REGIONS)[number]
+type Region = (typeof REGIONS)[number]
 
 export const TOP_LEAGUES = ['LCK', 'LPL', 'LEC', 'LCS', 'CBLOL', 'LCP'] as const
 

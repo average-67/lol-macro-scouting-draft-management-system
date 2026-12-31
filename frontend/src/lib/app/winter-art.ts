@@ -2,7 +2,7 @@ export const CELL = 3
 export const FINE = 2
 
 export type Fills = Record<string, string>
-export type Part = { ink: string; d: string }
+type Part = { ink: string; d: string }
 
 export const shade = (of: string, by = 38) => `color-mix(in oklab, ${of} ${100 - by}%, #2a1f5c)`
 export const light = (of: string, by = 48) => `color-mix(in oklab, ${of} ${100 - by}%, white)`
