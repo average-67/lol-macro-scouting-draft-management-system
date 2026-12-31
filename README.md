@@ -8,7 +8,7 @@
 
 On games it had not seen, the real ban was among our five names in 59% of steps (2,618/4,429). The league's five most banned champions got 41% (1,811/4,429).
 
-![Beat the forecast: your call, our call and what the team took](docs/img/2026-12-28-lookout-forecast.png)
+![Beat the forecast: your call, our call and what the team took](docs/img/2026-12-31-lookout-forecast.png)
 
 Built for the Cloud9 x JetBrains Hackathon 2026, Category 2. Its sister app for VALORANT is [Vantage](https://github.com/average-67/vantage).
 
@@ -25,7 +25,7 @@ Built for the Cloud9 x JetBrains Hackathon 2026, Category 2. Its sister app for 
 
 The last step is a one-page match report to print or share.
 
-![The report on one opponent](docs/img/2026-12-27-lookout-report.png)
+![The report on one opponent](docs/img/2026-12-31-lookout-report.png)
 
 ## How it works
 
