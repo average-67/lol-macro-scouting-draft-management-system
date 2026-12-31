@@ -1,10 +1,11 @@
 import { Status } from '@/components/page-head/page-head'
 import { GoLink } from '@/components/shared/layout/go'
 import { Bento, Tile } from '@/components/shared/layout/bento'
-import { Block, Seg } from '@/components/shared/layout/block'
+import { Block, Note, Seg } from '@/components/shared/layout/block'
 import { EmptyState } from '@/components/shared/layout/section'
 import { useLinks } from '@/hooks/address/use-links'
 import { useMatchPage } from '@/hooks/address/use-match-page'
+import type { Go } from '@/lib/nav/go'
 import { OurCalls } from './calls'
 import type { MatchParts } from './part'
 import { PARTS, tileOf } from './parts'
@@ -12,15 +13,22 @@ import { ChooseGame, Result } from './result'
 
 const ORDER: readonly (readonly [keyof MatchParts, string])[] = [
   ['draft', 'Picks and bans'],
+  ['map', 'Replay'],
   ['players', 'Players'],
   ['timeline', 'Timeline'],
-  ['map', 'Map'],
 ]
 
 const TABS = [
   ['match', 'What happened'],
   ['calls', 'What we called'],
 ] as const
+
+const NoReplay = ({ to }: { to?: Go }) => (
+  <Block mark={PARTS.map.mark} title="Replay">
+    <Note>No replay for this game.</Note>
+    {to && <GoLink go={to}>Open the newest match with one</GoLink>}
+  </Block>
+)
 
 export function MatchBody() {
   const { team, match, q, s, game, show, tab, open } = useMatchPage()
@@ -38,6 +46,8 @@ export function MatchBody() {
         }
       />
     )
+  const newest =
+    q.data?.status === 200 ? q.data.data.matches.find((m) => m.games.some((g) => g.detail)) : null
   return (
     <>
       <Bento page="match-result">
@@ -58,6 +68,13 @@ export function MatchBody() {
         <Bento page="match">
           {ORDER.map(([id, title]) => {
             const { mark, span, lead, sub, ofGame, Body } = PARTS[id]
+            if (!game.detail && id === 'map')
+              return (
+                <Tile key={id} id={id} span={span}>
+                  <NoReplay to={newest ? links.match(newest.key) : undefined} />
+                </Tile>
+              )
+            if (!game.detail && id === 'timeline') return null
             return (
               <Tile key={id} id={id} span={span}>
                 <Block

@@ -2,10 +2,10 @@ import { expect, it } from 'vitest'
 import type { OneGameOut, Take } from '@/api/generated'
 import {
   deathsOf,
-  eventsOf,
   goldText,
   groupTakes,
   isDown,
+  playerAt,
   takeName,
 } from '@/components/match/game-facts'
 
@@ -15,6 +15,7 @@ const take = (t: number, who: Take['who'], kind: Take['kind'], more: Partial<Tak
   kind,
   lane: null,
   dragon: null,
+  name: null,
   ...more,
 })
 const sides = { team: 'red', opponent: 'blue' } as const
@@ -57,18 +58,36 @@ it('takes the turrets of a lane down from the outside, and inhibitors come back'
   expect(isDown(inhibitor, takes, sides, 1200)).toBe(false)
 })
 
-it('keeps a player off the map from a death to the next place, and orders the events', () => {
+it('counts a player up to the second and keeps the dead off the map until back', () => {
+  const kill = (t: number, who: string, killer: string | null, victim: string, more = {}) => ({
+    t,
+    who,
+    killer,
+    victim,
+    assists: [] as string[],
+    back_s: null,
+    ...more,
+  })
   const one = {
     fights: [
-      { t: 200, who: 'opponent', killer: null, victim: 'a' },
-      { t: 210, who: 'team', killer: 'a', victim: 'b' },
-      { t: 900, who: 'opponent', killer: 'b', victim: 'a' },
+      kill(200, 'opponent', null, 'a'),
+      kill(210, 'team', 'a', 'b', { assists: ['c'] }),
+      kill(900, 'opponent', 'b', 'a', { back_s: 40 }),
     ],
-    takes: [take(205, 'team', 'herald')],
+    levels: [{ t: 100, who: 'team', name: 'a', level: 3 }],
+    items: [{ t: 950, who: 'team', name: 'a', item: 'Boots', icon: 1 }],
   } as unknown as OneGameOut
   expect(deathsOf(one, 'team', 'a', [{ t: 195 }, { t: 225 }])).toEqual([
     [200, 225],
-    [900, Infinity],
+    [900, 940],
   ])
-  expect(eventsOf(one).map((e) => e.text)).toEqual(['a died', 'Herald', 'a killed b', 'b killed a'])
+  expect(playerAt(one, 'team', 'a', 910)).toMatchObject({
+    kills: 1,
+    deaths: 2,
+    assists: 0,
+    level: 3,
+    items: [],
+    back: 30,
+  })
+  expect(playerAt(one, 'team', 'c', 910)).toMatchObject({ assists: 1, level: 1, back: undefined })
 })

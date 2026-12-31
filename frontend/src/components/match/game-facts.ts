@@ -1,4 +1,4 @@
-import { type OneGameOut, StepWho, type Take, TakeKind } from '@/api/generated'
+import { type Kill, type OneGameOut, StepWho, type Take, TakeKind } from '@/api/generated'
 import type { GlyphName } from '@/lib/game/glyphs'
 import type { Tone } from '@/lib/game/tones'
 import type { Landmark, RiftSide } from '@/lib/map/rift'
@@ -74,30 +74,37 @@ export const TALLY: readonly (readonly [string, GlyphName, readonly TakeKind[]])
   ['Barons', 'baron', [TakeKind.baron]],
 ]
 
+export const killText = ({ killer, victim }: Pick<Kill, 'killer' | 'victim'>) =>
+  killer ? `${killer} killed ${victim}` : `${victim} died`
+
+const deathsBy = (one: OneGameOut, who: StepWho, name: string) =>
+  one.fights.filter((k) => k.who !== who && k.victim === name)
+
 export function deathsOf(one: OneGameOut, who: StepWho, name: string, steps: { t: number }[]) {
-  return one.fights
-    .filter((k) => k.who !== who && k.victim === name)
-    .map((k) => [k.t, steps.find((s) => s.t > k.t)?.t ?? Infinity] as const)
+  return deathsBy(one, who, name).map(
+    (k) =>
+      [
+        k.t,
+        k.back_s === null ? (steps.find((s) => s.t > k.t)?.t ?? Infinity) : k.t + k.back_s,
+      ] as const,
+  )
 }
 
-export type GameEvent = { key: string; t: number; who: StepWho; mark: GlyphName; text: string }
-
-export const eventsOf = (one: OneGameOut): GameEvent[] =>
-  [
-    ...one.fights.map((k, i) => ({
-      key: `kill${i}`,
-      t: k.t,
-      who: k.who,
-      mark: 'sword' as GlyphName,
-      text: k.killer ? `${k.killer} killed ${k.victim}` : `${k.victim} died`,
-    })),
-    ...one.takes.map((x, i) => ({
-      key: `take${i}`,
-      t: x.t,
-      who: x.who,
-      mark: TAKE_MARK[x.kind],
-      text: takeName(x),
-    })),
-  ].sort((a, b) => a.t - b.t)
+export function playerAt(one: OneGameOut, who: StepWho, name: string, t: number) {
+  const past = one.fights.filter((k) => k.t <= t)
+  const own = past.filter((k) => k.who === who)
+  const mine = <E extends { who: StepWho; name: string; t: number }>(events: E[]) =>
+    events.filter((e) => e.t <= t && e.who === who && e.name === name)
+  const died = deathsBy(one, who, name).findLast((k) => k.t <= t)
+  const back = died && died.back_s !== null ? died.t + died.back_s - t : undefined
+  return {
+    kills: own.filter((k) => k.killer === name).length,
+    deaths: past.filter((k) => k.who !== who && k.victim === name).length,
+    assists: own.filter((k) => k.assists.includes(name)).length,
+    level: mine(one.levels).at(-1)?.level ?? 1,
+    items: mine(one.items),
+    back: back !== undefined && back > 0 ? Math.ceil(back) : undefined,
+  }
+}
 
 export const timedNames = (takes: Take[]) => takes.map((x) => `${takeName(x)} at ${clock(x.t)}`)
