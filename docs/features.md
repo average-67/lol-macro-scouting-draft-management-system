@@ -56,6 +56,14 @@ What the API serves, what it dropped and what it never built. Numbers are held o
 | `/accuracy` row `fresh_picks` | Do series bring fresh picks later? | history | players with 20+ games: fresh picks in game 3 and later 618/3352 picks vs game 1 437/4554 (214 players); descriptive | `fresh_picks` |
 | `/teams/{team}/history` | What did this team play, and what happened when two teams met? | history | no number: a record, not a forecast; `?opponent=` is the head-to-head, and its `record` equals `/matchup` `head_to_head.games` | - |
 | `/teams/{team}/replay/{series}` | Would the board have named what this team took, step by step? | repeats | the draft lists' test: every step is the evaluation's own walk-forward step, and the replay's scored steps sum to `by_step` and to the `draft_lists` rows (`tests/integration/evaluate/test_replay.py`) | `draft_lists` |
+| `/teams/{team}/matches/{series}/{game_number}` | What happened in one game, minute by minute? | history | one game: score of the ten players, gold lead by minute, objectives with their times, kills, and where the players were every 15 seconds on a grid of 20 by 20; games without a timeline give the score only | - |
+| `/planned` | Who plays next? | history | the matches GRID has announced; no result, no forecast | - |
+| `/objectives` `first_blood`, `dragon_soul`, `barons`, `late_grouping` | What do the big moments bring? | history | x/n games beside the league, and the games won after each; buildings taken in the three minutes of a Baron; no test | - |
+| `/objectives` `early_jungle` | What does the jungler do before 14:00? | history | kills by lane, scuttle crabs, invades and lane swaps, x/n beside the league; no test | - |
+| `/maps/jungler` | Where is the jungler? | history | one place every 15 seconds outside the base, drawn from the team's own base; no test | - |
+| `/economy` `won_when` | When do they win? | history | games won when ahead or behind at 15:00, and by the length of the game; no test | - |
+| `/players` `numbers`, `assists`, `roster` | What are a player's numbers, who helps whom, and who played when? | history | means over x games beside the role in the league; kills with an assist, x/n kills; first and last game of everyone; no test | - |
+| `/items` `players[].later` | What are the second to fourth items, and when? | history | x/n games with the usual clock; no test | - |
 
 ## Removed
 

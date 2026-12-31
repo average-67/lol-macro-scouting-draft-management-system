@@ -62,3 +62,11 @@ GET {{host}}/api/teams/{{team}}/forecast?opponent={{opponent}}
   client.test("status", () => client.assert(response.status === 200));
   client.test("value", () => client.assert(response.body.bans.length > 0));
 %}
+
+### One game, minute by minute
+GET {{host}}/api/teams/cloud9/matches/2026-10-03-cloud9-lyon/1
+
+> {%
+  client.test("status", () => client.assert(response.status === 200));
+  client.test("value", () => client.assert(response.body.seats.length === 10));
+%}

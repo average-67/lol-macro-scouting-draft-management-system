@@ -68,7 +68,19 @@ Generated from the commit history with [git-cliff](https://git-cliff.org): `uvx 
 - **players:** Bigger player buttons, the name beside the picture (#167) (with Junie (Junie Lite, read-only review))
 - **start:** Open on the answer, and a page to beat our forecast (#169)
 - **winter:** A small pixel-anime snowman, with penguins (#170)
-- **filters:** One filter button everywhere, and filters stay on their page
+- **tables:** One look for every table (#171)
+- **serve:** Open the site to everyone, the password is optional (#172)
+- **ui:** One look for every widget, real links and a match page (#173) (with bury7)
+- **ingest:** Hold the teams of the starter data, with their Open Access games
+- **open-access:** Download only series of the starter teams on request
+- **ingest:** Add the other matches of opponents on request
+- **ingest:** A player's and a team's numbers for every minute
+- **database:** The app's own PostgreSQL database, with Alembic
+- **database:** A night job that loads only what GRID changed
+- **database:** One lock for all computers, the night job as an image
+- **forecast:** Bans by who bans first, and a score in any order (#175)
+- **api:** One game with score, gold, objectives and map, and the numbers no page showed
+- **frontend:** Everything the database holds is on a page
 
 ### Fixes
 
@@ -104,6 +116,10 @@ Generated from the commit history with [git-cliff](https://git-cliff.org): `uvx 
 - What the last review of security, speed and design found (#157) (with Claude Code)
 - **deploy:** The server stays inside the memory Railway gives it (#160) (with Claude Code)
 - **tips:** A bubble stays open after a tap (#168) (with Junie (Junie Lite, read-only review))
+- **ingest:** Count the tower plates that name a player
+- **ingest:** Right teams and players in both sources
+- **ingest:** Count Atakhan under each of its three names
+- **ingest:** Count the tower plates that name a player (#174)
 
 ### Docs
 
@@ -120,6 +136,7 @@ Generated from the commit history with [git-cliff](https://git-cliff.org): `uvx 
 - Shorter docs, one home per fact, and a new AI showcase (#104) (with Claude Code)
 - **showcase:** Publish the planted-bug test (#107) (with Claude Code)
 - The product under its own name (#141) (with Claude Code)
+- Our private database server may hold GRID data
 
 ### Code quality
 
@@ -137,6 +154,12 @@ Generated from the commit history with [git-cliff](https://git-cliff.org): `uvx 
 - **api:** The same names as the VALORANT app (#120) (with Claude Code)
 - **backend:** No problems left in Qodana (#135) (with Claude Code) (with Junie)
 - **backend:** Smaller modules in ingest and export (#139) (with Claude Code) (with Junie)
+- **database:** Tables hold what GRID sends, everything we count is a view
+- **database:** Grid_open_access_data_loading, a small image of its own for Railway
+- **database:** The nightly loading is called grid_loader
+- **ui:** Show shares as percents and draw the older widgets as cards (#176)
+- The app reads PostgreSQL, one folder per service
+- **backend:** The windows of the league agree with the games they hold (with Junie)
 
 ### Tooling
 
@@ -150,3 +173,4 @@ Generated from the commit history with [git-cliff](https://git-cliff.org): `uvx 
 - **deps:** Bump cross-spawn from 7.0.6 to 7.1.2 in /frontend (#133) (with dependabot[bot])
 - **deps:** Bump minimatch from 11.0.9 to 11.0.27 in /frontend (#134) (with dependabot[bot])
 - **changelog:** One line per pull request, each tool named once (#161) (with Junie (Junie Lite, read-only review))
+- Merge main into railway

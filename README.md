@@ -18,7 +18,10 @@ Built for the Cloud9 x JetBrains Hackathon 2026, Category 2. Its sister app for 
 - **What is still open in game 3?** The Fearless ledger of a series: comfort picks left per player, and the next ten likeliest.
 - **Who are they?** Each player's champions, items, levels and lane economy beside the league.
 - **How do they play the map?** Wards, kills, deaths, dragons, turrets and the jungler's start.
+- **What happened in that game?** Every match with its score, its gold lead, each objective and a map you can play back.
 - **How much can I trust this?** Every number shows the games behind it. The Accuracy page shows how often each call came true on games it had not seen, beside a plain guess.
+
+![One game on the map, with the score at that moment](docs/img/2026-12-31-lookout-map.png)
 
 The last step is a one-page match report to print or share.
 
