@@ -96,7 +96,7 @@ export function ComfortPools({ m, opponent, slugs }: Pair) {
   return (
     <Block
       mark="ban"
-      title={`Can bans empty ${opponent}'s comfort pools?`}
+      title={`Comfort pools of ${opponent}`}
       lead="Lit: still open. Players with one champion left or none come first."
       sub="A player's pool is their recent champions, weighted. Then how often a ban hit the pool in the games between them: a record, not a forecast. Champions marked as gone still count here."
       few="games"
@@ -129,7 +129,7 @@ type MeetingsProps = Omit<Pair, 'm'> & { h: NonNullable<MatchupOut['head_to_head
 export const Meetings = ({ h, team, opponent, slugs }: MeetingsProps) => (
   <Block
     mark="sword"
-    title="How did they do against each other?"
+    title="Head-to-head record"
     lead={`Games between the two in this window, from ${team}'s side.`}
     test={<Holds kind={h.kind ?? 'head_to_head'} />}
   >

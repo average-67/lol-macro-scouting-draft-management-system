@@ -7,7 +7,7 @@ desktopDark()
 
 test('loads for Cloud9', async ({ page }) => {
   const errors = await smoke(page, `${APP.teamPath}/champions`, 'Champions')
-  await expect(page.getByRole('heading', { level: 2, name: /^How do they play/ })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 2, name: / stats$/ })).toBeVisible()
   expect(errors).toEqual([])
 })
 

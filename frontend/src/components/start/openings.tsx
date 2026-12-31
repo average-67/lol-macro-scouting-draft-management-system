@@ -13,7 +13,7 @@ export function StartsBlock({ h }: { h: HabitsOut }) {
   return (
     <Block
       mark="nexus"
-      title="Which start do they take?"
+      title="Side and pick order"
       lead="Bar past the line: more often than the league. Dark part: games they lost."
       sub="Side and pick order at the start of each game, out of all their games."
     >
@@ -62,7 +62,7 @@ export function SwitchBlock({ h }: { h: HabitsOut }) {
   return (
     <Block
       mark="nexus"
-      title="Do they change sides in a series?"
+      title="Choice after a win or loss"
       lead="Their next game after a win and after a loss."
       sub="Out of their games after a win or a loss in the same series."
     >

@@ -66,7 +66,7 @@ function StartHero({ j }: { j?: Jungle }) {
   return (
     <Hero
       mark="camp"
-      title="Where does the jungler start?"
+      title="Jungle start"
       lead="Brighter: they start there more often."
       sub={`Where the jungler was at 1:35, out of games with a known start${j ? `, against ${j.split}` : ''}. Past games did not reliably predict later ones in our test: treat it as history.`}
       name={!known ? 'Too few games' : Math.abs(top - 50) < EVEN ? 'Either half' : half}
@@ -135,7 +135,7 @@ function FirstClears({ list, others }: FirstClearsProps) {
   return (
     <Block
       mark="jungle"
-      title={`How early is the first camp cleared${others ? ' on the others' : ''}?`}
+      title={`First camp timing${others ? ' on other champions' : ''}`}
       lead={`The quickest first, those under ${GREY_UNDER} games last. Press one to see how they play it.`}
       sub={`Median game clock of the first scuttle or grub kill. The first ${SHOWN} are the champions they play most in the jungle.`}
     >

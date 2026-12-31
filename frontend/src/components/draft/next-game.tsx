@@ -22,7 +22,7 @@ export function NextGame({ l, name }: NextGameProps) {
   return (
     <Block
       mark="sword"
-      title={`What will they pick in game ${l.state.game_number}?`}
+      title={`Likely picks in game ${l.state.game_number}`}
       test={<Holds kind="next_game_in_list" />}
       controls={
         banned.length > 0 && (

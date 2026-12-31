@@ -124,7 +124,7 @@ export function ChampionsBody({ c, team }: ChampionsBodyProps) {
       <Tile id="pool" span={12}>
         <Block
           mark="crown"
-          title="What do they play?"
+          title="Champion pool"
           lead="Press a champion to see it above and below."
           sub={`${unitCount(c.games)}. Under each name: how often they pick it.${flex.size > 0 ? ` Star: played in two roles or more, at least ${FLEX_GAMES} games in each.` : ''}`}
         >

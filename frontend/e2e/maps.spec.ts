@@ -45,7 +45,7 @@ test('the map controls select a side and event', async ({ page }) => {
 test('a new kind changes the card that is there', async ({ page }) => {
   const errors = watch(page)
   await open(page, `${APP.teamPath}/maps`)
-  const title = page.getByRole('heading', { name: /^Where are their/ })
+  const title = page.getByRole('heading', { name: /^Map of / })
   await expect(title).toHaveText(/control wards/)
   const card = await title.elementHandle()
   await page.getByRole('button', { name: 'Kills', exact: true }).click()

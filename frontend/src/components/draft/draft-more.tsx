@@ -78,7 +78,7 @@ export function DraftMore(props: DraftMoreProps) {
             <Tile id="shrink" span={12}>
               <Block
                 mark="crown"
-                title="How did the pools shrink?"
+                title="Comfort picks by game"
                 lead="Comfort picks open at the start of each game."
                 sub="Each player's pool champions: recent games, weighted."
               >
@@ -99,7 +99,7 @@ export function DraftMore(props: DraftMoreProps) {
           <Tile id="stand" span={12}>
             <Block
               mark="nexus"
-              title="How does the series stand?"
+              title="Series so far"
               lead="Sides and first picks so far."
               sub="The team that chooses the start takes the side or the pick order."
             >
@@ -139,7 +139,7 @@ function LaneView({ s, us, them }: DraftMoreProps) {
       <Tile id="answers" span={lanes.length > 0 ? 6 : 12}>
         <Block
           mark="sword"
-          title="Who answers each pick?"
+          title="Counter picks"
           test={<Holds kind="lane_flag" />}
           lead="Champions expected to lead that lane by 250 gold or more at 15:00."
           sub="From the lane gold of both champions in the role, and the games in which they met."
@@ -177,7 +177,7 @@ function StepView({ s, us, them, name, habits }: DraftMoreProps) {
       <Tile id="options" span={12}>
         <Block
           mark="sword"
-          title="What are all the options for this step?"
+          title="All options"
           test={open && <Holds kind={open.kind === 'pick' ? 'pick_in_list' : 'ban_in_list'} />}
           lead={
             w
@@ -211,7 +211,7 @@ function StepView({ s, us, them, name, habits }: DraftMoreProps) {
         <Tile id="win" span={6}>
           <Block
             mark="crown"
-            title="How did the win chance move?"
+            title="Win chance by step"
             lead={`The chance of ${name(us)} after each step.`}
             sub={
               b.win.draft_change.used

@@ -112,7 +112,7 @@ function Plan({ them, us, window, games }: PlanProps) {
   return (
     <Hero
       mark="crown"
-      title={`How to draft against ${name(them)}`}
+      title={`Draft plan vs ${name(them)}`}
       lead="From both teams' latest drafts."
       sub="Names to expect and names to have ready, not a promise: the badge opens its test on later games."
       name={

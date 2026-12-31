@@ -61,7 +61,7 @@ export function MatchupHero({ theirs, ...both }: MatchupHeroProps) {
   return (
     <Hero
       mark="crown"
-      title="Who is ahead?"
+      title="Win chance"
       lead="Games won this season, and the chance of one game between them."
       sub="From season records and ratings, not a promise: the badge opens its test on later games."
       name={s.word === 'edge' && s.favourite ? <TeamName slug={s.favourite} /> : name}

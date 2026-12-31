@@ -97,7 +97,7 @@ function Forecast() {
           <Tile id="series" span={4}>
             <LastMatches
               mark="nexus"
-              title="Which series?"
+              title="Past series"
               lead="Press a past series to call it."
               matches={list}
               open={series?.key}
