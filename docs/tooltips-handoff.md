@@ -28,8 +28,8 @@ The branch starts from `main`. Before the work, on a clean checkout, the type-ch
 ## See it
 
 1. Start the API in the repo root: `uv run lol-draft serve` (port 8100, needs a data file in `backend/data/`).
-2. In `frontend/`: `npm ci`, then `npm run dev`.
-3. Open `http://localhost:5173/design` and go to "Tooltips". It shows each type open in place and as something to point at, in the colours of the game and in the neutral ones. The switch at the top of that page shows few games and no games, and it has the switch for dark and light. The numbers there are made up; they are on that page only.
+1. In `frontend/`: `npm ci`, then `npm run dev`.
+1. Open `http://localhost:5173/design` and go to "Tooltips". It shows each type open in place and as something to point at, in the colours of the game and in the neutral ones. The switch at the top of that page shows few games and no games, and it has the switch for dark and light. The numbers there are made up; they are on that page only.
 
 ## How it works
 
@@ -106,12 +106,12 @@ The rules for the words and the look are in `docs/design.md` under "Tooltips". T
 
 The owner set them while looking at the new cards on the real pages. They win over the table at the end of this file.
 
-1. **A tooltip says what the page does not say.** It never draws again what is drawn under the pointer, and never only repeats the name and the number that stand there. A chart in a card is always a second picture: the parts behind the number, the run behind one step. Where the page knows nothing more, the tooltip is a small label with the samples, "40/47 games", or "2/13 series, 🏆 151 series" where the page prints both percents. Where nothing is left, nothing opens.
-2. **No brackets** in a tooltip.
-3. **The league is the trophy with its percent right beside the percent of the team**, "85% 🏆 71%". Never the word, never a row of its own. Another side ("the role", another region) stands there by its short name.
-4. **No gap in words.** No "14 points more than the league", no "0:32 faster", no "pts". The two numbers say it.
-5. **A calm head.** The title on the left and the number on the right of one line, the samples on the line under it. In a row the sample of the team stands behind both percents: "63% 🏆 70% 76/120 rounds".
-6. **One tooltip, one thing.** It speaks for the thing under the pointer. On the game icon with "142" it says "Games", not "142 games, 53 series". Every bar of a plot, every name and every percent has its own. A card may add one thing more, the parts behind this number or one comparison, and only what the widget does not print.
+- **Rule 1. A tooltip says what the page does not say.** It never draws again what is drawn under the pointer, and never only repeats the name and the number that stand there. A chart in a card is always a second picture: the parts behind the number, the run behind one step. Where the page knows nothing more, the tooltip is a small label with the samples, "40/47 games", or "2/13 series, 🏆 151 series" where the page prints both percents. Where nothing is left, nothing opens.
+- **Rule 2. No brackets** in a tooltip.
+- **Rule 3. The league is the trophy with its percent right beside the percent of the team**, "85% 🏆 71%". Never the word, never a row of its own. Another side ("the role", another region) stands there by its short name.
+- **Rule 4. No gap in words.** No "14 points more than the league", no "0:32 faster", no "pts". The two numbers say it.
+- **Rule 5. A calm head.** The title on the left and the number on the right of one line, the samples on the line under it. In a row the sample of the team stands behind both percents: "63% 🏆 70% 76/120 rounds".
+- **Rule 6. One tooltip, one thing.** It speaks for the thing under the pointer. On the game icon with "142" it says "Games", not "142 games, 53 series". Every bar of a plot, every name and every percent has its own. A card may add one thing more, the parts behind this number or one comparison, and only what the widget does not print.
 
 ## Decisions
 
@@ -149,15 +149,20 @@ Rows of the table below that changed their type after the owner's OK:
 - `shared/why-text.tsx` gives every reason that the place does not print, one row each. The league is one of the reasons and not a percent beside the one of the team: it counts the bans of both teams in a game, the team only its own.
 - `matchup/side-by-game.tsx` and the "A × B" cells of the draft: each half has its own tooltip.
 
-
 ## Known problems
 
 - On a card or a row that is one link, a tap follows the link. Holding for 350 ms opens the tooltip of the part under the finger (`touch` in `lib/app/tip-events.ts`). Nobody tells a visitor that, so what matters has to stand on the page.
+
 - The bubble on a map cannot be pointed at (`components/map/map-tip.tsx`). The spots of the maps take no keyboard focus; the lists beside the map have the same places.
+
 - On a tall picture tile the card stands about 70 px above the mouse, and on the way to it the mouse crosses other parts of the tile, whose tooltip then takes its place (`REACH` in `lib/app/tip-place.ts`). On graphs, rows and icons the way straight up leads onto the card.
+
 - An open tooltip follows a change of its text (`watch` in `lib/app/tip-events.ts`). If only its picture changes, it keeps the old picture until it opens again.
+
 - An icon with its own name inside something bigger that has a tooltip wins when the pointer is on it (`innermost` in `lib/app/tip-target.ts`). `quiet` (its name is already said) or `bare` (no tooltip) on the icon stops that.
+
 - `docs/design.md` lists the shared parts of both apps. `Mirror`, `SplitRing` and `Columns` are drawn by the sibling app only, so `/design` of this app leaves them out as samples (`components/design/game-lists.ts`). `Columns` still stands in the sample "Tooltip, advanced".
+
 - Touch was checked with the touch mode of Chrome, not on a real phone, and the words for screen readers in the page, not with a real screen reader.
 
 - Fifteen browser tests fail here and on `main`. Nine are the check "a percent needs its sample" (`e2e/smoke.ts`): it finds 27 percents, on `main` 39, and none that `main` did not have. Three tests of `e2e/draft.spec.ts`, `e2e/accuracy.spec.ts` and `e2e/forecast.spec.ts` wait for a count written as "1 of 20"; the pages write "1/20" now. One test of `e2e/champions.spec.ts` looks for a picture with a name in the button of a champion, and there is none. What these tests check after that point is not covered.
@@ -176,7 +181,6 @@ A tooltip holds nothing to click. These spots want a link or a button and stay `
 - `components/draft/series-card.tsx`, `components/items/items-body.tsx` and `components/players/player-card.tsx`: what the team with the choice takes, why the rune counts are a minimum, why a player is known for something.
 - `components/history/meeting-card.tsx`: the square of a game could open that game on the match page.
 
-
 ## Better with new data
 
 These would need a new request or a new picture, so they are not built:
@@ -187,7 +191,6 @@ These would need a new request or a new picture, so they are not built:
 - Economy, `components/economy/economy-body.tsx`: the gold lead by minute for each lane.
 - Champions, `components/champions/champions-body.tsx`: who beats a champion in lane.
 - Draft, `components/draft/win-chance.tsx`: what was picked at each step of the chance to win.
-
 
 ## Commands
 
