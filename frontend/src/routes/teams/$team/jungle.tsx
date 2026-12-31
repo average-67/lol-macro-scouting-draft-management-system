@@ -19,7 +19,7 @@ function Jungle() {
   return (
     <>
       <PageHead
-        sub={`First clears follow the window; jungle starts are read per season${split ? `, here ${split}` : ''}.`}
+        sub={`Where the jungler starts${split ? ` in ${split}` : ''}, and which lanes get help.`}
       />
       <Status pending={q.isPending} res={q.data} />
       {o && <JungleBody o={o} />}

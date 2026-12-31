@@ -86,10 +86,10 @@ export function ComfortLeft({ l }: { l: Ledger }) {
                     <span className="w-12 shrink-0 text-label">{p.open.length} left</span>
                     <span className="flex min-w-0 flex-wrap gap-1">
                       {p.open.map((c) => (
-                        <ChampionPicture key={c} of={team} name={c} size={26} />
+                        <ChampionPicture key={c} of={team} name={c} size={24} />
                       ))}
                       {p.denied.map((c) => (
-                        <ChampionPicture key={c} of={team} name={c} size={26} quiet />
+                        <ChampionPicture key={c} of={team} name={c} size={24} quiet />
                       ))}
                     </span>
                   </li>

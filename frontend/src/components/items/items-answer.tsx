@@ -29,7 +29,7 @@ export const gapsOf = (players: PlayerItems[], five: { name: string }[]): Gap[] 
     .sort((a, b) => here(b.p) - here(a.p) || Math.abs(b.gap) - Math.abs(a.gap))
 }
 
-const buildersOf = (players: PlayerItems[], item: string) =>
+export const buildersOf = (players: PlayerItems[], item: string) =>
   players
     .flatMap((p) => {
       const built =
@@ -76,7 +76,7 @@ export function PickedItem({ players, item }: PickedProps) {
       title="Who builds it early?"
       name={
         <span className="flex items-center gap-4">
-          {first && <ItemIcon item={item} icon={first.icon} size={56} quiet />}
+          {first && <ItemIcon item={item} icon={first.icon} size={64} quiet />}
           {item}
         </span>
       }

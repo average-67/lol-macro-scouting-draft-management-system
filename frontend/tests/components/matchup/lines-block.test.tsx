@@ -53,8 +53,7 @@ describe('LinesBlock', () => {
     show('protect')
     expect(screen.getAllByText('Azir')[0]).toBeTruthy()
     expect(screen.getByText(/3\/4/)).toBeTruthy()
-    expect(document.body.textContent).toContain("In Faker's pool")
-    expect(document.body.textContent).toMatch(/Likeliest instead:.*Ahri.*Orianna.*Syndra/)
+    expect(document.body.textContent).toMatch(/Faker plays it, or:.*Ahri.*Orianna.*Syndra/)
     expect(screen.getAllByText('instead_in_list')).toHaveLength(1)
   })
 

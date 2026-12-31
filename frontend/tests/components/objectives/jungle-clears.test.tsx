@@ -9,6 +9,7 @@ vi.mock('@/components/objectives/early/early-jungle', () => ({
   EarlyStats: () => null,
   JunglerPlaces: () => null,
   LaneKillsBlock: () => null,
+  playsOf: () => [],
 }))
 vi.mock('@/components/shared/pictures/champion-icon', () => ({
   MAP_IMAGE: '',
@@ -25,7 +26,8 @@ it('puts the league of both sides beside the number of the team', () => {
     team: { count: 36, total: 96 },
     league: { blue: { count: 60, total: 162 }, red: { count: 3, total: 4 } },
   }
-  render(<JungleBody o={{ jungle, first_clears: [] } as unknown as ObjectivesOut} />)
+  const early_jungle = { scuttles: { team: { count: 55, total: 100 }, league: null } }
+  render(<JungleBody o={{ jungle, early_jungle, first_clears: [] } as unknown as ObjectivesOut} />)
   expect(screen.getAllByText('Bottom half')).toHaveLength(2)
   expect(screen.getByText('60/96 games').closest('dd')?.textContent).toContain(
     'league 63%\u00a0blue',

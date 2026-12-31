@@ -59,7 +59,7 @@ function Icons({ list, banned, of }: IconsProps) {
           <GoPicture go={links.champion(e.champion)} label={e.champion}>
             <ChampionIcon
               name={e.champion}
-              size={30}
+              size={32}
               banned={banned}
               bare
               className={cn('rounded-md', e.fresh && 'outline-2 outline-gold')}

@@ -75,7 +75,7 @@ export function TeamTop({ game, side, team, win, tested, turn }: TeamTopProps) {
       <div className={cn('flex items-center gap-3', red && 'flex-row-reverse')}>
         <TeamBadge slug={slug} tag={team.tag} className="size-9 lg:size-12" />
         <div className="min-w-0 flex-1">
-          <p className={cn('text-section font-semibold text-balance lg:text-xl', TEXT[side])}>
+          <p className={cn('text-section font-semibold text-balance lg:text-lg', TEXT[side])}>
             {team.name}
           </p>
           <p className="truncate text-caption text-muted-foreground">
@@ -88,7 +88,7 @@ export function TeamTop({ game, side, team, win, tested, turn }: TeamTopProps) {
         </div>
         {win !== undefined && (
           <div className="text-caption text-muted-foreground max-lg:hidden">
-            <strong className="block text-xl leading-6 text-foreground tabular-nums">{win}%</strong>
+            <strong className="block text-kpi-sm text-foreground tabular-nums">{win}%</strong>
             <span className="whitespace-nowrap">to win {tested && <Holds kind="win_draft" />}</span>
           </div>
         )}

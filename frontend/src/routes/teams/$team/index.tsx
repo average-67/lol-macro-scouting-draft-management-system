@@ -45,7 +45,7 @@ function Start() {
         title={`Scouting ${teams.name(team)}`}
         answer={h}
         filters={['window', 'side', 'game']}
-        sub="Start here: what they pick, ban and repeat, and which calls&nbsp;are&nbsp;tested."
+        sub="What to ban, what they pick, and what they repeat."
       />
       <Status pending={loading} res={habits.data} />
       {h && (

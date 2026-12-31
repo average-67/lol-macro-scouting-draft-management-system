@@ -152,7 +152,7 @@ function Seat({ role, side, player, taken, now, call, comfort, onChoose }: SeatP
         <span
           className={cn(
             'font-heading font-bold tabular-nums max-lg:hidden',
-            now ? 'text-2xl text-foreground' : cn('text-label', TEXT[side]),
+            now ? 'text-kpi text-foreground' : cn('text-label', TEXT[side]),
           )}
         >
           {call}

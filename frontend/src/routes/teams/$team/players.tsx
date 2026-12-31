@@ -24,7 +24,7 @@ function Players() {
       <PageHead
         answer={p}
         filters={['window', 'side', 'game']}
-        sub="Choose a player to see what they play and how."
+        sub="Choose a player: what they play, and how."
       />
       <Status pending={q.isPending} res={q.data} />
       {p && p.players.every((pl) => pl.champions.every((c) => c.games.count === 0)) ? (

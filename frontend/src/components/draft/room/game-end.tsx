@@ -13,7 +13,7 @@ export function Finished({ s, name }: EndProps) {
   const { winner } = s.games[s.shown]
   return (
     <div className={FRAME}>
-      <h2 className="text-2xl font-bold">
+      <h2 className="text-kpi font-bold">
         Game {s.shown + 1}
         {winner && `: ${name(winner)} won`}
       </h2>
@@ -52,7 +52,7 @@ export function WhoWon({ s, teams, name }: EndProps & { teams: string[] }) {
   const loser = loserOf(current)
   return (
     <div className={FRAME}>
-      <h2 className="text-2xl font-bold">Who won game {s.games.length}?</h2>
+      <h2 className="text-kpi font-bold">Who won game {s.games.length}?</h2>
       <div className="grid w-full max-w-xs grid-cols-2 gap-3">
         {teams.map((t) => (
           <Winner

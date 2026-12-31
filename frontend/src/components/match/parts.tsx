@@ -20,7 +20,7 @@ export const tileOf = (g: MatchGame): PickTile => ({
   image: (
     <span className="flex gap-0.5">
       {g.picks.map((c) => (
-        <ChampionIcon key={c} name={c} size={18} />
+        <ChampionIcon key={c} name={c} size={20} />
       ))}
     </span>
   ),

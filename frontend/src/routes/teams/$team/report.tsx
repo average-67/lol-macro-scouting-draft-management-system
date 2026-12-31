@@ -36,7 +36,7 @@ function Brief() {
         title={opponent ? `${name(team)} vs ${name(opponent)}` : undefined}
         answer={s}
         filters={opponent ? ['window'] : undefined}
-        sub="Everything for the match on one sheet: edit it, print it, take it to the room."
+        sub="The match on one sheet: edit it, print it, take it to the room."
       >
         {opponent && (
           <>
