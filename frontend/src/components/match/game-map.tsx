@@ -52,7 +52,7 @@ function eventsOf(one: OneGameOut, team: string, tag: Tag): ReplayEvent[] {
   }
   const kills = one.fights.map((k, i): ReplayEvent => {
     const other = k.who === StepWho.team ? StepWho.opponent : StepWho.team
-    const killer = face(k.who, k.killer, 28)
+    const killer = face(k.who, k.killer, 32)
     return {
       key: `kill${i}`,
       t: k.t,
@@ -60,13 +60,13 @@ function eventsOf(one: OneGameOut, team: string, tag: Tag): ReplayEvent[] {
       layer: 'kills',
       name: killText(k),
       look: TEXT[sides[k.who]],
-      mark: <Glyph name="sword" className="size-3" />,
+      mark: <Glyph name="sword" className="size-4" />,
       feed: (
         <KillLine
           killer={<Face look={EDGE[sides[k.who]]}>{killer}</Face>}
           assists={k.assists.length > 0 && k.assists.map((a) => face(k.who, a, 16))}
           by={<Glyph name="sword" className={cn('size-4', TEXT[sides[k.who]])} />}
-          victim={<Face look={EDGE[sides[other]]}>{face(other, k.victim, 28)}</Face>}
+          victim={<Face look={EDGE[sides[other]]}>{face(other, k.victim, 32)}</Face>}
         />
       ),
     }
@@ -80,10 +80,10 @@ function eventsOf(one: OneGameOut, team: string, tag: Tag): ReplayEvent[] {
       layer: 'objectives',
       name: `${takeName(x)}, taken by ${tag(slug[x.who])}`,
       look: TEXT[sides[x.who]],
-      mark: <Glyph name={mark} className="size-3" />,
+      mark: <Glyph name={mark} className="size-4" />,
       feed: (
         <KillLine
-          killer={<TeamBadge slug={slug[x.who]} tag={tag(slug[x.who])} className="size-7" />}
+          killer={<TeamBadge slug={slug[x.who]} tag={tag(slug[x.who])} className="size-8" />}
           by={
             <span data-tone={x.dragon ? DRAGON_TONE[x.dragon] : TONE[mark]}>
               <Glyph name={mark} className="size-6 text-tone" />
@@ -110,7 +110,7 @@ function sideOf({ one, who, slug, t, tag }: SideProps): TeamSide {
       name: seat.name,
       picture: (
         <Face look={cn(EDGE[side], 'size-10!')}>
-          <ChampionIcon name={seat.champion} size={36} />
+          <ChampionIcon name={seat.champion} size={40} />
         </Face>
       ),
       score: `${now.kills}/${now.deaths}/${now.assists}`,
@@ -156,7 +156,7 @@ function sideOf({ one, who, slug, t, tag }: SideProps): TeamSide {
             }),
           ].map(([label, mark, count]) => (
             <span key={label} data-tone={TONE[mark]} className="flex items-center gap-1">
-              <Glyph name={mark} className="size-3.5 text-tone" />
+              <Glyph name={mark} className="size-4 text-tone" />
               <span className="sr-only">{label} </span>
               {count}
             </span>

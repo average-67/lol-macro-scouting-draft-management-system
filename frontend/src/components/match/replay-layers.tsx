@@ -96,7 +96,7 @@ export function Ground({ one, tracks, t, on }: GroundProps) {
           className={cn('absolute -translate-1/2', TEXT[sides[w.who]])}
           style={{ ...at(w), opacity: Math.min(1, (WARD_SHOWN - (t - w.t)) / WARD_FADE) }}
         >
-          <Glyph name="ward" className="size-3 @md:size-4" />
+          <Glyph name="ward" className="size-4" />
         </span>
       ))}
       <svg
@@ -132,7 +132,7 @@ export function Ground({ one, tracks, t, on }: GroundProps) {
           {t - k.t < FLASH ? (
             <X strokeWidth={4} className="size-5 motion-safe:animate-pulse" />
           ) : (
-            <Skull className="size-3 opacity-45" />
+            <Skull className="size-4 opacity-45" />
           )}
         </span>
       ))}

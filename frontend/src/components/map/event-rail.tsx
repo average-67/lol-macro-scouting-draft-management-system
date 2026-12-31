@@ -43,7 +43,7 @@ function Row({ t, length, events, onPick, label }: RowProps) {
           {...tipOn(`${clock(e.t)}: ${e.name}`)}
           onClick={() => onPick(e)}
           className={cn(
-            'absolute top-0 grid h-5 w-3 -translate-x-1/2 place-items-center rounded-xs hover:z-10 hover:bg-raised focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-ring',
+            'absolute top-0 grid h-5 w-4 -translate-x-1/2 place-items-center rounded-xs hover:z-10 hover:bg-raised focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-ring',
             e.look,
             e.t > t && 'opacity-55',
           )}
