@@ -30,7 +30,7 @@ const MARKS: Record<string, GlyphName> = {
   'obj:turret': 'turret',
   'obj:dragons': 'dragon',
   'eco:gd15': 'gold',
-  'held:after_win_red:': 'sword',
+  'held:after_loss_first_pick:': 'sword',
   'held:vision:': 'ward',
   'held:wards_cleared:': 'ward',
 }

@@ -168,9 +168,9 @@ def test_lines_put_the_two_ban_lists_of_the_matchup_side_by_side(client: TestCli
 def test_accuracy_lists_a_row_per_call(client: TestClient) -> None:
     out = client.get("/api/accuracy").json()
     kinds = {r["kind"] for r in out["rows"]}
-    assert {"win_gate", "after_win_red", "maps_wards", "ban_line", "head_to_head"} <= kinds
+    assert {"win_gate", "after_loss_first_pick", "maps_wards", "ban_line", "head_to_head"} <= kinds
     assert {r["result"] for r in out["rows"]} <= {"holds_up", "record_only", "too_few_games"}
-    assert "side_by_game" in out["history_only"]
+    assert {r["use"] for r in out["rows"] if r["kind"] == "side_by_game"} == {"history"}
 
 
 def test_every_flag_kind_has_an_accuracy_row_that_holds_up(client: TestClient) -> None:

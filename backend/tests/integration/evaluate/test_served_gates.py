@@ -4,8 +4,8 @@ from typing import TYPE_CHECKING
 
 from lol_draft.core.numbers.evidence import Evidence
 from lol_draft.evaluate.forecast.strength import Strength
-from lol_draft.evaluate.map.maps_wards import MapsWards, departure, pearson
-from lol_draft.evaluate.map.side_after_win import AfterWinRed
+from lol_draft.evaluate.map.maps import Cells, above_league, spot_note, spot_tries
+from lol_draft.evaluate.map.sides import AfterLossFirstPick, SideByGame
 from lol_draft.schemas.enums import CheckKey
 from support.world import START, Side, World
 
@@ -52,101 +52,70 @@ def test_a_game_that_started_at_the_same_time_does_not_name_the_favourite(store:
     assert Strength().note(store(db)).evidence == Evidence.untested
 
 
-def _sides_db(*, own_red_after_win: bool) -> World:
+def _series_db(*, first_pick_again: bool) -> World:
     db = World()
-    for season, event in ((2025, "LCS 2025 Spring"), (2026, "LCS 2026 Spring")):
-        for _ in range(8):
-            series = f"{event}-a-{len(db.games)}"
-            db.game(Side("a", A5), Side("b", B5), series=series, event=event, season=season)
-            second = (
-                (Side("b", B5), Side("a", A5))
-                if own_red_after_win
-                else (Side("a", A5), Side("b", B5))
-            )
-            db.game(*second, number=2, series=series, event=event, season=season)
-            series = f"{event}-c-{len(db.games)}"
-            db.game(Side("c", A5), Side("d", B5), series=series, event=event, season=season)
-            db.games[-1] |= {"event": event, "season": season}
-            db.game(
-                Side("c", A5), Side("d", B5), number=2, series=series, event=event, season=season
-            )
+    for i in range(40):
+        for blue, red, picks in (("a", "b", "blue"), ("c", "d", "red")):
+            series = f"{blue}-{i}"
+            sides = Side(blue, A5), Side(red, B5)
+            db.game(*sides, series=series)
+            again = picks if first_pick_again else ("red" if i % 2 else "blue")
+            db.game(*sides, number=2, series=series, first_pick=again)
     return db
 
 
-def test_after_win_red_test_beats_the_league_rate_when_the_team_repeats(store: Open) -> None:
-    note = AfterWinRed().note(store(_sides_db(own_red_after_win=True)))
-    assert note.key == CheckKey.after_win_red
-    assert note.evidence == Evidence.repeats
-    assert note.season == 2026
-    assert note.value is not None
-    assert note.value > 0
-    assert note.baseline is not None
-    assert note.score is not None
-    assert note.score < note.baseline
+def test_first_pick_after_a_loss_beats_the_league_when_each_team_keeps_its_own(
+    store: Open,
+) -> None:
+    held = AfterLossFirstPick().note(store(_series_db(first_pick_again=True)))
+    assert held.key == CheckKey.after_loss_first_pick
+    assert held.hit is not None
+    assert held.league is not None
+    assert held.hit.count > held.league.count
+    assert held.evidence == Evidence.repeats
+    assert (
+        AfterLossFirstPick().note(store(_series_db(first_pick_again=False))).evidence
+        != Evidence.repeats
+    )
 
 
-def test_after_win_red_test_needs_two_seasons(store: Open) -> None:
+def test_side_by_game_needs_a_side_the_team_took_before(store: Open) -> None:
     db = World()
     db.game(Side("a", A5), Side("b", B5))
-    assert AfterWinRed().note(store(db)).evidence == Evidence.untested
+    assert SideByGame().note(store(db)).evidence == Evidence.untested
 
 
-def _ward(x: float, y: float) -> tuple[float, float, int]:
-    return x, y, 300
+def test_only_cells_above_the_other_teams_of_the_league_are_named() -> None:
+    own, inside, league = Cells(), Cells(), Cells()
+    for held in (own, inside, league):
+        held.add(Counter({1: 3, 2: 1}))
+    league.add(Counter({1: 1, 2: 3}))
+    top, others = above_league(own, league, inside)
+    assert top == [1]
+    assert others == Counter({2: 3, 1: 1})
 
 
-def _wards_db() -> World:
-    db = World()
-    for season, event in ((2025, "LCS 2025 Spring"), (2026, "LCS 2026 Spring")):
-        for pair in range(3):
-            x = 0.3 + 0.1 * pair
-            for _ in range(2):
-                db.game(
-                    Side(f"t{pair}a", A5, ward_spots=[_ward(x, 0.5)]),
-                    Side(f"t{pair}b", B5, ward_spots=[_ward(x, 0.8)]),
-                    event=event,
-                    season=season,
-                )
-    return db
-
-
-def test_maps_wards_test_reads_the_repeat_of_the_departure(store: Open) -> None:
-    note = MapsWards().note(store(_wards_db()))
-    assert note.key == CheckKey.maps_wards
-    assert note.season == 2026
-    assert (note.pairs, note.teams) == (6, 6)
-    assert note.value is not None
-    assert note.value > 0.5
-    assert note.evidence == Evidence.estimated
-
-
-def test_wards_placed_after_the_next_event_began_are_no_history_for_it(store: Open) -> None:
-    db = World()
-    for pair in range(3):
-        for event, day, wards in (("E1", 0, []), ("E2", 5, None), ("E1", 9, None)):
-            own, other = (
-                [_ward(0.3 + 0.1 * pair, y)] if wards is None else wards for y in (0.5, 0.8)
+def test_spots_a_team_keeps_above_its_league_are_counted_in_its_next_game() -> None:
+    rows: list[dict] = []
+    spots: dict[tuple[int, str], Counter[int]] = {}
+    for game in range(12):
+        for team, cell in (("a", 1), ("b", 2)):
+            rows.append(
+                {"game": game, "team": team, "league": "L", "series": game, "started_at": game}
             )
-            when = START + timedelta(days=day)
-            db.game(
-                Side(f"t{pair}a", A5, ward_spots=own),
-                Side(f"t{pair}b", B5, ward_spots=other),
-                event=event,
-                when=when,
-            )
-    assert MapsWards().note(store(db)).pairs is None
+            spots[game, team] = Counter({cell: 4})
+    note = spot_note(CheckKey.maps_kills, spot_tries(rows, spots))
+    assert note.evidence == Evidence.repeats
+    assert note.hit is not None
+    assert note.league is not None
+    assert (note.hit.count, note.hit.total, note.league.count) == (56, 56, 0)
 
 
-def test_pearson_and_departure_follow_their_definitions() -> None:
-    a, b = {(1, 0): 0.5, (2, 0): 0.3, (3, 0): 0.2}, {(1, 0): 1.0, (2, 0): 0.6, (3, 0): 0.4}
-    r = pearson(a, b)
-    assert r is not None
-    assert abs(r - 1.0) < 1e-9
-    assert pearson({(1, 0): 1.0}, {(1, 0): 1.0}) is None
-    by_team = {
-        "x": Counter({(1, 0): 3, (2, 0): 1}),
-        "y": Counter({(1, 0): 1, (2, 0): 1}),
-        "z": Counter({(1, 0): 1, (2, 0): 3}),
-    }
-    out = departure(by_team, "x")
-    assert abs(out[(1, 0)] - (0.75 - 1 / 3)) < 1e-9
+def test_a_game_of_the_same_start_is_no_history_for_the_spots() -> None:
+    rows = [
+        {"game": g, "team": t, "league": "L", "series": g, "started_at": 0}
+        for g in range(12)
+        for t in ("a", "b")
+    ]
+    spots = {(g, t): Counter({1: 1}) for g in range(12) for t in ("a", "b")}
+    assert spot_tries(rows, spots) == {}

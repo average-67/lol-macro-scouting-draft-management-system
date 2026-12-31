@@ -25,8 +25,7 @@ class Tries:
     def note(self, key: CheckKey) -> TestNote:
         if not self.cells:
             return TestNote(key=key, evidence=Evidence.untested)
-        season = max(self.cells)
-        cells = list(self.cells[season].values())
+        cells = [c for season in self.cells.values() for c in season.values()]
         ours, guess, total = (sum(c[i] for c in cells) for i in range(3))
         span = cluster_gain([(x, n, y, n) for x, y, n in cells])
         return TestNote(
@@ -39,5 +38,4 @@ class Tries:
             hit=Share(count=ours, total=total),
             league=Share(count=guess, total=total),
             clusters=len(cells),
-            season=season,
         )

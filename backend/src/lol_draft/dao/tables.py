@@ -88,6 +88,8 @@ team_games = Table(
     Column("detail", Boolean),
     Column("dragons", Integer),
     Column("dragons_total", Integer),
+    Column("tower_count", Integer),
+    Column("towers_total", Integer),
     Column("first_tower", Boolean),
     Column("first_herald", Boolean),
     Column("first_dragon", Boolean),
@@ -103,6 +105,14 @@ team_games = Table(
     Column("vision_score", Double),
     Column("jungle_top_start", Boolean),
     Column("first_blood_at", Integer),
+)
+
+record_checks = Table(
+    "record_checks",
+    metadata,
+    Column("game", Integer),
+    Column("team", String),
+    Column("equal", Boolean),
 )
 
 teams = Table(

@@ -2,12 +2,11 @@ from typing import TYPE_CHECKING
 
 from lol_draft.core.draft.pools import ORDER
 from lol_draft.evaluate.draft.instead import score_instead
-from lol_draft.evaluate.draft.lane_flag import score_lanes
 from lol_draft.evaluate.draft.next_game import score_next_game
 from lol_draft.evaluate.draft.plain_lists import league_list, team_list
 from lol_draft.evaluate.draft.score import Lists, Ours, Score
 from lol_draft.schemas.enums import EvalKind, MissReason, Scope
-from lol_draft.services.draft.lists.scoring import SHOWN, Drafter, sureness
+from lol_draft.services.draft.lists.scoring import SHOWN, Drafter
 from lol_draft.services.draft.situation import Seat, Situation, took_at
 
 if TYPE_CHECKING:
@@ -62,7 +61,6 @@ def score_game(drafter: Drafter, played: Played, score: Score) -> None:
     teams = list(dict.fromkeys(a["team"] for a in draft))
     seats = seats_of(draft, played.lineup, teams)
     score_next_game(drafter, played, score)
-    score_lanes(played, teams, score.lanes)
     score_instead(drafter, played, seats, score)
     for i, s in steps_of(played, seats):
         (_score_ban if s.kind == "ban" else _score_pick)(drafter, played, i, s, score)
@@ -140,12 +138,6 @@ def _score_pick(drafter: Drafter, played: Played, i: int, s: Situation, score: S
             team=actual in own,
         )
         score.step(season, step.seq, hit=actual in mine)
-        if band := sureness(sum(p for p, _ in ranked[:SHOWN]), step.phase):
-            score.add(
-                (season, EvalKind.pick_in_list, step.phase, Scope(band), SHOWN),
-                hit=actual in mine,
-                game=game,
-            )
         score.add(
             (season, EvalKind.pick_first, step.phase, Scope.all, 1),
             hit=actual in mine[:1],

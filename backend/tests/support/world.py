@@ -109,6 +109,7 @@ class World:
     kills: list[Row] = field(default_factory=list)
     movement: list[Row] = field(default_factory=list)
     planned: list[Row] = field(default_factory=list)
+    record_checks: list[Row] = field(default_factory=list)
     evaluation: Evaluation | None = None
     series: dict[str, int] = field(default_factory=dict)
 
@@ -173,6 +174,10 @@ class World:
                 | s.extra
             )
             self._events({"game": game, "team": s.team}, side, s)
+        a, b = self.teams[-2:]
+        for mine, other in ((a, b), (b, a)):
+            mine["tower_count"] = len(mine["towers"])
+            mine["towers_total"] = len(mine["towers"]) + len(other["towers"])
         return game
 
     def _draft(self, shared: Row, s: Side, *, first: bool) -> None:
@@ -256,6 +261,7 @@ class World:
     def save(self, url: str) -> None:
         rows = {
             t.games: self.games,
+            t.record_checks: self.record_checks,
             t.draft: self.draft,
             t.player_games: self.players,
             t.team_games: self.teams,

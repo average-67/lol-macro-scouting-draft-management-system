@@ -34,6 +34,8 @@ flowchart LR
 
 `uv run lol-draft evaluate` runs every test, writes [evaluation.md](evaluation.md) and saves the result in the database, where the Accuracy page reads it.
 
+The page shows what the stored tests say about this database. A database with fewer games can judge a call differently from ours, and then the page says so; the app keeps running. Without stored tests the page is empty and says how to make them. `uv run lol-draft evaluate --strict` ends with an error when a test differs from what the app serves; we run it on our full database before a release.
+
 ## How the tests are built
 
 The code is in [evaluate/](../backend/src/lol_draft/evaluate/README.md). Every test is a class with one shape, `Study`: it has a `name`, and `run(store)` gives its result.
@@ -51,11 +53,15 @@ class Study[Result](ABC):
 
 ## Our main calls
 
-**Bans and picks.** Each champion that is still open gets a chance from about 15 counts, 21 for bans: what the player, the team, the league and the opponent did with it. A count is a share of the games where the champion was open, because leaving one out says something only then. Newer picks weigh more. The weights are learned from the games of 2025 by [a script](../scripts/README.md), one set for each part of the draft. On the games of 2026 the real ban was among our five names in 2,621 of 4,429 steps, against 1,811 of 4,429 for the league's five most banned. The real pick was among them in 3,592 of 4,430, against 3,271 of 4,430.
+**Bans and picks.** Each champion still open gets a score that is a plain sum of shares, and the five highest are the list. A share is the part of the games in which someone took the champion, newer games weighing more. No weight is learned.
 
-**The order of bans.** A team repeats its bans when it is again the one to ban first, or second. So the lists count what it did at the same turn before.
+- **First ban phase:** what the team bans, what it bans from this side, what the league bans, what others ban against this opponent, and what the opponent's players play. A champion banned earlier in the series, or at this turn in the last game, gets half a point more.
+- **Second ban phase:** four of these shares multiplied: the team's, the league's, those banned against this opponent and those of the opponent's players.
+- **Pick:** the player's share of the champion plus the league's share in the role.
 
-**The reply to a pick.** Five names over all open roles: the chances above, moved by how all teams answered the opponent's last pick. A team's own answers to one champion are too few to go by: a list made of them was worse than naming favourites. On the games of 2026 the real pick was among the five in 2,282 of 3,987 steps, against 1,812 for the favourites of the league and the team in the open roles. How much the answers of all teams count was chosen on 2025.
+The sums were chosen by comparing a few plain sums on the hackathon games. Nothing was chosen on Open Access games, so those are a clean check.
+
+**The reply to a pick.** Five names over all open roles: the scores above, moved by how all teams answered the opponent's last pick. A team's own answers to one champion are too few to go by: a list made of them was worse than naming favourites. How much the answers of all teams count was chosen on 2025 games of the hackathon.
 
 **What we miss.** A champion that is new to the player, or a ban nobody has made lately. The page of a match names the reason for every miss.
 
@@ -69,6 +75,8 @@ class Study[Result](ABC):
 - A team's numbers on the map do not say what it will draft. The lists use bans and picks only.
 - The champions a team banned early most often came back no more often than the ones every team bans early.
 - Earlier meetings of two teams say nothing beyond their records. The record is shown, without a claim.
+- A team that banned an opponent's proven champions more than others did is not more often right about its next game than the plain guess of what most teams did. The count is shown.
+- The bans a team aimed at one opponent before say less about its next bans against them than its usual bans do.
 
 ## What the app does with it
 

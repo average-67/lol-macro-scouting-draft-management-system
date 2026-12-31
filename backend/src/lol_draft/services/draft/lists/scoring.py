@@ -1,30 +1,21 @@
-import math
 from collections import Counter, defaultdict
 from dataclasses import dataclass
-from enum import StrEnum
 from typing import TYPE_CHECKING
 
 from lol_draft.core.draft.pools import FLEX_SHARE, ROLES
-from lol_draft.core.draft.weights import WEIGHTS
 from lol_draft.core.numbers.evidence import Share
 from lol_draft.schemas.draft.drafter import Option, RoleCount, Why
 from lol_draft.schemas.enums import Role, WhyCode
 from lol_draft.services.draft.inputs import Inputs
 
 if TYPE_CHECKING:
-    from lol_draft.services.draft.inputs import Rows
+    from lol_draft.services.draft.inputs import Shares
     from lol_draft.services.draft.lists.counts import DraftCounts
     from lol_draft.services.draft.situation import Seat, Situation
 
 SLOT_PRIOR = 1.0
 PRESENCE_SHOWN = 0.2
-SURENESS = {1: (0.83, 0.93), 2: (0.71, 0.84)}
 SHOWN = 5
-
-
-class Sureness(StrEnum):
-    sure = "sure"
-    open = "open"
 
 
 type Scored = list[tuple[float, Option]]
@@ -37,7 +28,7 @@ class Drafter:
 
     def ranked(self, s: Situation, role: str | None = None) -> list[tuple[float, str]]:
         rows = self.inputs.picks(s, role) if role else self.inputs.bans(s)
-        return likeliest(rows, weights_of(s))
+        return likeliest(rows)
 
     def options(self, s: Situation, *, shown: int = SHOWN) -> list[Option]:
         if s.kind == "ban":
@@ -209,17 +200,9 @@ class _Lane:
     paired: dict[str, tuple[str, int, int]]
 
 
-def weights_of(s: Situation) -> tuple[float, ...]:
-    group = f"{s.kind}{s.phase}"
-    return WEIGHTS.get(f"{group}_{s.seq}") or WEIGHTS[group]
-
-
-def likeliest(rows: Rows, weights: tuple[float, ...]) -> list[tuple[float, str]]:
-    scores = {c: math.sumprod(x, weights) for c, x in rows.items()}
-    top = max(scores.values(), default=0.0)
-    raised = {c: math.exp(v - top) for c, v in scores.items()}
-    whole = sum(raised.values())
-    return sorted(((v / whole, c) for c, v in raised.items()), key=lambda x: (-x[0], x[1]))
+def likeliest(scores: Shares) -> list[tuple[float, str]]:
+    whole = sum(scores.values()) or 1.0
+    return sorted(((v / whole, c) for c, v in scores.items()), key=lambda x: (-x[0], x[1]))
 
 
 def _option(
@@ -234,10 +217,3 @@ def _option(
         roles=roles[0],
         flex=roles[1],
     )
-
-
-def sureness(share: float, phase: int) -> Sureness | None:
-    low, high = SURENESS[phase]
-    if share >= high:
-        return Sureness.sure
-    return Sureness.open if share < low else None

@@ -20,7 +20,7 @@ The name in brackets is the row of the test in [evaluation.md](evaluation.md) or
 | How many comfort picks does each player have left? | Draft | `POST /api/draft/fearless` | call (`player_pools`) |
 | Who is likelier to win? | Head to head, Draft | `matchup`, `POST /api/draft/board` | estimate (`win_estimate`) |
 | Which team has the clearly better record? | Head to head | `matchup` | call (`win_gate`) |
-| Do they take red again after a win? | Start | `habits`, `flags` | call (`after_win_red`) |
+| Do they pick first again after a loss? | Start | `habits`, `flags` | call (`after_loss_first_pick`) |
 | What happened when we met, and which bans did each side aim at the other? | Head to head | `matchup`, `history` | record |
 
 ## The players and their champions

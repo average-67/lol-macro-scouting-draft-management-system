@@ -5,7 +5,7 @@ Lookout's API: Python and FastAPI over the PostgreSQL database in [database/](..
 | Command | What it does |
 | -- | -- |
 | `uv run lol-draft serve` | starts the API; needs `DATABASE_URL` |
-| `uv run lol-draft evaluate` | tests the calls on past games, writes [docs/evaluation.md](../docs/evaluation.md) and saves the result in the database |
+| `uv run lol-draft evaluate` | tests the calls on past games, writes [docs/evaluation.md](../docs/evaluation.md) and saves the result in the database. A call that comes out differently from what the app serves is printed; with `--strict` it also ends with exit code 1, which we use on our full database before a release |
 | `uv run lol-draft openapi` | writes the contract the frontend is generated from; `--check` only compares |
 
 `docker compose up` in the repository root starts it with everything it needs. The API then describes itself at http://localhost:8100/api/docs.

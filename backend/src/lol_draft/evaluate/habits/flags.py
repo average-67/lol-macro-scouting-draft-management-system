@@ -60,13 +60,14 @@ class Flags(NoteStudy):
         cells, teams = flag_cells(rows)
         if not cells:
             return TestNote(key=CheckKey.ban_flags, evidence=Evidence.untested)
-        season = max(cells)
-        clusters = [(c[0], int(c[1]), c[2], int(c[3])) for c in cells[season].values()]
+        clusters = [
+            (c[0], int(c[1]), c[2], int(c[3])) for year in cells.values() for c in year.values()
+        ]
         again, lines = sum(c[0] for c in clusters), sum(c[1] for c in clusters)
         expected = sum(c[2] for c in clusters)
         span = cluster_gain(clusters)
         if span is None or not lines:
-            return TestNote(key=CheckKey.ban_flags, evidence=Evidence.untested, season=season)
+            return TestNote(key=CheckKey.ban_flags, evidence=Evidence.untested)
         return TestNote(
             key=CheckKey.ban_flags,
             evidence=evidence_of(span),
@@ -80,5 +81,4 @@ class Flags(NoteStudy):
             games=lines,
             clusters=len(clusters),
             teams=len(teams),
-            season=season,
         )

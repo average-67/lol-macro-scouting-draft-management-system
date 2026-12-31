@@ -2,13 +2,14 @@ from typing import TYPE_CHECKING
 
 from lol_draft.core.draft.counters import TRAIT_EDGE, TRAIT_MIN_RANKED
 from lol_draft.core.numbers.evidence import THIN, Evidence, Share
-from lol_draft.core.rules import ACCURACY_OF, SERVED
-from lol_draft.schemas.enums import AccuracyKind, Side, Trend
+from lol_draft.core.rules import ACCURACY_OF, AFTER_LOSS_LAST, AFTER_LOSS_MIN, SERVED
+from lol_draft.schemas.enums import AccuracyKind, Trend
 from lol_draft.schemas.matchup.flags import Flag, FlagsOut
 from lol_draft.services.game.economy import trend_of
 
 if TYPE_CHECKING:
     from lol_draft.schemas.champions.draft_habits import HabitsOut
+    from lol_draft.schemas.checks.accuracy import AccuracyRow
     from lol_draft.schemas.game.economy import EconomyOut
     from lol_draft.schemas.game.objectives import ObjectivesOut
     from lol_draft.schemas.players import PlayersOut
@@ -38,18 +39,20 @@ def measure_lines(
     economy: EconomyOut | None,
     objectives: ObjectivesOut | None,
     players: PlayersOut,
+    losses: list[bool],
 ) -> list[Flag]:
     out: list[Flag | None] = []
-    after = habits.after_win
-    if after is not None and after.red.total >= THIN:
+    after, last = habits.after_loss, losses[-AFTER_LOSS_LAST:]
+    if after is not None and len(last) >= AFTER_LOSS_MIN:
+        league = after.league_first_pick
         out.append(
             Flag(
-                kind=AccuracyKind.after_win_red,
+                kind=AccuracyKind.after_loss_first_pick,
                 subject=None,
-                side=Side.red,
-                count=after.red.count,
-                total=after.red.total,
-                league=Share(count=after.league_red.count, total=after.league_red.total),
+                side=None,
+                count=sum(last),
+                total=len(last),
+                league=Share(count=league.count, total=league.total),
                 value=None,
                 league_value=None,
             )
@@ -93,6 +96,11 @@ def build(
     economy: EconomyOut | None,
     objectives: ObjectivesOut | None,
     players: PlayersOut,
+    losses: list[bool],
 ) -> FlagsOut:
-    measures = measure_lines(habits, economy, objectives, players)
-    return FlagsOut(flags=[f for f in measures if f.kind in HELD])
+    return FlagsOut(flags=measure_lines(habits, economy, objectives, players, losses))
+
+
+def only_tested(found: FlagsOut, rows: list[AccuracyRow]) -> FlagsOut:
+    held = {r.kind for r in rows if r.better} if rows else HELD
+    return FlagsOut(flags=[f for f in found.flags if f.kind in held])

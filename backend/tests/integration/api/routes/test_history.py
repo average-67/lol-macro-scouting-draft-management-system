@@ -53,14 +53,15 @@ def test_the_series_score_counts_its_games(client: TestClient) -> None:
     for m in _get(client)["matches"]:
         assert m["score"]["total"] == len(m["games"]) == 2
         assert m["score"]["count"] == sum(g["won"] for g in m["games"])
-        assert m["won"] == (2 * m["score"]["count"] > m["score"]["total"])
+        wins, total = m["score"]["count"], m["score"]["total"]
+        assert m["won"] == (None if 2 * wins == total else 2 * wins > total)
 
 
 def test_the_record_counts_the_listed_games(client: TestClient) -> None:
     body = _get(client)
     games = [g for m in body["matches"] for g in m["games"]]
     assert body["record"]["count"] == sum(g["won"] for g in games)
-    assert body["series_record"]["count"] == sum(m["won"] for m in body["matches"])
+    assert body["series_record"]["count"] == sum(bool(m["won"]) for m in body["matches"])
 
 
 def test_the_opponent_cut_equals_the_matchup_record(client: TestClient) -> None:

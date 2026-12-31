@@ -21,7 +21,7 @@ class Strength(NoteStudy):
     def note(self, store: Store) -> TestNote:
         rows = results(store)
         records = SeasonRecords()
-        called: list[tuple[int, str, bool, bool]] = []
+        called: list[tuple[str, bool, bool]] = []
         for _, batch in groupby(rows, key=lambda row: row["started_at"]):
             together = list(batch)
             for g in together:
@@ -29,7 +29,6 @@ class Strength(NoteStudy):
                 if word == StrengthWord.edge and favourite is not None:
                     called.append(
                         (
-                            g["season"],
                             g["series"],
                             favourite == g["winner"],
                             g["blue"] == g["winner"],
@@ -37,15 +36,13 @@ class Strength(NoteStudy):
                     )
             for g in together:
                 records.add(g["season"], g["league"], g["blue"], g["red"], g["winner"])
-        latest = max((c[0] for c in called if c[0]), default=None)
         clusters: dict[str, list[int]] = defaultdict(lambda: [0, 0, 0, 0])
-        for season, series, favourite_won, blue_won in called:
-            if season == latest:
-                cell = clusters[series]
-                cell[0] += favourite_won
-                cell[1] += 1
-                cell[2] += blue_won
-                cell[3] += 1
+        for series, favourite_won, blue_won in called:
+            cell = clusters[series]
+            cell[0] += favourite_won
+            cell[1] += 1
+            cell[2] += blue_won
+            cell[3] += 1
         span = cluster_gain([(a, n, b, m) for a, n, b, m in clusters.values()])
         if span is None:
             return TestNote(key=CheckKey.win_gate, evidence=Evidence.untested)
@@ -62,5 +59,4 @@ class Strength(NoteStudy):
             league=Share(count=blue, total=n),
             games=n,
             clusters=len(clusters),
-            season=latest,
         )

@@ -38,7 +38,7 @@ class Dataset:
     answers: Answers
     counters: Counters
     replays: Replays
-    accuracy: AccuracyOut | None
+    accuracy: AccuracyOut
     bodies: dict[str, tuple[bytes, str]] = field(default_factory=dict)
 
     @classmethod
@@ -57,7 +57,7 @@ class Dataset:
             answers=Answers(store, counters, replays.keys),
             counters=counters,
             replays=replays,
-            accuracy=accuracy.build(evaluation) if evaluation else None,
+            accuracy=accuracy.build(evaluation),
         ).warmed(store)
 
     def warmed(self, store: Store) -> Self:

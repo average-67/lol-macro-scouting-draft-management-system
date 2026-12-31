@@ -337,6 +337,8 @@ select
   g.has_timeline detail,
   tg.dragons,
   tg.dragons + o.dragons dragons_total,
+  tg.towers tower_count,
+  tg.towers + o.towers towers_total,
   coalesce('tower' = any (f.kinds), false) first_tower,
   coalesce('herald' = any (f.kinds), false) first_herald,
   coalesce('dragon' = any (f.kinds), false) first_dragon,
@@ -373,6 +375,30 @@ from
   left join blood b on b.game_id = tg.game_id
   left join wards w on w.game_id = tg.game_id
   and w.team_id = tg.team_id;
+
+create view api.record_checks as
+select
+  tg.game_id game,
+  t.slug team,
+  (tg.dragons, tg.barons, tg.heralds, tg.grubs) = (
+    count(*) filter (where o.kind = 'dragon'),
+    count(*) filter (where o.kind = 'baron'),
+    count(*) filter (where o.kind = 'herald'),
+    count(*) filter (where o.kind = 'grubs')
+  ) equal
+from
+  team_games tg
+  join games g on g.id = tg.game_id
+  and g.has_timeline
+  join teams t on t.id = tg.team_id
+  left join events.objectives o on o.game_id = tg.game_id
+  and o.team_id = tg.team_id
+where
+  tg.dragons is not null
+group by
+  tg.game_id,
+  tg.team_id,
+  t.slug;
 
 create view api.gold_leads as
 select
