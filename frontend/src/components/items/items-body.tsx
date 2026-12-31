@@ -17,7 +17,15 @@ import { Share } from '@/components/shared/charts/share'
 import { mainOf, useFive } from '@/hooks/data/use-five'
 import { usePick } from '@/hooks/address/use-pick'
 import { FirstItemStrip } from './first-item-strip'
-import { buildersOf, FirstItemHero, gapsOf, GapTile, PickedItem, UsualItem } from './items-answer'
+import {
+  buildersOf,
+  FirstItemHero,
+  gapsOf,
+  GapTile,
+  isUnbuilt,
+  PickedItem,
+  UsualItem,
+} from './items-answer'
 
 const LATER = [2, 3, 4]
 
@@ -155,8 +163,7 @@ export function ItemsBody({ i }: { i: ItemsOut }) {
   const [top, next] = gapsOf(i.players, five)
   const usual = top?.p.first_items[0]
   const beside = [next, usual].filter(Boolean).length
-  const unbuilt =
-    !!pick && !i.players.some((p) => [...p.first_items, ...p.later].some((x) => x.item === pick))
+  const unbuilt = !!pick && isUnbuilt(i.players, pick)
   const builder = pick && buildersOf(i.players, pick)[0]?.name
   const open = i.players.find((p) => p.name === (asked ?? builder)) ?? i.players[0]
   return (

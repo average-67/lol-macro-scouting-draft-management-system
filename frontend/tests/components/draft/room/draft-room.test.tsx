@@ -136,3 +136,18 @@ it('an opponent that does not draft itself waits for you', () => {
   vi.runAllTimers()
   expect(add).not.toHaveBeenCalled()
 })
+
+it('an earlier game shows no win chance of the game being drafted', () => {
+  const second = newGame('them', 'us')
+  show(
+    played(20),
+    {},
+    {
+      games: [played(20), second],
+      current: second,
+      live: false,
+      board: { win: { blue: 70, red: 30 }, state: { locked: [] }, lineups: {} },
+    },
+  )
+  expect(screen.queryByText(/to win/)).toBeNull()
+})

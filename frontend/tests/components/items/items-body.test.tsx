@@ -35,7 +35,7 @@ vi.mock('@/components/shared/cards/holds', () => ({ Holds: () => null }))
 vi.mock('@/components/items/first-item-strip', () => ({ FirstItemStrip: () => null }))
 vi.mock('@/hooks/address/use-place', () => ({ useCountry: () => undefined }))
 
-import { gapsOf } from '@/components/items/items-answer'
+import { gapsOf, isUnbuilt } from '@/components/items/items-answer'
 import { ItemsBody } from '@/components/items/items-body'
 
 const rate = (count: number) => ({ count, total: 40 })
@@ -104,4 +104,13 @@ it('puts the players of today before a wider gap of one who left', () => {
     ['B', -10],
     ['Left', -100],
   ])
+})
+
+it('a boot somebody builds counts as built, so the other items dim', () => {
+  const booted = {
+    ...player('A', 0, 10),
+    boots: [{ item: 'Berserkers', icon: 3, rate: rate(30) }],
+  } as unknown as PlayerItems
+  expect(isUnbuilt([booted], 'Berserkers')).toBe(false)
+  expect(isUnbuilt([booted], 'Warmog')).toBe(true)
 })

@@ -45,6 +45,10 @@ export const buildersOf = (players: PlayerItems[], item: string) =>
     })
     .sort((a, b) => percent(b.rate) - percent(a.rate))
 
+export const isUnbuilt = (players: PlayerItems[], item: string) =>
+  buildersOf(players, item).length === 0 &&
+  !players.some((p) => p.later.some((x) => x.item === item))
+
 type Builder = { name: string; as: string }
 
 const BuildLine = ({ builders }: { builders: Builder[] }) =>

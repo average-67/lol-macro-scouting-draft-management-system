@@ -1,6 +1,6 @@
 import { once } from '@/lib/query/query'
 import { useState } from 'react'
-import { type ChampionEntry, useChampions } from '@/api/generated'
+import { type ChampionEntry, type StepKind, useChampions } from '@/api/generated'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import type { Series } from '@/hooks/data/use-series'
@@ -59,12 +59,7 @@ function Title({ game, no, seq, name }: TitleProps) {
   )
 }
 
-type DraftRoomProps = { s: Series; sides: Sides }
-
-export function DraftRoom({ s, sides }: DraftRoomProps) {
-  const { us, them, name, teams } = sides
-  const list = useChampions(once)
-  const champions = ok(list.data) ?? NONE
+function useTurn(s: Series, { us, them, auto }: Sides, champions: ChampionEntry[]) {
   const [asked, setAsked] = useState({ at: '', champion: '' })
   const { current } = s
   const no = s.games.length
@@ -74,7 +69,7 @@ export function DraftRoom({ s, sides }: DraftRoomProps) {
   const chosen = asked.at === at && !gone.has(asked.champion) ? asked.champion : undefined
   const choose = seq ? (champion: string) => setAsked({ at, champion }) : undefined
   const team = seq ? teamAt(current, seq) : undefined
-  const kind = KIND(seq)
+  const kind: StepKind = KIND(seq)
   const ready = s.board?.state.next?.step === seq && s.board.state.game_number === no
   const o = ready ? s.board?.options : undefined
   const known = (champion?: string | null) => champions.find((c) => c.name === champion)
@@ -91,15 +86,115 @@ export function DraftRoom({ s, sides }: DraftRoomProps) {
   const lock = (champion = chosen) => {
     if (team && champion && !gone.has(champion)) s.add({ kind, team, champion }, seatFor(champion))
   }
-  useTheirStep(sides.auto && team === them && o && !s.stale ? at : undefined, () => {
+  useTheirStep(auto && team === them && o && !s.stale ? at : undefined, () => {
     const first = o && suggested(o).find((x) => !gone.has(x.champion))?.champion
     if (first) lock(first)
     else if (kind === 'ban') s.add({ kind, team: them, champion: null })
   })
+  const ours = team === us
+  return { seq, team, ours, kind, gone, chosen, choose, o, known, inList, seatFor, lock }
+}
+
+type Turns = ReturnType<typeof useTurn>
+
+type CentreProps = {
+  s: Series
+  sides: Sides
+  turn: Turns
+  list: ReturnType<typeof useChampions>
+  champions: ChampionEntry[]
+}
+
+function Centre({ s, sides: { us, them, name }, turn, list, champions }: CentreProps) {
+  const { team, ours, kind, gone, chosen, choose, o, lock } = turn
+  const game = s.games[s.shown]
+  return (
+    <div className="order-last col-span-2 flex min-h-0 min-w-0 flex-col gap-3 px-3 pt-4 lg:order-none lg:col-span-1 lg:px-6 lg:pt-0">
+      {team ? (
+        <ChampionGrid
+          champions={champions}
+          missing={
+            champions.length > 0 ? undefined : list.isFetching ? (
+              <Skeleton role="status" aria-label="Loading" className="h-80" />
+            ) : (
+              <Button onClick={() => void list.refetch()}>Load the champions again</Button>
+            )
+          }
+          gone={gone}
+          chosen={chosen}
+          onChoose={choose!}
+          onLock={lock}
+        >
+          <Suggestions
+            o={o}
+            champions={champions}
+            kind={kind}
+            ours={ours}
+            chosen={chosen}
+            onChoose={choose!}
+            onLock={lock}
+          />
+        </ChampionGrid>
+      ) : (
+        <div className="my-auto grid items-center justify-items-center gap-4">
+          <LaneMap game={game} gameNo={s.shown + 1} roles={s.roles} />
+          {s.live ? (
+            <WhoWon s={s} teams={[us, them]} name={name} />
+          ) : (
+            <Finished s={s} name={name} />
+          )}
+        </div>
+      )}
+      {s.err && (
+        <div role="alert" className="space-y-2">
+          <p className="text-negative">{ERRORS[s.err] ?? 'Could not read the draft.'}</p>
+          {!ERRORS[s.err] && <Button onClick={s.retry}>Try again</Button>}
+        </div>
+      )}
+    </div>
+  )
+}
+
+type FootProps = { s: Series; sides: Sides; turn: Turns; total: number }
+
+function Foot({ s, sides, turn, total }: FootProps) {
+  const { team, kind, chosen, known, inList, lock } = turn
+  return (
+    <div className="items-end gap-3 px-5 pt-3 pb-5 max-lg:contents lg:grid lg:grid-cols-[1fr_auto_1fr]">
+      <div className="max-lg:order-1 max-lg:p-3">
+        <GameTabs s={s} total={total} name={sides.name} />
+      </div>
+      <div className="max-lg:sticky max-lg:empty:hidden max-lg:bottom-2 max-lg:z-1 max-lg:mx-2 max-lg:rounded-lg max-lg:bg-raised max-lg:p-3 max-lg:shadow-2">
+        {team && (
+          <LockBar
+            kind={kind}
+            chosen={known(chosen)}
+            option={inList(chosen)}
+            effect={poolEffect(total, s.board?.state.locked.length ?? 0, s.games, s.bestOf)}
+            busy={s.stale}
+            onLock={() => lock()}
+            onSkip={() => s.add({ kind: 'ban', team, champion: null })}
+          />
+        )}
+      </div>
+      <RoomControls s={s} sides={sides} />
+    </div>
+  )
+}
+
+type DraftRoomProps = { s: Series; sides: Sides }
+
+export function DraftRoom({ s, sides }: DraftRoomProps) {
+  const { us, name, teams } = sides
+  const list = useChampions(once)
+  const champions = ok(list.data) ?? NONE
+  const turn = useTurn(s, sides, champions)
+  const { seq, team, kind, chosen, choose, o, known, seatFor } = turn
+  const { current } = s
   const game = s.games[s.shown]
   const last = game.actions.findLast((a) => a.champion)
   const shown = chosen ? { champion: chosen, kind } : last
-  const win = winOf(s.board?.win, sideOf(current, us))
+  const win = s.live ? winOf(s.board?.win, sideOf(current, us)) : undefined
   const sideTurn = (side: Side): Turn | undefined =>
     seq && team === game[side] ? { kind, seq, champion: chosen, role: seatFor(chosen) } : undefined
   const teamOf = (side: Side) =>
@@ -149,75 +244,10 @@ export function DraftRoom({ s, sides }: DraftRoomProps) {
       </div>
       <div className="grid min-h-0 flex-1 grid-cols-2 pt-3 lg:grid-cols-[15rem_minmax(0,1fr)_15rem] xl:grid-cols-[17rem_minmax(0,1fr)_17rem] lg:pt-4">
         {seats('blue')}
-        <div className="order-last col-span-2 flex min-h-0 min-w-0 flex-col gap-3 px-3 pt-4 lg:order-none lg:col-span-1 lg:px-6 lg:pt-0">
-          {team ? (
-            <ChampionGrid
-              champions={champions}
-              missing={
-                champions.length > 0 ? undefined : list.isFetching ? (
-                  <Skeleton role="status" aria-label="Loading" className="h-80" />
-                ) : (
-                  <Button onClick={() => void list.refetch()}>Load the champions again</Button>
-                )
-              }
-              gone={gone}
-              chosen={chosen}
-              onChoose={choose!}
-              onLock={lock}
-            >
-              <Suggestions
-                o={o}
-                champions={champions}
-                kind={kind}
-                ours={team === us}
-                chosen={chosen}
-                onChoose={choose!}
-                onLock={lock}
-              />
-            </ChampionGrid>
-          ) : (
-            <div className="my-auto grid items-center justify-items-center gap-4">
-              <LaneMap game={game} gameNo={s.shown + 1} roles={s.roles} />
-              {s.live ? (
-                <WhoWon s={s} teams={[us, them]} name={name} />
-              ) : (
-                <Finished s={s} name={name} />
-              )}
-            </div>
-          )}
-          {s.err && (
-            <div role="alert" className="space-y-2">
-              <p className="text-negative">{ERRORS[s.err] ?? 'Could not read the draft.'}</p>
-              {!ERRORS[s.err] && <Button onClick={s.retry}>Try again</Button>}
-            </div>
-          )}
-        </div>
+        <Centre s={s} sides={sides} turn={turn} list={list} champions={champions} />
         {seats('red')}
       </div>
-      <div className="items-end gap-3 px-5 pt-3 pb-5 max-lg:contents lg:grid lg:grid-cols-[1fr_auto_1fr]">
-        <div className="max-lg:order-1 max-lg:p-3">
-          <GameTabs s={s} total={champions.length} name={name} />
-        </div>
-        <div className="max-lg:sticky max-lg:empty:hidden max-lg:bottom-2 max-lg:z-1 max-lg:mx-2 max-lg:rounded-lg max-lg:bg-raised max-lg:p-3 max-lg:shadow-2">
-          {team && (
-            <LockBar
-              kind={kind}
-              chosen={known(chosen)}
-              option={inList(chosen)}
-              effect={poolEffect(
-                champions.length,
-                s.board?.state.locked.length ?? 0,
-                s.games,
-                s.bestOf,
-              )}
-              busy={s.stale}
-              onLock={() => lock()}
-              onSkip={() => s.add({ kind: 'ban', team, champion: null })}
-            />
-          )}
-        </div>
-        <RoomControls s={s} sides={sides} />
-      </div>
+      <Foot s={s} sides={sides} turn={turn} total={champions.length} />
     </div>
   )
 }
