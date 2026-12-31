@@ -36,3 +36,19 @@ def gold_of(store: Store, game: int, team: str) -> list[Row]:
     c = t.gold_leads.c
     query = select(c.minute, c.gold_lead).where(c.game == game, c.team == team)
     return store.dicts(query.order_by(c.minute))
+
+
+def wards_of(store: Store, game: int) -> list[Row]:
+    return _of(store, t.ward_places, game, "t", "team", "map_x", "map_y")
+
+
+def ultimates_of(store: Store, game: int) -> list[Row]:
+    return _of(store, t.ultimates, game, "t", "player")
+
+
+def levels_of(store: Store, game: int) -> list[Row]:
+    return _of(store, t.level_ups, game, "t", "player", "level")
+
+
+def items_of(store: Store, game: int) -> list[Row]:
+    return _of(store, t.purchases, game, "t", "player", "item_id")

@@ -39,7 +39,7 @@ def series_keys(store: Store) -> dict[int, str]:
 
 
 def _game(
-    r: TeamGame, theirs: TeamGame, early: list[EarlyGoal], first_clear: str | None
+    r: TeamGame, theirs: TeamGame, early: list[EarlyGoal], first_clear: str | None, *, detail: bool
 ) -> HistoryGame:
     red = r.team if r.red else r.opponent
     return HistoryGame(
@@ -49,6 +49,7 @@ def _game(
         side=Side.red if r.red else Side.blue,
         won=r.won,
         first_pick=r.first_pick,
+        detail=detail,
         picks=[r.picks[role] for role in ROLES if role in r.picks],
         players=[r.player_of.get(r.picks[role], "") for role in ROLES if role in r.picks],
         bans=[c for c in r.order.get("ban", []) if c],
@@ -142,6 +143,7 @@ def build(
                         clears[r.game, team][0]
                         if r.game in early and (r.game, team) in clears
                         else None,
+                        detail=bool(known[r.game]["detail"]),
                     )
                     for r in played
                 ],

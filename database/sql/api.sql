@@ -459,10 +459,20 @@ select
   w.happened_at::int t,
   t.slug team,
   (w.x - 619 / 14990.0) * 14990 / 13946 x,
-  (1 - w.y - 506 / 15100.0) * 15100 / 13930 y
+  (1 - w.y - 506 / 15100.0) * 15100 / 13930 y,
+  case
+    when tg.side = 'red' then (1 - (1 - w.y - 506 / 15100.0) * 15100 / 13930) * 13946 / 14990 + 619 / 14990.0
+    else w.x
+  end map_x,
+  case
+    when tg.side = 'red' then 1 - (1 - (w.x - 619 / 14990.0) * 14990 / 13946) * 13930 / 15100 - 506 / 15100.0
+    else w.y
+  end map_y
 from
   events.control_wards w
   join teams t on t.id = w.team_id
+  left join team_games tg on tg.game_id = w.game_id
+  and tg.team_id = w.team_id
 where
   w.action = 'placed';
 
@@ -645,7 +655,16 @@ select
     or z.x > 0.8
     and z.y < 0.65 then 'bot'
     when abs(z.x - z.y) < 0.12 then 'mid'
-  end lane
+  end lane,
+  case
+    when tg.side = 'blue' then k.killer_x
+    else (1 - (1 - k.killer_y - 506 / 15100.0) * 15100 / 13930) * 13946 / 14990 + 619 / 14990.0
+  end killer_x,
+  case
+    when tg.side = 'blue' then k.killer_y
+    else 1 - (1 - (k.killer_x - 619 / 14990.0) * 14990 / 13946) * 13930 / 15100 - 506 / 15100.0
+  end killer_y,
+  k.respawn_seconds::int back_s
 from
   events.kills k
   join team_games tg on tg.game_id = k.game_id

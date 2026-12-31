@@ -164,6 +164,8 @@ ward_places = Table(
     Column("team", String),
     Column("x", Double),
     Column("y", Double),
+    Column("map_x", Double),
+    Column("map_y", Double),
 )
 
 spots = Table(
@@ -259,6 +261,9 @@ kills = Table(
     Column("x", Double),
     Column("y", Double),
     Column("lane", String),
+    Column("killer_x", Double),
+    Column("killer_y", Double),
+    Column("back_s", Integer),
 )
 
 movement = Table(

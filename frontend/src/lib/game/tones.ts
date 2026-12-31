@@ -9,6 +9,7 @@ export const TONE: Record<GlyphName, Tone> = {
   herald: 'violet',
   grubs: 'violet',
   inhibitor: 'blue',
+  rubble: 'blue',
   nexus: 'gold',
   baron: 'violet',
   ward: 'cyan',

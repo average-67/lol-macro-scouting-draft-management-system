@@ -34,7 +34,12 @@ export const PLATE = 'rounded-xs bg-background/80 px-1 text-mark whitespace-nowr
 
 const BASE = 'absolute bg-background'
 
-export function Landmarks({ skip }: { skip?: (m: Landmark) => boolean }) {
+type LandmarksProps = {
+  skip?: (m: Landmark) => boolean
+  mark?: (m: Landmark) => ReactNode
+}
+
+export function Landmarks({ skip, mark }: LandmarksProps) {
   return (
     <span aria-hidden className="pointer-events-none absolute inset-0 @container">
       {[...CAMPS, ...STRUCTURES, ...PITS]
@@ -49,7 +54,7 @@ export function Landmarks({ skip }: { skip?: (m: Landmark) => boolean }) {
             )}
             style={at(m)}
           >
-            <MarkOf kind={m.kind} />
+            {mark?.(m) || <MarkOf kind={m.kind} />}
             {(m.kind === 'dragon' || m.kind === 'baron') && (
               <span className={cn(PLATE, 'absolute top-full mt-0.5 @max-[24rem]:hidden')}>
                 {PIT_NAME[m.kind]}

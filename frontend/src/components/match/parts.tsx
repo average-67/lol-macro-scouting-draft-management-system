@@ -1,6 +1,7 @@
 import { StepKind, StepWho } from '@/api/generated'
 import { earlyRows } from '@/components/objectives/early/early-rows'
 import { FIRST } from '@/components/objectives/objective-data'
+import { ReplayMark } from '@/components/history/replay-mark'
 import { ChampionIcon, useSplash } from '@/components/shared/pictures/champion-icon'
 import { ChampionName } from '@/components/shared/layout/names'
 import type { PickTile } from '@/components/shared/cards/pick-tiles'
@@ -24,6 +25,7 @@ export const tileOf = (g: MatchGame): PickTile => ({
     </span>
   ),
   note: `${g.won ? 'Won' : 'Lost'}, ${g.side} side`,
+  mark: g.detail && <ReplayMark />,
 })
 
 export const RESULT = {
@@ -110,8 +112,8 @@ export const PARTS: MatchParts = {
   map: {
     mark: 'camp',
     span: 12,
-    lead: 'Where the ten players went, with each kill and objective up to that moment.',
-    sub: 'A place every 15 seconds, rounded to a coarse grid. A cross is a kill, in the colour of the team that got it.',
+    lead: 'The whole game on the map. Press a mark on the time bar or a player.',
+    sub: 'A place every 15 seconds, rounded to a coarse grid; between two places the dot moves in a straight line. A control ward fades after 90 seconds: the data does not say when it was destroyed. Jungle camps other than the scuttle crab are not in the data.',
     ofGame: true,
     Body: GameMap,
   },

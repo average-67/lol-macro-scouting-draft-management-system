@@ -680,6 +680,30 @@ export interface BoardIn {
   teams: [string, string];
 }
 
+export type StepWho = typeof StepWho[keyof typeof StepWho];
+
+
+export const StepWho = {
+  team: 'team',
+  opponent: 'opponent',
+} as const;
+
+/**
+ * A finished item or boots bought.
+ */
+export interface Bought {
+  /** Item id, for the Data Dragon picture. */
+  icon: number;
+  /** Item name. */
+  item: string;
+  /** Player name, as in `seats`. */
+  name: string;
+  /** Game clock in seconds. */
+  t: number;
+  /** team or opponent. */
+  who: StepWho;
+}
+
 /**
  * One of the team's most present champions, by game of the series, beside the league.
  */
@@ -1614,14 +1638,6 @@ export interface HealthOut {
   teams: number;
 }
 
-export type StepWho = typeof StepWho[keyof typeof StepWho];
-
-
-export const StepWho = {
-  team: 'team',
-  opponent: 'opponent',
-} as const;
-
 /**
  * One step of a game's draft, both teams in draft order.
  */
@@ -1648,6 +1664,8 @@ export interface HistoryGame {
   bans: string[];
   /** Date of the game, YYYY-MM-DD. */
   date: string;
+  /** True when the game has in-game events, so /matches has its map replay. */
+  detail: boolean;
   /** The early plan against the game: herald, dragon and grubs; empty when the game has no objective record. */
   early: EarlyGoal[];
   /** The team's jungle champion when its first scuttle or grub kill has a time (the games of `first_clears` in /objectives); null when unknown. */
@@ -1828,11 +1846,27 @@ export interface Jungle {
 }
 
 /**
+ * A place on the map image, rounded to a cell of `grid` by `grid`.
+ */
+export interface Spot {
+  /** Cell centre across the image, 0 at the left edge. */
+  u: number;
+  /** Cell centre down the image, 0 at the top edge. */
+  v: number;
+}
+
+/**
  * One kill of the game.
  */
 export interface Kill {
+  /** Who helped, names as in `seats`. */
+  assists: string[];
+  /** Seconds until the victim is back; null when unknown. */
+  back_s: number | null;
   /** Who got it; null for a turret, minions or monsters. */
   killer: string | null;
+  /** Where the killer stood; null when not known. */
+  origin: Spot | null;
   /** Game clock in seconds. */
   t: number;
   /** Cell centre across the image, 0 at the left edge. */
@@ -2042,6 +2076,20 @@ export interface LedgerIn {
      * @maxItems 2
      */
   teams: [string, string];
+}
+
+/**
+ * A level reached.
+ */
+export interface Level {
+  /** The new level. */
+  level: number;
+  /** Player name, as in `seats`. */
+  name: string;
+  /** Game clock in seconds. */
+  t: number;
+  /** team or opponent. */
+  who: StepWho;
 }
 
 /**
@@ -2309,6 +2357,44 @@ export interface MatchupOut {
   window: Window;
 }
 
+export type MinorKind = typeof MinorKind[keyof typeof MinorKind];
+
+
+export const MinorKind = {
+  plate: 'plate',
+  scuttle: 'scuttle',
+} as const;
+
+/**
+ * A turret plate or a scuttle crab taken.
+ */
+export interface Minor {
+  /** plate or scuttle. */
+  kind: MinorKind;
+  /** The lane of a plate's turret; else null. */
+  lane: Lane | null;
+  /** The player credited; null when the data names none. */
+  name: string | null;
+  /** Game clock in seconds. */
+  t: number;
+  /** The turret of the lane, 1 outer; null for a scuttle. */
+  tier: number | null;
+  /** Who took it: team or opponent. */
+  who: StepWho;
+}
+
+/**
+ * Something one player did at one time.
+ */
+export interface Moment {
+  /** Player name, as in `seats`. */
+  name: string;
+  /** Game clock in seconds. */
+  t: number;
+  /** team or opponent. */
+  who: StepWho;
+}
+
 export type NumberKey = typeof NumberKey[keyof typeof NumberKey];
 
 
@@ -2497,9 +2583,25 @@ export interface Take {
   kind: TakeKind;
   /** The lane of a turret or inhibitor; else null. */
   lane: Lane | null;
+  /** The player credited; null when the data names none. */
+  name: string | null;
   /** Game clock in seconds. */
   t: number;
   /** Who took it: team or opponent. */
+  who: StepWho;
+}
+
+/**
+ * A control ward placed; the data has no end of a ward.
+ */
+export interface Ward {
+  /** Game clock in seconds. */
+  t: number;
+  /** Cell centre across the image, 0 at the left edge. */
+  u: number;
+  /** Cell centre down the image, 0 at the top edge. */
+  v: number;
+  /** team or opponent. */
   who: StepWho;
 }
 
@@ -2517,12 +2619,18 @@ export interface OneGameOut {
   gold: LeadPoint[];
   /** Cells per side of the map image the places are rounded to. */
   grid: number;
+  /** Finished items and boots bought, in time order. */
+  items: Bought[];
   /** The series, the `date-team-team` key of /history. */
   key: string;
   /** count = the team's kills; total = kills of both teams. */
   kills: Share;
   /** Length of the game in seconds. */
   length_s: number;
+  /** Levels reached, in time order. */
+  levels: Level[];
+  /** Turret plates and scuttle crabs in time order. */
+  minor: Minor[];
   /** The opponent's team slug. */
   opponent: string;
   /** Where the ten players went. */
@@ -2533,6 +2641,10 @@ export interface OneGameOut {
   side: Side;
   /** The objectives in time order. */
   takes: Take[];
+  /** Ultimates used, in time order. */
+  ultimates: Moment[];
+  /** Control wards placed, in time order. */
+  wards: Ward[];
   /** Whether the team won. */
   won: boolean;
 }

@@ -621,6 +621,44 @@
         "title": "BoardWin",
         "type": "object"
       },
+      "Bought": {
+        "description": "A finished item or boots bought.",
+        "properties": {
+          "icon": {
+            "description": "Item id, for the Data Dragon picture.",
+            "title": "Icon",
+            "type": "integer"
+          },
+          "item": {
+            "description": "Item name.",
+            "title": "Item",
+            "type": "string"
+          },
+          "name": {
+            "description": "Player name, as in `seats`.",
+            "title": "Name",
+            "type": "string"
+          },
+          "t": {
+            "description": "Game clock in seconds.",
+            "title": "T",
+            "type": "integer"
+          },
+          "who": {
+            "$ref": "#/components/schemas/StepWho",
+            "description": "team or opponent."
+          }
+        },
+        "required": [
+          "t",
+          "who",
+          "name",
+          "item",
+          "icon"
+        ],
+        "title": "Bought",
+        "type": "object"
+      },
       "BucketRow": {
         "description": "One of the team's most present champions, by game of the series, beside the league.",
         "properties": {
@@ -2410,6 +2448,11 @@
             "title": "Date",
             "type": "string"
           },
+          "detail": {
+            "description": "True when the game has in-game events, so /matches has its map replay.",
+            "title": "Detail",
+            "type": "boolean"
+          },
           "early": {
             "description": "The early plan against the game: herald, dragon and grubs; empty when the game has no objective record.",
             "items": {
@@ -2509,6 +2552,7 @@
           "side",
           "won",
           "first_pick",
+          "detail",
           "picks",
           "players",
           "bans",
@@ -2871,6 +2915,26 @@
       "Kill": {
         "description": "One kill of the game.",
         "properties": {
+          "assists": {
+            "description": "Who helped, names as in `seats`.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Assists",
+            "type": "array"
+          },
+          "back_s": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Seconds until the victim is back; null when unknown.",
+            "title": "Back S"
+          },
           "killer": {
             "anyOf": [
               {
@@ -2882,6 +2946,17 @@
             ],
             "description": "Who got it; null for a turret, minions or monsters.",
             "title": "Killer"
+          },
+          "origin": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Spot"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Where the killer stood; null when not known."
           },
           "t": {
             "description": "Game clock in seconds.",
@@ -2914,7 +2989,10 @@
           "t",
           "who",
           "killer",
-          "victim"
+          "victim",
+          "assists",
+          "origin",
+          "back_s"
         ],
         "title": "Kill",
         "type": "object"
@@ -3322,6 +3400,38 @@
           "teams"
         ],
         "title": "LedgerIn",
+        "type": "object"
+      },
+      "Level": {
+        "description": "A level reached.",
+        "properties": {
+          "level": {
+            "description": "The new level.",
+            "title": "Level",
+            "type": "integer"
+          },
+          "name": {
+            "description": "Player name, as in `seats`.",
+            "title": "Name",
+            "type": "string"
+          },
+          "t": {
+            "description": "Game clock in seconds.",
+            "title": "T",
+            "type": "integer"
+          },
+          "who": {
+            "$ref": "#/components/schemas/StepWho",
+            "description": "team or opponent."
+          }
+        },
+        "required": [
+          "t",
+          "who",
+          "name",
+          "level"
+        ],
+        "title": "Level",
         "type": "object"
       },
       "LevelClock": {
@@ -3758,6 +3868,77 @@
         "title": "MatchupOut",
         "type": "object"
       },
+      "Minor": {
+        "description": "A turret plate or a scuttle crab taken.",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/MinorKind",
+            "description": "plate or scuttle."
+          },
+          "lane": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Lane"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The lane of a plate's turret; else null."
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The player credited; null when the data names none.",
+            "title": "Name"
+          },
+          "t": {
+            "description": "Game clock in seconds.",
+            "title": "T",
+            "type": "integer"
+          },
+          "tier": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The turret of the lane, 1 outer; null for a scuttle.",
+            "title": "Tier"
+          },
+          "who": {
+            "$ref": "#/components/schemas/StepWho",
+            "description": "Who took it: team or opponent."
+          }
+        },
+        "required": [
+          "t",
+          "who",
+          "kind",
+          "name",
+          "lane",
+          "tier"
+        ],
+        "title": "Minor",
+        "type": "object"
+      },
+      "MinorKind": {
+        "enum": [
+          "plate",
+          "scuttle"
+        ],
+        "title": "MinorKind",
+        "type": "string"
+      },
       "MinuteCount": {
         "description": "The team's spots in one minute of the game, for a histogram.",
         "properties": {
@@ -3790,6 +3971,32 @@
         ],
         "title": "MissReason",
         "type": "string"
+      },
+      "Moment": {
+        "description": "Something one player did at one time.",
+        "properties": {
+          "name": {
+            "description": "Player name, as in `seats`.",
+            "title": "Name",
+            "type": "string"
+          },
+          "t": {
+            "description": "Game clock in seconds.",
+            "title": "T",
+            "type": "integer"
+          },
+          "who": {
+            "$ref": "#/components/schemas/StepWho",
+            "description": "team or opponent."
+          }
+        },
+        "required": [
+          "t",
+          "who",
+          "name"
+        ],
+        "title": "Moment",
+        "type": "object"
       },
       "NextGame": {
         "description": "Each team's shortlist for the next game of a Fearless series.\n\n`test` is next_game: hits count/total against the player's most-played open champions, in\n/api/accuracy `evaluation[]`.",
@@ -4010,6 +4217,14 @@
             "title": "Grid",
             "type": "integer"
           },
+          "items": {
+            "description": "Finished items and boots bought, in time order.",
+            "items": {
+              "$ref": "#/components/schemas/Bought"
+            },
+            "title": "Items",
+            "type": "array"
+          },
           "key": {
             "description": "The series, the `date-team-team` key of /history.",
             "title": "Key",
@@ -4023,6 +4238,22 @@
             "description": "Length of the game in seconds.",
             "title": "Length S",
             "type": "integer"
+          },
+          "levels": {
+            "description": "Levels reached, in time order.",
+            "items": {
+              "$ref": "#/components/schemas/Level"
+            },
+            "title": "Levels",
+            "type": "array"
+          },
+          "minor": {
+            "description": "Turret plates and scuttle crabs in time order.",
+            "items": {
+              "$ref": "#/components/schemas/Minor"
+            },
+            "title": "Minor",
+            "type": "array"
           },
           "opponent": {
             "description": "The opponent's team slug.",
@@ -4057,6 +4288,22 @@
             "title": "Takes",
             "type": "array"
           },
+          "ultimates": {
+            "description": "Ultimates used, in time order.",
+            "items": {
+              "$ref": "#/components/schemas/Moment"
+            },
+            "title": "Ultimates",
+            "type": "array"
+          },
+          "wards": {
+            "description": "Control wards placed, in time order.",
+            "items": {
+              "$ref": "#/components/schemas/Ward"
+            },
+            "title": "Wards",
+            "type": "array"
+          },
           "won": {
             "description": "Whether the team won.",
             "title": "Won",
@@ -4077,6 +4324,11 @@
           "takes",
           "fights",
           "paths",
+          "minor",
+          "wards",
+          "ultimates",
+          "levels",
+          "items",
           "grid"
         ],
         "title": "OneGameOut",
@@ -5764,6 +6016,27 @@
         "title": "SidesBaseline",
         "type": "object"
       },
+      "Spot": {
+        "description": "A place on the map image, rounded to a cell of `grid` by `grid`.",
+        "properties": {
+          "u": {
+            "description": "Cell centre across the image, 0 at the left edge.",
+            "title": "U",
+            "type": "number"
+          },
+          "v": {
+            "description": "Cell centre down the image, 0 at the top edge.",
+            "title": "V",
+            "type": "number"
+          }
+        },
+        "required": [
+          "u",
+          "v"
+        ],
+        "title": "Spot",
+        "type": "object"
+      },
       "StageSummary": {
         "description": "One completed game for one team: picks its players had played before, and new ones.",
         "properties": {
@@ -6139,6 +6412,18 @@
             ],
             "description": "The lane of a turret or inhibitor; else null."
           },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The player credited; null when the data names none.",
+            "title": "Name"
+          },
           "t": {
             "description": "Game clock in seconds.",
             "title": "T",
@@ -6153,6 +6438,7 @@
           "t",
           "who",
           "kind",
+          "name",
           "lane",
           "dragon"
         ],
@@ -6658,6 +6944,38 @@
           "no_data_games"
         ],
         "title": "VisionBefore",
+        "type": "object"
+      },
+      "Ward": {
+        "description": "A control ward placed; the data has no end of a ward.",
+        "properties": {
+          "t": {
+            "description": "Game clock in seconds.",
+            "title": "T",
+            "type": "integer"
+          },
+          "u": {
+            "description": "Cell centre across the image, 0 at the left edge.",
+            "title": "U",
+            "type": "number"
+          },
+          "v": {
+            "description": "Cell centre down the image, 0 at the top edge.",
+            "title": "V",
+            "type": "number"
+          },
+          "who": {
+            "$ref": "#/components/schemas/StepWho",
+            "description": "team or opponent."
+          }
+        },
+        "required": [
+          "u",
+          "v",
+          "t",
+          "who"
+        ],
+        "title": "Ward",
         "type": "object"
       },
       "WardsCleared": {
