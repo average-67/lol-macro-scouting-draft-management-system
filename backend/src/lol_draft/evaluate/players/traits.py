@@ -39,7 +39,7 @@ def player_tests(rows: list[dict], found: dict, keys: list[CheckKey]) -> list[Te
     results = []
     for key in keys:
         claim = Claim(
-            lambda r, key=key: found[r["game"], r["player"]].get(key),
+            lambda r, asked=key: found[r["game"], r["player"]].get(asked),
             entity=itemgetter("player", "role"),
             cell=itemgetter("league", "role"),
             scope=itemgetter("league", "role"),

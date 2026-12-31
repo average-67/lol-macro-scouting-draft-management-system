@@ -1,6 +1,7 @@
 from bisect import bisect_left
 from collections import defaultdict
 from itertools import groupby
+from operator import itemgetter
 from typing import TYPE_CHECKING
 
 from lol_draft.core.draft.pools import ROLES
@@ -64,14 +65,14 @@ class Leads:
 
 
 def lane_tries(players: list[dict]) -> dict[int, list[int]]:
-    rows = sorted(players, key=lambda r: (r["started_at"], r["game"]))
+    rows = sorted(players, key=itemgetter("started_at", "game"))
     gold, cuts, leads = lane_gold(rows), LaneCuts(rows), Leads()
     seats: dict[tuple[int, str], dict[str, dict]] = defaultdict(dict)
     for r in rows:
         if r["role"] and r["champion"] and r["gold_15"] is not None:
             seats[r["game"], r["role"]][r["team"]] = r
     out: dict[int, list[int]] = defaultdict(lambda: [0, 0, 0])
-    for when, group in groupby(rows, key=lambda r: r["started_at"]):
+    for when, group in groupby(rows, key=itemgetter("started_at")):
         games = {r["game"]: r["series"] for r in group}
         lanes = [
             (series, game, role, list(seats[game, role].values()))

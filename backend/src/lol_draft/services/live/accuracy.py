@@ -120,7 +120,8 @@ def _note_row(note: TestNote) -> AccuracyRow:
 
 def build(evaluation: Evaluation | None) -> AccuracyOut:
     found = {t.key: t for t in evaluation.tests} if evaluation else {}
-    if evaluation is None or (missing := [key for key in SERVED if key not in found]):
+    missing = [key for key in SERVED if key not in found]
+    if evaluation is None or missing:
         why = "no evaluation" if evaluation is None else f"no test {', '.join(missing)}"
         log.warning("accuracy is empty, %s is stored: run `lol-draft evaluate`", why)
         return AccuracyOut(rows=[], steps=[])

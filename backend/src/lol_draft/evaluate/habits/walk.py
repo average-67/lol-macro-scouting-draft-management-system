@@ -169,7 +169,7 @@ def first_tries(rows: list[Row]) -> Iterator[Try]:
         column = FIRSTS[first]
         taken = {r["game"] for r in rows if r[column]}
         claim = Claim(
-            lambda r, column=column, taken=taken: float(r[column]) if r["game"] in taken else None,
+            lambda r, name=column, games=taken: float(r[name]) if r["game"] in games else None,
             window=None,
         )
         yield from walk(rows, claim)
