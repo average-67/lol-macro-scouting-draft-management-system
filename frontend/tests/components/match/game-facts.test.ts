@@ -4,7 +4,7 @@ import {
   deathsOf,
   goldText,
   groupTakes,
-  isDown,
+  brokenBy,
   playerAt,
   takeName,
 } from '@/components/match/game-facts'
@@ -18,7 +18,6 @@ const take = (t: number, who: Take['who'], kind: Take['kind'], more: Partial<Tak
   name: null,
   ...more,
 })
-const sides = { team: 'red', opponent: 'blue' } as const
 
 it('names what was taken', () => {
   expect(takeName(take(1, 'team', 'dragon', { dragon: 'elder' }))).toBe('Elder dragon')
@@ -42,20 +41,25 @@ it('joins takes of one team that follow each other', () => {
   ])
 })
 
-it('takes the turrets of a lane down from the outside, and inhibitors come back', () => {
+it('says what broke a building: turrets from the outside, inhibitors come back', () => {
   const takes = [
     take(600, 'team', 'tower', { lane: 'top' }),
     take(700, 'opponent', 'tower', { lane: 'top' }),
     take(900, 'team', 'inhibitor', { lane: 'mid' }),
   ]
+  const one = { takes, side: 'red' as const, won: true, length_s: 2000 }
   const spot = { u: 0, v: 0, side: 'blue' as const }
   const outer = { ...spot, kind: 'turret' as const, id: 'top1' }
-  expect(isDown(outer, takes, sides, 599)).toBe(false)
-  expect(isDown(outer, takes, sides, 600)).toBe(true)
-  expect(isDown({ ...outer, id: 'top2' }, takes, sides, 800)).toBe(false)
+  expect(brokenBy(outer, one, 599)).toBeUndefined()
+  expect(brokenBy(outer, one, 600)?.t).toBe(600)
+  expect(brokenBy({ ...outer, id: 'top2' }, one, 800)).toBeUndefined()
   const inhibitor = { ...spot, kind: 'inhibitor' as const, id: 'mid' }
-  expect(isDown(inhibitor, takes, sides, 950)).toBe(true)
-  expect(isDown(inhibitor, takes, sides, 1200)).toBe(false)
+  expect(brokenBy(inhibitor, one, 950)?.t).toBe(900)
+  expect(brokenBy(inhibitor, one, 1200)).toBeUndefined()
+  const nexus = { ...spot, kind: 'nexus' as const }
+  expect(brokenBy(nexus, one, 1999)).toBeUndefined()
+  expect(brokenBy(nexus, one, 2000)?.who).toBe('team')
+  expect(brokenBy({ ...nexus, side: 'red' }, one, 2000)).toBeUndefined()
 })
 
 it('counts a player up to the second and keeps the dead off the map until back', () => {

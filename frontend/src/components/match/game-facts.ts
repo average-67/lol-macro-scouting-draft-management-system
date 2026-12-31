@@ -1,7 +1,7 @@
 import { type Kill, type OneGameOut, StepWho, type Take, TakeKind } from '@/api/generated'
 import type { GlyphName } from '@/lib/game/glyphs'
 import type { Tone } from '@/lib/game/tones'
-import type { Landmark, RiftSide } from '@/lib/map/rift'
+import { type Landmark, type RiftSide, STRUCTURES } from '@/lib/map/rift'
 import { capitalise, clock } from '@/lib/text/format'
 
 export const TAKE_MARK: Record<TakeKind, GlyphName> = {
@@ -56,14 +56,28 @@ export function groupTakes(takes: Take[], within: number): TakeGroup[] {
 
 const BACK_AFTER = 300
 
-export function isDown(mark: Landmark, takes: Take[], sides: Record<StepWho, RiftSide>, t: number) {
-  if (!mark.id || !mark.side) return false
-  const against = takes.filter((x) => x.t <= t && sides[x.who] !== mark.side)
+export function brokenBy(
+  mark: Landmark,
+  one: Pick<OneGameOut, 'takes' | 'side' | 'won' | 'length_s'>,
+  t: number,
+): { t: number; who: StepWho; name: string | null } | undefined {
+  if (!mark.side) return undefined
+  const sides = sidesOf(one)
+  const against = one.takes.filter((x) => x.t <= t && sides[x.who] !== mark.side)
   if (mark.kind === 'inhibitor')
-    return against.some((x) => x.kind === mark.kind && x.lane === mark.id && t - x.t < BACK_AFTER)
-  const lane = mark.id.slice(0, -1)
-  const fallen = against.filter((x) => x.kind === TakeKind.tower && x.lane === lane).length
-  return fallen >= Number(mark.id.slice(-1))
+    return against.findLast(
+      (x) => x.kind === mark.kind && x.lane === mark.id && t - x.t < BACK_AFTER,
+    )
+  if (mark.kind === 'nexus') {
+    const loser = one.won ? StepWho.opponent : StepWho.team
+    if (t < one.length_s || sides[loser] !== mark.side) return undefined
+    return { t: one.length_s, who: one.won ? StepWho.team : StepWho.opponent, name: null }
+  }
+  const towers = against.filter((x) => x.kind === TakeKind.tower)
+  if (mark.id)
+    return towers.filter((x) => x.lane === mark.id!.slice(0, -1))[Number(mark.id.slice(-1)) - 1]
+  const last = STRUCTURES.filter((m) => m.kind === 'turret' && m.side === mark.side && !m.id)
+  return towers.filter((x) => x.lane === null)[last.findIndex((m) => m.u === mark.u)]
 }
 
 export const TALLY: readonly (readonly [string, GlyphName, readonly TakeKind[]])[] = [

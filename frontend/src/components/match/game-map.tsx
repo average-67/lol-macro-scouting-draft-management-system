@@ -1,4 +1,4 @@
-import { Castle, Eye, Route, Swords } from 'lucide-react'
+import { Castle, Eye, Route, Skull, Swords } from 'lucide-react'
 import { type OneGameOut, type Seat, StepWho, TakeKind } from '@/api/generated'
 import { TEXT } from '@/components/draft/room/sides'
 import { FailedNote } from '@/components/errors/failed-note'
@@ -28,7 +28,7 @@ import {
   TALLY,
 } from './game-facts'
 import type { MatchPartProps } from './part'
-import { Ground } from './replay-layers'
+import { ALL_KILLS, Ground, ReplayLegend } from './replay-layers'
 
 const EDGE = { blue: 'border-rift-blue', red: 'border-rift-red' }
 
@@ -37,6 +37,7 @@ const LAYERS: ReplayLayer[] = [
   { key: 'wards', label: 'Wards', icon: <Eye className="size-4" /> },
   { key: 'objectives', label: 'Objectives', icon: <Castle className="size-4" /> },
   { key: PATHS, label: 'Paths', icon: <Route className="size-4" /> },
+  { key: ALL_KILLS, label: 'All kills', icon: <Skull className="size-4" /> },
 ]
 
 const rowOf = (who: StepWho) => (who === StepWho.team ? 0 : 1)
@@ -204,7 +205,16 @@ export function GameMap({ s, game, team }: MatchPartProps) {
       events={eventsOf(one, team, tag)}
       layers={LAYERS}
       rows={[`Events of ${tag(team)}`, `Events of ${tag(one.opponent)}`]}
-      ground={(t, on) => <Ground one={one} tracks={tracks} t={t} on={on} />}
+      ground={(t, on) => (
+        <Ground
+          one={one}
+          tracks={tracks}
+          t={t}
+          on={on}
+          teams={{ team: tag(team), opponent: tag(one.opponent) }}
+        />
+      )}
+      legend={(on) => <ReplayLegend one={one} on={on} />}
       teams={(t) => [
         sideOf({ one, who: StepWho.team, slug: team, t, tag }),
         sideOf({ one, who: StepWho.opponent, slug: one.opponent, t, tag }),
