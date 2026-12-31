@@ -2,7 +2,15 @@ from pydantic import Field
 
 from lol_draft.core.numbers.evidence import Share
 from lol_draft.schemas.base import Out
-from lol_draft.schemas.enums import DragonKind, Lane, Role, Side, StepWho, TakeKind
+from lol_draft.schemas.enums import (
+    DragonKind,
+    Lane,
+    MinorKind,
+    Role,
+    Side,
+    StepWho,
+    TakeKind,
+)
 
 
 class Seat(Out):
@@ -36,6 +44,7 @@ class Take(Out):
     t: int = Field(description="Game clock in seconds.")
     who: StepWho = Field(description="Who took it: team or opponent.")
     kind: TakeKind = Field(description="What was taken; the three grubs are one row each.")
+    name: str | None = Field(description="The player credited; null when the data names none.")
     lane: Lane | None = Field(description="The lane of a turret or inhibitor; else null.")
     dragon: DragonKind | None = Field(description="The kind of a dragon; else null.")
 
@@ -54,6 +63,48 @@ class Kill(Spot):
     who: StepWho = Field(description="Whose kill it is: team or opponent.")
     killer: str | None = Field(description="Who got it; null for a turret, minions or monsters.")
     victim: str = Field(description="Who died.")
+    assists: list[str] = Field(description="Who helped, names as in `seats`.")
+    origin: Spot | None = Field(description="Where the killer stood; null when not known.")
+    back_s: int | None = Field(description="Seconds until the victim is back; null when unknown.")
+
+
+class Moment(Out):
+    """Something one player did at one time."""
+
+    t: int = Field(description="Game clock in seconds.")
+    who: StepWho = Field(description="team or opponent.")
+    name: str = Field(description="Player name, as in `seats`.")
+
+
+class Level(Moment):
+    """A level reached."""
+
+    level: int = Field(description="The new level.")
+
+
+class Bought(Moment):
+    """A finished item or boots bought."""
+
+    item: str = Field(description="Item name.")
+    icon: int = Field(description="Item id, for the Data Dragon picture.")
+
+
+class Minor(Out):
+    """A turret plate or a scuttle crab taken."""
+
+    t: int = Field(description="Game clock in seconds.")
+    who: StepWho = Field(description="Who took it: team or opponent.")
+    kind: MinorKind = Field(description="plate or scuttle.")
+    name: str | None = Field(description="The player credited; null when the data names none.")
+    lane: Lane | None = Field(description="The lane of a plate's turret; else null.")
+    tier: int | None = Field(description="The turret of the lane, 1 outer; null for a scuttle.")
+
+
+class Ward(Spot):
+    """A control ward placed; the data has no end of a ward."""
+
+    t: int = Field(description="Game clock in seconds.")
+    who: StepWho = Field(description="team or opponent.")
 
 
 class Step(Spot):
@@ -89,4 +140,9 @@ class OneGameOut(Out):
     takes: list[Take] = Field(description="The objectives in time order.")
     fights: list[Kill] = Field(description="The kills in time order.")
     paths: list[Path] = Field(description="Where the ten players went.")
+    minor: list[Minor] = Field(description="Turret plates and scuttle crabs in time order.")
+    wards: list[Ward] = Field(description="Control wards placed, in time order.")
+    ultimates: list[Moment] = Field(description="Ultimates used, in time order.")
+    levels: list[Level] = Field(description="Levels reached, in time order.")
+    items: list[Bought] = Field(description="Finished items and boots bought, in time order.")
     grid: int = Field(description="Cells per side of the map image the places are rounded to.")

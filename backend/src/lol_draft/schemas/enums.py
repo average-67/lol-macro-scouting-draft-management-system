@@ -139,6 +139,11 @@ class TakeKind(StrEnum):
     inhibitor = "inhibitor"
 
 
+class MinorKind(StrEnum):
+    plate = "plate"
+    scuttle = "scuttle"
+
+
 class DragonKind(StrEnum):
     infernal = "infernal"
     mountain = "mountain"

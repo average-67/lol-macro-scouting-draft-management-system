@@ -37,6 +37,9 @@ class HistoryGame(Out):
     side: Side = Field(description="The side the team played.")
     won: bool = Field(description="True when the team won the game.")
     first_pick: bool = Field(description="True when the team had first selection.")
+    detail: bool = Field(
+        description="True when the game has in-game events, so /matches has its map replay."
+    )
     picks: list[str] = Field(
         description="The team's picks, top to support; unpicked seats left out."
     )
