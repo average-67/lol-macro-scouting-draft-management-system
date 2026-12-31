@@ -21,13 +21,13 @@ export type Layer = {
 }
 export type MapMode = 'density' | 'difference'
 
-/** Places to zoom to on the map image (blue base bottom left, red base top right): plain names, not game data. */
+/** Places to zoom to on the map image (their base bottom left, enemy base top right): plain names, not game data. */
 export const RIFT_AREAS: MapArea[] = [
   { name: 'Top lane', u: 0.2, v: 0.2 },
   { name: 'Mid lane', u: 0.5, v: 0.5 },
   { name: 'Bot lane', u: 0.8, v: 0.8 },
-  { name: 'Blue base', u: 0.15, v: 0.85 },
-  { name: 'Red base', u: 0.85, v: 0.15 },
+  { name: 'Their base', u: 0.15, v: 0.85 },
+  { name: 'Enemy base', u: 0.85, v: 0.15 },
 ]
 
 export type Cell = {
