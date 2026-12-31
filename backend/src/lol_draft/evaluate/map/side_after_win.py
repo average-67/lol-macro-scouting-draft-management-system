@@ -72,6 +72,7 @@ def _gain(cells: Cells) -> float:
 
 class AfterWinRed(NoteStudy):
     name = "after_win_red"
+    hackathon_only = True
 
     def note(self, store: Store) -> TestNote:
         rows = team_games(store, ALL)

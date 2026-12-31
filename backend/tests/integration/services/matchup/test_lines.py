@@ -3,10 +3,9 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from lol_draft.core.numbers.evidence import Evidence, Share
-from lol_draft.core.rules import SERVED
+from lol_draft.core.numbers.evidence import Share
 from lol_draft.schemas.common import Suggestion
-from lol_draft.schemas.enums import CheckKey, SuggestionAction, WhyCode, WindowKind
+from lol_draft.schemas.enums import SuggestionAction, WhyCode, WindowKind
 from lol_draft.schemas.matchup.matchup import MatchupOut
 from lol_draft.schemas.window import Window
 from lol_draft.services.matchup.lines import build_lines
@@ -64,7 +63,3 @@ def test_each_line_names_the_player_it_hits_and_what_he_picks_instead(counts: Co
     assert jungle.in_pool_of == counts.lineup(B)["jungle"]
     assert "Sejuani" not in jungle.instead
     assert (zed.in_pool_of, zed.instead) == (None, [])
-
-
-def test_the_protect_test_is_a_record() -> None:
-    assert SERVED[CheckKey.protect] == Evidence.history

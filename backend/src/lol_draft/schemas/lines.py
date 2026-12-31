@@ -34,7 +34,8 @@ class LinesOut(Windowed):
     protect: list[Line] = Field(
         description="`opponent`'s most frequent bans against `team` (as `opponent_bans` of "
         "/matchup): the champions to protect; `in_pool_of` is a player of `team`. Empty under 2 "
-        "meetings. A record: its accuracy row `protect` is record_only."
+        "meetings. A record of these meetings; the accuracy row `protect` says how often opponents "
+        "ban the champions a team plays most."
     )
     target: list[Line] = Field(
         description="`team`'s most frequent bans against `opponent` (as `team_bans` of /matchup): "

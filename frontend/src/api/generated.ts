@@ -89,7 +89,6 @@ export const AccuracyKind = {
   player_pools: 'player_pools',
   champion_habits: 'champion_habits',
   head_to_head: 'head_to_head',
-  replay_next_action: 'replay_next_action',
   first_item_clock: 'first_item_clock',
   first_item_by_12: 'first_item_by_12',
   level_6: 'level_6',
@@ -152,7 +151,6 @@ export type SampleUnit = typeof SampleUnit[keyof typeof SampleUnit];
 export const SampleUnit = {
   games: 'games',
   teams: 'teams',
-  series: 'series',
   tries: 'tries',
   pairs: 'pairs',
 } as const;
@@ -219,7 +217,7 @@ export interface StepOutcome {
 export interface AccuracyOut {
   /** Served numbers shown as a record, never as a forecast, with no test. */
   history_only: HistoryKind[];
-  /** One per served call, fixed order: the draft lists, then the macro and win calls, then the research-only rows. */
+  /** One per served call, fixed order: the draft lists, then the macro and win calls. */
   rows: AccuracyRow[];
   /** The draft lists step by step: how often the champion was in our five, then the misses by reason, for each kind and phase; the counts of one add up to its total. */
   steps: StepOutcome[];
@@ -241,12 +239,12 @@ export interface ActionIn {
 }
 
 /**
- * One champion of a list the team's own habit gives.
+ * One champion of a list of likely replies, with how often all teams replied so.
  */
 export interface After {
   /** Champion name. */
   champion: string;
-  /** count = games of the team's current event it picked it in that spot; total = games of the event the spot came up in. */
+  /** count = times a team of any league picked it in that spot; total = times the spot came up. */
   rate: Share;
 }
 
@@ -460,9 +458,9 @@ export interface Option {
  * The lists for one draft step: up to 5 per open role for a pick, 5 for a ban.
  */
 export interface StepOptions {
-  /** Pick: the same list for the previous draft action of either team and kind (a ban or a pick); none at the first step. */
+  /** Pick: the same list for the previous draft action of either team and kind (a ban or a pick); none at the first step (`ban_shield` in /accuracy). */
   after_action?: After[];
-  /** Pick: up to 5 names the team picked right after the enemy's last pick was the one now, then the league's, then the team's and the league's usual picks; none before an enemy pick. Beside `options`, never reordering it. */
+  /** Pick: the 5 likeliest names over all open roles, by the chances behind `options` and what all teams picked right after the enemy's last pick; none before an enemy pick (`pick_reply` in /accuracy). */
   after_pick?: After[];
   /** pick or ban. */
   kind: StepKind;
@@ -2066,7 +2064,7 @@ export interface Line {
 export interface LinesOut {
   /** The team's games in the window, all of them: side, game_number and opponent do not cut it. Print it as the header count. */
   games: number;
-  /** `opponent`'s most frequent bans against `team` (as `opponent_bans` of /matchup): the champions to protect; `in_pool_of` is a player of `team`. Empty under 2 meetings. A record: its accuracy row `protect` is record_only. */
+  /** `opponent`'s most frequent bans against `team` (as `opponent_bans` of /matchup): the champions to protect; `in_pool_of` is a player of `team`. Empty under 2 meetings. A record of these meetings; the accuracy row `protect` says how often opponents ban the champions a team plays most. */
   protect: Line[];
   /** `team`'s most frequent bans against `opponent` (as `team_bans` of /matchup): the champions to target; `in_pool_of` is a player of `opponent`. Empty under 2 meetings. A record: `team_bans` is history_only in /api/accuracy. */
   target: Line[];
@@ -6109,7 +6107,7 @@ export const getLinesUrl = (team: string,
 /**
  * Decision: which champions to protect and which to target against this opponent, and what the player hit would pick instead.
  *
- * `protect`: the opponent's most frequent bans against the team; `target`: the team's most frequent bans against the opponent (the `opponent_bans` and `team_bans` of /matchup). Each champion has the player of the current lineup whose pool holds it and his 3 likeliest open picks without it and without `gone` (`instead`). A record of past bans, never a forecast; the accuracy row `protect` is record_only.
+ * `protect`: the opponent's most frequent bans against the team; `target`: the team's most frequent bans against the opponent (the `opponent_bans` and `team_bans` of /matchup). Each champion has the player of the current lineup whose pool holds it and his 3 likeliest open picks without it and without `gone` (`instead`). A record of past bans, never a forecast.
  * @summary Show the bans two teams aim at each other, with the replacements
  */
 export const lines = async (team: string,
@@ -6169,7 +6167,7 @@ export type LinesQueryError = ErrorOut
 /**
  * Decision: which champions to protect and which to target against this opponent, and what the player hit would pick instead.
  *
- * `protect`: the opponent's most frequent bans against the team; `target`: the team's most frequent bans against the opponent (the `opponent_bans` and `team_bans` of /matchup). Each champion has the player of the current lineup whose pool holds it and his 3 likeliest open picks without it and without `gone` (`instead`). A record of past bans, never a forecast; the accuracy row `protect` is record_only.
+ * `protect`: the opponent's most frequent bans against the team; `target`: the team's most frequent bans against the opponent (the `opponent_bans` and `team_bans` of /matchup). Each champion has the player of the current lineup whose pool holds it and his 3 likeliest open picks without it and without `gone` (`instead`). A record of past bans, never a forecast.
  * @summary Show the bans two teams aim at each other, with the replacements
  */
 export function useLines<TData = Awaited<ReturnType<typeof lines>>, TError = ErrorOut>(
@@ -6186,7 +6184,7 @@ export function useLines<TData = Awaited<ReturnType<typeof lines>>, TError = Err
 /**
  * Decision: which champions to protect and which to target against this opponent, and what the player hit would pick instead.
  *
- * `protect`: the opponent's most frequent bans against the team; `target`: the team's most frequent bans against the opponent (the `opponent_bans` and `team_bans` of /matchup). Each champion has the player of the current lineup whose pool holds it and his 3 likeliest open picks without it and without `gone` (`instead`). A record of past bans, never a forecast; the accuracy row `protect` is record_only.
+ * `protect`: the opponent's most frequent bans against the team; `target`: the team's most frequent bans against the opponent (the `opponent_bans` and `team_bans` of /matchup). Each champion has the player of the current lineup whose pool holds it and his 3 likeliest open picks without it and without `gone` (`instead`). A record of past bans, never a forecast.
  * @summary Show the bans two teams aim at each other, with the replacements
  */
 export function useLines<TData = Awaited<ReturnType<typeof lines>>, TError = ErrorOut>(
@@ -6203,7 +6201,7 @@ export function useLines<TData = Awaited<ReturnType<typeof lines>>, TError = Err
 /**
  * Decision: which champions to protect and which to target against this opponent, and what the player hit would pick instead.
  *
- * `protect`: the opponent's most frequent bans against the team; `target`: the team's most frequent bans against the opponent (the `opponent_bans` and `team_bans` of /matchup). Each champion has the player of the current lineup whose pool holds it and his 3 likeliest open picks without it and without `gone` (`instead`). A record of past bans, never a forecast; the accuracy row `protect` is record_only.
+ * `protect`: the opponent's most frequent bans against the team; `target`: the team's most frequent bans against the opponent (the `opponent_bans` and `team_bans` of /matchup). Each champion has the player of the current lineup whose pool holds it and his 3 likeliest open picks without it and without `gone` (`instead`). A record of past bans, never a forecast.
  * @summary Show the bans two teams aim at each other, with the replacements
  */
 export function useLines<TData = Awaited<ReturnType<typeof lines>>, TError = ErrorOut>(
@@ -6214,7 +6212,7 @@ export function useLines<TData = Awaited<ReturnType<typeof lines>>, TError = Err
 /**
  * Decision: which champions to protect and which to target against this opponent, and what the player hit would pick instead.
  *
- * `protect`: the opponent's most frequent bans against the team; `target`: the team's most frequent bans against the opponent (the `opponent_bans` and `team_bans` of /matchup). Each champion has the player of the current lineup whose pool holds it and his 3 likeliest open picks without it and without `gone` (`instead`). A record of past bans, never a forecast; the accuracy row `protect` is record_only.
+ * `protect`: the opponent's most frequent bans against the team; `target`: the team's most frequent bans against the opponent (the `opponent_bans` and `team_bans` of /matchup). Each champion has the player of the current lineup whose pool holds it and his 3 likeliest open picks without it and without `gone` (`instead`). A record of past bans, never a forecast.
  * @summary Show the bans two teams aim at each other, with the replacements
  */
 export function useLines<TData = Awaited<ReturnType<typeof lines>>, TError = ErrorOut>(

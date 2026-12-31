@@ -1,5 +1,3 @@
-import json
-
 import pytest
 
 from lol_draft.core.numbers.evidence import Evidence, Share
@@ -24,25 +22,12 @@ def _served_tests(skip: CheckKey | None = None) -> list[TestNote]:
     return [TestNote(key=k, evidence=e) for k, e in SERVED.items() if k != skip]
 
 
-def test_accuracy_has_a_row_per_served_call_and_the_snapshot_rows() -> None:
+def test_accuracy_has_one_row_per_served_call() -> None:
     out = accuracy.build(Evaluation(rows=[], by_step=[], tests=_served_tests()))
     kinds = [r.kind for r in out.rows]
     assert len(kinds) == len(set(kinds))
     assert {ACCURACY_OF[k] for k in SERVED if k in ACCURACY_OF} <= set(kinds)
-    assert {r["kind"] for r in json.loads(accuracy.SNAPSHOT.read_text())} <= set(kinds)
     assert out.history_only
-
-
-def test_the_snapshot_rows_have_a_result_and_equal_totals() -> None:
-    rows = json.loads(accuracy.SNAPSHOT.read_text())
-    assert rows
-    for r in rows:
-        assert r["result"] in set(AccuracyResult)
-        assert AccuracyKind(r["kind"])
-        assert (r["ours"] is None) == (r["guess"] is None)
-        if r["ours"]:
-            assert r["ours"]["total"] == r["guess"]["total"], r["kind"]
-            assert r["ours"]["count"] <= r["ours"]["total"]
 
 
 def _row(
@@ -96,13 +81,6 @@ def test_the_team_list_test_follows_the_rows() -> None:
     weak = held.model_copy(update={"team_gain_low": -0.01})
     with pytest.raises(ValueError, match="draft_team_list"):
         accuracy.check_team_list(Evaluation(rows=[weak], by_step=[]))
-
-
-def test_every_held_up_research_call_has_its_snapshot_row() -> None:
-    held = {
-        r["kind"] for r in json.loads(accuracy.SNAPSHOT.read_text()) if r["result"] == "holds_up"
-    }
-    assert {"pick_reply", "ban_shield", "replay_next_action"} <= held
 
 
 def test_a_rate_test_row_carries_how_many_it_scored() -> None:

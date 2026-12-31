@@ -5,6 +5,7 @@ from lol_draft.core.draft.counters import FLAG_MIN_GAMES, FLAG_SHARE
 from lol_draft.core.numbers.evidence import Evidence, Share
 from lol_draft.core.windows import ALL
 from lol_draft.evaluate.base.bootstrap import cluster_gain
+from lol_draft.evaluate.base.notes import evidence_of
 from lol_draft.evaluate.base.study import NoteStudy
 from lol_draft.evaluate.base.walk import by_event
 from lol_draft.schemas.checks.evaluation import TestNote
@@ -68,13 +69,14 @@ class Flags(NoteStudy):
             return TestNote(key=CheckKey.ban_flags, evidence=Evidence.untested, season=season)
         return TestNote(
             key=CheckKey.ban_flags,
-            evidence=Evidence.history,
+            evidence=evidence_of(span),
             statistic=TestStatistic.gain,
             value=round((again - expected) / lines, 4),
             low=round(span[0], 4),
             high=round(span[1], 4),
             baseline=round(expected / lines, 4),
             hit=Share(count=int(again), total=lines),
+            league=Share(count=round(expected), total=lines),
             games=lines,
             clusters=len(clusters),
             teams=len(teams),

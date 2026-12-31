@@ -43,8 +43,7 @@ class _Loaded:
     answers: dict[tuple[str, str], Counter[str]] = field(
         default_factory=lambda: defaultdict(Counter)
     )
-    replies: dict[tuple[str, str, str, str], tuple[int, Counter[str]]] = field(default_factory=dict)
-    reply_events: dict[str, str] = field(default_factory=dict)
+    replies: dict[tuple[str, str], tuple[Counter[str], int]] = field(default_factory=dict)
     pairs: dict[str, Counter[tuple[str, str | None]]] = field(
         default_factory=lambda: defaultdict(Counter)
     )
@@ -118,10 +117,8 @@ class _Loaded:
         self.answers[r["role"], r["enemy"]][r["champion"]] = r["k"]
 
     def add_pick_reply(self, r: Row) -> None:
-        key = (r["event"], r["team"], r["rule"], r["trigger"])
-        self.replies.setdefault(key, (r["games"], Counter()))[1][r["champion"]] = r["k"]
-        if r["team"]:
-            self.reply_events[r["team"]] = r["event"]
+        key = (r["rule"], r["trigger"])
+        self.replies.setdefault(key, (Counter(), r["games"]))[0][r["champion"]] = r["k"]
 
     def add_pairs(self, r: Row) -> None:
         self.pairs[r["mate"]][r["champion"], r["role"]] = r["k"]
@@ -224,12 +221,8 @@ class Counters:
     def answers(self, role: str, enemy: str) -> Counter[str]:
         return self._c.answers.get((role, enemy), Counter())
 
-    def reply_event(self, team: str) -> str | None:
-        return self._c.reply_events.get(team)
-
-    def replies(self, event: str, team: str, rule: str, trigger: str) -> tuple[Counter[str], int]:
-        n, counts = self._c.replies.get((event, team, rule, trigger), (0, Counter()))
-        return counts, n
+    def replies(self, rule: str, trig: str) -> tuple[Counter[str], int]:
+        return self._c.replies.get((rule, trig), (Counter(), 0))
 
     def pairs(self, mate: str) -> Counter[tuple[str, str | None]]:
         return self._c.pairs.get(mate, Counter())

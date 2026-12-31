@@ -8,6 +8,7 @@ from lol_draft.core.windows import patch_version
 from lol_draft.evaluate.base.bootstrap import cluster_bootstrap, cluster_gain
 from lol_draft.evaluate.base.notes import evidence_of
 from lol_draft.evaluate.draft.lane_flag import LaneHits
+from lol_draft.evaluate.draft.replies import ReplyHits
 from lol_draft.schemas.checks.evaluation import EvalRow, ReplayRecord, StepHit
 from lol_draft.schemas.enums import CheckKey, EvalKind, MissReason, Scope
 
@@ -70,6 +71,7 @@ class Score:
         self.ours: dict[Key, list[int]] = defaultdict(lambda: [0, 0])
         self.steps: dict[tuple[int, int], list[int]] = defaultdict(lambda: [0, 0])
         self.lanes = LaneHits()
+        self.replies = ReplyHits()
 
     def add(
         self, key: Key, *, hit: bool, game: int, base: bool | None = None, team: bool | None = None

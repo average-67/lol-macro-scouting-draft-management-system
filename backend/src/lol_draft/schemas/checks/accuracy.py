@@ -59,7 +59,7 @@ class AccuracyOut(Out):
 
     rows: list[AccuracyRow] = Field(
         description="One per served call, fixed order: the draft lists, then the macro and win "
-        "calls, then the research-only rows."
+        "calls."
     )
     steps: list[StepOutcome] = Field(
         description="The draft lists step by step: how often the champion was in our five, then "

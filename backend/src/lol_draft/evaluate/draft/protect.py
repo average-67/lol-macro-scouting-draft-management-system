@@ -11,6 +11,7 @@ from lol_draft.core.numbers.evidence import THIN, Evidence, Share
 from lol_draft.core.numbers.order import ranked
 from lol_draft.core.windows import ALL
 from lol_draft.evaluate.base.bootstrap import cluster_gain
+from lol_draft.evaluate.base.notes import evidence_of
 from lol_draft.evaluate.base.study import NoteStudy
 from lol_draft.evaluate.base.walk import by_start
 from lol_draft.schemas.checks.evaluation import TestNote
@@ -68,13 +69,14 @@ class Protect(NoteStudy):
             return TestNote(key=CheckKey.protect, evidence=Evidence.untested, season=season)
         return TestNote(
             key=CheckKey.protect,
-            evidence=Evidence.history,
+            evidence=evidence_of(span),
             statistic=TestStatistic.gain,
             value=round(banned / lists - expected / lists, 4),
             low=round(span[0], 4),
             high=round(span[1], 4),
             baseline=round(expected / lists, 4),
             hit=Share(count=int(banned), total=lists),
+            league=Share(count=round(expected), total=lists),
             games=lists,
             clusters=len(clusters),
             season=season,

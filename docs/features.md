@@ -14,9 +14,10 @@ The name in brackets is the row of the test in [evaluation.md](evaluation.md) or
 | -- | -- | -- | -- |
 | What should we do about this opponent? | Start | `forecast`, `lines`, `flags` | calls only |
 | Which champions will they ban and pick at each step? | Draft | `POST /api/draft/board`, `forecast` | call (Draft lists) |
+| What do they pick right after this pick or ban? | Draft | `POST /api/draft/board` | call (`pick_reply`, `ban_shield`) |
 | Which champions are still likely in the next game of a Fearless series? | Draft | `POST /api/draft/fearless` | call (`next_game_in_list`) |
 | If we ban this pick, what do they play instead? | Draft, Head to head | `POST /api/draft/fearless`, `lines` | call (`instead_in_list`) |
-| How many comfort picks does each player have left? | Draft | `POST /api/draft/fearless` | record |
+| How many comfort picks does each player have left? | Draft | `POST /api/draft/fearless` | call (`player_pools`) |
 | Who is likelier to win? | Head to head, Draft | `matchup`, `POST /api/draft/board` | estimate (`win_estimate`) |
 | Which team has the clearly better record? | Head to head | `matchup` | call (`win_gate`) |
 | Do they take red again after a win? | Start | `habits`, `flags` | call (`after_win_red`) |

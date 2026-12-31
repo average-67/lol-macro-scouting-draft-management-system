@@ -91,7 +91,7 @@ Each team's games (a player's, for CS) are put in time order: the first half is 
 | first_dragon | objectives.first_takes dragon | 38/44 teams | 1664 teamgames | 368 | +1.73 points of share | -1.25 to +4.64 | +2.35 | -1.10 to +5.79 | no repeat shown |
 | first_grubs | objectives.first_takes grubs | 38/44 teams | 1664 teamgames | 368 | -0.06 points of share | -2.65 to +2.62 | +1.72 | -1.40 to +4.94 | no repeat shown |
 | outer_plates | economy.outer_plates, team against league | 38/44 teams | 1664 teamgames | 368 | +0.23 plates per game | +0.12 to +0.34 | +0.06 | -0.09 to +0.21 | repeats, follows win share |
-| proven_bans | fearless.proven_bans, team against league | 38/44 teams | 1664 teamgames | 368 | +0.45 points of share | -0.93 to +1.86 | +0.39 | -1.29 to +2.07 | no repeat shown |
+| proven_bans | fearless.proven_bans, team against league | 174/302 teams | 10077 teamgames | 2641 | +1.71 points of share | +1.05 to +2.37 | +0.24 | -0.47 to +0.97 | repeats, follows win share |
 | cs_15 | economy.players off (CS at 15:00, 0.5 or more off the role) | 2/328 players | 30 playergames | 14 | +0.14 CS at 15:00 | -0.26 to +0.48 | -0.28 | -0.70 to +0.08 | too few games to say |
 | cs_15_line | economy.players line, no gate | 228/328 players | 6962 playergames | 459 | +0.08 CS at 15:00 | +0.07 to +0.10 | +0.11 | +0.09 to +0.13 | repeats beyond win share |
 
@@ -102,24 +102,26 @@ Recomputed on every run from the rule the API serves; the counts are `x/n`.
 | Test | Evidence | Numbers | Counts |
 | -- | -- | -- | -- |
 | lane_flag | repeats | share 0.6635 [0.5931, 0.7321] | hit 140/211 |
+| pick_reply | repeats | share_gain 0.1179 [0.1021, 0.134] | hit 2282/3987, league 1812/3987, clusters 202 |
+| ban_shield | repeats | share_gain 0.1506 [0.1349, 0.1664] | hit 2640/4429, league 1973/4429, clusters 202 |
 | macro_gd15 | repeats | gain 415.22 [120.4797, 714.5954] | hit 10/44, games 458, clusters 165 |
 | macro_control_wards | history | gain -0.0038 [-0.0191, 0.0117] | hit 38/44, games 1664, clusters 368 |
 | macro_vision | history | gain 0.062 [-0.0026, 0.1273] | hit 38/44, games 1664, clusters 368 |
 | macro_wards_cleared | repeats | gain 0.0607 [0.0391, 0.0826] | hit 38/44, games 1664, clusters 368 |
 | macro_outer_plates | history | gain 0.0601 [-0.0869, 0.2064] | hit 38/44, games 1664, clusters 368 |
-| proven_bans | history | gain 0.0039 [-0.0129, 0.0207] | hit 38/44, games 1664, clusters 368 |
+| proven_bans | history | gain 0.0024 [-0.0047, 0.0097] | hit 174/302, games 10077, clusters 2641 |
 | macro_cs15 | repeats | gain 0.1106 [0.0889, 0.1323] | hit 228/328, games 6962, clusters 459 |
 | win_estimate | estimated | brier_gain 0.0255 [0.0117, 0.0392] | hit 262/393, league 216/393 |
 | win_draft | history | brier_gain 0.0007 [-0.001, 0.0023] | games 393, clusters 172 |
-| ban_impact | history | gain 0.005 [-0.0026, 0.0129] | hit 4557/8725, league 25548/49387 |
+| ban_impact | repeats | gain -0.0042 [-0.0071, -0.0013] | hit 30815/58667, league 184450/348361 |
 | champion_shrink | estimated | brier_gain 0.00258 [0.00212, 0.00309] | games 40100, clusters 140 |
-| win_gate | repeats | gain 0.2194 [0.125, 0.3087] | hit 113/155, league 79/155, games 155, clusters 69 |
+| win_gate | repeats | gain 0.1307 [0.0973, 0.1637] | hit 1085/1569, league 880/1569, games 1569, clusters 747 |
 | after_win_red | repeats | brier_gain 0.0272 [0.01335, 0.04251] | games 205, clusters 123 |
 | maps_wards | estimated | correlation 0.1305 [0.0156, 0.2515] | pairs 44, teams 18 |
 | macro_dragon_share | history | gain -0.000059 [-0.000771, 0.000683] | games 813, clusters 198, teams 37 |
-| fresh_picks | history | - | hit 618/3355, league 437/4555, players 214 |
-| protect | history | gain 0.0537 [0.0328, 0.0751] | hit 168/1122, games 1122, clusters 198 |
-| ban_flags | history | gain 0.0519 [0.0282, 0.0762] | hit 191/1103, games 1103, clusters 184, teams 38 |
+| fresh_picks | history | - | hit 2913/20638, league 3388/33474, players 975 |
+| protect | repeats | gain 0.0702 [0.0639, 0.0766] | hit 1776/11212, league 989/11212, games 11212, clusters 2016 |
+| ban_flags | repeats | gain 0.0312 [0.0214, 0.0414] | hit 1048/7187, league 824/7187, games 7187, clusters 1276, teams 173 |
 | trait_vision_per_min | repeats | correlation 0.6732 [0.538, 0.7583] | pairs 171, players 94 |
 | trait_wards_cleared_per_min | repeats | correlation 0.5936 [0.4492, 0.6923] | pairs 171, players 94 |
 | trait_damage_share | repeats | correlation 0.4562 [0.2788, 0.5902] | pairs 171, players 94 |
@@ -139,3 +141,6 @@ Recomputed on every run from the rule the API serves; the counts are `x/n`.
 | level_11 | repeats | correlation 0.3691 [0.1825, 0.5283] | pairs 171, players 94 |
 | level_16 | repeats | correlation 0.3758 [0.1761, 0.512] | pairs 118, players 69 |
 | ultimates_per_game | repeats | correlation 0.3016 [0.1339, 0.4694] | pairs 168, players 93 |
+| champion_habits | history | share_gain 0.0004 [-0.0077, 0.0085] | hit 7145/26486, league 7134/26486, clusters 2019 |
+| player_pools | repeats | share_gain 0.0557 [0.0517, 0.0598] | hit 23969/43114, league 21566/43114, clusters 2048 |
+| head_to_head | history | share_gain -0.0059 [-0.0212, 0.0096] | hit 2077/3409, league 2097/3409, clusters 1425 |

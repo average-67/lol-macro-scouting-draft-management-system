@@ -79,11 +79,15 @@ def evaluate(
             last |= {team: (series, seats) for team, seats in seats_now.items()}
         for drafted in batch:
             counts.add(*drafted)
+            score.replies.play(drafted[0])
     if report is not None:
         done = score.report()
         report.spans, report.patches = done.spans, done.patches
     return Evaluation(
-        rows=score.rows(), by_step=score.by_step(), tests=score.lanes.notes(), replay=score.replay
+        rows=score.rows(),
+        by_step=score.by_step(),
+        tests=[*score.lanes.notes(), *score.replies.notes()],
+        replay=score.replay,
     )
 
 
@@ -125,6 +129,7 @@ def _previous(
 
 class DraftLists(Study[tuple[Evaluation, Report]]):
     name = "draft"
+    hackathon_only = True
 
     def run(self, store: Store) -> tuple[Evaluation, Report]:
         report = Report()

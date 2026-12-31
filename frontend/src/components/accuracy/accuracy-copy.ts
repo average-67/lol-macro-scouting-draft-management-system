@@ -5,26 +5,25 @@ export type Test = {
   right: string
   on?: string
   guess?: string
-  note?: string
   family?: 'player' | 'team'
 }
 
 export const GAMES = [
   {
-    title: 'Results and drafts',
-    size: 'About 12,000 games',
-    text: 'LCK, LPL, LEC, LCS, LTA, Worlds, MSI and the leagues below them. The ban and pick lists learned from 2025 games and are checked on 2026 ones.',
+    title: 'Plain counts',
+    size: 'About 10,500 games',
+    text: "Checked on every game the app shows: players' champions, what teams ban, team records and earlier meetings.",
   },
   {
-    title: 'Gold, wards, items and levels',
+    title: 'Everything else',
     size: 'About 1,700 games',
-    text: 'LCK, LEC, LCS and LTA. The data has this detail for no other league.',
+    text: 'Checked on the hackathon games only: LCK, LEC, LCS and LTA. These checks need minute by minute data, or a rule that learned from those games.',
   },
 ]
 
 const SAME_RECORD = 'teams that win about as often'
-const TOP_LEAGUES = 'In the six top leagues alone it was about as good as the guess.'
-const RECENT_MIX = "the favourites of the league and of the team's last ten games"
+const RECENT_MIX =
+  "the favourites of the league and of the team's last games in the roles still open"
 
 export const FAMILIES: Record<NonNullable<Test['family']>, Test> = {
   player: {
@@ -59,29 +58,29 @@ const TESTS: Record<AccuracyKind, Test> = {
   },
   pick_in_list: {
     name: 'The next pick',
-    right: 'Right when they picked one of the five champions we listed.',
+    right: 'Right when they picked one of the five champions we listed for that role.',
     on: 'picks',
-    guess: "the league's five most picked champions",
+    guess: "the league's five most picked champions in the role",
   },
   pick_first: {
     name: 'The next pick, first name only',
-    right: 'Right when they picked the champion at the top of our list.',
+    right: 'Right when they picked the champion at the top of our list for that role.',
     on: 'picks',
-    guess: "the league's most picked champion",
+    guess: "the league's most picked champion in the role",
   },
   pick_reply: {
     name: 'The reply to a pick',
-    right: 'Right when they picked one of their five usual replies to that champion.',
+    right:
+      "Right when they picked one of the five champions we listed after the opponent's last pick.",
     on: 'picks',
     guess: RECENT_MIX,
-    note: TOP_LEAGUES,
   },
   ban_shield: {
-    name: 'The pick after a ban',
-    right: 'Right when they picked one of their five usual picks after that ban.',
+    name: 'The pick after the last step',
+    right:
+      'Right when they picked one of the five champions we listed after the ban or pick before it.',
     on: 'picks',
     guess: RECENT_MIX,
-    note: TOP_LEAGUES,
   },
   next_game_in_list: {
     name: 'Picks in the next game of a series',
@@ -176,24 +175,19 @@ const TESTS: Record<AccuracyKind, Test> = {
     name: 'Which champion a player picks',
     right: 'Right when the pick was in the pool we show for the player.',
     on: 'picks',
-    guess: "the player's most played champions",
+    guess: "as many of the player's most played champions",
   },
   champion_habits: {
     name: 'First bans a team repeats',
-    right: 'Right when they banned a champion they had banned early most often before.',
+    right: 'Right when an early ban was one of the three champions they ban early most often.',
     on: 'bans',
-    guess: RECENT_MIX,
+    guess: 'the three champions all teams ban early most often',
   },
   head_to_head: {
     name: 'Past meetings',
-    right: 'Held when the winner of earlier meetings won again.',
-  },
-  replay_next_action: {
-    name: 'The next step of a draft',
-    right: 'Right when the next ban or pick was one we listed.',
-    on: 'draft steps',
-    guess: RECENT_MIX,
-    note: TOP_LEAGUES,
+    right: 'Right when the team that won more of the earlier meetings won again.',
+    on: 'games',
+    guess: 'the team with the better record wins',
   },
   first_item_clock: player('Time of the first item'),
   first_item_by_12: player('First item by 12:00'),

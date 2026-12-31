@@ -53,6 +53,7 @@ def _weight(fitted: list[tuple[Called, float]]) -> float:
 
 class WinDraft(NoteStudy):
     name = "win_draft"
+    hackathon_only = True
 
     def note(self, store: Store) -> TestNote:
         seen = _draft_gaps(results(store), picks(store))

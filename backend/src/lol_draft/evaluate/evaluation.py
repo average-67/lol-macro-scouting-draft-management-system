@@ -6,8 +6,10 @@ from typing import TYPE_CHECKING, Any
 
 from lol_draft.dao.store import Store, connect
 from lol_draft.evaluate.draft.ban_impact import BanImpact
+from lol_draft.evaluate.draft.first_bans import FirstBans
 from lol_draft.evaluate.draft.protect import Protect
 from lol_draft.evaluate.draft.steps import DraftLists
+from lol_draft.evaluate.forecast.meetings import Meetings
 from lol_draft.evaluate.forecast.strength import Strength
 from lol_draft.evaluate.forecast.win_draft import WinDraft
 from lol_draft.evaluate.forecast.win_estimate import WinEstimate
@@ -19,6 +21,7 @@ from lol_draft.evaluate.map.events import DragonEvents
 from lol_draft.evaluate.map.maps_wards import MapsWards
 from lol_draft.evaluate.map.side_after_win import AfterWinRed
 from lol_draft.evaluate.players.builds import Builds
+from lol_draft.evaluate.players.pools import PlayerPools
 from lol_draft.evaluate.players.traits import Traits
 
 if TYPE_CHECKING:
@@ -41,6 +44,9 @@ TESTS: tuple[Study[list[TestNote]], ...] = (
     Flags(),
     Traits(),
     Builds(),
+    FirstBans(),
+    PlayerPools(),
+    Meetings(),
 )
 STUDIES: dict[str, Study[Any]] = {s.name: s for s in (DRAFT, REPEATS, *TESTS)}
 log = logging.getLogger("lol_draft")
@@ -56,7 +62,8 @@ class Suite:
 def _one(url: str, name: str) -> object:
     engine = connect(url)
     try:
-        return STUDIES[name].run(Store(engine, detail_only=True))
+        study = STUDIES[name]
+        return study.run(Store(engine, detail_only=study.hackathon_only))
     finally:
         engine.dispose()
 

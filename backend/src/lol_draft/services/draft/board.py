@@ -168,9 +168,10 @@ def build_board(counts: Counters, s: SeriesIn) -> Board:
     drafter = Drafter(counts)
     options = with_pool_marks(counts, situation, drafter.options(situation))
     before = [(a.kind, a.team, a.champion) for a in s.games[-1].actions]
+    likely = drafter.any_role(situation) if step.kind == "pick" else {}
     replies = (
         {
-            f"after_{rule}": after_list(counts, team, rule, before, situation.gone)
+            f"after_{rule}": after_list(counts, likely, team, rule, before)
             for rule in ("pick", "action")
         }
         if step.kind == "pick"

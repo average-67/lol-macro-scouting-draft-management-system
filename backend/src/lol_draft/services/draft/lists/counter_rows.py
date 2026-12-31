@@ -40,7 +40,7 @@ def draft_rows(
     out["draft_meta"] += patch_rows(t, counts.games())
     out |= team_rows(t, teams)
     out |= lane_rows(t)
-    out["pick_reply"] = reply_rows(t, teams)
+    out["pick_reply"] = reply_rows(t)
     out |= rating_rows(t, teams, win_draft)
     return out
 

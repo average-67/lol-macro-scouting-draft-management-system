@@ -68,6 +68,7 @@ def _mean(cells: Cells, i: int) -> float:
 
 class Shrink(NoteStudy):
     name = "shrink"
+    hackathon_only = True
 
     def note(self, store: Store) -> TestNote:
         rows = team_games(store, ALL)

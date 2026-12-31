@@ -38,7 +38,7 @@ export function Replies({ o, of }: { o: StepOptions; of: string }) {
   if (o.kind !== 'pick' || (pick.length === 0 && action.length === 0)) return null
   return (
     <div className="mt-3">
-      <SubHead>Usual replies</SubHead>
+      <SubHead>Likeliest replies, any role</SubHead>
       <div data-few={fewKey('games')} className="few-said">
         {pick.length > 0 && (
           <List title="Right after their last pick" rows={pick} kind="pick_reply" of={of} />

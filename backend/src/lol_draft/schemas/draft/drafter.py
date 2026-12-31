@@ -48,12 +48,12 @@ class RoleCount(Out):
 
 
 class After(Out):
-    """One champion of a list the team's own habit gives."""
+    """One champion of a list of likely replies, with how often all teams replied so."""
 
     champion: str = Field(description="Champion name.")
     rate: Share = Field(
-        description="count = games of the team's current event it picked it in that spot; total = "
-        "games of the event the spot came up in."
+        description="count = times a team of any league picked it in that spot; total = times the "
+        "spot came up."
     )
 
 
@@ -108,14 +108,14 @@ class StepOptions(Out):
     )
     after_pick: list[After] = Field(
         default=[],
-        description="Pick: up to 5 names the team picked right after the enemy's last pick was "
-        "the one now, then the league's, then the team's and the league's usual picks; none "
-        "before an enemy pick. Beside `options`, never reordering it.",
+        description="Pick: the 5 likeliest names over all open roles, by the chances behind "
+        "`options` and what all teams picked right after the enemy's last pick; none before an "
+        "enemy pick (`pick_reply` in /accuracy).",
     )
     after_action: list[After] = Field(
         default=[],
         description="Pick: the same list for the previous draft action of either team and kind "
-        "(a ban or a pick); none at the first step.",
+        "(a ban or a pick); none at the first step (`ban_shield` in /accuracy).",
     )
     role_order: list[Role] = Field(
         default=[],

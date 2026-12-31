@@ -88,6 +88,7 @@ One Railway project holds both apps. Each app has three services beside a shared
 
 - A push builds and releases only the services whose files changed. A release that fails its health check never replaces the running one.
 - A migration runs before the new API starts. If it fails, the old API keeps running on the old tables.
+- When a release adds or changes a test of our calls, run `uv run lol-draft evaluate` from the new code on that database first. An API whose tests are not all in the saved result does not start.
 - The loader never restarts by itself. If a night fails, the next one starts from the same moment. `data_loading.load_logs` in the database has every run.
 
 ## CI

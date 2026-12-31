@@ -17,6 +17,7 @@ EVEN = 0.5
 
 class WinEstimate(NoteStudy):
     name = "win_estimate"
+    hackathon_only = True
 
     def note(self, store: Store) -> TestNote:
         rows = results(store)

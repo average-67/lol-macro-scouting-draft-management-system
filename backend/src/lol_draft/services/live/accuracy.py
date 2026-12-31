@@ -1,11 +1,8 @@
-import json
 from collections import Counter, defaultdict
-from pathlib import Path
 from typing import TYPE_CHECKING
 
 from lol_draft.core.numbers.evidence import Evidence, Share
 from lol_draft.core.rules import ACCURACY_OF, DRAFT_LISTS, HISTORY_ONLY, SERVED, TEAM_LIST
-from lol_draft.core.settings import DATA
 from lol_draft.schemas.checks.accuracy import AccuracyOut, AccuracyRow, StepOutcome
 from lol_draft.schemas.enums import (
     AccuracyKind,
@@ -21,7 +18,6 @@ from lol_draft.schemas.enums import (
 if TYPE_CHECKING:
     from lol_draft.schemas.checks.evaluation import Evaluation, TestNote
 
-SNAPSHOT = DATA / "accuracy_snapshot.json"
 LIST_KINDS = (
     EvalKind.ban_in_list,
     EvalKind.ban_names_gone,
@@ -144,21 +140,6 @@ def _note_row(note: TestNote) -> AccuracyRow:
     return _row(ACCURACY_OF[note.key], note.evidence, note.hit, note.league, note)
 
 
-def snapshot() -> list[AccuracyRow]:
-    return [
-        AccuracyRow(
-            kind=r["kind"],
-            ours=r["ours"],
-            guess=r["guess"],
-            sample=None,
-            sample_unit=None,
-            better=r["result"] == AccuracyResult.holds_up,
-            result=r["result"],
-        )
-        for r in json.loads(Path(SNAPSHOT).read_text())
-    ]
-
-
 def build(evaluation: Evaluation) -> AccuracyOut:
     for key in DRAFT_LISTS:
         served_lists(key, evaluation)
@@ -167,9 +148,8 @@ def build(evaluation: Evaluation) -> AccuracyOut:
         *_list_rows(evaluation),
         *(_note_row(n) for n in _served(evaluation) if n.key in ACCURACY_OF),
     ]
-    found = {r.kind for r in rows}
     return AccuracyOut(
-        rows=[*rows, *(r for r in snapshot() if r.kind not in found)],
+        rows=rows,
         steps=step_outcomes(evaluation),
         history_only=list(HISTORY_ONLY),
     )

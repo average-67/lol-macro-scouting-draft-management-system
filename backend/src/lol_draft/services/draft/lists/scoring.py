@@ -1,5 +1,5 @@
 import math
-from collections import Counter
+from collections import Counter, defaultdict
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import TYPE_CHECKING
@@ -44,6 +44,14 @@ class Drafter:
             return self.bans(s, shown)
         lists, _ = self.pick_lists(s, shown)
         return [o for role in self.role_order(s, list(lists)) for o in lists[role]]
+
+    def any_role(self, s: Situation) -> dict[str, float]:
+        slots = self.c.slots_at(s.team, s.seq)
+        out: dict[str, float] = defaultdict(float)
+        for role in self.open_roles(s, s.team):
+            for p, champion in self.ranked(s, role):
+                out[champion] += p * (slots[role] + SLOT_PRIOR)
+        return out
 
     @staticmethod
     def open_roles(s: Situation, team: str) -> list[str]:

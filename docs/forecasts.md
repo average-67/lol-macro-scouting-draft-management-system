@@ -30,7 +30,7 @@ flowchart LR
 - **Ranges.** Games of one series are alike, so the range of a result comes from drawing whole series again and again, not single games. A gain counts only if the whole 95% range is above zero.
 - **Beyond being good.** A strong team is ahead in most numbers. So for a team's numbers we ask if they say more about its later games than its share of wins does.
 - **Settings** were chosen on games of 2025, and the calls are scored on games of 2026. One setting was chosen on 2026: the list has five names.
-- **Only the hackathon's files.** No call is fitted or tested on GRID Open Access rows, as its [terms](data-pipeline.md#grid-open-access) ask. In the app itself they do count as a team's earlier games.
+- **Which games.** A test reads every match in the database, because the pages count them all too. A test is only smaller for one of two reasons, and its study says so with `hackathon_only = True`: it needs minute by minute data, which only the hackathon's files have, or the call has learned weights or tuned settings, which the [terms](data-pipeline.md#grid-open-access) of GRID Open Access do not let us fit or test on its games without GRID's written approval.
 
 `uv run lol-draft evaluate` runs every test, writes [evaluation.md](evaluation.md) and saves the result in the database, where the Accuracy page reads it.
 
@@ -41,6 +41,7 @@ The code is in [evaluate/](../backend/src/lol_draft/evaluate/README.md). Every t
 ```python
 class Study[Result](ABC):
     name: ClassVar[str]
+    hackathon_only: ClassVar[bool] = False
 
     @abstractmethod
     def run(self, store: Store) -> Result: ...
@@ -54,16 +55,20 @@ class Study[Result](ABC):
 
 **The order of bans.** A team repeats its bans when it is again the one to ban first, or second. So the lists count what it did at the same turn before.
 
+**The reply to a pick.** Five names over all open roles: the chances above, moved by how all teams answered the opponent's last pick. A team's own answers to one champion are too few to go by: a list made of them was worse than naming favourites. On the games of 2026 the real pick was among the five in 2,282 of 3,987 steps, against 1,812 for the favourites of the league and the team in the open roles. How much the answers of all teams count was chosen on 2025.
+
 **What we miss.** A champion that is new to the player, or a ban nobody has made lately. The page of a match names the reason for every miss.
 
 **The chance to win.** An Elo rating: it moves after every game, more after a surprise. A team's strength joins its own rating with the mean rating of its five players, so a new player brings what they won elsewhere. It is shown only when both teams have 10 rated games. The favourite won 262 of 393 games of 2026; the side that wins more won 216 of 393.
+
+**Banning a player's champion.** With one of a player's usual champions banned, teams won 30,815 of 58,667 times (52.5%); with it open, 184,450 of 348,361 (52.9%). The drop is real, but small, and the page says so.
 
 ## What did not hold up
 
 - The first jungle moves (first scuttle crab, first lane visited, invades) do not repeat for a team.
 - A team's numbers on the map do not say what it will draft. The lists use bans and picks only.
-- Earlier meetings of two teams say nothing beyond their ratings. The record is shown, without a claim.
-- Whether a champion's ban lowers a player's chance to win: the difference is too small to call.
+- The champions a team banned early most often came back no more often than the ones every team bans early.
+- Earlier meetings of two teams say nothing beyond their records. The record is shown, without a claim.
 
 ## What the app does with it
 

@@ -4,11 +4,11 @@ Tests every call of the app on past games that the call has not seen. Each test 
 
 | Folder | What is in it |
 | -- | -- |
-| `base/` | the class `Study`, playing the seasons in order of time, ranges from drawing whole series, one form for results |
-| `draft/` | the draft lists step by step, the next game, what is picked instead, lanes, what a ban does |
-| `forecast/` | the chance to win, before and during the draft, and the better record |
+| `base/` | the class `Study`, playing the seasons in order of time, ranges from drawing whole series, one form for results, `Tries` for calls that are right or wrong |
+| `draft/` | the draft lists step by step, the replies to a pick, the first bans, the next game, what is picked instead, lanes, what a ban does |
+| `forecast/` | the chance to win, before and during the draft, the better record, earlier meetings |
 | `habits/` | which of a team's numbers repeat in later games |
 | `map/` | wards, dragons and the side after a win |
-| `players/` | which numbers of a player repeat; items and levels |
+| `players/` | which numbers of a player repeat; the pool of champions; items and levels |
 
 To add a test: write the class in the folder of its subject and add it to the list in `evaluation.py`. Why we test this way is in [docs/forecasts.md](../../../../docs/forecasts.md).

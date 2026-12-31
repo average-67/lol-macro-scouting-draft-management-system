@@ -32,7 +32,6 @@
           "player_pools",
           "champion_habits",
           "head_to_head",
-          "replay_next_action",
           "first_item_clock",
           "first_item_by_12",
           "level_6",
@@ -68,7 +67,7 @@
             "type": "array"
           },
           "rows": {
-            "description": "One per served call, fixed order: the draft lists, then the macro and win calls, then the research-only rows.",
+            "description": "One per served call, fixed order: the draft lists, then the macro and win calls.",
             "items": {
               "$ref": "#/components/schemas/AccuracyRow"
             },
@@ -212,7 +211,7 @@
         "type": "object"
       },
       "After": {
-        "description": "One champion of a list the team's own habit gives.",
+        "description": "One champion of a list of likely replies, with how often all teams replied so.",
         "properties": {
           "champion": {
             "description": "Champion name.",
@@ -221,7 +220,7 @@
           },
           "rate": {
             "$ref": "#/components/schemas/Share",
-            "description": "count = games of the team's current event it picked it in that spot; total = games of the event the spot came up in."
+            "description": "count = times a team of any league picked it in that spot; total = times the spot came up."
           }
         },
         "required": [
@@ -3423,7 +3422,7 @@
             "type": "integer"
           },
           "protect": {
-            "description": "`opponent`'s most frequent bans against `team` (as `opponent_bans` of /matchup): the champions to protect; `in_pool_of` is a player of `team`. Empty under 2 meetings. A record: its accuracy row `protect` is record_only.",
+            "description": "`opponent`'s most frequent bans against `team` (as `opponent_bans` of /matchup): the champions to protect; `in_pool_of` is a player of `team`. Empty under 2 meetings. A record of these meetings; the accuracy row `protect` says how often opponents ban the champions a team plays most.",
             "items": {
               "$ref": "#/components/schemas/Line"
             },
@@ -5267,7 +5266,6 @@
         "enum": [
           "games",
           "teams",
-          "series",
           "tries",
           "pairs"
         ],
@@ -5874,7 +5872,7 @@
         "properties": {
           "after_action": {
             "default": [],
-            "description": "Pick: the same list for the previous draft action of either team and kind (a ban or a pick); none at the first step.",
+            "description": "Pick: the same list for the previous draft action of either team and kind (a ban or a pick); none at the first step (`ban_shield` in /accuracy).",
             "items": {
               "$ref": "#/components/schemas/After"
             },
@@ -5883,7 +5881,7 @@
           },
           "after_pick": {
             "default": [],
-            "description": "Pick: up to 5 names the team picked right after the enemy's last pick was the one now, then the league's, then the team's and the league's usual picks; none before an enemy pick. Beside `options`, never reordering it.",
+            "description": "Pick: the 5 likeliest names over all open roles, by the chances behind `options` and what all teams picked right after the enemy's last pick; none before an enemy pick (`pick_reply` in /accuracy).",
             "items": {
               "$ref": "#/components/schemas/After"
             },
@@ -9740,7 +9738,7 @@
     },
     "/api/teams/{team}/lines": {
       "get": {
-        "description": "Decision: which champions to protect and which to target against this opponent, and what the player hit would pick instead.\n\n`protect`: the opponent's most frequent bans against the team; `target`: the team's most frequent bans against the opponent (the `opponent_bans` and `team_bans` of /matchup). Each champion has the player of the current lineup whose pool holds it and his 3 likeliest open picks without it and without `gone` (`instead`). A record of past bans, never a forecast; the accuracy row `protect` is record_only.",
+        "description": "Decision: which champions to protect and which to target against this opponent, and what the player hit would pick instead.\n\n`protect`: the opponent's most frequent bans against the team; `target`: the team's most frequent bans against the opponent (the `opponent_bans` and `team_bans` of /matchup). Each champion has the player of the current lineup whose pool holds it and his 3 likeliest open picks without it and without `gone` (`instead`). A record of past bans, never a forecast.",
         "operationId": "lines",
         "parameters": [
           {

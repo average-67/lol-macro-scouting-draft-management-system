@@ -1,24 +1,24 @@
 from collections import Counter, defaultdict
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Protocol
 
 from lol_draft.core.numbers.evidence import Share
 from lol_draft.schemas.draft.drafter import After
 
 if TYPE_CHECKING:
-    from collections.abc import Collection, Iterable, Sequence
+    from collections.abc import Mapping, Sequence
 
     from lol_draft.dao.reads.drafts import Seen
-    from lol_draft.services.draft.lists.counters import Counters
 
 RULES = ("pick", "action")
-ALL = "all"
-PLAIN = ""
-LIST = 17
+EVERY = ""
 SHOWN = 5
-LEAGUE_MIN = 20
+PRIOR = 300
 
 type Action = tuple[str, str, str | None]
-type Key = tuple[str, str, str, str]
+
+
+class Replied(Protocol):
+    def replies(self, rule: str, trig: str) -> tuple[Counter[str], int]: ...
 
 
 def trigger(rule: str, before: Sequence[Action], team: str) -> str | None:
@@ -37,82 +37,57 @@ def _picks_after(rule: str, actions: list[dict[str, Any]], team: str) -> dict[st
     return out
 
 
-class _Book:
-    def __init__(self, teams: Collection[str]) -> None:
-        self.teams = teams
-        self.held: dict[Key, list[Any]] = {}
-        self.latest: dict[str, str] = {}
+class Book:
+    def __init__(self) -> None:
+        self.held: dict[tuple[str, str], tuple[Counter[str], int]] = {}
 
-    def add(self, g: dict[str, Any], team: str, rule: str, by: dict[str, list[str]]) -> None:
-        every = [c for cs in by.values() for c in cs]
-        events = {ALL, g["event"]}
-        for trig, champions in [*by.items(), (PLAIN, every)]:
-            for event in events:
-                self._count((event, "", rule, trig), champions)
-                if team in self.teams and event != ALL:
-                    self._count((event, team, rule, trig), champions)
+    def play(self, draft: list[dict[str, Any]]) -> None:
+        for team in {a["team"] for a in draft}:
+            for rule in RULES:
+                by = _picks_after(rule, draft, team)
+                for trig, champions in by.items():
+                    self._count(rule, trig, champions)
+                self._count(rule, EVERY, [c for cs in by.values() for c in cs])
 
-    def _count(self, key: Key, champions: Iterable[str]) -> None:
-        found = self.held.setdefault(key, [0, Counter()])
-        found[0] += 1
-        found[1].update(champions)
+    def _count(self, rule: str, trig: str, champions: list[str]) -> None:
+        counts, games = self.held.get((rule, trig), (Counter(), 0))
+        counts.update(champions)
+        self.held[rule, trig] = counts, games + 1
+
+    def replies(self, rule: str, trig: str) -> tuple[Counter[str], int]:
+        return self.held.get((rule, trig), (Counter(), 0))
 
     def rows(self) -> list[dict[str, Any]]:
-        mine = set(self.latest.values())
-        rows = []
-        for (event, team, rule, trig), (games, counts) in self.held.items():
-            if (team and self.latest.get(team) != event) or (
-                not team and event not in {ALL, *mine}
-            ):
-                continue
-            names = counts.most_common() if team else sorted(counts.items(), key=_by_count)[:LIST]
-            rows += [
-                {"event": event, "team": team, "rule": rule, "trigger": trig, "champion": c}
-                | {"k": k, "games": games}
-                for c, k in names
-            ]
-        return rows
+        return [
+            {"rule": rule, "trigger": trig, "champion": champion, "k": k, "games": games}
+            for (rule, trig), (counts, games) in self.held.items()
+            for champion, k in counts.items()
+        ]
 
 
-def reply_rows(t: Seen, teams: Collection[str]) -> list[dict[str, Any]]:
+def reply_rows(t: Seen) -> list[dict[str, Any]]:
     drafts: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for a in t.draft:
         drafts[a["game"]].append(a)
-    book = _Book(teams)
+    book = Book()
     for g in t.games:
-        for team in (g["blue"], g["red"]):
-            if team in teams:
-                book.latest[team] = g["event"]
-            for rule in RULES:
-                if by := _picks_after(rule, drafts.get(g["game"], []), team):
-                    book.add(g, team, rule, by)
+        book.play(drafts.get(g["game"], []))
     return book.rows()
 
 
-def _by_count(item: tuple[str, int]) -> tuple[int, str]:
-    return -item[1], item[0]
-
-
-def _ranked(counts: Counter[str]) -> list[str]:
-    return [c for c, _ in sorted(counts.items(), key=_by_count)[:LIST]]
-
-
 def after_list(
-    counts: Counters, team: str, rule: str, before: Sequence[Action], gone: frozenset[str]
+    counts: Replied, likely: Mapping[str, float], team: str, rule: str, before: Sequence[Action]
 ) -> list[After]:
     trig = trigger(rule, before, team)
-    event = counts.reply_event(team)
-    if trig is None or event is None:
+    if trig is None:
         return []
+    after, games = counts.replies(rule, trig)
+    every, _ = counts.replies(rule, EVERY)
+    told, whole = after.total(), every.total() or 1
 
-    def league(of: str) -> list[str]:
-        found, league_games = counts.replies(event, "", rule, of)
-        return _ranked(
-            found if league_games >= LEAGUE_MIN else counts.replies(ALL, "", rule, of)[0]
-        )
+    def chance(champion: str) -> float:
+        usual = (every[champion] + 0.5) / whole
+        return likely[champion] * (after[champion] + PRIOR * usual) / ((told + PRIOR) * usual)
 
-    mine, games = counts.replies(event, team, rule, trig)
-    names = [*_ranked(mine), *league(trig), *_ranked(counts.replies(event, team, rule, PLAIN)[0])]
-    names += league(PLAIN)
-    shown = list(dict.fromkeys(c for c in names if c not in gone))[:SHOWN]
-    return [After(champion=c, rate=Share(count=mine.get(c, 0), total=games)) for c in shown]
+    names = sorted(likely, key=lambda c: (-chance(c), c))[:SHOWN]
+    return [After(champion=c, rate=Share(count=after[c], total=games)) for c in names]

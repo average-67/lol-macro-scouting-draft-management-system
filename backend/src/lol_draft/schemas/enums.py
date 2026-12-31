@@ -255,6 +255,11 @@ class CheckKey(StrEnum):
     maps_wards = "maps_wards"
     protect = "protect"
     ban_flags = "ban_flags"
+    pick_reply = "pick_reply"
+    ban_shield = "ban_shield"
+    player_pools = "player_pools"
+    champion_habits = "champion_habits"
+    head_to_head = "head_to_head"
     first_item_clock = "first_item_clock"
     first_item_by_12 = "first_item_by_12"
     level_6 = "level_6"
@@ -335,7 +340,6 @@ class AccuracyKind(StrEnum):
     player_pools = "player_pools"
     champion_habits = "champion_habits"
     head_to_head = "head_to_head"
-    replay_next_action = "replay_next_action"
     first_item_clock = "first_item_clock"
     first_item_by_12 = "first_item_by_12"
     level_6 = "level_6"
@@ -366,7 +370,6 @@ class AccuracyResult(StrEnum):
 class SampleUnit(StrEnum):
     games = "games"
     teams = "teams"
-    series = "series"
     tries = "tries"
     pairs = "pairs"
 

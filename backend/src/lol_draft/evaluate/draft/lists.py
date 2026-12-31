@@ -124,6 +124,7 @@ def _score_pick(drafter: Drafter, played: Played, i: int, s: Situation, score: S
     step, season, gone = ORDER[i], played.season, set(s.gone)
     a = played.draft[i]
     game, actual, role = a["game"], a["champion"], a["role"]
+    score.replies.score(drafter, played, i, s)
     open_roles = drafter.open_roles(s, s.team)
     ranked = drafter.ranked(s, role) if role in open_roles else []
     mine = [c for _, c in ranked[:SHOWN]] if ranked else None

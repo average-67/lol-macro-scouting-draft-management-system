@@ -76,6 +76,7 @@ class Wards:
 
 class MapsWards(NoteStudy):
     name = "maps_wards"
+    hackathon_only = True
 
     def note(self, store: Store) -> TestNote:
         rows = team_games(store, ALL)

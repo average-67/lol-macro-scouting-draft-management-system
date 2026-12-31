@@ -1,10 +1,29 @@
-from collections import Counter
+from collections import Counter, defaultdict
 from typing import TYPE_CHECKING, Any
 
 from lol_draft.services.draft.lists.scoring import SHOWN
 
 if TYPE_CHECKING:
+    from collections.abc import Collection
+
     from lol_draft.services.draft.lists.counts import DraftCounts
+
+
+def any_role_list(
+    counts: DraftCounts, team: str, roles: Collection[str], gone: Collection[str]
+) -> list[str]:
+    score: dict[str, float] = defaultdict(float)
+    for role in roles:
+        for champion, n in counts.role_meta().get(role, Counter()).items():
+            score[champion] += n / counts.games()
+    for phase in (1, 2):
+        found, games = counts.team_picks_in(team, phase)
+        for (champion, role), n in found.items():
+            if role in roles:
+                score[champion] += n / games
+    usual = sorted(score, key=lambda c: (-score[c], c))
+    return [c for c in usual if c not in gone][:SHOWN]
+
 
 _ORDERS: list[Any] = [None, {}]
 

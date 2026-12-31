@@ -6,6 +6,7 @@ import pytest
 from lol_draft.core.draft.pools import ORDER
 from lol_draft.core.numbers.evidence import Evidence, Share
 from lol_draft.core.numbers.rating import READY
+from lol_draft.evaluate import evaluation
 from lol_draft.evaluate.draft.ban_impact import BanImpact
 from lol_draft.evaluate.draft.lists import score_game
 from lol_draft.evaluate.draft.plain_lists import league_list, team_list
@@ -499,3 +500,14 @@ def test_shrink_scores_both_teams_before_updating_game_history() -> None:
     for series, values in actual.items():
         assert values[0][1] == reversed_order[series][0][1]
         assert values[0][0] == pytest.approx(reversed_order[series][0][0])
+
+
+def test_only_the_calls_with_learned_weights_or_a_timeline_skip_other_games() -> None:
+    assert {name for name, study in evaluation.STUDIES.items() if study.hackathon_only} == {
+        "draft",
+        "win_estimate",
+        "win_draft",
+        "shrink",
+        "after_win_red",
+        "maps_wards",
+    }

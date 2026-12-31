@@ -288,7 +288,7 @@ def _pair_routes(r: APIRouter) -> None:
         "most frequent bans against the opponent (the `opponent_bans` and `team_bans` of "
         "/matchup). Each champion has the player of the current lineup whose pool holds it and "
         "his 3 likeliest open picks without it and without `gone` (`instead`). A record of past "
-        "bans, never a forecast; the accuracy row `protect` is record_only.",
+        "bans, never a forecast.",
         response_description="The two ban lists with their replacements.",
     )
     def lines(f: MatchupFilters, data: Data, gone: Gone = None) -> LinesOut:

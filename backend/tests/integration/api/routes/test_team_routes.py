@@ -180,8 +180,6 @@ def test_every_flag_kind_has_an_accuracy_row_that_holds_up(client: TestClient) -
     flags = client.get(f"/api/teams/{A}/flags", params={"window": "all"}).json()["flags"]
     assert flags
     assert {f["kind"] for f in flags} <= held
-    rows = {r["kind"]: r["result"] for r in client.get("/api/accuracy").json()["rows"]}
-    assert rows["protect"] == rows["ban_line"] == "record_only"
     assert client.get(f"/api/teams/{A}/protect").status_code == 404
 
 
