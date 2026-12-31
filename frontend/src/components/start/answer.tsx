@@ -16,6 +16,7 @@ import { useTeamList } from '@/hooks/use-teams'
 import { planCalls } from '@/lib/draft/plan-calls'
 import { splashOf } from '@/lib/game/head-art'
 import { BANS_FIRST, teamTarget } from '@/lib/nav/nav'
+import { WindowKind } from '@/lib/nav/window'
 import { once } from '@/lib/query/query'
 import { ok } from '@/lib/query/api'
 import { isSmall, numberOf, shareText } from '@/lib/stats/shapes'
@@ -138,6 +139,7 @@ function Plan({ them, us, window, games }: PlanProps) {
       title={`Draft plan vs ${name(them)}`}
       lead="From both teams' latest drafts."
       sub="Names to expect and names to have ready, not a promise: the badge opens its test on later games."
+      aside={window === WindowKind.all ? undefined : 'Latest drafts'}
       name={
         <>
           {ban && 'Ban '}
