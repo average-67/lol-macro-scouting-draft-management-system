@@ -124,7 +124,7 @@ Recomputed on every run from the rule the API serves; the counts are `x/n`.
 | ban_shield | repeats | share_gain 0.0833 [0.0799, 0.0868] | hit 53567/103943, league 44904/103943, clusters 4846 |
 | win_estimate | history | share_gain 0.0093 [-0.0109, 0.0299] | hit 922/1401, league 909/1401, games 1401, clusters 562 |
 | win_draft | history | brier_gain 0.0007 [-0.001, 0.0023] | games 393, clusters 172 |
-| ban_impact | repeats | gain -0.01 [-0.015, -0.0052] | hit 30615/58072, league 31197/58072, clusters 4716 |
+| ban_impact | repeats | gain -0.01 [-0.0148, -0.0052] | hit 30615/58072, league 31197/58072, clusters 4716 |
 | champion_shrink | estimated | brier_gain 0.00258 [0.00212, 0.00309] | games 40100, clusters 140 |
 | win_gate | repeats | gain 0.1556 [0.1325, 0.179] | hit 2462/3522, league 1914/3522, games 3522, clusters 1743 |
 | after_loss_first_pick | repeats | share_gain 0.035 [0.0208, 0.0493] | hit 3233/4541, league 3074/4541, clusters 2621 |
