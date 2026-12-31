@@ -26,12 +26,12 @@ function seriesOf(list: HistorySeries[], { series, vs }: PageSearch) {
 const isMissing = (matches?: HistorySeries[], asked?: string, found?: HistorySeries) =>
   !!matches && !!asked && !found
 
-type NoSeriesProps = { series: string; team: string }
+type NoSeriesProps = { team: string }
 
-const NoSeries = ({ series, team }: NoSeriesProps) => (
+const NoSeries = ({ team }: NoSeriesProps) => (
   <EmptyState
-    what="This series is not in the data"
-    why={`No past series ${series} of ${team} to call.`}
+    what="The chosen series is not in the data"
+    why={`No series of ${team} that we made a call for matches this address.`}
   />
 )
 
@@ -68,7 +68,7 @@ function Forecast() {
               lead="Name a champion for each step, then see it beside ours."
               sub={`Our five come from ${name(team)}'s earlier games only. Both sides know the draft so far and the role of the next pick.`}
             >
-              {missing && <NoSeries series={search.series!} team={name(team)} />}
+              {missing && <NoSeries team={name(team)} />}
               {!series && !missing && <Note>No past series to call yet.</Note>}
               {series && one.isPending && (
                 <Skeleton role="status" aria-label="Loading" className="late-in h-160" />
