@@ -16,7 +16,7 @@ export const CODES: Record<string, { text: string; fix: ErrorFix }> = {
     fix: ErrorFix.wider,
   },
   no_round_detail: {
-    text: 'No in-game detail yet for this window: these games come from result-only data. Pick another window.',
+    text: 'No in-game detail in this window: these games come from result-only data. Choose another window.',
     fix: ErrorFix.wider,
   },
   window_not_found: {
