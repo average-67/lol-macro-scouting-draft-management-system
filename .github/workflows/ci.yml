@@ -59,7 +59,7 @@ jobs:
         with:
           enable-cache: true
       - run: uv sync --locked
-      - run: uv run pytest
+      - run: uv run pytest -n auto --dist loadfile
       - name: The contract is up to date
         run: uv run lol-draft openapi --check
 
