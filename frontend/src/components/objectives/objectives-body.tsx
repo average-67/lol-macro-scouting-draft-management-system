@@ -23,6 +23,7 @@ import {
 } from './objective-data'
 import { Glyph } from '@/components/shared/glyph'
 import { TONE } from '@/lib/game/tones'
+import { BigOnes } from './big-ones'
 import { EarlyGoals } from './early-goals'
 import { FirstHero, firstsOf, FirstTile } from './firsts'
 import { VisionBeforeBlock } from './vision-before'
@@ -157,6 +158,9 @@ export function Body({ o }: { o: ObjectivesOut }) {
             />
           </Stats>
         </Block>
+      </Tile>
+      <Tile id="big-ones" span={12}>
+        <BigOnes o={o} />
       </Tile>
       <Tile id="early" span={12}>
         <EarlyGoals />

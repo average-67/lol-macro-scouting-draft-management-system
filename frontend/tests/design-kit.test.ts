@@ -17,6 +17,7 @@ const NO_SHARE = [
   'map/heat-legend.tsx',
   'map/vision-areas.tsx',
   'objectives/first-inhibitor.tsx',
+  'players/roster.tsx',
 ]
 
 it('draws every table with Table', () => {

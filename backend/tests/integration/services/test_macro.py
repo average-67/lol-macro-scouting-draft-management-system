@@ -110,7 +110,9 @@ def test_players_show_plain_numbers_and_who_helps_whom(macro: Store) -> None:
     assert found[NumberKey.kill_share] == (0.6, 0.6, 2)
     assert found[NumberKey.gold_per_min] == (400.0, 400.0, 2)
     pairs = {(p.killer, p.assister): (p.kills.count, p.kills.total) for p in out.assists}
-    assert pairs == {("c9top", "c9jungle"): (1, 4), ("c9jungle", "c9top"): (2, 4)}
+    helped = {pair: share for pair, share in pairs.items() if share[0]}
+    assert helped == {("c9top", "c9jungle"): (1, 4), ("c9jungle", "c9top"): (2, 4)}
+    assert pairs["c9top", "c9mid"] == (0, 4)
 
 
 def test_the_roster_names_everyone_with_their_days(store: Open) -> None:

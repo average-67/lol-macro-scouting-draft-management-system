@@ -4,6 +4,7 @@ import { Holds } from '@/components/shared/holds'
 import { ItemRow, PickItem } from '@/components/shared/item-icon'
 import { Hint } from '@/components/shared/hint'
 import { gamesLine, tip } from '@/lib/stats/tip'
+import { capitalise, clock, nth } from '@/lib/text/format'
 import { Status } from '@/components/page-head/page-head'
 import { BarList } from '@/components/shared/bars'
 import { Bento, Tile } from '@/components/shared/bento'
@@ -16,6 +17,8 @@ import { useFive } from '@/hooks/use-five'
 import { usePick } from '@/hooks/use-pick'
 import { FirstItemStrip } from './first-item-strip'
 import { FirstItemHero, gapsOf, GapTile, PickedItem, UsualItem } from './items-answer'
+
+const LATER = [2, 3, 4]
 
 const rolePlayer = (p: PlayerItems) => `${p.role}-${p.name}`
 
@@ -89,6 +92,30 @@ function PlayerBuild({ p, unbuilt }: PlayerBuildProps) {
             }))}
           />
         </section>
+        {LATER.map((place) => {
+          const items = p.later.filter((x) => x.place === place)
+          return (
+            items.length > 0 && (
+              <section key={place}>
+                <SubHead>{capitalise(nth(place))} item, usual time</SubHead>
+                <IconShares
+                  label={`${nth(place)} item of ${p.name}`}
+                  items={items.map((x) => ({
+                    key: x.item,
+                    icon: <PickItem item={x.item} icon={x.icon} size={40} unbuilt={unbuilt} />,
+                    name: clock(x.clock_s),
+                    share: x.rate,
+                    tip: tip(
+                      x.item,
+                      gamesLine(x.rate),
+                      `${p.name}'s ${nth(place)} finished item, usually at ${clock(x.clock_s)}`,
+                    ),
+                  }))}
+                />
+              </section>
+            )
+          )
+        })}
         {p.runes.length > 0 && (
           <section>
             <SubHead>
@@ -121,7 +148,8 @@ export function ItemsBody({ i }: { i: ItemsOut }) {
   const [top, next] = gapsOf(i.players, five)
   const usual = top?.p.first_items[0]
   const beside = [next, usual].filter(Boolean).length
-  const unbuilt = !!pick && !i.players.some((p) => p.first_items.some((x) => x.item === pick))
+  const unbuilt =
+    !!pick && !i.players.some((p) => [...p.first_items, ...p.later].some((x) => x.item === pick))
   return (
     <Bento page="items">
       <Tile id="answer" span={beside ? 8 : 12} tall={!!(pick || top)} narrow="row">

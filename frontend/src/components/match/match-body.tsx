@@ -14,6 +14,7 @@ const ORDER: readonly (readonly [keyof MatchParts, string])[] = [
   ['draft', 'Picks and bans'],
   ['players', 'Players'],
   ['timeline', 'Timeline'],
+  ['map', 'Map'],
 ]
 
 const TABS = [

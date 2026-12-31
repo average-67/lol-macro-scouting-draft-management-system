@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useFilterValues } from '@/api/generated'
 import { PageHead } from '@/components/page-head/page-head'
+import { Planned } from '@/components/teams/planned'
 import { TeamList } from '@/components/teams/team-list'
 import { buttonVariants } from '@/components/ui/button'
 import { useTeamList } from '@/hooks/use-teams'
@@ -47,6 +48,7 @@ function ChooseOpponent() {
           </Link>
         )}
       </PageHead>
+      <Planned of={team} linkOf={linkOf} />
       <section aria-label="Choose the next opponent" className="mt-(--g)">
         <TeamList teams={teams} linkOf={linkOf} />
       </section>

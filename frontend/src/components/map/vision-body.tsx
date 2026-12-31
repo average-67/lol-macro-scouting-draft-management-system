@@ -1,7 +1,7 @@
 import { countText, isSmall, numberOf, pct, shareText, wholePercent } from '@/lib/stats/shapes'
 import { pointsLine, tip } from '@/lib/stats/tip'
 import { useMemo, useState } from 'react'
-import type { MapOut, MapPhase } from '@/api/generated'
+import { MapKind, type MapOut, type MapPhase } from '@/api/generated'
 import { MAP_IMAGE } from '@/components/shared/champion-icon'
 import { Holds } from '@/components/shared/holds'
 import { Bento, Tile } from '@/components/shared/bento'
@@ -149,6 +149,7 @@ export function Body({
     (a, b) =>
       rank.get(areaOf(a.u, a.v, grid))! - rank.get(areaOf(b.u, b.v, grid))! || b.count - a.count,
   )
+  const timed = kind.value !== MapKind.jungler
   const shared = {
     image: MAP_IMAGE,
     alt: "Summoner's Rift map",
@@ -222,23 +223,27 @@ export function Body({
           </div>
         </Block>
       </Tile>
-      <Tile id="minutes" span={12}>
-        <Minutes m={m} noun={kind.noun} phase={phase} />
-      </Tile>
-      <Tile id="cells" span={12}>
-        <BusiestCells
-          cells={listed}
-          league={leagueById}
-          games={games}
-          grid={grid}
-          noun={kind.noun}
-          area={area}
-          pinned={pinned}
-          hover={hover}
-          onHover={setHover}
-          onPin={pin}
-        />
-      </Tile>
+      {timed && (
+        <Tile id="minutes" span={12}>
+          <Minutes m={m} noun={kind.noun} phase={phase} />
+        </Tile>
+      )}
+      {timed && (
+        <Tile id="cells" span={12}>
+          <BusiestCells
+            cells={listed}
+            league={leagueById}
+            games={games}
+            grid={grid}
+            noun={kind.noun}
+            area={area}
+            pinned={pinned}
+            hover={hover}
+            onHover={setHover}
+            onPin={pin}
+          />
+        </Tile>
+      )}
     </Bento>
   )
 }

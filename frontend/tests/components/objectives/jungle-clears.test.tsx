@@ -5,6 +5,11 @@ import { JungleBody } from '@/components/objectives/jungle-body'
 
 vi.mock('@/hooks/use-links', async () => (await import('../../helpers/links-mock')).links)
 vi.mock('@tanstack/react-router', async () => (await import('../../helpers/links-mock')).router)
+vi.mock('@/components/objectives/early-jungle', () => ({
+  EarlyStats: () => null,
+  JunglerPlaces: () => null,
+  LaneKillsBlock: () => null,
+}))
 vi.mock('@/components/shared/champion-icon', () => ({
   MAP_IMAGE: '',
   ChampionIcon: () => null,

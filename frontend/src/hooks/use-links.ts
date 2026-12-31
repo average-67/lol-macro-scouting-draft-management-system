@@ -1,3 +1,4 @@
+import type { MapKind } from '@/api/generated'
 import type { Go } from '@/lib/nav/go'
 import { type PageName, teamTarget } from '@/lib/nav/nav'
 import { type PageSearch, searchFor } from '@/lib/nav/page-search'
@@ -28,6 +29,7 @@ export function useLinks(of?: string) {
       teamTarget(slug, undefined, { window, vs: vs === slug ? undefined : vs }),
     champion: (pick: string) => to('champions', { pick }),
     player: (player: string) => to('players', { player }),
+    map: (kind: MapKind) => to('maps', { kind }),
     item: (item: string) => to('items', { item }),
     match: (match: string, game?: number) => to('match', { match, game }),
   }

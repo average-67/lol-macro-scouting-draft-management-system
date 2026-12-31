@@ -45,6 +45,7 @@ vi.mock('@/components/match/parts', () => {
       draft: part('the draft'),
       players: part('the players'),
       timeline: part('the timeline', true),
+      map: part('the map'),
     },
   }
 })
@@ -85,7 +86,7 @@ afterEach(() => {
   open.mockClear()
 })
 
-it('shows the result and the three parts in one order', () => {
+it('shows the result and the four parts in one order', () => {
   page.now = { match: 'k', q: ok, s, game: games[0] }
   render(<MatchBody />)
   expect(heads()).toEqual([
@@ -94,6 +95,7 @@ it('shows the result and the three parts in one order', () => {
     'Picks and bans',
     'Players',
     'Timeline',
+    'Map',
   ])
   expect(screen.getByText('2:1').closest('p')!.textContent).toBe('C9 won 2:1')
   expect(screen.getByText('C9 won 1.')).toBeTruthy()

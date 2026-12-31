@@ -10,6 +10,7 @@ import { GREY_UNDER, numberOf, percentOf, percentText, solid } from '@/lib/stats
 import { fewNote, gamesLine, tip } from '@/lib/stats/tip'
 import { clock } from '@/lib/text/format'
 import { unitCount } from '@/lib/text/units'
+import { EarlyStats, JunglerPlaces, LaneKillsBlock } from './early-jungle'
 import { StartArt } from './start-art'
 
 const EVEN = 10
@@ -39,6 +40,15 @@ export function JungleBody({ o }: { o: ObjectivesOut }) {
           <ClearPicture name="Quickest first camp" c={quickest} />
         </Tile>
       )}
+      <Tile id="places" span={6}>
+        <JunglerPlaces />
+      </Tile>
+      <Tile id="lane-kills" span={6}>
+        <LaneKillsBlock early={o.early_jungle} />
+      </Tile>
+      <Tile id="early" span={12}>
+        <EarlyStats early={o.early_jungle} />
+      </Tile>
       <Tile id="clears" span={12}>
         <FirstClears list={timed.filter((c) => c !== most && c !== quickest)} others={beside > 0} />
       </Tile>

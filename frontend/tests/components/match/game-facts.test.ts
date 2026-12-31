@@ -1,0 +1,74 @@
+import { expect, it } from 'vitest'
+import type { OneGameOut, Take } from '@/api/generated'
+import {
+  deathsOf,
+  eventsOf,
+  goldText,
+  groupTakes,
+  isDown,
+  takeName,
+} from '@/components/match/game-facts'
+
+const take = (t: number, who: Take['who'], kind: Take['kind'], more: Partial<Take> = {}): Take => ({
+  t,
+  who,
+  kind,
+  lane: null,
+  dragon: null,
+  ...more,
+})
+const sides = { team: 'red', opponent: 'blue' } as const
+
+it('names what was taken', () => {
+  expect(takeName(take(1, 'team', 'dragon', { dragon: 'elder' }))).toBe('Elder dragon')
+  expect(takeName(take(1, 'team', 'tower', { lane: 'mid' }))).toBe('Mid turret')
+  expect(takeName(take(1, 'team', 'tower'))).toBe('Base turret')
+  expect(goldText(-1250)).toBe('−1.3k')
+  expect(goldText(0)).toBe('0.0k')
+})
+
+it('joins takes of one team that follow each other', () => {
+  const takes = [
+    take(100, 'team', 'grubs'),
+    take(130, 'opponent', 'grubs'),
+    take(150, 'team', 'grubs'),
+    take(300, 'team', 'grubs'),
+  ]
+  expect(groupTakes(takes, 60).map((g) => [g.who, g.from, g.to, g.takes.length])).toEqual([
+    ['team', 100, 150, 2],
+    ['opponent', 130, 130, 1],
+    ['team', 300, 300, 1],
+  ])
+})
+
+it('takes the turrets of a lane down from the outside, and inhibitors come back', () => {
+  const takes = [
+    take(600, 'team', 'tower', { lane: 'top' }),
+    take(700, 'opponent', 'tower', { lane: 'top' }),
+    take(900, 'team', 'inhibitor', { lane: 'mid' }),
+  ]
+  const spot = { u: 0, v: 0, side: 'blue' as const }
+  const outer = { ...spot, kind: 'turret' as const, id: 'top1' }
+  expect(isDown(outer, takes, sides, 599)).toBe(false)
+  expect(isDown(outer, takes, sides, 600)).toBe(true)
+  expect(isDown({ ...outer, id: 'top2' }, takes, sides, 800)).toBe(false)
+  const inhibitor = { ...spot, kind: 'inhibitor' as const, id: 'mid' }
+  expect(isDown(inhibitor, takes, sides, 950)).toBe(true)
+  expect(isDown(inhibitor, takes, sides, 1200)).toBe(false)
+})
+
+it('keeps a player off the map from a death to the next place, and orders the events', () => {
+  const one = {
+    fights: [
+      { t: 200, who: 'opponent', killer: null, victim: 'a' },
+      { t: 210, who: 'team', killer: 'a', victim: 'b' },
+      { t: 900, who: 'opponent', killer: 'b', victim: 'a' },
+    ],
+    takes: [take(205, 'team', 'herald')],
+  } as unknown as OneGameOut
+  expect(deathsOf(one, 'team', 'a', [{ t: 195 }, { t: 225 }])).toEqual([
+    [200, 225],
+    [900, Infinity],
+  ])
+  expect(eventsOf(one).map((e) => e.text)).toEqual(['a died', 'Herald', 'a killed b', 'b killed a'])
+})

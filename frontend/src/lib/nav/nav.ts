@@ -102,7 +102,7 @@ export const NAV = [
       {
         to: '/teams/$team/maps',
         label: 'Vision and fights',
-        brief: 'Wards, kills and deaths',
+        brief: 'Wards, fights and the jungler',
         icon: Eye,
       },
       {

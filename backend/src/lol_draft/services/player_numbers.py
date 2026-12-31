@@ -81,11 +81,11 @@ def assists(store: Store, team: str, rows: list[Row], five: list[str]) -> list[A
         AssistPair(
             killer=name[killer],
             assister=name[assister],
-            kills=Share(count=found[killer, assister], total=kills[killer]),
+            kills=Share(count=found.get((killer, assister), 0), total=kills[killer]),
         )
         for killer in five
         for assister in five
-        if (killer, assister) in found
+        if killer != assister and kills[killer]
     ]
 
 

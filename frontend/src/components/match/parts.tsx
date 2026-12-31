@@ -3,10 +3,11 @@ import { FIRST } from '@/components/objectives/objective-data'
 import { ChampionIcon, useSplash } from '@/components/shared/champion-icon'
 import { ChampionName } from '@/components/shared/names'
 import type { PickTile } from '@/components/shared/pick-tiles'
-import { numberOf, unitOf } from '@/lib/stats/shapes'
+import { unitOf } from '@/lib/stats/shapes'
 import { tip } from '@/lib/stats/tip'
 import { Draft } from './draft'
 import type { GameLook, MatchGame, MatchPartProps, MatchParts } from './part'
+import { GameMap } from './game-map'
 import { Players } from './players'
 import { Timeline } from './timeline'
 
@@ -70,7 +71,7 @@ export function useGameLook({ game, team }: GameLookProps): GameLook {
         ? [
             {
               label: 'First objectives',
-              ...numberOf({ count: taken.length, total: game.early.length }),
+              value: `${taken.length}/${game.early.length}`,
               sample: taken.length ? LIST.format(taken) : 'none of them',
               tip: tip(
                 'First objectives',
@@ -98,17 +99,25 @@ export const PARTS: MatchParts = {
   players: {
     mark: 'crown',
     span: 12,
-    lead: 'Who played which champion, and who played against it.',
-    sub: 'From the picks of this game.',
+    lead: 'Who played which champion, with the final score of each player.',
+    sub: 'Kills/deaths/assists. The bar is all damage dealt against the highest of the ten.',
     ofGame: true,
     Body: Players,
   },
   timeline: {
     mark: 'dragon',
     span: 12,
-    lead: 'Who took the first herald, dragon and grubs. A lit mark: the scouted team.',
-    sub: 'From the objective record of this game.',
+    lead: 'The gold lead by minute, with every objective on the same clock.',
+    sub: 'Above the middle: the scouted team. A number on a mark: that many within a minute of each other.',
     ofGame: true,
     Body: Timeline,
+  },
+  map: {
+    mark: 'camp',
+    span: 12,
+    lead: 'Where the ten players went, with each kill and objective up to that moment.',
+    sub: 'A place every 15 seconds, rounded to a coarse grid. A cross is a kill, in the colour of the team that got it.',
+    ofGame: true,
+    Body: GameMap,
   },
 }

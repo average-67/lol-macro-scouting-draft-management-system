@@ -55,6 +55,7 @@ const player = (name: string, first: number, two: number) => ({
     },
   ],
   runes: [],
+  later: [],
 })
 const items = { players: [player('A', 0, 10), player('B', 20, 10)] } as unknown as ItemsOut
 const text = () => document.body.textContent

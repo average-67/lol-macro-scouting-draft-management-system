@@ -32,6 +32,8 @@ const text = (v: unknown) => (typeof v === 'string' ? v : undefined)
 const textOrNumber = (v: unknown) =>
   (typeof v === 'string' || typeof v === 'number') && String(v) ? String(v) : undefined
 
+const isKind = (v: unknown): v is MapKind => Object.values(MapKind).some((kind) => kind === v)
+
 const READ: { [K in keyof PageSearch]-?: (v: unknown) => PageSearch[K] } = {
   window: textOrNumber,
   vs: text,
@@ -41,7 +43,7 @@ const READ: { [K in keyof PageSearch]-?: (v: unknown) => PageSearch[K] } = {
   pick: text,
   item: text,
   player: text,
-  kind: (v) => (v === MapKind.kills || v === MapKind.deaths ? v : undefined),
+  kind: (v) => (v === MapKind.wards || !isKind(v) ? undefined : v),
   view: (v) => (v === 'difference' ? v : undefined),
   phase: (v) => (typeof v === 'string' && Object.hasOwn(MapPhase, v) ? (v as MapPhase) : undefined),
   area: (v) => AREAS.find((a) => a === v),

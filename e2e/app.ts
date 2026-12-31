@@ -109,19 +109,25 @@ export const APP = {
   opponentName: 'Team Liquid',
   percentAllowlist: ['0%', '25%', '50%', '75%', '100%'],
   pages: [
-    { path: '/teams', heading: 'Choose the team to scout' },
+    { path: '/teams', heading: 'Choose the team to scout', shows: ['Next matches'] },
     { path: team, heading: 'Scouting Cloud9', shows: ['Games won'] },
     { path: draftPath, heading: 'Draft' },
-    { path: `${team}/players`, heading: 'Players', shows: [/\d+(?: of |\/)\d+/] },
+    { path: `${team}/players`, heading: 'Players', shows: ['Who helps whom?', 'Who played, and when?'] },
     { path: `${team}/champions`, heading: 'Champions', shows: [/^How do they play/] },
     { path: `${team}/items`, heading: 'Items', shows: ['When is the first item finished?'] },
-    { path: `${team}/objectives`, heading: 'Objectives' },
-    { path: `${team}/jungle`, heading: 'Jungle', shows: ['Where does the jungler start?'] },
-    { path: `${team}/economy`, heading: 'Economy', shows: ['Which lane wins gold?'] },
+    { path: `${team}/objectives`, heading: 'Objectives', shows: ['What do the big moments bring?'] },
+    { path: `${team}/jungle`, heading: 'Jungle', shows: ['Which lane does the jungler help?'] },
+    { path: `${team}/economy`, heading: 'Economy', shows: ['When do they win?'] },
     { path: `${team}/maps`, heading: 'Vision and fights', shows: ['Control wards'] },
+    { path: `${team}/maps?kind=jungler`, heading: 'Vision and fights', shows: ['Jungler'] },
     { path: `${team}/matchup`, heading: 'Head to head' },
     { path: `${team}/matchup?vs=${opponent}`, heading: 'Cloud9 vs Team Liquid' },
     { path: `${team}/report?vs=${opponent}`, heading: 'Cloud9 vs Team Liquid' },
+    {
+      path: `${team}/match?match=2026-10-03-cloud9-lyon`,
+      heading: 'Match',
+      shows: ['First dragon', 'Gold lead'],
+    },
     { path: `${team}/forecast`, heading: 'Beat the forecast' },
     {
       path: '/accuracy',
@@ -182,6 +188,25 @@ export const APP = {
     },
   ] as Journey[],
   navigation: [
+    {
+      name: 'the map of a match moves through the game by keyboard',
+      run: async (page) => {
+        await open(page, `${team}/match?match=2026-10-03-cloud9-lyon`)
+        const map = page.locator('[data-tile=map]')
+        const time = map.getByRole('slider')
+        await time.focus()
+        await page.keyboard.press('Home')
+        await expect(time).toHaveAttribute('aria-valuenow', '0')
+        await map.getByRole('button', { name: /^Next/ }).press('Enter')
+        await expect(time).not.toHaveAttribute('aria-valuenow', '0')
+        const before = Number(await time.getAttribute('aria-valuenow'))
+        await map.getByRole('button', { name: /^Play/ }).press('Enter')
+        await expect
+          .poll(async () => Number(await time.getAttribute('aria-valuenow')))
+          .toBeGreaterThan(before)
+        await map.getByRole('button', { name: /^Pause/ }).press('Enter')
+      },
+    },
     {
       name: 'a last match opens its page, with our lists for each step',
       run: async (page) => {

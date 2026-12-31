@@ -16,6 +16,7 @@ import { capitalise, sampleText } from '@/lib/text/format'
 import { ChampionIcon } from '@/components/shared/champion-icon'
 import { mainOf, useFive } from '@/hooks/use-five'
 import { useLineup } from '@/hooks/use-lineup'
+import { WonWhenBlock } from './won-when'
 import { gapInThousands, signedText, unitCount } from '@/lib/text/units'
 
 const two = (v: number) => v.toFixed(2)
@@ -243,6 +244,11 @@ export function EconomyBody({ e }: { e: EconomyOut }) {
               few="games"
             />
           </Block>
+        </Tile>
+      )}
+      {e.won_when.length > 0 && (
+        <Tile id="won-when" span={12}>
+          <WonWhenBlock list={e.won_when} />
         </Tile>
       )}
       {e.players.some((p) => p.levels?.length) && (

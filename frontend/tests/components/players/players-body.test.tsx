@@ -14,8 +14,16 @@ afterEach(cleanup)
 
 const played = { count: 20, total: 20 }
 const lineup = {
-  players: ['Caps', 'Hans Sama'].map((name) => ({ name, role: 'mid', played, champions: [] })),
+  players: ['Caps', 'Hans Sama'].map((name) => ({
+    name,
+    role: 'mid',
+    played,
+    champions: [],
+    numbers: [],
+  })),
   also_played: [],
+  assists: [],
+  roster: [],
 } as unknown as PlayersOut
 
 it.each([

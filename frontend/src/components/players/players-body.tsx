@@ -11,6 +11,9 @@ import { Bento, Tile } from '@/components/shared/bento'
 import { ChampionIcon } from '@/components/shared/champion-icon'
 import { PickTiles } from '@/components/shared/pick-tiles'
 import { EmptyState } from '@/components/shared/section'
+import { AssistGrid } from '@/components/players/assist-grid'
+import { NumbersBlock } from '@/components/players/player-numbers'
+import { Roster } from '@/components/players/roster'
 import { useArrival } from '@/hooks/use-arrival'
 import { usePick } from '@/hooks/use-pick'
 import { useTeamName } from '@/hooks/use-teams'
@@ -75,9 +78,28 @@ export function Body({ players: p }: { players: PlayersOut }) {
               <BeforeBlock key={open.name} p={open} />
             </Tile>
           )}
+          {!!open.numbers?.length && (
+            <Tile id="numbers" span={6}>
+              <NumbersBlock p={open} />
+            </Tile>
+          )}
+          {p.assists.length > 0 && (
+            <Tile id="assists" span={6}>
+              <AssistGrid
+                players={p.players.map((x) => x.name)}
+                pairs={p.assists}
+                open={open.name}
+              />
+            </Tile>
+          )}
           {!!open.traits?.length && (
             <Tile id="traits" span={12}>
               <TraitsBlock p={open} />
+            </Tile>
+          )}
+          {p.roster.length > 0 && (
+            <Tile id="roster" span={12}>
+              <Roster stays={p.roster} />
             </Tile>
           )}
         </Bento>

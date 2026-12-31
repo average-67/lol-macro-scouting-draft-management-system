@@ -13,6 +13,12 @@ export const KINDS: Kind[] = [
   },
   { value: 'kills', label: 'Kills', noun: 'kills', sub: 'Where their players get kills' },
   { value: 'deaths', label: 'Deaths', noun: 'deaths', sub: 'Where their players die' },
+  {
+    value: 'jungler',
+    label: 'Jungler',
+    noun: 'jungler stops',
+    sub: 'Where their jungler stands, one place every 15 seconds outside the base',
+  },
 ]
 
 export type Side = 'all' | 'blue' | 'red'
@@ -24,7 +30,7 @@ export const MODES: readonly (readonly [MapMode, string])[] = [
 
 export const AREA_LABEL = {
   top: 'Top lane side',
-  mid: 'Mid lane',
+  mid: 'Mid lane side',
   bot: 'Bot lane side',
   jungle: 'Jungle and river',
   base: 'Bases',
