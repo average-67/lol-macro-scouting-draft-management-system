@@ -6,7 +6,6 @@ import { useLinks } from '@/hooks/use-links'
 import { useTeamOption } from '@/hooks/use-teams'
 import { APP } from '@/lib/game/app'
 import { splashOf } from '@/lib/game/head-art'
-import { NOT_IN_DATA } from '@/lib/nav/carry'
 import { ok } from '@/lib/query/api'
 import { planData } from '@/lib/report/adapters'
 import { dataLine } from '@/lib/report/lines'
@@ -24,7 +23,7 @@ type SheetProps = {
   s: SheetOut
   meta: Meta
   team: string
-  opponent?: string
+  opponent: string
   window?: string
 }
 
@@ -34,7 +33,7 @@ export function Sheet({ s, meta, team, opponent, window }: SheetProps) {
   const tag = useTeamOption(team)?.tag
   const forTag = useTeamOption(opponent)?.tag
   const extra = usePlanExtras(team, opponent, s.window.key)
-  const data = planData(s, meta.opponent ?? '', !!opponent, extra, { team, opponent })
+  const data = planData(s, meta.opponent ?? '', extra, { team, opponent })
   const games = Math.max(0, ...s.players.map((p) => p.played.total))
   const meetings = s.team_bans[0]?.rate.total ?? 0
   const hero = champions.find((c) => c.name === data.calls.find((x) => x.champion)?.champion)?.icon
@@ -45,7 +44,7 @@ export function Sheet({ s, meta, team, opponent, window }: SheetProps) {
     <ReportEditor
       game="lol"
       team={team}
-      opponent={opponent ?? NOT_IN_DATA}
+      opponent={opponent}
       window={window}
       sections={BLOCKS.map(({ id, title, size, render }) => ({
         id,
@@ -72,7 +71,7 @@ export function Sheet({ s, meta, team, opponent, window }: SheetProps) {
             facts={[
               { label: 'Window', value: meta.window },
               { label: 'Games analysed', value: countText(games) },
-              ...(opponent ? [{ label: 'Meetings with you', value: unitCount(meetings) }] : []),
+              { label: 'Meetings with you', value: unitCount(meetings) },
             ]}
           >
             <Sections />

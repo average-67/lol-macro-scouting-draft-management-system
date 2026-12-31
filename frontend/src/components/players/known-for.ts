@@ -1,6 +1,5 @@
 import type { Player, Trait, TraitKey } from '@/api/generated'
-import { isSmall, percentOf, shareText, solid, xOfN } from '@/lib/stats/shapes'
-import { tip } from '@/lib/stats/tip'
+import { isSmall, percentOf, percentText, solid, xOfN } from '@/lib/stats/shapes'
 import { fieldOf } from '@/lib/text/flags'
 
 /** What the top and the bottom of a role is called, and what was ranked. */
@@ -31,7 +30,7 @@ export function knownFor(p: Player) {
       ? [
           {
             label,
-            why: tip(`${words.what}: #${t.rank}/${fieldOf(t)} in the role`, xOfN(t.played)),
+            why: `${words.what}, rank ${t.rank}/${fieldOf(t)} in the role, ${xOfN(t.played)}`,
           },
         ]
       : []
@@ -46,7 +45,12 @@ export function knownFor(p: Player) {
     ...(p.rookie ? [{ label: 'New to pro', why: 'Expect picks outside the shown pool.' }] : []),
     ...(isSmall(p.played) ? [{ label: 'Few games', why: 'Fewer than 8: no verdict.' }] : []),
     ...(taken
-      ? [{ label: `Takes ${taken.champion} when open`, why: shareText(taken.open, 'games') }]
+      ? [
+          {
+            label: `Takes ${taken.champion} when open`,
+            why: `${percentText(taken.open)}, ${xOfN(taken.open)}`,
+          },
+        ]
       : []),
     ...edges,
   ]

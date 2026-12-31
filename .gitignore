@@ -273,6 +273,7 @@ frontend/.tanstack/
 
 # claude code
 .claude/settings.local.json
+.claude/worktrees/
 
 # os
 .DS_Store

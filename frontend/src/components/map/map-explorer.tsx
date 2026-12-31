@@ -1,5 +1,4 @@
 import { useMemo, type ReactNode } from 'react'
-import { withLeague } from '@/components/shared/league'
 import { cn } from '@/lib/utils'
 import { Landmarks } from './rift-marks'
 import { Legend, Mark } from '@/components/shared/legend'
@@ -7,6 +6,8 @@ import { HeatLayer, nearestPoint } from './heat-layer'
 import { HeatLegend } from './heat-legend'
 import { MapTip } from './map-tip'
 import { type MapArea, useMapZoom, ZoomFrame } from './map-zoom'
+import type { TipCard } from '@/lib/stats/tip'
+import { capitalise } from '@/lib/text/format'
 import { unitCount } from '@/lib/text/units'
 
 /** A layer as the API sends it: integer rows over a square grid, cell centres in u (left to right) and v (top to bottom). */
@@ -35,6 +36,7 @@ export type Cell = {
   v: number
   count: number
   perGame: number
+  games: number
 }
 
 /** Merge rows of one layer into cells for the chosen side; `perGame` is count over that layer's games. */
@@ -53,6 +55,7 @@ export function cellsOf(layer: Layer, games: number, side: 'all' | 'blue' | 'red
       v: layer.v?.[i] ?? 0,
       count: 0,
       perGame: 0,
+      games,
     }
     c.count += row[ni]
     byCell.set(id, c)
@@ -93,6 +96,17 @@ export const heatRadius = (grid: number) => 0.55 / grid
 
 export const heatWeight = (perGame: number, max: number) => (perGame / max) ** 2
 
+function cellCard(p: MapProps, hot: Cell): TipCard {
+  const there = p.other?.get(hot.id)
+  const here = { value: per(hot.perGame), count: unitCount(p.games) }
+  const beside = there
+    ? { value: per(there.perGame), count: unitCount(there.games) }
+    : { value: '0' }
+  const other = p.other && beside
+  const [team, league] = p.otherLabel === 'They' ? [other, here] : [here, other]
+  return { title: `${capitalise(p.noun)} a game`, ...team, league }
+}
+
 export function MapPanel(p: MapProps) {
   const diffMax = Math.max(0.001, p.max / 2)
   const cell = 100 / p.grid
@@ -130,6 +144,10 @@ export function MapPanel(p: MapProps) {
     return nearestPoint(spots, u, v, 1.1 / p.grid)
   }
   const where = hot && zoom.toScreen(hot.u, hot.v)
+  const close = () => {
+    p.onHover(null)
+    if (p.pinned !== null) p.onPin(p.pinned)
+  }
   return (
     <figure className="flex h-full flex-col">
       <figcaption className="mb-2 flex flex-wrap items-baseline justify-between gap-x-2">
@@ -156,20 +174,7 @@ export function MapPanel(p: MapProps) {
               />
             )}
             {hot && where && (
-              <MapTip fx={where.fx} fy={where.fy} className="w-52">
-                <div className="font-medium">
-                  {per(hot.perGame)} {p.noun} a game
-                </div>
-                {p.other && (
-                  <div className="xn">
-                    {withLeague(p.otherLabel)}:{' '}
-                    {p.other.get(hot.id)
-                      ? `${per(p.other.get(hot.id)!.perGame)} a game`
-                      : withLeague('no league spots')}
-                  </div>
-                )}
-                <div className="xn">{unitCount(p.games)}</div>
-              </MapTip>
+              <MapTip fx={where.fx} fy={where.fy} card={cellCard(p, hot)} onClose={close} />
             )}
           </>
         }

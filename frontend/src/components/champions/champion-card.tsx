@@ -17,8 +17,9 @@ import { useLineup } from '@/hooks/use-lineup'
 import { useLinks } from '@/hooks/use-links'
 import { ok } from '@/lib/query/api'
 import { once } from '@/lib/query/query'
-import { numberOf, percentText, shareText } from '@/lib/stats/shapes'
-import { fewNote, shareTip, tip } from '@/lib/stats/tip'
+import { GREY_UNDER, numberOf, percentText, shareText, xOfN } from '@/lib/stats/shapes'
+import { tipOn } from '@/lib/app/tips'
+import { shareCard } from '@/lib/stats/tip-cards'
 import { capitalise, clock } from '@/lib/text/format'
 import { signedText, unitCount } from '@/lib/text/units'
 
@@ -60,12 +61,14 @@ export function ChampionHero({ c }: { c: TeamChampion }) {
 type MetProps = { share: Share }
 
 const Met = ({ share }: MetProps) => {
-  const said = `When they met: ahead in ${shareText(share, 'games')}`
+  const said = `When they met, ahead in ${xOfN(share, 'games')}`
   return (
-    <span data-tip={said} className="relative w-fit">
+    <span {...tipOn(said)} className="relative w-fit">
       <Swords aria-hidden className="mr-1 inline size-3.5 align-[-2px]" />
       <span aria-hidden>{percentText(share)}</span>
-      <span className="sr-only">{said}</span>
+      <span className="sr-only">
+        {percentText(share)}, {said}
+      </span>
     </span>
   )
 }
@@ -176,7 +179,9 @@ export function ChampionCard({ c, shown = 0, other }: ChampionCardProps) {
                   icon: <ChampionIcon name={p.champion} size={ICON_SIZE} />,
                   name: p.champion,
                   share: p.rate,
-                  tip: shareTip(`${c.champion} with ${p.champion}`, p.rate),
+                  tip: shareCard(p.champion, p.rate, {
+                    sub: `Picked with ${c.champion}`,
+                  }),
                   link: links.champion(p.champion),
                 }))}
               />
@@ -185,10 +190,12 @@ export function ChampionCard({ c, shown = 0, other }: ChampionCardProps) {
           {c.ultimates_per_game !== null && (
             <Part title="Ultimates used">
               <p
-                data-tip={tip(
-                  `${c.ultimates_per_game} ultimates a game`,
-                  `Mean of ${unitCount(c.detail_games)} with in-game detail${fewNote(c.detail_games)}`,
-                )}
+                {...tipOn({
+                  title: 'Ultimates a game',
+                  value: String(c.ultimates_per_game),
+                  count: `Mean of ${unitCount(c.detail_games)} with in-game detail`,
+                  few: c.detail_games < GREY_UNDER,
+                })}
                 tabIndex={0}
                 className="flex items-center gap-3 rounded-sm focus-visible:outline-2 focus-visible:outline-ring"
               >

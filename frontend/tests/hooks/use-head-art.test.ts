@@ -30,8 +30,10 @@ vi.mock('@/api/generated', async (real) => ({
 }))
 
 import { useHeadArt } from '@/hooks/use-head-art'
+import { tipText } from '@/lib/stats/tip'
 
 const art = () => renderHook(useHeadArt).result.current!
+const tips = () => art().slices?.map((s) => tipText(s.tip!))
 
 beforeEach(() => {
   at.page = 'champions'
@@ -40,24 +42,21 @@ beforeEach(() => {
 })
 
 it('cuts the banner into the champions of the team, the most played on the right', () => {
-  expect(art().slices?.map((s) => s.tip)).toEqual([
-    'Jinx\nWon: 50% (5/10 games)',
-    'Ahri\nWon: 50% (15/30 games)',
-  ])
+  expect(tips()).toEqual(['Jinx\nGames won\n50%, 5/10 games', 'Ahri\nGames won\n50%, 15/30 games'])
 })
 
 it('shows what each player plays on Players', () => {
   at.page = 'players'
-  expect(art().slices?.map((s) => s.tip)).toEqual(['Wukong\nP: won 50% (6/12 games)'])
+  expect(tips()).toEqual(['Wukong\nP, games won\n50%, 6/12 games'])
 })
 
 it('puts both teams side by side where a page is about both', () => {
   at.page = 'matchup'
   at.vs = 'b'
-  expect(art().slices?.map((s) => s.tip)).toEqual([
-    'Jinx\nA: won 50% (5/10 games)',
-    'Ahri\nA: won 50% (15/30 games)',
-    'Wukong\nB: won 50% (4/8 games)',
+  expect(tips()).toEqual([
+    'Jinx\nA, games won\n50%, 5/10 games',
+    'Ahri\nA, games won\n50%, 15/30 games',
+    'Wukong\nB, games won\n50%, 4/8 games',
   ])
   at.vs = 'a'
   expect(art().slices).toHaveLength(2)

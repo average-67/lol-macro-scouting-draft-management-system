@@ -4,7 +4,8 @@ import { ChampionIcon } from '@/components/shared/champion-icon'
 import { Glyph } from '@/components/shared/glyph'
 import type { Game, Roles, Side } from '@/lib/draft/series'
 import { callOf, openComfort, ROLES, SEATS, seatsOf } from '@/lib/draft/series'
-import { tip } from '@/lib/stats/tip'
+import { tipOn } from '@/lib/app/tips'
+import type { TipData } from '@/lib/stats/tip'
 import { cn } from '@/lib/utils'
 import { BANNER, FILL, RING, TEXT } from './sides'
 
@@ -63,7 +64,7 @@ function Portrait({ role, side, taken, now, likely }: PortraitProps) {
 
 type ComfortProps = {
   champion: string
-  tip: string
+  tip: TipData
   onChoose?: (champion: string) => void
   className: string
   children: ReactNode
@@ -72,7 +73,7 @@ type ComfortProps = {
 function Comfort({ champion, tip, onChoose, className, children }: ComfortProps) {
   if (!onChoose)
     return (
-      <span data-tip={tip} className={className}>
+      <span {...tipOn(tip)} className={className}>
         {children}
       </span>
     )
@@ -80,7 +81,7 @@ function Comfort({ champion, tip, onChoose, className, children }: ComfortProps)
     <button
       type="button"
       aria-label={`Choose ${champion}`}
-      data-tip={tip}
+      {...tipOn(tip)}
       onClick={() => onChoose(champion)}
       className={cn('press focus-visible:outline-2 focus-visible:outline-ring', className)}
     >
@@ -89,17 +90,25 @@ function Comfort({ champion, tip, onChoose, className, children }: ComfortProps)
   )
 }
 
+const locked = (taken: SeatProps['taken']) =>
+  taken && {
+    ...tipOn<HTMLLIElement>({ title: taken.champion, sub: `Picked at step ${taken.seq}` }),
+    tabIndex: 0,
+  }
+
 function Seat({ role, side, player, taken, now, call, comfort, onChoose }: SeatProps) {
   const red = side === 'red'
   const [likely, ...others] = comfort
   const champion = taken?.champion ?? now?.champion
-  const tipOf = (c: string) =>
-    tip(c, `Comfort pick of ${player}`, `${comfort.length} left: ${comfort.join(', ')}`)
+  const tipOf = (c: string) => ({
+    title: c,
+    sub: `Comfort pick of ${player}`,
+  })
   const face = <Portrait role={role} side={side} taken={taken} now={now} likely={likely} />
   return (
     <li
       data-seat={role}
-      data-tip={taken && `${taken.champion}, picked at step ${taken.seq}`}
+      {...locked(taken)}
       className={cn(
         'relative flex min-h-14 items-center gap-2 px-2 lg:min-h-0 lg:flex-1 lg:px-4',
         red && 'flex-row-reverse text-right',

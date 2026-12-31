@@ -11,7 +11,8 @@ vi.mock('@/hooks/use-lineup', () => ({
   }),
 }))
 vi.mock('@/hooks/use-teams', () => ({ useTeamName: () => 'Fnatic' }))
-vi.mock('@/hooks/use-five', () => ({ useFive: () => [], mainOf: () => undefined }))
+const five = vi.hoisted(() => ({ current: [] as unknown[] }))
+vi.mock('@/hooks/use-five', () => ({ useFive: () => five.current, mainOf: () => undefined }))
 vi.mock('@tanstack/react-router', () => ({
   Link: ({ to, children }: { to: string; children: ReactNode }) => <a href={to}>{children}</a>,
 }))
@@ -48,4 +49,19 @@ it('names the current player in the lane and in the farm row', () => {
   render(<EconomyBody e={economy} />)
   expect(screen.getAllByText(/^Caps/)).toHaveLength(2)
   expect(screen.getAllByText(/^Upset/)).toHaveLength(2)
+})
+
+it('gives the creeps card the games the mean is over', () => {
+  const played = { count: 8, total: 10 }
+  five.current = [
+    {
+      name: 'Caps',
+      champions: [],
+      traits: [{ trait: 'cs_per_min_15', played, rank: 1, ranked: 9 }],
+    },
+  ]
+  const { container } = render(<EconomyBody e={economy} />)
+  const tips = [...container.querySelectorAll('[data-tip]')].map((e) => e.getAttribute('data-tip'))
+  expect(tips.join()).toContain('9.0, 8/10 games')
+  five.current = []
 })

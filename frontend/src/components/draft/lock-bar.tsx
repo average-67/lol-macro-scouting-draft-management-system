@@ -1,7 +1,9 @@
 import type { ChampionEntry, Option } from '@/api/generated'
-import { WhyText, whyTip } from '@/components/shared/why-text'
+import { moreWhy, WhyText } from '@/components/shared/why-text'
 import { Button } from '@/components/ui/button'
+import { tipOn } from '@/lib/app/tips'
 import { type PoolEffect, ROLES } from '@/lib/draft/series'
+import type { TipCard } from '@/lib/stats/tip'
 import { unitCount } from '@/lib/text/units'
 import { cn } from '@/lib/utils'
 
@@ -16,8 +18,15 @@ type LockBarProps = {
   onSkip: () => void
 }
 
-const later = (e: NonNullable<PoolEffect>) =>
-  `Locked for both teams after this game: ${unitCount(e.later, 'later games')} ${e.later === 1 ? 'starts' : 'start'} with ${e.after}/${e.open} champions open`
+const later = (e: NonNullable<PoolEffect>): TipCard => ({
+  title: 'Locked for both teams after this game',
+  rows: [
+    {
+      name: `Champions open in ${unitCount(e.later, 'later games')}`,
+      value: `${e.after}/${e.open}`,
+    },
+  ],
+})
 
 /** The name of the chosen champion, the first reason for it, and the one button that takes it. */
 export function LockBar({ kind, chosen, option, effect, busy, onLock, onSkip }: LockBarProps) {
@@ -35,7 +44,7 @@ export function LockBar({ kind, chosen, option, effect, busy, onLock, onSkip }: 
       </p>
       <p
         className="min-h-[18px] max-w-full truncate text-caption text-muted-foreground"
-        data-tip={option ? whyTip(option) : undefined}
+        {...tipOn(option && moreWhy(option, option.why.slice(0, 1)))}
       >
         {option?.why[0] ? (
           <WhyText w={option.why[0]} />
@@ -48,7 +57,7 @@ export function LockBar({ kind, chosen, option, effect, busy, onLock, onSkip }: 
           size="touch"
           disabled={!chosen || busy}
           aria-label={chosen ? `${word} ${chosen.name}` : word}
-          data-tip={kind === 'pick' && effect ? later(effect) : undefined}
+          {...tipOn(kind === 'pick' && effect ? later(effect) : undefined)}
           onClick={onLock}
           className="h-12 flex-1 justify-center text-lg font-bold"
         >
