@@ -8,7 +8,7 @@ import { Block, Note } from '@/components/shared/layout/block'
 import { Skeleton } from '@/components/ui/skeleton'
 import { stripes } from './stripes'
 import { useAccuracyTable } from '@/hooks/data/use-accuracy'
-import { sliceOf, splashOf } from '@/lib/game/head-art'
+import { splashOf } from '@/lib/game/head-art'
 import { teamTarget } from '@/lib/nav/nav'
 import { ok } from '@/lib/query/api'
 import { isSmall, xOfN } from '@/lib/stats/shapes'
@@ -51,17 +51,6 @@ const teamCall = (f: Flag, icons: string[], page: CallPage): Call => {
   }
 }
 
-const standing = (icon: string) => ({
-  ...pictured(splashOf(icon)),
-  art: (
-    <img
-      src={sliceOf(icon)}
-      alt=""
-      className="turn lean absolute top-6 left-1/2 w-[46%] max-w-44 -translate-x-1/2 rounded-md ring-1 ring-white/25 [--by:4deg] [--turn:-5deg]"
-    />
-  ),
-})
-
 const playerCall = (
   { flag, trait }: PlayerCall,
   icon: string | undefined,
@@ -72,7 +61,7 @@ const playerCall = (
   return {
     id: `${flag.kind}${flag.subject}`,
     page,
-    ...(icon ? standing(icon) : {}),
+    ...(icon ? pictured(splashOf(icon)) : {}),
     title: flag.subject ?? '',
     mark: <PlayerFlag handle={flag.subject} />,
     note: trait ? (

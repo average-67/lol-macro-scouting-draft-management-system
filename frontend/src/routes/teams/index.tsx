@@ -1,7 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useTeams } from '@/api/generated'
 import { PageHead, Status } from '@/components/page-head/page-head'
-import { Planned } from '@/components/teams/planned'
 import { TeamList } from '@/components/teams/team-list'
 import { useTeamList } from '@/hooks/data/use-teams'
 import { pickTarget } from '@/lib/nav/nav'
@@ -23,7 +22,6 @@ function Teams() {
         title="Choose the team to scout"
         sub="Every page then shows how it plays: drafts, objectives, players and its habits, each number with the games behind it."
       />
-      <Planned linkOf={linkOf} />
       <Status pending={q.isPending} res={q.data} />
       {all.length > 0 && (
         <section aria-label="Choose a team to scout" className="mt-(--g)">

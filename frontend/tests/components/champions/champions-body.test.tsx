@@ -73,7 +73,7 @@ it('leaves out champions under 3% of games and counts them, unless one is chosen
     'Rumble13%9/69',
     'Sion3%2/69',
   ])
-  expect(top.getByText('1 more, each under 3%').dataset.tip).toBe('Swain')
+  expect(top.getByText('1 under 3%').dataset.tip).toBe('Swain')
   cleanup()
   state.pick = 'Swain'
   show(row('Rumble', 'top', 9), row('Swain', 'top', 1))

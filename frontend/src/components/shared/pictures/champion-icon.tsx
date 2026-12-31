@@ -90,7 +90,7 @@ export function WideArt({ name }: { name: string }) {
         src={src}
         alt=""
         loading="lazy"
-        className="absolute inset-0 -z-10 size-full object-cover object-[50%_20%]"
+        className="turn absolute inset-0 -z-10 size-full object-cover object-[50%_20%] [--by:0deg]"
       />
     )
   )
