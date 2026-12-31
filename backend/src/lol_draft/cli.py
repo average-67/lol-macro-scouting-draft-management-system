@@ -38,7 +38,7 @@ def run_serve(args: argparse.Namespace) -> int:
         host=args.host,
         port=args.port,
         reload=args.reload,
-        reload_dirs=[str(SOURCE)],
+        reload_dirs=[str(SOURCE)] if args.reload else None,
     )
     return 0
 

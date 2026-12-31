@@ -20,7 +20,7 @@ GET {{host}}/api/teams/{{team}}/objectives
 > {%
   client.test("status", () => client.assert(response.status === 200));
   client.test("value", () => client.assert(response.body.turrets.length === 9));
-  client.test("jungle", () => client.assert(response.body.jungle.team.n > 0));
+  client.test("jungle", () => client.assert(response.body.jungle.team.total > 0));
 %}
 
 ### Gold, lane gold, creep score and plates

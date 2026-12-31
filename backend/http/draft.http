@@ -12,7 +12,7 @@ Content-Type: application/json
 
 > {%
   client.test("status", () => client.assert(response.status === 200));
-  client.test("value", () => client.assert(response.body.state.next.seq === 2));
+  client.test("value", () => client.assert(response.body.state.next.step === 2));
 %}
 
 ### Fearless ledger: comfort picks left per player

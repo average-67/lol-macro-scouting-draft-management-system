@@ -19,7 +19,7 @@ GET {{host}}/api/teams/{{team}}/filters
 
 > {%
   client.test("status", () => client.assert(response.status === 200));
-  client.test("value", () => client.assert(response.body.windows.length > 0));
+  client.test("value", () => client.assert(response.body.seasons.length > 0));
 %}
 
 ### Champions with Data Dragon icon keys
@@ -30,12 +30,12 @@ GET {{host}}/api/champions
   client.test("value", () => client.assert(response.body.length > 0));
 %}
 
-### Tests, notes, win gate and list test
-GET {{host}}/api/reference
+### Accuracy: every call and how often it came true
+GET {{host}}/api/accuracy
 
 > {%
   client.test("status", () => client.assert(response.status === 200));
-  client.test("value", () => client.assert(response.body.tests.length > 0));
+  client.test("value", () => client.assert(response.body.rows.length > 0));
 %}
 
 ### Champions expected to win a lane by 250+ gold at 15:00
