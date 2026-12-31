@@ -104,7 +104,7 @@ def team_windows(store: Store, team: str) -> TeamWindows:
     ranges = PatchRanges(league_games(store), played, scopes)
     unavailable = []
     listed = {w.value for w in windows} | ({meta.value} if meta else set())
-    for r in sorted(ranges.add_to(served), key=lambda r: not r.available):
+    for r in sorted(ranges.add_to(served), key=lambda added: not added.available):
         if r.key in listed:
             continue
         listed.add(r.key)

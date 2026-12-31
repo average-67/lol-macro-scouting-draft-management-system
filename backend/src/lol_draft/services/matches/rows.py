@@ -154,9 +154,9 @@ def careers(store: Store) -> dict[str, tuple[int, bool]]:
     rows = player_rows(store, ALL)
     opening: dict[str, str] = {}
     first: dict[str, dict[str, Any]] = {}
-    games: Counter[str] = Counter()
+    played: Counter[str] = Counter()
     for r in rows:
         opening.setdefault(r["league"], r["event"])
         first.setdefault(r["player"], r)
-        games[r["player"]] += 1
-    return {p: (games[p], r["event"] != opening[r["league"]]) for p, r in first.items()}
+        played[r["player"]] += 1
+    return {p: (played[p], r["event"] != opening[r["league"]]) for p, r in first.items()}

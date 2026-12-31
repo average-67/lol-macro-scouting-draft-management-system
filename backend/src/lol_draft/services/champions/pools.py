@@ -1,5 +1,6 @@
 from collections import defaultdict
 from itertools import groupby
+from operator import itemgetter
 from typing import TYPE_CHECKING
 
 from lol_draft.core.draft.pools import Pool
@@ -19,7 +20,7 @@ OPEN = "open"
 def lineup_pools(store: Store) -> dict[tuple[int, str], set[str]]:
     pools: dict[str, Pool] = defaultdict(Pool)
     out: dict[tuple[int, str], set[str]] = {}
-    for game, group in groupby(player_rows(store, ALL), key=lambda r: r["game"]):
+    for game, group in groupby(player_rows(store, ALL), key=itemgetter("game")):
         for r in group:
             pool = pools[r["player"]]
             out.setdefault((game, r["team"]), set()).update(pool.comfort())

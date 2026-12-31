@@ -1,4 +1,5 @@
 from typing import TYPE_CHECKING
+from unittest.mock import Mock
 
 from lol_draft.schemas.catalog import Filters, WindowEntry
 from lol_draft.schemas.enums import WindowKind
@@ -16,6 +17,7 @@ class StubCatalog(Catalog):
         meta: Mapping[str, str | None] | None = None,
         also: Mapping[str, list[str]] | None = None,
     ) -> None:
+        super().__init__(Mock(), Mock(), Mock())
         self._games, self._also = games, also or {}
         self.slugs = frozenset(games)
         self._meta = meta or {

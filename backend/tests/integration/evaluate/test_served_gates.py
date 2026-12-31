@@ -92,7 +92,7 @@ def test_after_win_red_test_needs_two_seasons(store: Open) -> None:
 
 
 def _ward(x: float, y: float) -> tuple[float, float, int]:
-    return (x, y, 300)
+    return x, y, 300
 
 
 def _wards_db() -> World:

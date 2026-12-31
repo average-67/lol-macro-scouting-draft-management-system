@@ -163,14 +163,14 @@ def side_by_game(rows: list[TeamGame], team: str) -> list[GameSide]:
         number: [r for r in rows if r.team == team and r.number == number]
         for number in GAME_NUMBERS
     }
-    kept = {number: mine for number, mine in groups.items() if mine}
+    played = {number: mine for number, mine in groups.items() if mine}
     return [
         GameSide(
             game_number=number,
             side=Share(count=sum(r.red for r in mine), total=len(mine)),
             first_pick=Share(count=sum(r.first_pick for r in mine), total=len(mine)),
         )
-        for number, mine in kept.items()
+        for number, mine in played.items()
     ]
 
 

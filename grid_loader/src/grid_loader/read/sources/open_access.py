@@ -33,16 +33,13 @@ def state(match: str, listed: Listing, answer: Json) -> State | None:
         return None
     games = found.get("games") or []
     usable = bool(found.get("valid") and found.get("finished"))
+    read = [_game(match, listed, found, game) for game in games] if usable else []
     return State(
         is_valid=bool(found.get("valid")),
         is_finished=bool(found.get("finished")),
         scores={t["id"]: t["score"] for t in found.get("teams") or []},
         has_numbers=any(t.get("kills") for game in games for t in game["teams"]),
-        games=[
-            read
-            for game in games
-            if usable and (read := _game(match, listed, found, game)) is not None
-        ],
+        games=[game for game in read if game is not None],
     )
 
 

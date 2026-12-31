@@ -205,15 +205,19 @@ class Inputs:
     def bans(self, s: Situation) -> Rows:
         filled = {t: {r for _, r in s.picked.get(t, [])} for t in (s.team, s.opponent)}
         open_ = [i for i, r in enumerate(ROLES) if r not in filled[s.opponent]]
+        theirs, ours = s.lineups.get(s.opponent, {}), s.lineups.get(s.team, {})
         threats = [
-            (self._own(seat.player, i), FACES_OWN_PICK if ROLES[i] in filled[s.team] else 1.0)
+            (
+                self._own(theirs[ROLES[i]].player, i),
+                FACES_OWN_PICK if ROLES[i] in filled[s.team] else 1.0,
+            )
             for i in open_
-            if (seat := s.lineups.get(s.opponent, {}).get(ROLES[i]))
+            if theirs.get(ROLES[i])
         ]
         mine = [
-            self._own(seat.player, i)
+            self._own(ours[r].player, i)
             for i, r in enumerate(ROLES)
-            if r not in filled[s.team] and (seat := s.lineups.get(s.team, {}).get(r))
+            if r not in filled[s.team] and ours.get(r)
         ]
         league, usual = self._bans(s.phase), [self._role(i) for i in open_]
         home = self.t.home.get(s.team, "")

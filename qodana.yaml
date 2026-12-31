@@ -13,9 +13,6 @@ exclude:
     paths:
       - backend/src/lol_draft/evaluate/base/walk.py
   - name: PyProtectedMemberInspection
-    paths:
-      - backend/tests
-      - grid_loader/tests
   - name: PyMethodMayBeStaticInspection
     paths:
       - backend/tests

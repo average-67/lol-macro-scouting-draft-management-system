@@ -26,9 +26,9 @@ class Catalog(dict[str, Item]):
         known = json.loads((DATA / "items.json").read_text(encoding="utf-8"))
         return cls(
             {
-                name: Item(number, name, _kind(number, item["kind"]))
+                name: Item(int(item["id"]), name, _kind(int(item["id"]), item["kind"]))
                 for name, item in known.items()
-                if item["id"] and (number := int(item["id"]))
+                if int(item["id"] or 0)
             }
         )
 

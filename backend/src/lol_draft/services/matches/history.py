@@ -211,14 +211,14 @@ class Cut:
 def cut(out: HistoryOut, by: Cut) -> HistoryOut:
     if by == Cut():
         return out
-    kept = []
+    matches = []
     for m in out.matches:
         if by.opponent and m.opponent != by.opponent:
             continue
         games = [g for g in m.games if _kept(g, by)]
         if games:
-            kept.append(m.model_copy(update={"games": games}))
-    record, series_record = _record(kept)
+            matches.append(m.model_copy(update={"games": games}))
+    record, series_record = _record(matches)
     return out.model_copy(
-        update={"matches": kept, "record": record, "series_record": series_record}
+        update={"matches": matches, "record": record, "series_record": series_record}
     )

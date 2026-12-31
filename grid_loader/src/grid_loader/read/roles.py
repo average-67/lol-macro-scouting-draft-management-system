@@ -67,13 +67,13 @@ class Played(NamedTuple):
 def role_until_then(games: Sequence[Played]) -> list[str | None]:
     found: list[str | None] = [None] * len(games)
     by_event: dict[tuple[str, str], list[int]] = defaultdict(list)
-    for i, played in enumerate(games):
-        by_event[played.player, played.event].append(i)
+    for place, played in enumerate(games):
+        by_event[played.player, played.event].append(place)
     for order in by_event.values():
         votes: Counter[str] = Counter()
         newest: dict[str, datetime] = {}
-        order.sort(key=lambda i: games[i].started_at)
-        for started_at, same_time in groupby(order, key=lambda i: games[i].started_at):
+        order.sort(key=lambda at: games[at].started_at)
+        for started_at, same_time in groupby(order, key=lambda at: games[at].started_at):
             batch = [(i, games[i].role) for i in same_time]
             for i, role in batch:
                 now, last = votes.copy(), newest.copy()
@@ -111,7 +111,7 @@ class RoleHistory:
         ]
         seats = max(
             itertools.permutations(range(len(ROLES))),
-            key=lambda seats: sum(row[seat] for row, seat in zip(fit, seats, strict=True)),
+            key=lambda order: sum(row[place] for row, place in zip(fit, order, strict=True)),
         )
         for player, seat in zip(team, seats, strict=True):
             player.role = ROLES[seat]

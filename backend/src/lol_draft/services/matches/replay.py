@@ -1,5 +1,6 @@
 from collections import defaultdict
 from itertools import groupby
+from operator import attrgetter
 from typing import TYPE_CHECKING
 
 from lol_draft.core.numbers.evidence import Share
@@ -37,7 +38,7 @@ class Replays:
 def _replay(key: str, opponent: str, records: list[ReplayRecord]) -> ReplayOut:
     hits = scored = 0
     games = []
-    for number, taken in groupby(records, key=lambda r: r.number):
+    for number, taken in groupby(records, key=attrgetter("number")):
         steps = list(taken)
         shown = []
         for r in steps:

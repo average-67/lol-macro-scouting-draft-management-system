@@ -63,7 +63,8 @@ def same_players(games: list[Game]) -> dict[str, str]:
     for game in games:
         for player in game.players:
             played[player.grid_id].add(game.grid_id)
-            if (name := (player.name or "").lower()) and name != NOBODY:
+            name = (player.name or "").lower()
+            if name and name != NOBODY:
                 called[player.team, name].add(player.grid_id)
     pairs = {(a, b) for ids in called.values() for a in ids for b in ids if a < b}
     first = {player: player for player in played}

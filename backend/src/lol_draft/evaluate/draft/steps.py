@@ -89,6 +89,7 @@ def evaluate(
 
 class Named(Tallies):
     def __init__(self, of: Tallies, ids: dict[str, str]) -> None:
+        super().__init__()
         self.held, self.home, self.ids = of.held, of.home, ids
 
     def of(self, kind: str, key: str = "", slot: int = 0) -> Tally:

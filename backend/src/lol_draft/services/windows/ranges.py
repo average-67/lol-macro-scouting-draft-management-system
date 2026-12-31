@@ -41,7 +41,7 @@ def _neighbours(played: list[Game]) -> set[frozenset[int]]:
             groups.setdefault(("event", season), {}).setdefault(g["event"], []).append(g)
     joined = set()
     for parts in groups.values():
-        runs = sorted(parts.values(), key=lambda run: min(patch_version(g["patch"]) for g in run))
+        runs = sorted(parts.values(), key=lambda run: min(patch_version(x["patch"]) for x in run))
         for start in range(len(runs)):
             for end in range(start + 2, len(runs) + 1):
                 joined.add(frozenset(g["game"] for run in runs[start:end] for g in run))

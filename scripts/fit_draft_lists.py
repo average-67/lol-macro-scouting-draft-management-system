@@ -113,8 +113,8 @@ def main() -> None:
     with tempfile.TemporaryDirectory() as folder:
         steps = Steps(Path(folder))
 
-        def read(store):
-            return seen(store, args.until)
+        def read(source):
+            return seen(source, args.until)
 
         def add(drafter, played, score) -> None:
             steps.at = when[played.draft[0]["game"]]
