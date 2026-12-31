@@ -15,11 +15,13 @@ function Jungle() {
   const { window } = Route.useSearch()
   const q = useObjectives(team, { window })
   const o = ok(q.data)
-  const split = o?.jungle?.split.slice(-4)
   return (
     <>
       <PageHead
-        sub={`First clears follow the window; jungle starts are read per season${split ? `, here ${split}` : ''}.`}
+        answer={o}
+        filters={['window']}
+        detail={o?.turrets[0]?.took.total}
+        sub="Where their jungler starts, and how early the first camp falls."
       />
       <Status pending={q.isPending} res={q.data} />
       {o && <JungleBody o={o} />}

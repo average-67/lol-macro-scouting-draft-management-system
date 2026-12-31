@@ -70,7 +70,7 @@ function StartHero({ j }: { j?: Jungle }) {
       lead="Brighter: they start there more often."
       sub={`Where the jungler was at 1:35, out of games with a known start${j ? `, against ${j.split}` : ''}. Past games did not reliably predict later ones in our test: treat it as history.`}
       name={!known ? 'Too few games' : Math.abs(top - 50) < EVEN ? 'Either half' : half}
-      note={known && 'A record of past games, not a forecast'}
+      note={j && `Season ${j.split.slice(-4)}${known ? ', not a forecast' : ''}`}
       art={known && <StartArt top={known} />}
       stats={
         known && [
