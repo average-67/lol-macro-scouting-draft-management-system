@@ -169,7 +169,7 @@ A coach sees what opens something before pointing at it. Each kind of thing has 
 - Start opens on what to do about this opponent (`components/start/answer.tsx`): one sentence, three picture cards (they ban, you ban, have ready), then the way to the draft room, to Beat the forecast and to the team list. Your side is the opponent in the sidebar, else your team, else Cloud9. A card there is a call, never a fact that asks for nothing.
 - Start is a bento like the others (`components/dash/`): the answer on a wide tile, with the splash art of the champion standing on it, beside the calls to expect, the last matches on the right, and one tile per question under them: how often they win with the first objectives, the gold lead of each lane at 15:00, the champions they pick with wins and bans against them, the five on their main champion. A tile has a title of a few words and a picture of the numbers: bars, tiles or icons. The last ten series stand over the list as squares with W or L, each a way to its match.
 - Beat the forecast (`components/forecast/`) is the second page with something to do: a past series, one step at a time on the same dark stage as Draft. You name one champion, then see your name, ours and theirs side by side. Both sides get one name and know the same draft so far, so the score is fair. It is practice for a coach: no points, streaks or sounds.
-- "Where do they differ from the league?" on Start is a row of up to three picture cards 300 px high, one per category: team, early game, damage and vision (`CallCards`); with fewer categories the fullest one fills the free cards. A click on a card opens the page that shows the same number, or goes down to it on Start. A card with several calls moves on every 8 seconds, always forward; it waits while the pointer or the keyboard focus is on it, stops after an arrow or a swipe, and stays still with reduced motion. Where the league has a number the card shows it, with the gap and a line on the bar; leads have none, because the average lead of the league is zero. The bar fills in the colour of the game. The text stands on a solid `card` panel under the picture, with a hard edge and no fade.
+- "Where do they differ from the league?" on Start is a row of up to three picture cards 300 px high, one per category: team, early game, damage and vision (`CallCards`); with fewer categories the fullest one fills the free cards. A click on a card opens the page that shows the same number, or goes down to it on Start. A card with several calls moves on every 8 seconds, always forward; it waits while the pointer or the keyboard focus is on it, stops after an arrow or a swipe, and stays still with reduced motion. Where the league has a number the card shows it, with a line on the bar; leads have none, because the average lead of the league is zero. The bar fills in the colour of the game. The text stands on a solid `card` panel under the picture, with a hard edge and no fade.
 - A block's title may start with a glyph (`mark` on `Block`): a 9 by 9 pixel drawing of our own from `lib/game/glyphs.ts`. Glyphs belong in blocks, never in the background.
 - A past series is one row everywhere (`MatchRow`): five of them with arrows on Start (`LastMatches`), six with "Show all" on Head to head (`HistoryList`). Each opens the match page.
 - The match page (`components/match/`) is one page for one match, the same cards in the same order as in Vantage: the answer "How did it end?", beside it a tile for each game to choose; then the switch "Show". "What happened" has picks and bans in their order, players (who played what, by role, for both teams) and the timeline of the chosen game; "What we called" has our list for each ban and pick before it happened. Nothing over a season stands there: a name leads to the page with more on it. A part that was never recorded says so.
@@ -210,10 +210,10 @@ The app is Lookout. The mark is a pixel radar scope on a 32 × 32 grid (`ScopeMa
 ## Clear at first look
 
 - Every card is a `Block` and reads in one order: a mark, the question, the controls, the picture. No explaining line stands under the title: it sits behind the title, first what to do or how to read it (`lead`), then the longer reading (`sub`).
-- Every number answers the pointer and the keyboard: its tooltip names it, says how many games it counts and how the league does.
+- Every number answers the pointer and the keyboard: its tooltip says what the page beside it does not, most often how many games it counts. Where nothing is left to say, nothing opens.
 - A share (x/n) is a `BarList`: a bar from zero with the league as a line. Any other measure is a `GapList`: the league in the middle, the bar to the side they lean.
 - A control shows its name: `Seg` prints its label ("Show", "Side", "When").
-- The league is one thin line on the bar, named once, on the first bar that has it. No second bar, ring or colour for it.
+- The league is one thin line on the bar, and its percent stands right after the team's, behind the trophy. No second bar, ring or colour for it.
 - A headline names the team it speaks about. "They" is the scouted team, never the opponent.
 - A row says what its number counts: "First dragon in 12 of 20 games", not "They play slow".
 - One fact has one home. Two blocks that count the same thing become one, and a second picture of the same kind on a page needs another question.
@@ -245,10 +245,12 @@ One look per job, the same in both apps: the parts below are the same files in t
 | An amount per step | `Columns` | columns of 16 px at most, thin lines behind them, a total and a face or a badge under them |
 | Moments on a clock | `TimeDots` | one line per row, 12 px dots, the league a grey dot, a thick line between the two |
 | One main number | `Stat` | a share, the league beside it, the label, the same 8 px bar |
-| Pictures with a share | `IconShares` | a 40 px icon in a 72 px tile, a 4 px bar, the percent over the count |
+| Pictures with a share | `IconShares` | a 40 px icon in a 72 px tile, a 4 px bar, the percent; its count is in the tooltip |
 | Who has the most, in a table | `Dashes` | ten dashes under the number, a colour for each column |
-| A call that held up | `CallCards` | a picture, a title with a chevron, a number, a 4 px bar with the league and the gap |
+| A call that held up | `CallCards` | a picture, a title with a chevron, a number with the league beside it, a 4 px bar with its line |
 | A past match | `MatchRow` | the badge, the other team, the date, the score in the colour of the result, a chevron |
+| When they reach a level | `LevelTimes` | three clocks in a row, each with a bar that hangs to the left of the league for faster |
+| A task of a few steps, and its answer | `StepMarks`, `Outcome` | a mark for each step, then what was taken in large letters and what each side had said |
 | The names of the marks | `Legend`, on a map `HeatLegend` | always above the graph |
 | A long list | `useTop` | "Show all" with the number under it |
 
@@ -271,7 +273,7 @@ One look per job, the same in both apps: the parts below are the same files in t
 - A row of a widget is one stop for the keyboard. Its card then holds the parts that a pointer reads one by one: `parts` on the card. A cell with two numbers, "3 × 5", works the same way: each half has its own tooltip, and `cellCard` puts both in the card of the cell. The left half of the cell belongs to the left number and the right half to the right one.
 - A card uses the colours of the thing pointed at.
 - The frame of the app (sidebar, header, filters, the report editor) has neutral tooltips: `data-tip-theme="neutral"` on its container.
-- It opens after 300 ms under the mouse, at once on keyboard focus, on a tap, and on links and buttons while a finger holds. It stands near the mouse, also on a wide row or a high column, and a card hangs over the mouse, so straight up leads onto it. The pointer may rest on it. Escape closes it, and so does pressing its button. A place pinned on a map closes on Escape too, unless a menu or a drag uses the key. A fact that stands only in a card needs a target one can focus.
+- It opens after 300 ms under the mouse, at once on keyboard focus, on a tap, and on links and buttons while a finger holds. From one mark of a graph to the next it does not open anew: the text changes and the card glides over in 400 ms, and with reduced motion it is simply there. It stands near the mouse, also on a wide row or a high column, and a card hangs over the mouse, so straight up leads onto it. For the keyboard it stands over the thing or under it, and beside it where a low window has no room for either. A note stands beside its title, and over it in a window under 1024 px. The pointer may rest on it. Escape closes it, and so does pressing its button. A place pinned on a map closes on Escape too, unless a menu or a drag uses the key. A fact that stands only in a card needs a target one can focus.
 - One entrance of 150 ms, a chart draws itself in once, and nothing moves with reduced motion.
 - Every type is on `/design`.
 
@@ -280,7 +282,7 @@ One look per job, the same in both apps: the parts below are the same files in t
 - Write the phone layout first, then widen it with `sm:`, `md:` and `lg:`. Check at 320, 375, 768 and 1440 px.
 - The page never scrolls sideways. A wide table scrolls inside its own box or turns into cards.
 - Every table has one look, from `components/ui/table.tsx` and the `data-slot="table"` rules in `index.css`: a thin frame, a `raised` header, a line above each row, numbers in the middle, and a tinted first column that stays in place when the table scrolls.
-- A tap target is at least 44 px high for a finger (class `tap`, or `Button size="touch"`) and 24 px for a mouse. Marks on a map keep their own size. Anything shown on hover is also reachable by tap and by keyboard.
+- A tap target is at least 44 px high for a finger (class `tap`, or `Button size="touch"`) and 24 px for a mouse. Marks on a map keep their own size. Anything shown on hover is also reachable by tap and by keyboard. What has the focus never lies under the bar of filters that stays on top (`scroll-margin-top` beside `.pin` in `index.css`).
 - Inputs use text of 16 px or more, so iOS does not zoom in.
 
 ## Speed

@@ -1,6 +1,6 @@
 # Tooltips: handoff
 
-Every tooltip of Lookout was rebuilt on the branch `refactoor-tooltips`: pictures, icons and small charts in the app's own colours in place of plain text. The same work was done in the sibling app Vantage (`average-67/vantage`, branch of the same name), because about 280 frontend files are byte for byte the same in both repos. This file is for whoever goes on with it. It is updated with every push.
+Every tooltip of Lookout was rebuilt on the branch `refactoor-tooltips`: pictures, icons and small charts in the app's own colours in place of plain text. The same work was done in the sibling app Vantage (`average-67/vantage`, branch of the same name), because about 300 source and test files of the frontend are byte for byte the same in both repos. This file is for whoever goes on with it. It is updated with every push.
 
 ## State
 
@@ -10,7 +10,8 @@ Every tooltip of Lookout was rebuilt on the branch `refactoor-tooltips`: picture
 - Wave 3, the texts of the pages: done for every row of the table. The old helpers for texts with line breaks are deleted, and `tests/design-kit.test.ts` fails when a page writes `data-tip` or a native `title` itself.
 - While the pages were in work the owner looked at them and set six rules (see "The six rules"). All pages follow them.
 - `/design` shows every shared part as the pages draw it now, with the tooltips next to it.
-- Wave 4, review in the running app: done, in two rounds, by agents that wrote none of this. They looked at the facts of every card, at the pages as a coach, as a designer and as the next developer, at the code, at other teams and other states of the pages, at mouse, finger, keyboard and the words for a screen reader, and at the fixes themselves. What they found is fixed or stands under "Known problems".
+- After the pages came more wishes of the owner, all built: one look for the two teams of the left bar and for the cards of `/teams`, and no text in a tooltip larger than its title.
+- Wave 4, review in the running app: done, in three rounds, by agents that wrote none of this. They looked at the facts of every card, at the pages as a coach, as a designer and as the next developer, at the code, at other teams and other states of the pages, at mouse, finger, keyboard and the words for a screen reader, and at the fixes themselves. What they found is fixed or stands under "Known problems".
 - `main` is merged in up to #176. Type-check, lint, format check, unit tests and build pass.
 - Browser tests (`npm run e2e`), run once at the end on the finished build: 29 of 44 pass, 15 fail. The same 15 fail on `main` with the same data, so none is new; see "Known problems".
 
@@ -21,14 +22,15 @@ The branch starts from `main`. Before the work, on a clean checkout, the type-ch
 - [ ] A pull request from `refactoor-tooltips` into `main`. The owner wanted none during the work. Both apps should go in together, because they share the files. Besides the owner no person has read the code yet; the reviews were done by agents.
 - [ ] A real phone: tap, hold for 350 ms, scroll with a tooltip open (`lib/app/tip-events.ts`, `touch`). Only the touch mode of Chrome was used.
 - [ ] A real screen reader (`lib/app/tip-events.ts`, `describer`; the words come from `tipWords` in `lib/stats/tip.ts`). Only the words in the page and the accessibility tree of Chrome were read.
-- [ ] The list "Popover candidates": decide which of them get a link, then change the `Hint` in the files named there.
+- [ ] The list "Popover candidates": decide which of them get a link. The list says what each of them needs.
 - [ ] The list "Better with new data": each point needs a new field in the API first.
-- [ ] The texts of pages under "Known problems" that were wrong before this work: `components/economy/economy-body.tsx`, `components/players/player-card.tsx`.
+- [ ] The texts of pages under "Known problems" that were wrong before this work: `components/economy/economy-body.tsx`.
 
 ## See it
 
-1. Start the API in the repo root: `uv run lol-draft serve` (port 8100, needs a data file in `backend/data/`).
-1. In `frontend/`: `npm ci`, then `npm run dev`.
+1. Have a data file: `backend/data/app.duckdb`. It is not in git. "Run it" in README.md says how `ingest` and `export` make it from the GRID files.
+1. Start the API in the repo root: `uv run lol-draft serve` (port 8100).
+1. In `frontend/`: `npm ci`, then `npm run dev`. The dev server gets its data from port 8100 (`server.proxy` in `frontend/vite.config.ts`).
 1. Open `http://localhost:5173/design` and go to "Tooltips". It shows each type open in place and as something to point at, in the colours of the game and in the neutral ones. The switch at the top of that page shows few games and no games, and it has the switch for dark and light. The numbers there are made up; they are on that page only.
 
 ## How it works
@@ -36,14 +38,14 @@ The branch starts from `main`. Before the work, on a clean checkout, the type-ch
 | File in `frontend/src/` | What it does |
 | -- | -- |
 | `lib/stats/tip.ts` | The type `TipCard` and what follows from it: `tipText` (the card as plain lines), `tipWords` (what a screen reader hears), `rowsOf` |
-| `lib/stats/tip-cards.ts` | Builders for the usual cards: `shareCard`, `pairCard`, `valueCard`, `partsCard`, `sumCard`, `seriesCard`, `countTip`; for a row of a card `shareRow`, and `rowOf` to turn a card into a row |
+| `lib/stats/tip-cards.ts` | Builders for the usual cards: `shareCard`, `pairCard`, `valueCard`, `partsCard`, `sumCard`, `seriesCard`, `countTip`; for a row of a card `shareRow`, and `rowOf` to turn a card into a row; for a cell with two numbers `cellCard`, which takes the card of each half (`HalfTips`) |
 | `lib/app/tips.ts` | `tipOn(tip)`: what a page spreads on an element to give it a tooltip |
 | `components/shared/tip-layer.tsx` | The one bubble of the page: which tooltip, when, where. Mounted in `components/app/shell.tsx` |
 | `lib/app/tip-target.ts` | Which element answers the pointer, and `onlyNew`: what stands at the place is left out of the card |
 | `lib/app/tip-events.ts` | When it opens and closes: mouse, keyboard, touch, scrolling |
 | `components/shared/tip-body.tsx` | Draws a label or a card |
 | `components/shared/tip-chart.tsx` | Draws the four small charts: bars, one cut bar, line, ring |
-| `components/shared/hint.tsx` | `Tip` wraps one child. `Hint` is something else: a note that opens on a press and may hold a link |
+| `components/shared/hint.tsx` | `Tip` wraps one child. `Hint` is something else: the longer note behind a title or a word. It is a popover and opens under the mouse, on focus and on a tap |
 | `components/map/map-tip.tsx` | The bubble on a map; it draws the same card |
 | `styles/tips.css` | The neutral colours, the entrance, the draw-in |
 | `styles/index.css` | All colours, fonts, corners and shadows; the set of this app is under `[data-game="lol"]` |
@@ -110,7 +112,7 @@ The owner set them while looking at the new cards on the real pages. They win ov
 - **Rule 2. No brackets** in a tooltip.
 - **Rule 3. The league is the trophy with its percent right beside the percent of the team**, "85% 🏆 71%". Never the word, never a row of its own. Another side ("the role", another region) stands there by its short name.
 - **Rule 4. No gap in words.** No "14 points more than the league", no "0:32 faster", no "pts". The two numbers say it.
-- **Rule 5. A calm head.** The title on the left and the number on the right of one line, the samples on the line under it. In a row the sample of the team stands behind both percents: "63% 🏆 70% 76/120 rounds".
+- **Rule 5. A calm head.** The title on the left and the number on the right of one line, the samples on the line under it. In a row the sample of the team stands behind both percents: "63% 🏆 70% 76/120 rounds". Nothing is larger than the title, which is 14 px (`text-body`), and `tests/design-kit.test.ts` checks that.
 - **Rule 6. One tooltip, one thing.** It speaks for the thing under the pointer. On the game icon with "142" it says "Games", not "142 games, 53 series". Every bar of a plot, every name and every percent has its own. A card may add one thing more, the parts behind this number or one comparison, and only what the widget does not print.
 
 ## Decisions
@@ -133,6 +135,8 @@ The owner set them while looking at the new cards on the real pages. They win ov
 - **A date opens a tooltip only when there was news on that day**, a new patch or a new five. The day itself is on the page.
 - **A flag names its country only.** The region follows from it.
 - **Few cases** are faded and say "Fewer than 8" by themselves.
+- **For the keyboard a card stands over the thing or under it, and beside it where a low window has no room for either** (`placeTip` in `lib/app/tip-place.ts`). A note stands beside its title, over it in a window under 1024 px, and a long one scrolls.
+- **The two teams of the left bar are one part** (`components/app/side-team.tsx`): the same card and the same hover, only the size differs. The cross on the right says that a click chooses another team. It shows under the mouse, on focus and always on a touch screen. The opponent keeps its colours on pages that do not use it. The cards of `/teams` answer like the rows of "Last matches". The owner wanted no arrows on any of them.
 
 Rows of the table below that changed their type after the owner's OK:
 
@@ -141,7 +145,7 @@ Rows of the table below that changed their type after the owner's OK:
 - A row with "4 values" or "5 values" is now one value with its sample. The other values are neighbours on the page, and each has its own tooltip.
 - Wherever the plan said two bars, one for the team and one for the league, it is one bar with the league line. Leads with a sign and clock times have numbers only.
 - A ring has two to four parts. With more parts it is one cut bar. One page draws it: a champion played in several roles on Champions.
-- Notes behind a title or a word stay popovers that open on a press; only their surface is new.
+- Notes behind a title or a word stay popovers (`Hint`), because they are longer than a tooltip. They open under the mouse, on focus and on a tap; their surface is new.
 - Six labels of the report editor are small cards of two lines, because a label holds one line.
 - `components/teams/team-counts.tsx`: "Maps" and "Series" on the two icons. How often two teams have met is the tooltip of the tile on the page that chooses the opponent.
 - Lists of champions (open, gone) are strips of icons. The strip of the locked champions left the tabs of the draft: the page shows them under it.
@@ -152,41 +156,40 @@ Rows of the table below that changed their type after the owner's OK:
 ## Known problems
 
 - On a card or a row that is one link, a tap follows the link. Holding for 350 ms opens the tooltip of the part under the finger (`touch` in `lib/app/tip-events.ts`). Nobody tells a visitor that, so what matters has to stand on the page.
-
 - The bubble on a map cannot be pointed at (`components/map/map-tip.tsx`). The spots of the maps take no keyboard focus; the lists beside the map have the same places.
-
 - On a tall picture tile the card stands about 70 px above the mouse, and on the way to it the mouse crosses other parts of the tile, whose tooltip then takes its place (`REACH` in `lib/app/tip-place.ts`). On graphs, rows and icons the way straight up leads onto the card.
-
 - An open tooltip follows a change of its text (`watch` in `lib/app/tip-events.ts`). If only its picture changes, it keeps the old picture until it opens again.
-
 - An icon with its own name inside something bigger that has a tooltip wins when the pointer is on it (`innermost` in `lib/app/tip-target.ts`). `quiet` (its name is already said) or `bare` (no tooltip) on the icon stops that.
-
 - `docs/design.md` lists the shared parts of both apps. `Mirror`, `SplitRing` and `Columns` are drawn by the sibling app only, so `/design` of this app leaves them out as samples (`components/design/game-lists.ts`). `Columns` still stands in the sample "Tooltip, advanced".
-
 - Touch was checked with the touch mode of Chrome, not on a real phone, and the words for screen readers in the page, not with a real screen reader.
-
-- Fifteen browser tests fail here and on `main`. Nine are the check "a percent needs its sample" (`e2e/smoke.ts`): it finds 27 percents, on `main` 39, and none that `main` did not have. Three tests of `e2e/draft.spec.ts`, `e2e/accuracy.spec.ts` and `e2e/forecast.spec.ts` wait for a count written as "1 of 20"; the pages write "1/20" now. One test of `e2e/champions.spec.ts` looks for a picture with a name in the button of a champion, and there is none. What these tests check after that point is not covered.
+- Which half of a cell with two numbers answers the pointer was checked in a browser only. The unit tests run in jsdom, which has no layout.
+- Fifteen browser tests fail here and on `main`. Nine are the check "a percent needs its sample" (`e2e/smoke.ts`): it finds 27 percents, on `main` 39, and none that `main` did not have. Five tests, three of `e2e/draft.spec.ts` and one each of `e2e/accuracy.spec.ts` and `e2e/forecast.spec.ts`, wait for a count written as "1 of 20"; the pages write "1/20" now. One test of `e2e/champions.spec.ts` looks for a picture with a name in the button of a champion, and there is none. What these tests check after that point is not covered.
+- No page draws `components/start/champion-share.tsx`, here or on `main`, and `components/shared/heat-cell.tsx` is drawn by the sibling app only. Both have the new tooltips all the same.
 
 Texts on the pages that look wrong and were so before this work. They are not tooltips, so they are as they were:
 
 - `farmGaps` in `components/economy/economy-body.tsx`: the row of the creeps says 142 games, its mean is over the games that have the number, 114.
-- The tile "Also plays" on Players prints its count in brackets, unlike the other tiles.
-- The word of a `Hint` (`components/players/player-card.tsx`, `components/draft/series-card.tsx`) has no sign that it can be pressed.
+- The word of a `Hint` (`components/players/player-card.tsx`, `components/draft/series-card.tsx`) has no sign that there is a note behind it.
 
 ## Popover candidates
 
 A tooltip holds nothing to click. These spots want a link or a button and stay `Hint` popovers:
 
-- `components/shared/layout.tsx`, `TitleTip`: the note behind the title of a block. No text there holds a link today.
+Notes today (`Hint` in `components/shared/hint.tsx`). A link can go into their text, but first `onBlur` there has to let the focus move into the note: today the note closes as soon as its word loses the focus. No text holds a link yet.
+
+- `components/shared/layout.tsx`, `TitleTip`: the note behind the title of a block.
 - `components/draft/series-card.tsx`, `components/items/items-body.tsx` and `components/players/player-card.tsx`: what the team with the choice takes, why the rune counts are a minimum, why a player is known for something.
-- `components/history/meeting-card.tsx`: the square of a game could open that game on the match page.
+
+Plain tooltips today (`tipOn`). The thing itself would become a link:
+
+- `components/history/meeting-card.tsx`: the square of a game could open that game on the match page. The card around it already opens the match.
 
 ## Better with new data
 
 These would need a new request or a new picture, so they are not built:
 
-- `components/dash/last-matches.tsx`: the card of a past match could show the score of each game; the history answer has it (`HistorySeries.games`), the card does not use it yet.
-- `components/page-head/team-kpis.tsx`: the numbers at the top of a page have no league number to stand beside them, because the answer does not carry one.
+- `components/dash/last-matches.tsx`: the card of a past match could show who won each game; the history answer has it (`HistorySeries.games`), the card does not use it yet.
+- `components/page-head/team-kpis.tsx`: at the top of a page only "Won on blue" has the league beside it, because the answer carries no other league number.
 - Objectives, `components/objectives/first-inhibitor.tsx` and `components/objectives/jungle-body.tsx`: how often the league takes the first inhibitor, and the start of the jungle by side for this team.
 - Economy, `components/economy/economy-body.tsx`: the gold lead by minute for each lane.
 - Champions, `components/champions/champions-body.tsx`: who beats a champion in lane.
@@ -247,7 +250,7 @@ Line numbers are those of the branch point on `main` (7674e98c). Paths are under
 | `components/shared/hero.tsx:286, 290` | "12/20 rounds" | share | Label | done |
 | `components/shared/holds-up.tsx:41` | Test result in words | result, ours, guess, sample | Chart: our score beside a guess, one line of words | done |
 | `components/shared/icon-shares.tsx:29` | Name, cases, league | icon, share, league | Info: icon, share, league | done |
-| `components/shared/layout.tsx:19` | What a block says and how it counts | lead and sub texts | Note that opens on a press, new surface. Some texts hold links, so it stays a popover | done |
+| `components/shared/layout.tsx:19` | What a block says and how it counts | lead and sub texts | Note, new surface. Too long for a tooltip, so it stays a popover | done |
 | `components/shared/league.tsx:15` | "League" | none | Label | done |
 | `components/shared/legend.tsx:29` | What the mark means | name, colour | Label with its colour mark | done |
 | `components/shared/photo-tile.tsx:77, 86` | Text from the page | picture, share | Info: rows only, the tile already shows the picture | done |
@@ -291,7 +294,7 @@ Line numbers are those of the branch point on `main` (7674e98c). Paths are under
 | `components/draft/room-controls.tsx:14, 27, 37` | Our list plays for them; undo; start over | none | Label | done |
 | `components/draft/seats.tsx:75, 83, 102` | Comfort pick; picked at step | champion icons | Info: champion icon, a strip of what is left | done |
 | `components/draft/series-card.tsx:29` | Lane, expected gold, met | two champion icons, gold, share | Info: both icons, 2 values | done |
-| `components/draft/series-card.tsx:75` | What the team with the choice takes | text | Note that opens on a press, new surface | done |
+| `components/draft/series-card.tsx:75` | What the team with the choice takes | text | Note, new surface | done |
 | `components/draft/suggestions.tsx:42` | Why this champion | champion icon, reasons | Info: champion icon, up to 4 reasons | done |
 | `components/draft/team-top.tsx:24` | Ban, step, champion | champion icon, step | Info: champion icon, step | done |
 | `components/draft/win-chance.tsx:38` | Step, chance, gap to the start | chance at every step | Chart: line of the chance, this step marked | done |
@@ -300,7 +303,7 @@ Line numbers are those of the branch point on `main` (7674e98c). Paths are under
 | `components/items/first-item-strip.tsx:26` | First item time, league, by 12:00 | clock, league, share | Chart: by 12:00 as a bar; the times as rows | done |
 | `components/items/items-answer.tsx:152` | Games counted | share | Label | done |
 | `components/items/items-body.tsx:84` | First two items, share | item icons, share | Info: both item icons, share | done |
-| `components/items/items-body.tsx:95` | Why rune counts are a minimum | text | Note that opens on a press, new surface | done |
+| `components/items/items-body.tsx:95` | Why rune counts are a minimum | text | Note, new surface | done |
 | `components/map/vision-areas.tsx:170` | Place, wards a game, league | own, league | Chart: bar with the league line | done |
 | `components/map/vision-body.tsx:78` | Share of wards by area | share, league | Chart: bar against the league | done |
 | `components/map/vision-time.tsx:47` | Minute, wards a game | all minutes | Chart: line over the minutes | done |
@@ -319,7 +322,7 @@ Line numbers are those of the branch point on `main` (7674e98c). Paths are under
 | `components/objectives/turret-map.tsx:44` | Turret taken or lost, time | share, league, clock | Chart: bar against the league, time as a row | done |
 | `components/players/player-card.tsx:67, 147` | Player on champion: picked, won, when open | champion icon, 3 shares | Info: champion icon, 3 values | done |
 | `components/players/player-card.tsx:125` | How often he took his main when open | share | Label | done |
-| `components/players/player-card.tsx:171` | Why the player is known for it | text | Note that opens on a press, new surface | done |
+| `components/players/player-card.tsx:171` | Why the player is known for it | text | Note, new surface | done |
 | `components/players/player-card.tsx:205` | "Picked when open: ..." | none | Label | done |
 | `components/players/players-body.tsx:42` | Player, played, top champion | champion icon, share | Info: champion icon, 2 values | done |
 | `components/players/trait-list.tsx:59` | Trait, gap to the role, rank | value, rank, field | Info: value, rank, gap; the row already draws the bar | done |
