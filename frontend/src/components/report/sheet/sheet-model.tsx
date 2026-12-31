@@ -21,7 +21,7 @@ export const sheetBoard = (champions: ChampionEntry[], links: Links): BoardDef =
   rows: [...side('our'), ...side('their')],
   entity: champions.map((c) => ({
     name: c.name,
-    icon: <ChampionIcon name={c.name} size={44} />,
+    icon: <ChampionIcon name={c.name} size={48} />,
     go: links.champion(c.name),
   })),
 })

@@ -65,7 +65,7 @@ export const PAGE_KEYS = {
   draft: ['window', 'vs', 'auto', 'show'],
   players: ['window', 'side', 'game', 'player'],
   champions: ['window', 'pick', 'league', 'patch'],
-  items: ['window', 'item'],
+  items: ['window', 'item', 'player'],
   jungle: ['window'],
   objectives: ['window', 'side'],
   maps: ['window', 'kind', 'side', 'view', 'phase', 'area', 'cell'],

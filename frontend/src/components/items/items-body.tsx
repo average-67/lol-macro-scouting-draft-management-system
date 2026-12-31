@@ -11,39 +11,50 @@ import { Bento, Tile } from '@/components/shared/layout/bento'
 import { IconShares } from '@/components/shared/charts/icon-shares'
 import { GoLink } from '@/components/shared/layout/go'
 import { Block, SubHead } from '@/components/shared/layout/block'
-import { PlayerFlag } from '@/components/shared/pictures/player-flag'
+import { ChampionIcon } from '@/components/shared/pictures/champion-icon'
+import { PickTiles } from '@/components/shared/cards/pick-tiles'
 import { Share } from '@/components/shared/charts/share'
-import { useFive } from '@/hooks/data/use-five'
+import { mainOf, useFive } from '@/hooks/data/use-five'
 import { usePick } from '@/hooks/address/use-pick'
 import { FirstItemStrip } from './first-item-strip'
-import { FirstItemHero, gapsOf, GapTile, PickedItem, UsualItem } from './items-answer'
+import { buildersOf, FirstItemHero, gapsOf, GapTile, PickedItem, UsualItem } from './items-answer'
 
 const LATER = [2, 3, 4]
 
-const rolePlayer = (p: PlayerItems) => `${p.role}-${p.name}`
+type PlayerBuildProps = {
+  players: PlayerItems[]
+  p: PlayerItems
+  unbuilt: boolean
+  onPick: (name: string) => void
+}
 
-type PlayerBuildProps = { p: PlayerItems; unbuilt: boolean }
-
-function PlayerBuild({ p, unbuilt }: PlayerBuildProps) {
+function PlayerBuild({ players, p, unbuilt, onPick }: PlayerBuildProps) {
   const { player } = useLineup()
+  const five = useFive()
   return (
     <Block
       mark="potion"
       title={`What does ${p.name} build?`}
-      lead={
-        <>
-          <span className="capitalize">{p.role}</span>, most built first.
-        </>
-      }
-      aside={
-        <>
-          <PlayerFlag handle={p.name} />
-          <GoLink go={player(p.name)}>{p.name}</GoLink>
-        </>
-      }
+      lead="Most built first."
+      aside={<GoLink go={player(p.name)}>All about {p.name}</GoLink>}
       sub="Each count is out of the games with item detail where they finished that part."
     >
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(13.5rem,1fr))] content-start gap-x-4 gap-y-5">
+      <PickTiles
+        beside
+        label="Players"
+        value={p.name}
+        onPick={onPick}
+        tiles={players.map((x) => {
+          const champion = mainOf(five, x.name)
+          return {
+            key: x.name,
+            name: x.name,
+            image: champion && <ChampionIcon name={champion} size={48} />,
+            note: capitalise(x.role),
+          }
+        })}
+      />
+      <div className="mt-5 grid grid-cols-[repeat(auto-fit,minmax(13.5rem,1fr))] content-start gap-x-4 gap-y-5 @4xl:grid-cols-4">
         <section>
           <SubHead>First finished item</SubHead>
           <ItemRow
@@ -88,6 +99,26 @@ function PlayerBuild({ p, unbuilt }: PlayerBuildProps) {
             }))}
           />
         </section>
+        {p.runes.length > 0 && (
+          <section>
+            <SubHead>
+              <Hint tip="The data has no rune pages. These three leave an item behind, so their counts are a minimum.">
+                Small runes seen
+              </Hint>
+            </SubHead>
+            <BarList
+              stacked
+              unit="games"
+              items={p.runes.map((r) => ({
+                key: r.rune,
+                label: r.rune,
+                share: r.seen,
+                text: <Share share={r.seen} unit="games" percent compact />,
+                hint: 'A minimum, not every game',
+              }))}
+            />
+          </section>
+        )}
         {LATER.map((place) => {
           const items = p.later.filter((x) => x.place === place)
           return (
@@ -111,26 +142,6 @@ function PlayerBuild({ p, unbuilt }: PlayerBuildProps) {
             )
           )
         })}
-        {p.runes.length > 0 && (
-          <section>
-            <SubHead>
-              <Hint tip="The data has no rune pages. These three leave an item behind, so their counts are a minimum.">
-                Small runes seen
-              </Hint>
-            </SubHead>
-            <BarList
-              stacked
-              unit="games"
-              items={p.runes.map((r) => ({
-                key: r.rune,
-                label: r.rune,
-                share: r.seen,
-                text: <Share share={r.seen} unit="games" percent compact />,
-                hint: 'A minimum, not every game',
-              }))}
-            />
-          </section>
-        )}
       </div>
     </Block>
   )
@@ -138,6 +149,7 @@ function PlayerBuild({ p, unbuilt }: PlayerBuildProps) {
 
 export function ItemsBody({ i }: { i: ItemsOut }) {
   const { pick } = usePick('item')
+  const { pick: asked, setPick: setPlayer } = usePick('player')
   const five = useFive()
   if (!five) return <Status pending />
   const [top, next] = gapsOf(i.players, five)
@@ -145,6 +157,8 @@ export function ItemsBody({ i }: { i: ItemsOut }) {
   const beside = [next, usual].filter(Boolean).length
   const unbuilt =
     !!pick && !i.players.some((p) => [...p.first_items, ...p.later].some((x) => x.item === pick))
+  const builder = pick && buildersOf(i.players, pick)[0]?.name
+  const open = i.players.find((p) => p.name === (asked ?? builder)) ?? i.players[0]
   return (
     <Bento page="items">
       <Tile id="answer" span={beside ? 8 : 12} tall={!!(pick || top)} narrow="row">
@@ -178,15 +192,11 @@ export function ItemsBody({ i }: { i: ItemsOut }) {
           <FirstItemStrip players={i.players} />
         </Block>
       </Tile>
-      {i.players.map((p, at) => (
-        <Tile
-          key={rolePlayer(p)}
-          id={rolePlayer(p)}
-          span={at % 2 === 0 && at === i.players.length - 1 ? 12 : 6}
-        >
-          <PlayerBuild p={p} unbuilt={unbuilt} />
+      {open && (
+        <Tile id="builds" span={12}>
+          <PlayerBuild players={i.players} p={open} unbuilt={unbuilt} onPick={setPlayer} />
         </Tile>
-      ))}
+      )}
     </Bento>
   )
 }

@@ -285,12 +285,7 @@ export function EconomyBody({ e }: { e: EconomyOut }) {
             lead="Dot above the line: ahead."
             sub="Mean gold lead at each checkpoint. Checkpoints under 2 games are left out."
           >
-            <GapChart
-              steps={goldSteps(e.ladder)}
-              least={400}
-              axis="Minute of the game"
-              few="games"
-            />
+            <GapChart steps={goldSteps(e.ladder)} least={400} axis="Minute of the game" />
           </Block>
         </Tile>
       )}

@@ -66,7 +66,8 @@ const playerCall = (
       <>
         {label}
         <span className="ml-2 whitespace-nowrap">
-          #<span className="text-sm leading-none font-semibold">{trait.rank}</span>/{fieldOf(trait)}
+          #<span className="text-body leading-none font-semibold">{trait.rank}</span>/
+          {fieldOf(trait)}
         </span>
       </>
     ) : (

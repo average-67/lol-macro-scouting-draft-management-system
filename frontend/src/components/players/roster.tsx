@@ -22,7 +22,7 @@ export function Roster({ stays }: RosterProps) {
       lead="From the first to the last game in this window."
       sub="A gap inside a bar is not shown: the count says how many of the team's games the player was in."
     >
-      <Rows label="Players over time">
+      <Rows label="Players over time" whole>
         {stays.map((s, i) => (
           <Row
             key={`${s.name}${s.role}`}

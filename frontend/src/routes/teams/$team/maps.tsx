@@ -91,7 +91,7 @@ function Maps() {
         answer={m}
         detail={m && m.team_games + (m.no_data_games ?? 0)}
         filters={['window', 'side']}
-        sub="Where they ward and where they fight, for each part of the game."
+        sub="Where they ward and fight, for each part of the game."
       >
         <Controls kind={kind} mode={mode} set={set} />
       </PageHead>

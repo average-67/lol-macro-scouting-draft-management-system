@@ -69,7 +69,7 @@ export function NextGame({ l, name }: NextGameProps) {
                           >
                             <ChampionIcon
                               name={c}
-                              size={30}
+                              size={32}
                               banned={gone}
                               className={cn('block', gone && 'opacity-50')}
                             />

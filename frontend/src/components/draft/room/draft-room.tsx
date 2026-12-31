@@ -46,10 +46,7 @@ function Title({ game, no, seq, name }: TitleProps) {
     <>
       <h2
         aria-live="polite"
-        className={cn(
-          'text-2xl leading-8 font-bold lg:text-4xl lg:leading-11',
-          team && TEXT[sideOf(game, team)],
-        )}
+        className={cn('text-kpi font-bold lg:text-page', team && TEXT[sideOf(game, team)])}
       >
         {team ? `${name(team)} ${KIND(seq)}s` : `Game ${no}`}
       </h2>

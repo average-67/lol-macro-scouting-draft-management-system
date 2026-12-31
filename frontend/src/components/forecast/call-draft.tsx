@@ -41,7 +41,7 @@ const OurFive = ({ turn }: { turn: DraftTurn }) => (
       <ChampionIcon
         key={c}
         name={c}
-        size={28}
+        size={32}
         className={cn('rounded-md', turn.taken.includes(c) && 'outline-2 outline-positive')}
       />
     ))}
@@ -80,7 +80,7 @@ export function CallDraft({ replay, series, matches, team, teams, vs }: CallDraf
             banned={!chosen && last?.kind === 'ban'}
           />
           <div className="flex flex-wrap items-baseline justify-between gap-x-4">
-            <h3 aria-live="polite" className="text-2xl leading-8 font-bold">
+            <h3 aria-live="polite" className="text-kpi font-bold">
               {asks(turn, teams[0])}
             </h3>
             <p className="text-label text-muted-foreground">
@@ -212,7 +212,7 @@ function Steps({ turns, calls, team, why }: StepsProps) {
           <p className="text-label">
             Game {turn.game}: {took(turn, team)}
           </p>
-          <h3 className="font-heading text-[calc(32px*var(--fs,1))] leading-10 font-bold">
+          <h3 className="font-heading text-kpi font-bold">
             <ChampionName name={turn.taken[0]} />
           </h3>
           <p className="text-pretty">{why(turn)}</p>

@@ -99,23 +99,23 @@ function Champions() {
       <div className="grid gap-5">
         <ul className="flex flex-wrap gap-4 text-caption text-muted-foreground">
           <li className="grid justify-items-center gap-1">
-            <ChampionIcon name="Ahri" size={56} />
+            <ChampionIcon name="Ahri" size={64} />
             open
           </li>
           <li className="grid justify-items-center gap-1">
-            <ChampionIcon name="Ahri" size={56} banned />
+            <ChampionIcon name="Ahri" size={64} banned />
             banned
           </li>
           <li className="grid justify-items-center gap-1">
-            <ChampionIcon name="Ahri" size={56} quiet />
+            <ChampionIcon name="Ahri" size={64} quiet />
             locked
           </li>
           <li className="grid justify-items-center gap-1">
-            <ChampionPicture name="Jinx" of="cloud9" size={56} />
+            <ChampionPicture name="Jinx" of="cloud9" size={64} />
             opens
           </li>
         </ul>
-        <Spells name="Ahri" size={36} />
+        <Spells name="Ahri" size={40} />
         <span className="flex gap-2">
           {ITEMS.map((i) => (
             <ItemIcon key={i.item} item={i.item} icon={i.icon} />

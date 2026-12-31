@@ -29,7 +29,7 @@ function Matchup() {
     <>
       <PageHead
         title={opponent ? `${name(team)} vs ${name(opponent)}` : undefined}
-        sub="Both teams side by side: the bans aimed at each other and how they meet."
+        sub="Who is ahead, and what they ban against each other."
         answer={m}
         filters={opponent ? ['window'] : undefined}
       >

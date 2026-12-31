@@ -31,7 +31,6 @@ export function FirstItemStrip({ players }: { players: PlayerItems[] }) {
         <TimeDots
           label="First item times"
           format={clock}
-          few="games"
           marks={MARKS}
           rows={timed.map((p) => ({
             key: `${p.role}-${p.name}`,

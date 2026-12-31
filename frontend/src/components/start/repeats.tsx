@@ -22,7 +22,7 @@ const RepeatTile = ({ r, how, link }: RepeatTileProps) => (
     {...tipOn(shareCard(r.champion, r.rate, { sub: how, league: r.league }))}
     className="relative flex items-center gap-2.5 overflow-hidden rounded-md bg-raised pr-2"
   >
-    <ChampionIcon name={r.champion} size={52} />
+    <ChampionIcon name={r.champion} size={48} />
     <span className="min-w-0">
       <GoLink go={link} whole className="block truncate leading-5 font-medium">
         {r.champion}

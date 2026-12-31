@@ -2,7 +2,6 @@ import type { AccuracyKind, After, StepOptions } from '@/api/generated'
 import { Holds } from '@/components/shared/cards/holds'
 import { BarList } from '@/components/shared/charts/bars'
 import { SubHead } from '@/components/shared/layout/block'
-import { fewKey } from '@/components/shared/charts/legend'
 import { ChampionIcon } from '@/components/shared/pictures/champion-icon'
 import { useLinks } from '@/hooks/address/use-links'
 
@@ -23,7 +22,7 @@ function List({ title, rows, kind, of }: ListProps) {
         items={rows.map((r) => ({
           key: r.champion,
           label: r.champion,
-          icon: <ChampionIcon name={r.champion} size={28} />,
+          icon: <ChampionIcon name={r.champion} size={32} />,
           share: r.rate,
           link: links.champion(r.champion),
         }))}
@@ -39,7 +38,7 @@ export function Replies({ o, of }: { o: StepOptions; of: string }) {
   return (
     <div className="mt-3">
       <SubHead>Likeliest replies, any role</SubHead>
-      <div data-few={fewKey('games')} className="few-said">
+      <div>
         {pick.length > 0 && (
           <List title="Right after their last pick" rows={pick} kind="pick_reply" of={of} />
         )}
