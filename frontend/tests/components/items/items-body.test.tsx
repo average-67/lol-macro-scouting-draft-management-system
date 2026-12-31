@@ -35,7 +35,7 @@ vi.mock('@/components/shared/cards/holds', () => ({ Holds: () => null }))
 vi.mock('@/components/items/first-item-strip', () => ({ FirstItemStrip: () => null }))
 vi.mock('@/hooks/address/use-place', () => ({ useCountry: () => undefined }))
 
-import { gapsOf, isUnbuilt } from '@/components/items/items-answer'
+import { gapsOf } from '@/components/items/items-answer'
 import { ItemsBody } from '@/components/items/items-body'
 
 const rate = (count: number) => ({ count, total: 40 })
@@ -106,11 +106,17 @@ it('puts the players of today before a wider gap of one who left', () => {
   ])
 })
 
-it('a boot somebody builds counts as built, so the other items dim', () => {
-  const booted = {
-    ...player('A', 0, 10),
-    boots: [{ item: 'Berserkers', icon: 3, rate: rate(30) }],
-  } as unknown as PlayerItems
-  expect(isUnbuilt([booted], 'Berserkers')).toBe(false)
-  expect(isUnbuilt([booted], 'Warmog')).toBe(true)
+it('dims the other items for a picked boot or second item that somebody builds', () => {
+  const boots = [{ item: 'Berserkers', icon: 3, rate: rate(30) }]
+  const booted = { players: [{ ...player('A', 20, 10), boots }] } as unknown as ItemsOut
+  const dimmed = (item: string) => {
+    state.search = { item }
+    const { unmount } = render(<ItemsBody i={booted} />)
+    const other = screen.getAllByRole('button', { name: 'Eclipse' })[0].className
+    unmount()
+    return other.includes('opacity-35')
+  }
+  expect(dimmed('Berserkers')).toBe(true)
+  expect(dimmed('Trinity Force')).toBe(true)
+  expect(dimmed('Warmog')).toBe(false)
 })
