@@ -72,7 +72,7 @@ function AreaHero({ rows, noun, games, leagueGames, points, grid }: AreaHeroProp
   return (
     <Hero
       mark="ward"
-      title={`Where most of their ${noun} are`}
+      title={`Top area for ${noun}`}
       lead="The area of the map that holds the largest share."
       sub={`${unitCount(games)}. Areas are rough bands of the map.`}
       name={top ? AREA_LABEL[top.area] : 'Too few to say'}
@@ -190,7 +190,7 @@ export function Body({
       <Tile id="map" span={12}>
         <Block
           mark="ward"
-          title={`Where are their ${kind.noun}?`}
+          title={`Map of ${kind.noun}`}
           sub={`${countText(mine.total)} ${kind.noun} on a grid of ${grid} by ${grid} cells. Areas are rough bands of the map; a cell across an edge is split between them. Point at a cell for its numbers, press to pin it.`}
           lead={note}
           test={kind.value === 'wards' && <Holds kind="maps_wards" />}

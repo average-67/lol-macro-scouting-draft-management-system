@@ -138,7 +138,7 @@ export function HeldCalls({ team, window, cut }: HeldCallsProps) {
   return (
     <Block
       mark="sword"
-      title="Where do they differ from the league?"
+      title="Key habits"
       lead="Only what kept coming back in later games."
       aside={cut && 'Both sides, every game of a series'}
       sub="Only calls that beat a plain guess on later games. A line on the bar is the league."

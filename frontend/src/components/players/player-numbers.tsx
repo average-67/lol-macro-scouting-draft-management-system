@@ -45,7 +45,7 @@ const rows = (p: Player): GapItem[] =>
 export const NumbersBlock = ({ p }: NumbersBlockProps) => (
   <Block
     mark="sword"
-    title={`What are ${p.name}'s numbers?`}
+    title={`${p.name} in numbers`}
     lead="Right of the line: more than the role in the league."
     sub="Means over the games of the window. A record, not a forecast."
   >

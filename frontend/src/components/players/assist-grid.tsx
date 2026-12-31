@@ -14,7 +14,7 @@ export function AssistGrid({ players, pairs, open }: AssistGridProps) {
   return (
     <Block
       mark="support"
-      title="Who helps whom?"
+      title="Assists between players"
       lead="Each row: a player's kills, and who helped with them."
       sub="Kills of the row's player with an assist of the column's player, in the games of the window. A kill can have several helpers."
     >

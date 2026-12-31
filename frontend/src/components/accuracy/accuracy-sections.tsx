@@ -173,7 +173,7 @@ export function HistoryCard({ rows }: { rows: CallRow[] }) {
   return (
     <Block
       mark="ward"
-      title="What do we show only as history?"
+      title="Shown as history"
       lead="Each was tested the same way. It does not tell the next game."
       sub="The app marks them as History only."
     >
@@ -187,7 +187,7 @@ export function CheckCard({ rows }: { rows: CallRow[] }) {
   return (
     <Block
       mark="level"
-      title="Do our records match GRID's?"
+      title="Records against GRID"
       lead="What the app counts from each game, beside GRID's own totals."
     >
       <ul className="divide-y divide-border">

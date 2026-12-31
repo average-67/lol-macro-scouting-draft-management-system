@@ -17,7 +17,7 @@ export function PatchMoves({ team }: { team: string }) {
   return (
     <Block
       mark="crown"
-      title={`What changed on patch ${moves.now}?`}
+      title={`Pick changes on patch ${moves.now}`}
       lead={
         moves.ranked
           ? 'The picks that moved most since the patch they played before.'

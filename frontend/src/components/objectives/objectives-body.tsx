@@ -115,7 +115,7 @@ export function Body({ o }: { o: ObjectivesOut }) {
       <Tile id="times" span={8}>
         <Block
           mark="herald"
-          title="How early do they take the first ones?"
+          title="First objective timing"
           lead="Bright line: faster than the league. Gray line: slower."
           sub="Median time, over the games of 10:00 or longer where they took it first."
         >
@@ -167,7 +167,7 @@ export function Body({ o }: { o: ObjectivesOut }) {
       <Tile id="map" span={12}>
         <Block
           mark="turret"
-          title="What falls, and when?"
+          title="Turrets"
           lead="The enemy turrets they take, and their own that fall. Coloured line: earlier than the league."
           sub={`How often each turret fell in ${unitCount(o.turrets[0]?.took.total ?? 0)}, and its median time. Drawn from their base, on either side.`}
         >
@@ -182,7 +182,7 @@ export function Body({ o }: { o: ObjectivesOut }) {
       <Tile id="inhibitor" span={6} tall>
         <Block
           mark="inhibitor"
-          title="Who breaks the first inhibitor?"
+          title="First inhibitor"
           lead="How often, when and in which lane."
           sub="Who took the game's first inhibitor, its median time and lane, over the games where one fell. A record, not a forecast."
         >

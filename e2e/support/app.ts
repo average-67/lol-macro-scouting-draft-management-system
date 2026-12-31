@@ -83,14 +83,14 @@ const draft: Journey[] = [
       await tab(page, 'This step')
       const effect = page
         .locator('section')
-        .filter({ has: page.getByRole('heading', { name: 'Which ban hurts Team Liquid most?' }) })
+        .filter({ has: page.getByRole('heading', { name: 'Bans that hurt Team Liquid' }) })
       await expect(effect.getByRole('button', { name: /^Ban / }).first()).toBeVisible()
       await expect(effect.getByText(/\d+\/\d+/).first()).toBeVisible()
       await tab(page, 'Comfort picks')
       await noBan(page).click()
       await expect(step(page, 2)).toBeVisible()
       await expect(
-        page.getByRole('heading', { name: 'Which comfort picks are left?' }),
+        page.getByRole('heading', { name: 'Comfort picks left' }),
       ).toBeVisible()
     },
   },
@@ -113,12 +113,12 @@ export const APP = {
     { path: '/teams', heading: 'Choose the team to scout' },
     { path: team, heading: 'Scouting Cloud9', shows: ['Games won'] },
     { path: draftPath, heading: 'Draft' },
-    { path: `${team}/players`, heading: 'Players', shows: ['Who helps whom?', 'Who played, and when?'] },
-    { path: `${team}/champions`, heading: 'Champions', shows: [/^How do they play/] },
-    { path: `${team}/items`, heading: 'Items', shows: ['When is the first item finished?'] },
-    { path: `${team}/objectives`, heading: 'Objectives', shows: ['What do the big moments bring?'] },
-    { path: `${team}/jungle`, heading: 'Jungle', shows: ['Which lane does the jungler help?'] },
-    { path: `${team}/economy`, heading: 'Economy', shows: ['When do they win?'] },
+    { path: `${team}/players`, heading: 'Players', shows: ['Assists between players', 'Line-ups'] },
+    { path: `${team}/champions`, heading: 'Champions', shows: [/ stats$/] },
+    { path: `${team}/items`, heading: 'Items', shows: ['First item timing'] },
+    { path: `${team}/objectives`, heading: 'Objectives', shows: ['After big moments'] },
+    { path: `${team}/jungle`, heading: 'Jungle', shows: ['Lane the jungler helps'] },
+    { path: `${team}/economy`, heading: 'Economy', shows: ['When they win'] },
     { path: `${team}/maps`, heading: 'Vision and fights', shows: ['Control wards'] },
     { path: `${team}/maps?kind=jungler`, heading: 'Vision and fights', shows: ['Jungler'] },
     { path: `${team}/matchup`, heading: 'Head to head' },

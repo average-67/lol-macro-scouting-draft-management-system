@@ -25,7 +25,7 @@ export function ReadDraft({ h, team, name }: ReadDraftProps) {
   return (
     <Block
       mark="sword"
-      title={`How does ${name} draft from game 1 to 5?`}
+      title={`${name} drafts by game`}
       lead="Gold frame: not seen in the earlier games."
       sub="Most picked and banned in each game of their past series. A record, not a forecast."
     >
@@ -59,7 +59,7 @@ export function TopByGame({ h, team, name }: ReadDraftProps) {
   return (
     <Block
       mark="crown"
-      title={`Which champions does ${name} want most?`}
+      title={`${name} priority champions`}
       lead={fearlessSentence(rows)}
       sub="Games where the champion was still open. Left: they picked or banned it. Right: they did not. The bigger one is filled. A record, not a forecast."
     >

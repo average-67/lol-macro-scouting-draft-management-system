@@ -44,7 +44,7 @@ export function LaneKillsBlock({ early }: EarlyProps) {
   return (
     <Block
       mark="sword"
-      title="Which lane does the jungler help?"
+      title="Lane the jungler helps"
       lead="The larger the mark, the more of the jungler's early kills are there."
       sub={`Kills before 14:00 the jungler made or helped with, in a lane, over ${unitCount(early.games)}. A record: it did not reliably predict later games.`}
     >
@@ -100,7 +100,7 @@ export function JunglerPlaces() {
   return (
     <Block
       mark="jungle"
-      title="Where is the jungler early?"
+      title="Early jungle spots"
       lead="Brighter: they are there more often before 14:00."
       sub="One place every 15 seconds, outside the base, drawn from their base on either side."
       aside={<GoLink go={links.map(MapKind.jungler)}>All phases</GoLink>}
@@ -134,7 +134,7 @@ export function EarlyStats({ early }: EarlyProps) {
   return (
     <Block
       mark="camp"
-      title="What else happens before 14:00?"
+      title="More before 14:00"
       lead="Past the line: more often than the league."
       sub="Invade: a player in the enemy jungle before the camps come. Lane swap: two or more players top from 1:40 to 3:00. What is rare for them and for the league is left out. History, not a forecast."
     >

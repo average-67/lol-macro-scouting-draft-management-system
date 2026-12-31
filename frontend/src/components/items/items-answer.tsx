@@ -74,7 +74,7 @@ export function PickedItem({ players, item }: PickedProps) {
   return (
     <Hero
       mark="potion"
-      title="Who builds it early?"
+      title="Early builders"
       name={
         <span className="flex items-center gap-4">
           {first && <ItemIcon item={item} icon={first.icon} size={64} quiet />}
@@ -94,7 +94,7 @@ export function FirstItemHero({ top, games }: { top?: Gap; games: number }) {
   const ground = useSplash(mainOf(useFive(), top?.p.name))
   if (!top)
     return (
-      <Hero mark="potion" title="Whose first item stands out?" name="Too few games">
+      <Hero mark="potion" title="Standout first item" name="Too few games">
         No player can be compared with the league yet: the most anyone has with item detail is{' '}
         {unitCount(games)}.
       </Hero>
@@ -103,7 +103,7 @@ export function FirstItemHero({ top, games }: { top?: Gap; games: number }) {
   return (
     <Hero
       mark="potion"
-      title="Whose first item stands out?"
+      title="Standout first item"
       lead="The widest gap to the league in the same role."
       sub="Median game clock of the first finished item, 1,500 gold or more."
       name={

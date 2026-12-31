@@ -15,7 +15,7 @@ type WonWhenProps = { list: WonShare[] }
 export const WonWhenBlock = ({ list }: WonWhenProps) => (
   <Block
     mark="crown"
-    title="When do they win?"
+    title="When they win"
     lead="Games won after a lead or a deficit, and by the length of the game."
     sub="A record of past games, not a forecast. The lead is in team gold; a level game counts in neither."
   >

@@ -149,7 +149,7 @@ export function BusiestCells({
   return (
     <Block
       mark="ward"
-      title="Where exactly?"
+      title="Exact spots"
       lead={
         pinned === null || emptyPin
           ? 'Point at a place to light it on both maps. Press it to pin it.'

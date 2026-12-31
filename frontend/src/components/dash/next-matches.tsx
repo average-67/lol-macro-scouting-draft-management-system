@@ -26,7 +26,7 @@ export function NextMatches({ team, matches }: NextMatchesProps) {
   return (
     <Block
       mark="sword"
-      title="Who do they play next?"
+      title="Next matches"
       lead="Press a match for the head to head."
       aside={button}
     >

@@ -34,7 +34,7 @@ function PlayerBuild({ players, p, unbuilt, onPick }: PlayerBuildProps) {
   return (
     <Block
       mark="potion"
-      title={`What does ${p.name} build?`}
+      title={`Items of ${p.name}`}
       lead="Most built first."
       aside={<GoLink go={player(p.name)}>All about {p.name}</GoLink>}
       sub="Each count is out of the games with item detail where they finished that part."
@@ -184,7 +184,7 @@ export function ItemsBody({ i }: { i: ItemsOut }) {
       <Tile id="first" span={12}>
         <Block
           mark="potion"
-          title="When is the first item finished?"
+          title="First item timing"
           test={<Holds kind="first_item_clock" />}
           lead="Bright line: faster than the league in the role. Gray line: slower."
           sub="Median game clock of the first finished item, 1,500 gold or more."

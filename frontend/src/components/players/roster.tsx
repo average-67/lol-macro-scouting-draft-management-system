@@ -18,7 +18,7 @@ export function Roster({ stays }: RosterProps) {
   return (
     <Block
       mark="crown"
-      title="Who played, and when?"
+      title="Line-ups"
       lead="From the first to the last game in this window."
       sub="A gap inside a bar is not shown: the count says how many of the team's games the player was in."
     >

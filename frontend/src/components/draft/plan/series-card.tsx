@@ -30,7 +30,7 @@ function laneTip(ln: NonNullable<Board['lanes']>[number]): TipCard {
 export const Lanes = ({ lanes }: LanesProps) => (
   <Block
     mark="sword"
-    title="Who is ahead in the lanes picked so far?"
+    title="Lane matchups"
     lead="Plus: the first team of the series leads the lane."
     sub="Expected gold at 15:00, and the games in which the two champions met in that lane."
   >
@@ -157,7 +157,7 @@ export function SeriesPlan({ l, name }: SeriesPlanProps) {
   return (
     <Block
       mark="sword"
-      title="What is the plan for the games left?"
+      title="Next games"
       lead="Without the champions that are locked now."
       sub="Likeliest bans and first picks. A record of past games, not a forecast."
     >

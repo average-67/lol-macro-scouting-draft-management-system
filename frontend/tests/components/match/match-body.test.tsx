@@ -90,7 +90,7 @@ it('shows the result and the four parts in one order', () => {
   page.now = { match: 'k', q: ok, s, game: games[0] }
   render(<MatchBody />)
   expect(heads()).toEqual([
-    'How did it end?',
+    'Result',
     'Choose a ' + ONE,
     'Picks and bans',
     'Replay',
@@ -129,7 +129,7 @@ it('marks the chosen tile and asks for another one', () => {
 it('says when the chosen game is not in the match, and shows no parts', () => {
   page.now = { match: 'k', q: ok, s }
   render(<MatchBody />)
-  expect(heads()).toEqual(['How did it end?', 'Choose a ' + ONE])
+  expect(heads()).toEqual(['Result', 'Choose a ' + ONE])
   expect(screen.queryByText(/^Look/)).toBeNull()
   expect(screen.getByText(/^The chosen .* is not in the data for this match\.$/)).toBeTruthy()
 })

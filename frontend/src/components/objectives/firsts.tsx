@@ -64,7 +64,7 @@ type FirstProps = { f: First }
 export const FirstHero = ({ f }: FirstProps) => (
   <Hero
     mark={f.mark}
-    title="What do they take first?"
+    title="Standout objective"
     lead="The first that is furthest from the league."
     sub="Games they took it first, out of the games where one fell. The league is for their mix of sides. The time is the median of those games."
     name={`First ${f.name}`}

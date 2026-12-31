@@ -48,7 +48,7 @@ function GoldHero({ e }: { e: EconomyOut }) {
   return (
     <Hero
       mark="gold"
-      title="How is their early gold?"
+      title="Early gold"
       lead="Mean gold lead at 15:00. The league's is 0."
       sub={`${gd15 ? `Mean of ${sampleText(gd15.games)}. ` : ''}Turret plates and control wards are averages over the games with a value, beside the league's.`}
       name={gd15?.gold_at_15 != null ? `${signedText(gd15.gold_at_15)} gold` : 'Too few games'}
@@ -261,7 +261,7 @@ export function EconomyBody({ e }: { e: EconomyOut }) {
       <Tile id="lanes" span={4} tall narrow="row">
         <Block
           mark="gold"
-          title="Which lane wins gold?"
+          title="Gold by lane"
           lead="Right of the line: ahead of the lane opponent at 15:00."
           sub="Mean gold against the opposing laner at 15:00, over the games with a value."
         >
@@ -271,7 +271,7 @@ export function EconomyBody({ e }: { e: EconomyOut }) {
       <Tile id="farm" span={6}>
         <Block
           mark="camp"
-          title="Who farms more than the league?"
+          title="Farm by role"
           test={<Holds kind="cs15" />}
           lead="Creeps per minute. Right of the line: more than the league in the role."
           sub="Minions and monsters killed per minute in the first 15 minutes, by the current five. Roles with under 2 games are left out."
@@ -283,7 +283,7 @@ export function EconomyBody({ e }: { e: EconomyOut }) {
         <Tile id="growth" span={6}>
           <Block
             mark="gold"
-            title="How does their gold lead grow?"
+            title="Gold lead over time"
             test={e.gd15 && <Holds kind={e.gd15.kind ?? 'gd15'} />}
             lead="Dot above the line: ahead."
             sub="Mean gold lead at each checkpoint. Checkpoints under 2 games are left out."
@@ -301,7 +301,7 @@ export function EconomyBody({ e }: { e: EconomyOut }) {
         <Tile id="levels" span={12}>
           <Block
             mark="level"
-            title="Who levels early?"
+            title="Level timing"
             lead="Left of the line: faster than the league in the role."
             sub="Median time each role's main player reaches the level, over the games they did."
           >
