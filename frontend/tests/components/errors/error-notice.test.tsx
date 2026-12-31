@@ -63,7 +63,7 @@ it('says the window has no in-game detail, whatever cut came with it', () => {
   show('no_round_detail', { team: 'a', window: 'all', feature: 'objectives', side: 'blue' })
   expect(
     screen.getByText(
-      'No in-game detail yet for this window: these games come from result-only data. Pick another window.',
+      'No in-game detail in this window: these games come from result-only data. Choose another window.',
     ),
   ).toBeTruthy()
   expect(screen.getByRole('button', { name: 'Show all games' })).toBeTruthy()

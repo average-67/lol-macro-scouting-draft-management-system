@@ -8,10 +8,11 @@ import { usePageSearch, useTeamList } from '@/hooks/data/use-teams'
 import { pageOf, tabOf, USES } from '@/lib/nav/nav'
 import { ok } from '@/lib/query/api'
 import { teamPlace } from '@/lib/teams/team-info'
-import { unitCount } from '@/lib/text/units'
+import { WindowKind } from '@/lib/nav/window'
 import { cn } from '@/lib/utils'
 import { SidebarGroup } from '@/components/ui/sidebar'
 import { SideTeam } from './side-team'
+import { unitCount } from '@/lib/text/units'
 
 type ContextProps = { team: string; rail?: boolean }
 
@@ -23,7 +24,8 @@ export function SidebarContext({ team, rail = false }: ContextProps) {
   const tab = useLocation({ select: (l) => tabOf(l.pathname) })
   const use = tab && USES[tab]
   const { options } = useTeamList()
-  const f = ok(useFilterValues(team, { window: search.window ?? 'all' }).data)
+  const window = search.window ?? WindowKind.all
+  const f = ok(useFilterValues(team, { window }).data)
   const back = { ...search, vs: next, ...(page ? { from: `/${page}` } : {}) }
   const opp = options.find((t) => t.slug === vs)
   const met = f?.opponents.find((o) => o.value === vs)?.games ?? 0
@@ -58,7 +60,7 @@ export function SidebarContext({ team, rail = false }: ContextProps) {
             <span className="truncate">
               {met
                 ? `${unitCount(met)} met`
-                : f && ((search.window ?? 'all') === 'all' ? 'Not met yet' : 'No games met')}
+                : f && (window === WindowKind.all ? 'Not met yet' : 'No games met')}
             </span>
           </span>
         ) : (

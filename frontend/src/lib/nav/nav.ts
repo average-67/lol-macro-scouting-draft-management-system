@@ -85,9 +85,9 @@ export const NAV = [
     items: [
       { to: START, label: 'Start', brief: 'The team at a glance', icon: House },
       { to: '/teams/$team/players', label: 'Players', brief: 'Who plays what', icon: Users },
+      { to: '/teams/$team/economy', label: 'Economy', brief: 'Gold and lanes', icon: Coins },
       CHAMPIONS,
       ITEMS,
-      { to: '/teams/$team/economy', label: 'Economy', brief: 'Gold and lanes', icon: Coins },
     ],
   },
   {
