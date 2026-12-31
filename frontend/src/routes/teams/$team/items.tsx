@@ -21,7 +21,7 @@ function Items() {
         answer={i}
         detail={i && Math.max(0, ...i.players.map((p) => p.first_item_games.total))}
         filters={['window']}
-        sub="Choose an item to see who builds it, and how early."
+        sub="Choose a player: what they build, and how early."
       />
       <Status pending={q.isPending} res={q.data} />
       {i && <ItemsBody i={i} />}

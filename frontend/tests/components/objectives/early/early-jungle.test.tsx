@@ -35,18 +35,12 @@ const compared = (count: number, league: number) => ({
   league: { count: league, total: 100 },
 })
 
-it('writes a play that is rare for them and the league in one line, without a tile', () => {
+it('leaves out a play that is rare for them and the league', () => {
   const plays = {
     scuttles: compared(50, 50),
     invaded: compared(3, 5),
     lane_swapped: compared(2, 12),
   } as unknown as EarlyJungle
   render(<EarlyStats early={plays} />)
-  expect(screen.getAllByRole('term').map((t) => t.textContent)).toEqual([
-    'Scuttle crabs',
-    'Lane swaps',
-  ])
-  expect(
-    screen.getByText(/Rare for them and for the league: invades 3% \(3\/94 games\)\./),
-  ).toBeTruthy()
+  expect(screen.getAllByRole('term').map((t) => t.textContent)).toEqual(['Lane swaps'])
 })

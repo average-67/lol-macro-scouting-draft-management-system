@@ -3,7 +3,6 @@ import { Check, Minus } from 'lucide-react'
 import { Pair } from '@/components/shared/charts/bars'
 import { Block } from '@/components/shared/layout/block'
 import { Legend } from '@/components/shared/charts/legend'
-import { APP } from '@/lib/game/app'
 import {
   type CallRow,
   callsOf,
@@ -14,7 +13,7 @@ import {
 } from '@/components/accuracy/accuracy-data'
 import { FAMILIES, type Test, testOf } from '@/components/accuracy/accuracy-copy'
 import { Share } from '@/components/shared/charts/share'
-import { countText, isFaded } from '@/lib/stats/shapes'
+import { countText } from '@/lib/stats/shapes'
 import { useCarriedSearch } from '@/hooks/address/use-carried-search'
 import { getSavedTeam } from '@/lib/nav/carry'
 import { CLOUD9 } from '@/lib/teams/team-option'
@@ -133,7 +132,6 @@ function Calls({ rows }: { rows: CallRow[] }) {
             { name: 'We', look: 'bg-chart-1' },
             { name: 'Guess', look: 'bg-chart-2' },
           ]}
-          few={pairs.some(isFaded) && APP.unit}
         />
       )}
       <ul className="divide-y divide-border">

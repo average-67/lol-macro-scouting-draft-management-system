@@ -29,7 +29,7 @@ function Step({ s, team }: StepProps) {
       {taken ? (
         <ChampionIcon
           name={taken}
-          size={44}
+          size={40}
           banned={s.kind === StepKind.ban}
           className="rounded-md"
         />
@@ -51,7 +51,7 @@ function Step({ s, team }: StepProps) {
             <GoPicture key={c} go={c === taken ? undefined : links.champion(c)} label={c}>
               <ChampionIcon
                 name={c}
-                size={28}
+                size={32}
                 className={cn('rounded-md', c === taken && 'outline-2 outline-positive')}
               />
             </GoPicture>
@@ -121,39 +121,34 @@ export function OurCalls({ s, game, team }: MatchPartProps) {
   const sides: Side[] = [{ team, r }, ...(other ? [{ team: s.opponent, r: other }] : [])]
   return (
     <Bento page="match-calls">
-      <Tile id="called" span={4}>
-        <Block
-          mark="crown"
-          title="How many did we call?"
-          lead="Bans and picks of the whole match that were among our five names."
-          sub="Each list counts earlier games only. The marks below open its test on games it never saw."
-        >
-          <div className="grid content-start gap-5">
-            <div className="grid grid-cols-2 justify-items-center gap-3">
-              {sides.map((x) => (
-                <Ring key={x.team} share={x.r.hit} label={name(x.team)} unit={UNIT} />
-              ))}
-            </div>
-            <WhyMissed sides={sides} />
-            <p className="flex flex-wrap gap-x-4 gap-y-1 text-label text-muted-foreground">
-              <Holds kind="ban_in_list" label="Bans" />
-              <Holds kind="pick_in_list" label="Picks" />
-            </p>
-          </div>
-        </Block>
-      </Tile>
-      <Tile id="steps" span={8}>
+      <Tile id="steps" span={12}>
         <Block
           mark="ban"
           title="What did we say before each step?"
           lead="What was taken, and the five names we gave before it."
-          sub="A green frame marks the name that was taken. The place is where it stood on our whole list."
+          sub="A green frame marks the name that was taken. The place is where it stood on our whole list. Each list counts earlier games only. The marks open its test on games it never saw."
           aside={`Game ${game.game_number}`}
         >
-          <div className={cn('grid gap-x-8 gap-y-6', other && 'xl:grid-cols-2')}>
-            {sides.map((x) => (
-              <TeamSteps key={x.team} {...x} game={game.game_number} />
-            ))}
+          <div className="@container">
+            <div className="grid items-start gap-x-10 gap-y-6 @4xl:grid-cols-[16rem_minmax(0,1fr)]">
+              <div className="grid gap-5">
+                <div className="grid grid-cols-2 justify-items-center gap-3">
+                  {sides.map((x) => (
+                    <Ring key={x.team} share={x.r.hit} label={name(x.team)} unit={UNIT} />
+                  ))}
+                </div>
+                <WhyMissed sides={sides} />
+                <p className="flex flex-wrap gap-x-4 gap-y-1 text-label text-muted-foreground">
+                  <Holds kind="ban_in_list" label="Bans" />
+                  <Holds kind="pick_in_list" label="Picks" />
+                </p>
+              </div>
+              <div className={cn('grid gap-x-8 gap-y-6', other && '@4xl:grid-cols-2')}>
+                {sides.map((x) => (
+                  <TeamSteps key={x.team} {...x} game={game.game_number} />
+                ))}
+              </div>
+            </div>
           </div>
         </Block>
       </Tile>

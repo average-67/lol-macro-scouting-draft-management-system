@@ -3,10 +3,10 @@ import { BarList } from '@/components/shared/charts/bars'
 import { LeagueLine } from '@/components/shared/pictures/marks'
 import { useTop } from '@/components/shared/layout/use-top'
 import { type Area, areaOf } from '@/lib/map/areas'
+import { landmarkAt } from '@/lib/map/rift'
 import { isSmall } from '@/lib/stats/shapes'
 import { tipOn } from '@/lib/app/tips/tips'
 import type { TipData } from '@/lib/stats/tip'
-import { capitalise } from '@/lib/text/format'
 import { unitCount } from '@/lib/text/units'
 import { MAP_IMAGE } from '@/components/shared/pictures/champion-icon'
 import { Against } from '@/components/shared/layout/row'
@@ -103,7 +103,7 @@ function CellTile({ c, name, league, most, tip, pinned, lit, onHover, onPin }: C
         />
       </span>
       <span className="grid gap-2 p-3">
-        <span className="flex flex-wrap items-baseline justify-between gap-x-2">
+        <span className="grid gap-0.5 @5xl:grid-cols-[minmax(0,1fr)_auto] @5xl:items-baseline @5xl:gap-2">
           <span className="font-medium">{name}</span>
           <Against text={c.perGame.toFixed(2)} league={league?.perGame.toFixed(2)} />
         </span>
@@ -142,7 +142,7 @@ export function BusiestCells({
   onHover: (id: number | null) => void
   onPin: (id: number) => void
 }) {
-  const name = (c: Cell) => AREA_LABEL[areaOf(c.u, c.v, grid)]
+  const name = (c: Cell) => landmarkAt(c.u, c.v)
   const { rows, toggle } = useTop('cells', cells, 8)
   const most = Math.max(0.01, ...rows.flatMap((c) => [c.perGame, league.get(c.id)?.perGame ?? 0]))
   const emptyPin = pinned !== null && !cells.some((c) => c.id === pinned)
@@ -172,7 +172,7 @@ export function BusiestCells({
               most={most}
               tip={{
                 title: name(c),
-                sub: `${capitalise(noun)} a game`,
+                sub: `${AREA_LABEL[areaOf(c.u, c.v, grid)]}, ${noun} a game`,
                 count: unitCount(games),
               }}
               pinned={c.id === pinned}

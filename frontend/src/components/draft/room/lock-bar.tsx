@@ -34,7 +34,7 @@ export function LockBar({ kind, chosen, option, effect, busy, onLock, onSkip }: 
       <p
         aria-live="polite"
         className={cn(
-          'text-2xl leading-8 font-bold',
+          'text-kpi font-bold',
           !chosen && 'text-section font-medium text-muted-foreground',
         )}
       >

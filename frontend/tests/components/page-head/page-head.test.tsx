@@ -29,7 +29,6 @@ const state = vi.hoisted(() => ({
 }))
 
 vi.mock('@/components/page-head/head-art', () => ({ HeadArt: () => null }))
-vi.mock('@/components/app/winter/scenes', () => ({ HeadWinter: () => null }))
 type LinkProps = { to: string; params: { team: string }; children: ReactNode }
 
 vi.mock('@tanstack/react-router', () => ({
@@ -109,9 +108,9 @@ it('names the team with its region, then the page from the nav, and does not rep
 
 it('says how many of the games have in-game detail, on a page that counts only those', () => {
   const answer = { window: '2026', games: 40 }
-  const { rerender } = render(<PageHead answer={answer} detail={31} />)
-  expect(scopeLine()?.textContent).toBe('31/40 games have in-game detail')
-  rerender(<PageHead answer={answer} detail={40} />)
+  const { rerender } = render(<PageHead sub="Start here" answer={answer} detail={31} />)
+  expect(scopeLine()?.textContent).toContain('31/40 games have in-game detail.')
+  rerender(<PageHead sub="Start here" answer={answer} detail={40} />)
   expect(scopeLine()).toBeNull()
 })
 

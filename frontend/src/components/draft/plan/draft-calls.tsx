@@ -4,7 +4,7 @@ import { ChampionIcon } from '@/components/shared/pictures/champion-icon'
 import { ChampionName } from '@/components/shared/layout/names'
 import { Legend } from '@/components/shared/charts/legend'
 import { Counts, NAME_CELL, useBeside } from '@/components/shared/charts/pair-counts'
-import { isFaded, live, rankOf, solid } from '@/lib/stats/shapes'
+import { live, rankOf, solid } from '@/lib/stats/shapes'
 import { tipOn } from '@/lib/app/tips/tips'
 import { cellCard, type HalfTips, shareCard } from '@/lib/stats/tip-cards'
 import { cn } from '@/lib/utils'
@@ -42,7 +42,6 @@ type FearlessStripProps = { rows: BucketRow[]; of?: string }
 export function FearlessStrip({ rows, of }: FearlessStripProps) {
   const beside = useBeside()
   const games = GAMES.filter((g) => rows.some((r) => live(r.team[g - 1])))
-  const few = rows.some((r) => r.team.some(isFaded))
   return (
     <>
       <Legend
@@ -50,7 +49,6 @@ export function FearlessStrip({ rows, of }: FearlessStripProps) {
           { name: 'Taken', look: 'bg-chart-1' },
           { name: 'Not taken', look: 'bg-chart-2' },
         ]}
-        few={few && 'games'}
       >
         <span className="ml-auto">Number of games</span>
       </Legend>

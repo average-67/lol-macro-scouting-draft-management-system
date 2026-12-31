@@ -55,13 +55,23 @@ const BY_LEAGUE: Partial<Record<WhyCode, string>> = {
 
 export const isLeague = (w: Why) => w.code in BY_LEAGUE
 
+const WHEN = ['', ' early', ' late']
+
+const SHORT: Partial<Record<WhyCode, (w: Why) => string>> = {
+  team_picks_phase: (w) => `Picked${WHEN[w.phase ?? 0]}`,
+  team_bans_phase: (w) => `Banned${WHEN[w.phase ?? 0]}`,
+  banned_against_opponent: () => 'Banned against the other team',
+  team_banned_versus: () => 'Banned against this opponent',
+  banned_against_us: () => 'Banned against them',
+}
+
 type WhyShortProps = { w: Why; teams: Teams }
 
 export const WhyShort = ({ w, teams }: WhyShortProps) =>
   isLeague(w) ? (
     <LeagueNumber>{BY_LEAGUE[w.code]}</LeagueNumber>
   ) : (
-    <WhyText w={w} teams={teams} end="" />
+    (SHORT[w.code]?.(w) ?? <WhyText w={w} teams={teams} end="" />)
   )
 
 type WhyTextProps = { w: Why; teams?: Teams; end?: string }

@@ -51,9 +51,7 @@ function Forecast() {
     key && void navigate({ to: '.', search: { ...search, series: key }, replace: true })
   return (
     <>
-      <PageHead
-        sub={`Call what ${name(team)} bans and picks in a past series, before you see it.`}
-      />
+      <PageHead sub={`Call what ${name(team)} did in a past series, before you see it.`} />
       {!matches && <Status pending={index.isPending} res={index.data} />}
       {matches && (
         <Bento page="forecast">

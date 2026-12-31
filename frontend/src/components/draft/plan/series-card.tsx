@@ -42,7 +42,7 @@ export const Lanes = ({ lanes }: LanesProps) => (
             <td>
               <span className="flex items-center gap-2">
                 {Object.entries(ln.champions).map(([team, c]) => (
-                  <ChampionPicture key={c} of={team} name={c} size={28} />
+                  <ChampionPicture key={c} of={team} name={c} size={32} />
                 ))}
                 {ln.rank === 1 && (
                   <span className="text-label text-muted-foreground">biggest lane edge</span>

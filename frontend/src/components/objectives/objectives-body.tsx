@@ -123,7 +123,6 @@ export function Body({ o }: { o: ObjectivesOut }) {
             <TimeDots
               label="Median time of each first objective"
               format={clock}
-              few="games"
               marks={[
                 { key: 'team', name: team, look: 'bg-bar' },
                 { key: 'league', name: 'League', look: 'bg-muted-foreground' },
@@ -140,7 +139,7 @@ export function Body({ o }: { o: ObjectivesOut }) {
           lead="Bar past the line: more often than the league."
           sub="Out of the games where one fell. The line is the league for their mix of sides."
         >
-          <Stats label="Other first objectives">
+          <Stats stacked label="Other first objectives">
             {rest.map(({ name, mark, side, clock_s, league_clock_s }) => (
               <Stat
                 key={name}

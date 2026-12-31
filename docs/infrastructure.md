@@ -28,7 +28,7 @@ flowchart LR
   db --> backend --> frontend
 ```
 
-The data stays in a Docker volume, so it is loaded once and there is no dump to carry around. There are three ways to fill it:
+The data stays in a Docker volume, so it is loaded once. `load-data.sh` also saves it into `lookout-db.dump`, and fills an empty database from that file. There are three ways to fill it:
 
 | Way | When |
 | -- | -- |
@@ -106,3 +106,5 @@ One Railway project holds both apps. Each app has three services beside a shared
 ## Pictures
 
 Team logos and flags are on a small assets server and never in this repository. Champion, item and map pictures come from Riot's Data Dragon. A team without a logo gets a badge with its tag.
+
+Nobody has to download them: a browser asks for each picture when a page shows it, also when the app runs on a laptop. Without the internet the pictures are missing and teams get badges; the numbers still work.

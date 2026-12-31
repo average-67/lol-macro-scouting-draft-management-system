@@ -1,5 +1,5 @@
 import { once } from '@/lib/query/query'
-import { useChampions, useItems, usePlayers } from '@/api/generated'
+import { useChampions, usePlayers } from '@/api/generated'
 import { ok } from '@/lib/query/api'
 import { useSeriesFeed } from '@/lib/report/series-feed'
 import { useMatchPage } from './use-match-page'
@@ -20,13 +20,4 @@ export function useHeadPick() {
   const wanted =
     tab === 'match' ? played?.picks[0] : tab === 'draft' ? last?.champion : (search.pick ?? own)
   return ok(useChampions(once).data)?.find((c) => c.name === wanted)
-}
-
-export function useItemPick() {
-  const { slug = '', search } = useScouting()
-  const { item, window } = search
-  const q = useItems(slug, { window }, { query: { enabled: !!slug && !!item } })
-  return ok(q.data)
-    ?.players.flatMap((p) => [...p.first_items, ...p.boots, ...p.first_two.flatMap((t) => t.items)])
-    .find((i) => i.item === item)
 }

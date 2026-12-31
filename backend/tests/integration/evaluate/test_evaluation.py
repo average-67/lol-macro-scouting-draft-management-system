@@ -325,7 +325,7 @@ def test_a_lane_flag_is_scored_against_who_led_the_lane_at_15(store: Open) -> No
     led = note.hit
     assert led is not None
     assert (led.count, led.total) == (8, 9)
-    assert note.evidence == Evidence.untested
+    assert note.evidence == Evidence.history
 
 
 def test_the_served_tests_are_listed_with_their_counts() -> None:

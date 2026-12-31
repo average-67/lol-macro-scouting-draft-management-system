@@ -54,19 +54,14 @@ type InPoolProps = { line: Line; of: string }
 const InPool = ({ line, of }: InPoolProps) => (
   <span className="relative z-2 flex flex-wrap items-center gap-x-2 gap-y-1">
     <span>
-      In <PlayerName name={line.in_pool_of!} of={of} />
-      &apos;s pool
+      <PlayerName name={line.in_pool_of!} of={of} /> plays it{line.instead.length > 0 && ', or:'}
     </span>
     {line.instead.length > 0 && (
-      <>
-        <span>Likeliest instead:</span>
-        <span className="flex gap-1">
-          {line.instead.map((c) => (
-            <ChampionPicture key={c} name={c} of={of} size={24} />
-          ))}
-        </span>
-        <Holds kind="instead_in_list" />
-      </>
+      <span className="flex gap-1">
+        {line.instead.map((c) => (
+          <ChampionPicture key={c} name={c} of={of} size={24} />
+        ))}
+      </span>
     )}
   </span>
 )
@@ -94,7 +89,8 @@ export function LinesBlock({ slugs, names, window, gone, side }: LinesBlockProps
       mark="ban"
       title={`What does ${by} ban against ${on}?`}
       lead="Share of the games between them, then against everyone else."
-      sub="History only, not a forecast."
+      sub="History only, not a forecast. The small pictures: what the player most likely plays instead."
+      test={lines?.some((l) => l.instead.length > 0) && <Holds kind="instead_in_list" />}
     >
       {q.isPending ? (
         <Skeleton role="status" className="h-24" aria-label="Loading" />

@@ -19,7 +19,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { windowKey } from '@/lib/nav/window'
 import { GoLink } from '@/components/shared/layout/go'
 import { Card } from '@/components/ui/card'
-import { HeadWinter } from '@/components/app/winter/scenes'
+import { LyingSnow } from '@/components/app/winter/lying-snow'
 
 type PageHeadProps = {
   answer?: Answer | null
@@ -52,7 +52,7 @@ export function PageHead({ answer, detail, children, filters, title, sub, scrim 
       <div data-page-head className="relative">
         <Card
           data-head={shownBefore ? 'still' : ''}
-          className={`${shownBefore ? 'in ' : ''}relative flex overflow-hidden px-(--g) ${start ? 'py-(--g) lg:min-h-[188px]' : 'py-5'}`}
+          className={`${shownBefore ? 'in ' : ''}relative flex overflow-hidden px-(--g) py-5 lg:min-h-34`}
         >
           <HeadArt />
           <div
@@ -83,14 +83,14 @@ export function PageHead({ answer, detail, children, filters, title, sub, scrim 
                 <Heading key={heading} text={heading} />
               </h1>
               {sub && (
-                <p className="head-sub mt-2.5 max-w-[65ch] text-foreground/90">
+                <p className="head-sub mt-2.5 text-foreground/90">
                   <span className="-mx-1 rounded-sm bg-card/90 box-decoration-clone px-1 py-0.5">
                     {sub}
+                    {answer && !!detail && detail < answer.games && (
+                      <ScopeLines detail={detail} games={answer.games} />
+                    )}
                   </span>
                 </p>
-              )}
-              {answer && !!detail && detail < answer.games && (
-                <ScopeLines detail={detail} games={answer.games} />
               )}
             </div>
             {slug && !scrim && start && (
@@ -102,7 +102,8 @@ export function PageHead({ answer, detail, children, filters, title, sub, scrim 
             )}
           </div>
         </Card>
-        <HeadWinter />
+        <LyingSnow place="head-left" size="big" corner="left" />
+        <LyingSnow place="head-right" size="big" corner="right" />
       </div>
       {filters && <PageFilters keys={filters} answer={answer} actions={children} />}
       {children && !filters && (

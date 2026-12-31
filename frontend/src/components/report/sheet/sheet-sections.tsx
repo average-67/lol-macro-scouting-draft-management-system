@@ -4,6 +4,7 @@ import { type Entry, entryRows, type PlanData } from '@/lib/report/adapters'
 import type { BlockRow } from '@/lib/report/csv'
 import type { ReadyLayout } from '@/lib/report/layouts'
 import type { GlyphName } from '@/lib/game/glyphs'
+import { TONE } from '@/lib/game/tones'
 import { Glyph } from '@/components/shared/pictures/glyph'
 import { useLineup } from '@/hooks/data/use-lineup'
 import { useLinks } from '@/hooks/address/use-links'
@@ -37,6 +38,7 @@ const MARKS: Record<string, GlyphName> = {
 const look = (e: Entry): TileLook => ({
   art: e.champion && <LoadingArt name={e.champion} />,
   icon: MARKS[e.key] && <Glyph name={MARKS[e.key]} />,
+  tone: MARKS[e.key] && TONE[MARKS[e.key]],
   ban: e.banned,
   label: e.label,
   name: e.name,

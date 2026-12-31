@@ -1,4 +1,4 @@
-import type { FirstClear, Jungle, ObjectivesOut } from '@/api/generated'
+import type { Compared, FirstClear, Jungle, ObjectivesOut } from '@/api/generated'
 import { Bento, Tile } from '@/components/shared/layout/bento'
 import { TileArt, WideArt } from '@/components/shared/pictures/champion-icon'
 import { Hero, PictureTile } from '@/components/shared/cards/hero'
@@ -8,12 +8,14 @@ import { useTop } from '@/components/shared/layout/use-top'
 import { FILL } from '@/components/draft/room/sides'
 import { useLinks } from '@/hooks/address/use-links'
 import { GREY_UNDER, numberOf, percentOf, percentText, solid, xOfN } from '@/lib/stats/shapes'
+import { shareCard } from '@/lib/stats/tip-cards'
 import { capitalise, clock } from '@/lib/text/format'
 import { unitCount } from '@/lib/text/units'
 import {
   EarlyStats,
   JunglerPlaces,
   LaneKillsBlock,
+  playsOf,
 } from '@/components/objectives/early/early-jungle'
 import { StartArt } from './start-art'
 
@@ -32,7 +34,7 @@ export function JungleBody({ o }: { o: ObjectivesOut }) {
   return (
     <Bento page="jungle">
       <Tile id="answer" span={beside ? 8 : 12} tall={beside > 0} narrow="row">
-        <StartHero j={o.jungle ?? undefined} />
+        <StartHero j={o.jungle ?? undefined} scuttles={o.early_jungle.scuttles} />
       </Tile>
       {most && (
         <Tile id="most" span={4} tall={beside === 1}>
@@ -50,9 +52,11 @@ export function JungleBody({ o }: { o: ObjectivesOut }) {
       <Tile id="lane-kills" span={6}>
         <LaneKillsBlock early={o.early_jungle} />
       </Tile>
-      <Tile id="early" span={12}>
-        <EarlyStats early={o.early_jungle} />
-      </Tile>
+      {playsOf(o.early_jungle).length > 0 && (
+        <Tile id="early" span={12}>
+          <EarlyStats early={o.early_jungle} />
+        </Tile>
+      )}
       <Tile id="clears" span={12}>
         <FirstClears list={timed.filter((c) => c !== most && c !== quickest)} others={beside > 0} />
       </Tile>
@@ -67,7 +71,9 @@ const unknownLine = (j?: Jungle) =>
 
 const SIDES = ['blue', 'red'] as const
 
-function StartHero({ j }: { j?: Jungle }) {
+type StartHeroProps = { j?: Jungle; scuttles: Compared }
+
+function StartHero({ j, scuttles }: StartHeroProps) {
   const known = j && solid(j.team) ? j.team : undefined
   const top = known ? percentOf(known) : 50
   const half = top >= 50 ? 'Top half' : 'Bottom half'
@@ -106,7 +112,15 @@ function StartHero({ j }: { j?: Jungle }) {
                 }
               : undefined,
           },
-          { label: 'Seen at', value: '1:35', sample: 'game clock' },
+          {
+            label: 'Scuttle crabs',
+            ...numberOf(scuttles.team, 'crabs'),
+            league: scuttles.league ? `league ${percentText(scuttles.league)}` : undefined,
+            tip: shareCard('Scuttle crabs before 14:00', scuttles.team, {
+              unit: 'crabs',
+              league: scuttles.league,
+            }),
+          },
         ]
       }
     >
