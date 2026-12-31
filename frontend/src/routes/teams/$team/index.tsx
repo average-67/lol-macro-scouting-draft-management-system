@@ -1,6 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useFilterValues, useHabits, useHistory } from '@/api/generated'
 import { LastMatches } from '@/components/dash/last-matches'
+import { NextMatches, useNextMatches } from '@/components/dash/next-matches'
 import { Champions, Firsts, Five, GoldAt15 } from '@/components/dash/widgets'
 import { PageHead, Status } from '@/components/page-head/page-head'
 import { Bento, Tile } from '@/components/shared/layout/bento'
@@ -32,6 +33,7 @@ function Start() {
   const waits = useWaits(team, h?.window.key ?? window)
   const teams = useTeamList()
   const detail = useDetail(team)
+  const planned = useNextMatches(team)
   const loading = habits.isPending || (!!h && (!waits || hq.isPending))
   const cut = { window: h?.window.key, side, game_number: game }
   const [first, second] = (waits ?? []).map((w, i) => (
@@ -61,6 +63,11 @@ function Start() {
               </Tile>
             )}
             {second}
+            {planned.length > 0 && (
+              <Tile id="next" span={12}>
+                <NextMatches team={team} matches={planned} />
+              </Tile>
+            )}
             {detail && (
               <Tile id="firsts" span={6}>
                 <Firsts h={h} team={team} side={side} everyGame={!!game} />

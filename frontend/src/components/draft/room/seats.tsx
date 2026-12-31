@@ -36,7 +36,7 @@ function Portrait({ role, side, player, taken, now, likely }: PortraitProps) {
     <span
       className={cn(
         FLAGGED,
-        'grid size-10 place-items-center rounded-full border-2 bg-black/50 lg:size-16',
+        'grid size-10 place-items-center rounded-full border-2 bg-black/50 lg:size-16 lg:[@media(height<50rem)]:size-12',
         taken ? RING[side] : now ? 'turn-ring border-transparent' : 'border-dashed border-white/25',
       )}
     >

@@ -110,7 +110,7 @@ export const APP = {
   opponentName: 'Team Liquid',
   percentAllowlist: ['0%', '25%', '50%', '75%', '100%'],
   pages: [
-    { path: '/teams', heading: 'Choose the team to scout', shows: ['Next matches'] },
+    { path: '/teams', heading: 'Choose the team to scout' },
     { path: team, heading: 'Scouting Cloud9', shows: ['Games won'] },
     { path: draftPath, heading: 'Draft' },
     { path: `${team}/players`, heading: 'Players', shows: ['Who helps whom?', 'Who played, and when?'] },
