@@ -1,5 +1,4 @@
 import type { ChampionsOut, TeamChampion } from '@/api/generated'
-import { Glyph } from '@/components/shared/pictures/glyph'
 import { ChampionIcon } from '@/components/shared/pictures/champion-icon'
 import { Bento, Tile } from '@/components/shared/layout/bento'
 import { PictureTile } from '@/components/shared/cards/hero'
@@ -86,10 +85,13 @@ function RolePool({ role, list, flex, open, onPick }: RolePoolProps) {
             name: champion,
             image: <ChampionIcon name={champion} size={64} />,
             mark: roles && (
-              <>
-                <Glyph name="star" className="size-4.5 text-(--tone-violet)" />
-                <span className="sr-only">Flex</span>
-              </>
+              <span className="whitespace-nowrap text-foreground">
+                also{' '}
+                {roles
+                  .filter((x) => x.role !== role)
+                  .map((x) => x.role)
+                  .join(', ')}
+              </span>
             ),
             share: picked,
             tip: pickTip(champion, picked, roles),
@@ -141,7 +143,7 @@ export function ChampionsBody({ c, team }: ChampionsBodyProps) {
           mark="crown"
           title="What do they play?"
           lead="Press a champion to see it above and below."
-          sub={`${unitCount(c.games)}. Under each name: how often they pick it.${flex.size > 0 ? ` Star: played in two roles or more, at least ${FLEX_GAMES} games in each.` : ''}`}
+          sub={`${unitCount(c.games)}. Under each name: how often they pick it.${flex.size > 0 ? ` Also: another role with at least ${FLEX_GAMES} games.` : ''}`}
         >
           <div className="grid gap-4 @4xl:gap-3">
             {groups.map((g) => (

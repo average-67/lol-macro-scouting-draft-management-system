@@ -62,7 +62,7 @@ function DraftSeries({ sides, habits, window = 'all' }: DraftSeriesProps) {
   const q = useHabits(them, { window })
   return (
     <>
-      <h1 className="sr-only">Draft against {name(them)}</h1>
+      <PageHead slim />
       <DraftRoom s={s} sides={sides} />
       <DraftMore
         s={s}

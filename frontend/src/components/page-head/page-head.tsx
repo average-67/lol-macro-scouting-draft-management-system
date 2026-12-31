@@ -18,6 +18,7 @@ import { useScouting } from '@/hooks/data/use-teams'
 import { Skeleton } from '@/components/ui/skeleton'
 import { windowKey } from '@/lib/nav/window'
 import { GoLink } from '@/components/shared/layout/go'
+import { cn } from '@/lib/utils'
 import { Card } from '@/components/ui/card'
 import { LyingSnow } from '@/components/app/winter/lying-snow'
 
@@ -29,9 +30,19 @@ type PageHeadProps = {
   title?: string
   sub?: ReactNode
   scrim?: boolean
+  slim?: boolean
 }
 
-export function PageHead({ answer, detail, children, filters, title, sub, scrim }: PageHeadProps) {
+export function PageHead({
+  answer,
+  detail,
+  children,
+  filters,
+  title,
+  sub,
+  scrim,
+  slim,
+}: PageHeadProps) {
   const { slug, team, window } = useScouting()
   const path: string = useMatch({ strict: false }).fullPath
   const tab = TABS.find((t) => t.to === path.replace(/(.)\/$/, '$1'))
@@ -52,7 +63,11 @@ export function PageHead({ answer, detail, children, filters, title, sub, scrim 
       <div data-page-head className="relative">
         <Card
           data-head={shownBefore ? 'still' : ''}
-          className={`${shownBefore ? 'in ' : ''}relative flex overflow-hidden px-(--g) py-5 lg:min-h-34`}
+          className={cn(
+            'relative flex overflow-hidden px-(--g)',
+            shownBefore && 'in',
+            slim ? 'py-3' : 'py-5 lg:min-h-34',
+          )}
         >
           <HeadArt />
           <div
@@ -62,10 +77,19 @@ export function PageHead({ answer, detail, children, filters, title, sub, scrim 
                 : 'pointer-events-none relative flex w-full flex-wrap items-center justify-between gap-x-8 gap-y-5 [&_:is(span,dl)]:pointer-events-auto'
             }
           >
-            <div className="min-w-0 flex-[1_1_22rem] self-start">
+            <div
+              className={cn(
+                'min-w-0 flex-[1_1_22rem] self-start',
+                slim && 'flex flex-row-reverse flex-wrap items-center justify-end gap-x-6 gap-y-1',
+              )}
+            >
               {scouted && (
                 <p
-                  className={`${teamIn}mb-2.5 ml-1.5 font-label text-label font-medium text-muted-foreground [--hd:120ms]`}
+                  className={cn(
+                    teamIn,
+                    'font-label text-label font-medium text-muted-foreground [--hd:120ms]',
+                    slim ? 'whitespace-nowrap max-sm:hidden' : 'mb-2.5 ml-1.5',
+                  )}
                 >
                   <span className="-mx-1 rounded-sm bg-card/90 box-decoration-clone px-1 py-0.5">
                     <span className="text-brand">{'{'}</span>{' '}

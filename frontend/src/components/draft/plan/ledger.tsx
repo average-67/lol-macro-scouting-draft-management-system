@@ -9,17 +9,17 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { Block, Note, Part } from '@/components/shared/layout/block'
-import type { AnswersLeft, ComfortLeft as Player, LaneCounter, Ledger } from '@/api/generated'
+import type { ComfortLeft as Player, Ledger } from '@/api/generated'
 import { ChampionIcon } from '@/components/shared/pictures/champion-icon'
 import { ChampionPicture } from '@/components/shared/pictures/champion-picture'
 import { ChampionName, PlayerName, TeamName } from '@/components/shared/layout/names'
 import { Holds } from '@/components/shared/cards/holds'
+import { answerTip } from '@/lib/draft/answer-tip'
 import { openComfort } from '@/lib/draft/series'
 import { percentText } from '@/lib/stats/shapes'
 import { tipOn } from '@/lib/app/tips/tips'
 import type { TipCard } from '@/lib/stats/tip'
-import { shareRow } from '@/lib/stats/tip-cards'
-import { signedText, unitCount } from '@/lib/text/units'
+import { signedText } from '@/lib/text/units'
 
 type ChampionsProps = { names: string[]; of: string }
 
@@ -43,15 +43,6 @@ function playerTip(p: Player & { open: string[] }): TipCard {
     rows: [...p.open.map((c) => row(c)), ...p.denied.map((c) => row(c, true))],
   }
 }
-
-const answerTip = (o: LaneCounter, a: AnswersLeft): TipCard => ({
-  title: `${o.champion} into ${a.champion}`,
-  sub: `Gold at 15:00 from ${unitCount(o.lane_games)} of ${o.champion} in the role`,
-  value: signedText(o.edge_gold),
-  rows: [
-    o.met.total > 0 ? shareRow(`${a.champion} behind when they met`, o.met) : { name: 'Never met' },
-  ],
-})
 
 export function ComfortLeft({ l }: { l: Ledger }) {
   return (
@@ -142,7 +133,7 @@ export function LaneAnswers({ l, us, them }: SidesProps) {
                       <li
                         key={o.champion}
                         className="flex items-center gap-1.5 rounded-sm"
-                        {...tipOn(answerTip(o, a))}
+                        {...tipOn(answerTip(o, a.champion))}
                       >
                         <ChampionIcon name={o.champion} size={20} />
                         <ChampionName name={o.champion} of={other(a.team)} />{' '}

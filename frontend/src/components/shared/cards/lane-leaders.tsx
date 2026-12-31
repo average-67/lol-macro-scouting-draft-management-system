@@ -1,22 +1,18 @@
 import { once } from '@/lib/query/query'
+import { Link } from '@tanstack/react-router'
 import { Popover } from 'radix-ui'
-import { useState } from 'react'
 import type { Role } from '@/api/generated'
 import { useLaneCounters } from '@/api/generated'
 import { FailedNote } from '@/components/errors/failed-note'
 import { ChampionIcon } from '@/components/shared/pictures/champion-icon'
-import { Share as ShareText } from '@/components/shared/charts/share'
 import { Holds } from './holds'
-import { Seg } from '@/components/shared/layout/block'
 import { tipOn } from '@/lib/app/tips/tips'
-import { capitalise } from '@/lib/text/format'
-import { xOfN } from '@/lib/stats/shapes'
-import { signedText, unitCount } from '@/lib/text/units'
+import { answerTip } from '@/lib/draft/answer-tip'
+import { signedText } from '@/lib/text/units'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useCarriedSearch } from '@/hooks/address/use-carried-search'
 import { useLinks } from '@/hooks/address/use-links'
 import { useRouteTeam } from '@/hooks/data/use-teams'
-import { GoLink } from '@/components/shared/layout/go'
 
 export function LaneLeaders({
   champion,
@@ -39,7 +35,7 @@ export function LaneLeaders({
           align="end"
           sideOffset={4}
           collisionPadding={12}
-          className="z-20 w-[23rem] max-w-[calc(100vw-1.5rem)] rounded-lg border border-border bg-popover p-3 shadow-3"
+          className="z-20 w-72 max-w-[calc(100vw-1.5rem)] rounded-lg border border-border bg-popover p-3 shadow-3"
         >
           <Leaders champion={champion} role={role} />
         </Popover.Content>
@@ -48,64 +44,38 @@ export function LaneLeaders({
   )
 }
 
-function Leaders({ champion, role: start }: { champion: string; role?: Role | null }) {
-  const [role, setRole] = useState<Role | undefined>(start ?? undefined)
+function Leaders({ champion, role }: { champion: string; role?: Role | null }) {
   const q = useLaneCounters(champion, role ? { role } : undefined, once)
   const team = useRouteTeam() ?? ''
   const links = useLinks(useCarriedSearch(team).vs)
-  if (q.isPending) return <Skeleton role="status" aria-label="Loading" className="h-40" />
+  if (q.isPending) return <Skeleton role="status" aria-label="Loading" className="h-24" />
   if (q.data?.status === 404)
     return <p className="text-label text-faint">No lane answers for {champion}.</p>
   if (q.data?.status !== 200) return <FailedNote res={q.data} />
-  const { stronger: leaders, role: r } = q.data.data
+  const { stronger } = q.data.data
+  if (stronger.length === 0)
+    return <p className="text-label text-faint">No champion with enough games leads it.</p>
   return (
     <>
-      <div className="mb-2">
-        <Seg
-          label="Role"
-          value={r}
-          options={(['top', 'jungle', 'mid', 'bot', 'support'] as const).map(
-            (x) => [x, capitalise(x)] as const,
-          )}
-          onChange={setRole}
-        />
-      </div>
-      <p className="mb-2 text-label text-muted-foreground">
-        Who leads {champion} in {r} by 250+ gold at 15:00
-        {leaders[0] ? `, from ${unitCount(leaders[0].own_games)} of ${champion} in ${r}` : ''}
+      <p className="mb-2 flex items-center justify-between gap-2 text-label font-medium">
+        Gold ahead of {champion} at 15:00
+        <Holds kind="lane_flag" />
       </p>
-      {leaders.length === 0 ? (
-        <p className="text-label text-faint">No champion with enough games leads it.</p>
-      ) : (
-        <ul className="space-y-1.5">
-          {leaders.slice(0, 5).map((l) => (
-            <li key={l.champion} className="flex items-center gap-2">
-              <ChampionIcon name={l.champion} size={20} />
-              <span className="flex-1">
-                <GoLink go={links.champion(l.champion)}>{l.champion}</GoLink>
-              </span>
-              <span className="font-medium">{signedText(l.edge_gold)}</span>
-              <span
-                className="xn"
-                {...tipOn(
-                  l.met.total > 0
-                    ? `${champion} was behind at 15:00 in ${xOfN(l.met, 'games')}`
-                    : undefined,
-                )}
-              >
-                {l.met.total > 0 ? (
-                  <ShareText share={l.met} unit="games" percent compact />
-                ) : (
-                  'never met'
-                )}
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
-      <p className="mt-2 text-caption text-faint">
-        Counted lane gold at 15:00. <Holds kind="lane_flag" />
-      </p>
+      <ul className="grid grid-cols-5 gap-2">
+        {stronger.slice(0, 5).map((l) => (
+          <li key={l.champion}>
+            <Link
+              {...links.champion(l.champion)}
+              aria-label={`${l.champion} ${signedText(l.edge_gold)}`}
+              className="grid justify-items-center gap-1 rounded-md text-label font-medium hover:text-brand focus-visible:outline-2 focus-visible:outline-ring"
+              {...tipOn(answerTip(l, champion))}
+            >
+              <ChampionIcon name={l.champion} size={40} />
+              {signedText(l.edge_gold)}
+            </Link>
+          </li>
+        ))}
+      </ul>
     </>
   )
 }

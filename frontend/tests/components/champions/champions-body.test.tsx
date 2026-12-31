@@ -37,24 +37,24 @@ const row = (champion: string, role: string, count: number) =>
 const show = (...champions: TeamChampion[]) =>
   render(<ChampionsBody team="a" c={{ games: 69, champions } as ChampionsOut} />)
 
-it('marks a champion played in two roles with a star in each role', () => {
+it('names the other role of a champion played in two roles', () => {
   show(
     row('Rakan', 'support', 11),
     row('Jayce', 'top', 4),
     row('Jayce', 'mid', 2),
     row('Rakan', 'bot', 1),
   )
-  const starred = screen.getAllByText('Flex').map((mark) => mark.closest('button')!)
-  expect(starred.map((b) => b.textContent)).toEqual(['FlexJayce6%4/69', 'FlexJayce3%2/69'])
-  expect(within(screen.getByRole('region', { name: 'top' })).getByRole('button')).toBe(starred[0])
-  fireEvent.click(starred[0])
+  const flexed = screen.getAllByText(/^also /).map((mark) => mark.closest('button')!)
+  expect(flexed.map((b) => b.textContent)).toEqual(['Jayce6%4/69also mid', 'Jayce3%2/69also top'])
+  expect(within(screen.getByRole('region', { name: 'top' })).getByRole('button')).toBe(flexed[0])
+  fireEvent.click(flexed[0])
   expect(state.setPick).toHaveBeenCalledWith('Jayce')
 })
 
-it('has no star when the second role is a single game', () => {
+it('names no other role when the second role is a single game', () => {
   show(row('Rakan', 'support', 11), row('Rakan', 'bot', 1))
-  expect(screen.queryByText('Flex')).toBeNull()
-  expect(screen.queryByText(/Star:/)).toBeNull()
+  expect(screen.queryByText(/^also /)).toBeNull()
+  expect(screen.queryByText(/Also:/)).toBeNull()
 })
 
 it('says that the team did not play a picked champion and presses no tile', () => {
