@@ -67,7 +67,7 @@ A tile takes its tone from its mark (`lib/game/tones.ts`), so one subject has on
 | cyan | `#4fd8e8` | `#07677a` | ward |
 | green | `#62db90` | `#1a6b3c` | level, camp, jungle |
 
-Which plot for which question: see the table under Widgets and graphs. A gap to the league over the minutes is a `GapChart`, never two lines. Items and champion art turn a little under the pointer (`.turn` in `widgets.css`), and a soft light follows the pointer along a tile's edge. With reduced motion neither glides.
+Which plot for which question: see the table under Widgets and graphs. A gap to the league over the minutes is a `GapChart`, never two lines. Items and champion art turn a little under the pointer (`.turn` in `widgets.css`), and a soft light follows the pointer along the edge of a tile that opens a page and of a card of the team list (`lib/app/edge-light.ts`). With reduced motion neither glides.
 
 ## Type
 
