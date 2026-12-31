@@ -1,16 +1,15 @@
-import type { AccuracyRow } from '@/api/generated'
+import type { AccuracyRow, SampleUnit } from '@/api/generated'
 import { countText, fraction, percentText } from '@/lib/stats/shapes'
 
-const UNIT = {
+export const SAMPLE_WORD: Record<SampleUnit, string> = {
   games: 'games',
   teams: 'teams',
-  series: 'series',
   tries: 'tries',
   pairs: "pairs of a player's events",
 }
 
 export const sampleText = (r: Partial<Pick<AccuracyRow, 'sample' | 'sample_unit'>>) =>
-  r.sample && r.sample_unit ? `${countText(r.sample)} ${UNIT[r.sample_unit]}` : ''
+  r.sample && r.sample_unit ? `${countText(r.sample)} ${SAMPLE_WORD[r.sample_unit]}` : ''
 
 export function heldLine(
   row: Partial<Pick<AccuracyRow, 'ours' | 'guess' | 'sample' | 'sample_unit'>>,
