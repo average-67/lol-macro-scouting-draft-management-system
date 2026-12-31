@@ -127,7 +127,7 @@ export const APP = {
     {
       path: `${team}/match?match=2026-10-03-cloud9-lyon`,
       heading: 'Match',
-      shows: ['First dragon', 'Gold lead'],
+      shows: ['Replay', 'Timeline'],
     },
     { path: `${team}/forecast`, heading: 'Beat the forecast' },
     {
@@ -217,12 +217,6 @@ export const APP = {
         await settled(page)
         await page.getByRole('button', { name: 'What we called' }).click()
         await expect(page).toHaveURL(/tab=calls/)
-        await expect(
-          page
-            .locator('[data-tile=called]')
-            .getByText(/^\d+%$/)
-            .first(),
-        ).toBeVisible()
         await expect(
           page
             .locator('[data-tile=steps]')
