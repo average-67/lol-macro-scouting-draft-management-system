@@ -1,6 +1,3 @@
-# Fading counts of what was picked or banned and of what could not be: a champion nobody took says
-# something only when it was open. The draft lists read every number they weigh from these.
-
 from collections import defaultdict
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
@@ -8,32 +5,29 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
 
-type TallyKey = tuple[str, str, int]  # kind, whose (a team, player, league or champion), slot
+type TallyKey = tuple[str, str, int]
 
-LONG = 1e9  # a half-life that never fades
-# kind -> half-lives in games: the slow count and the fast one. A team's, a player's or a league's
-# games come at a steady rate; those of every league together do not, because a second source adds
-# five games for each one, so these fade by days
+LONG = 1e9
 HALF_LIVES: dict[str, tuple[float, float]] = {
-    "pick": (400, 60),  # a role's picks in one league
-    "ban": (400, 60),  # a phase's bans, the same
-    "own": (25, 5),  # a player's picks
-    "picks": (20, 8),  # a team's picks in a phase
-    "bans": (20, 8),  # a team's bans in a phase
-    "against": (20, 8),  # the bans a team faces in a phase
-    "side": (20, 4),  # a team's bans in a phase as first or second to pick
-    "turn": (0.5, 0.5),  # a team's ban at one step: little more than its last one
-    "with": (LONG, LONG),  # picks beside a champion
-    "foe": (LONG, LONG),  # picks against a champion
+    "pick": (400, 60),
+    "ban": (400, 60),
+    "own": (25, 5),
+    "picks": (20, 8),
+    "bans": (20, 8),
+    "against": (20, 8),
+    "side": (20, 4),
+    "turn": (0.5, 0.5),
+    "with": (LONG, LONG),
+    "foe": (LONG, LONG),
 }
-EVERY_LEAGUE = (80, 12)  # days
+EVERY_LEAGUE = (80, 12)
 DAY = 86400
 
 
 @dataclass(slots=True)
 class Cell:
     slow: float = 0.0
-    shut: float = 0.0  # slow count of the games it was locked, banned or already picked in
+    shut: float = 0.0
     fast: float = 0.0
     fast_shut: float = 0.0
     games: int = 0
@@ -54,8 +48,6 @@ class Tally:
         self.total = 0
         self.n = self.fast_n = 0.0
 
-    # one game: `shut` maps a champion that was not open to its weight
-    # `at`: its day, for a tally that fades by days
     def add(self, taken: Iterable[str], shut: Mapping[str, float], at: float | None = None) -> None:
         before, self.at = self.at, self.at + 1 if at is None else at
         self.n = self.n * self.keep ** (self.at - before) + 1
@@ -82,7 +74,6 @@ class Tally:
             cell.at = self.at
         return cell
 
-    # every champion counted, faded to the latest game
     def read(self) -> dict[str, Cell]:
         if self._read != self.at:
             for cell in self.cells.values():
@@ -94,7 +85,6 @@ class Tally:
 EMPTY = Tally((LONG, LONG))
 
 
-# every tally by its key, and the league each team played last
 class Tallies:
     def __init__(self) -> None:
         self.held: dict[TallyKey, Tally] = {}
@@ -111,8 +101,6 @@ class Tallies:
             self.held[at] = Tally(HALF_LIVES[kind] if key else EVERY_LEAGUE)
         self.held[at].add(taken, shut, None if key else self.day)
 
-    # `draft`: the game's actions in order; `players`: (team, champion) -> player; `locked`:
-    # champions picked in the earlier games of the series
     def add(
         self,
         draft: list[dict],
@@ -121,7 +109,7 @@ class Tallies:
         locked: Iterable[str],
         roles: tuple[str, ...],
     ) -> None:
-        draft = [a for a in draft if a["phase"]]  # an action past the 20 steps has no phase
+        draft = [a for a in draft if a["phase"]]
         if not draft:
             return
         self.day = draft[0]["started_at"].timestamp() / DAY
@@ -170,13 +158,11 @@ class Tallies:
             self._add("foe", name, 0, theirs, {})
 
 
-# one game while its draft is read: who took what, and what was not open to whom
 @dataclass(slots=True)
 class _Game:
     shut: dict[str, float]
     role_shut: list[dict[str, float]]
     in_role: dict[int, list[str]] = field(default_factory=lambda: defaultdict(list))
-    # (team, or "" for both, phase) -> bans, and what was shut when the phase's bans began
     bans: dict[tuple[str, int], list[str]] = field(default_factory=lambda: defaultdict(list))
     opened: dict[tuple[str, int], dict[str, float]] = field(
         default_factory=lambda: defaultdict(dict)
@@ -196,9 +182,8 @@ class _Game:
         self.in_role[role].append(a["champion"])
         self.picks[a["team"], a["phase"]].append(a["champion"])
         for gone in self.shut:
-            self.role_shut[role][gone] += 0.5  # two picks a role and game
+            self.role_shut[role][gone] += 0.5
 
 
-# a team's bans in a phase have one parity: which side of the draft it is on
 def side_of(seq: int, phase: int) -> int:
     return seq % 2 + 2 * (phase - 1)

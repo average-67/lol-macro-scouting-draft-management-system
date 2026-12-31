@@ -6,18 +6,15 @@ import { type PageName, teamTarget } from '@/lib/nav/nav'
 
 type SeriesEndProps = {
   team: string
-  /** where to plan with what you saw */
   page: PageName
   plan: string
   vs?: string
-  /** the page of this match */
   match: Go
   called: boolean
   again: () => void
   children: ReactNode
 }
 
-/** After the last step: the whole series at once, then where to use it. */
 export const SeriesEnd = ({
   team,
   page,

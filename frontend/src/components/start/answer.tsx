@@ -24,7 +24,6 @@ export const banLine = ({ champion, elsewhere }: Line) =>
 
 type AnswerProps = { team: string; window: string; games: number }
 
-/** The first thing on Start: what to do about this opponent, in one name and one sentence. */
 export function Answer({ team, window, games }: AnswerProps) {
   const us = useUs(team)
   return us ? (
@@ -32,7 +31,6 @@ export function Answer({ team, window, games }: AnswerProps) {
   ) : null
 }
 
-/** The names of both first bans, and what they ban against us; `gone`: champions no longer free. */
 export function usePlan(them: string, us: string, window: string, gone?: string[]) {
   const theirs = useForecastRoute(them, { opponent: us, gone })
   const ours = useForecastRoute(us, { opponent: them, gone })
@@ -46,7 +44,6 @@ export function usePlan(them: string, us: string, window: string, gone?: string[
   return plan.expect.length < 2 ? planCalls([], [], []) : plan
 }
 
-/** What to expect from them, and who to have ready or else ban next; undefined while they load. */
 export function useWaits(them: string, window: string) {
   const us = useUs(them) ?? ''
   const plan = usePlan(them, us, window)

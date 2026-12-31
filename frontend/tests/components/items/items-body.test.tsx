@@ -70,12 +70,6 @@ it('a click on an item puts it in the address', () => {
   expect(state.navigate.mock.calls[0][0].search).toEqual({ item: 'Eclipse' })
 })
 
-it('the player of a build card opens Players', () => {
-  render(<ItemsBody i={items} />)
-  expect(screen.getAllByRole('link', { name: 'B' })[0].getAttribute('href')).toBe('/players/B')
-  expect(screen.queryByRole('link', { name: 'A' })).toBeNull()
-})
-
 it('a picked item names its builders, the most often first, and is marked everywhere', () => {
   state.search = { item: 'Eclipse' }
   render(<ItemsBody i={items} />)

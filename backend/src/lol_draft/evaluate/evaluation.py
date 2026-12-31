@@ -1,17 +1,11 @@
-# The draft-list walk and every macro test over the build database, each one stage. Stages read
-# only the build database, so with workers they run in separate processes, each on its own
-# read-only connection; the results are joined in the one fixed order below.
-
 import logging
 import time
 from collections.abc import Callable
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from dataclasses import dataclass
-from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from lol_draft.dao.build_reads.sources import Sources
-from lol_draft.dao.engine import BUILD_LIMIT, connect
+from lol_draft.dao.store import Store, connect
 from lol_draft.evaluate.ban_impact import ban_impact_test
 from lol_draft.evaluate.builds import builds_tests
 from lol_draft.evaluate.draft_score import Report
@@ -23,8 +17,6 @@ from lol_draft.evaluate.maps_wards import maps_wards_test
 from lol_draft.evaluate.protect import protect_test
 from lol_draft.evaluate.repeat import RepeatRow, served_tests
 from lol_draft.evaluate.repeat import from_build as repeat_from_build
-from lol_draft.evaluate.role_accuracy import RoleAccuracy
-from lol_draft.evaluate.role_accuracy import from_build as roles_from_build
 from lol_draft.evaluate.shrink import shrink_test
 from lol_draft.evaluate.side_after_win import after_win_red_test
 from lol_draft.evaluate.strength import strength_test
@@ -33,32 +25,23 @@ from lol_draft.evaluate.win_draft import win_draft_test
 from lol_draft.evaluate.win_estimate import win_estimate_test
 
 if TYPE_CHECKING:
-    from datetime import date
-
-    from sqlalchemy import Engine
-
     from lol_draft.schemas.evaluation import Evaluation, TestNote
 
-# in the cache file's name: bump it when the tests change but the rows keep their shape
-EVALUATION_VERSION = 30
 
-type Stage = Callable[[Engine], Any]
+type Stage = Callable[[Store], Any]
 
 
-def _draft(build: Engine) -> tuple[Evaluation, Report]:
+def _draft(store: Store) -> tuple[Evaluation, Report]:
     report = Report()
-    return evaluate(build, report=report), report
+    return evaluate(store, report=report), report
 
 
-def _one(test: Callable[[Engine], TestNote]) -> Stage:
-    return lambda build: [test(build)]
+def _one(test: Callable[[Store], TestNote]) -> Stage:
+    return lambda store: [test(store)]
 
 
-# the walk first: it is the longest, so it starts at once; the order of the tests after it is the
-# order of `Evaluation.tests`
 STAGES: dict[str, Stage] = {
     "draft": _draft,
-    "roles": roles_from_build,
     "repeat": repeat_from_build,
     "win_estimate": _one(win_estimate_test),
     "win_draft": _one(win_draft_test),
@@ -75,7 +58,6 @@ STAGES: dict[str, Stage] = {
     "builds": builds_tests,
 }
 log = logging.getLogger("lol_draft")
-EXTRA = frozenset({"roles"})  # what only `lol-draft evaluate` writes
 
 
 @dataclass(frozen=True, slots=True)
@@ -83,40 +65,29 @@ class Suite:
     evaluation: Evaluation
     report: Report
     repeats: list[RepeatRow]
-    roles: RoleAccuracy | None
 
 
-def _stage(path: str, name: str, sources: tuple[str, ...], since: date | None) -> object:
-    Sources.use(sources, since)
-    build = connect(Path(path), read_only=True, limit=BUILD_LIMIT)
+def _stage(url: str, name: str) -> object:
+    engine = connect(url)
     try:
-        return STAGES[name](build)
+        return STAGES[name](Store(engine, detail_only=True))
     finally:
-        build.dispose()
+        engine.dispose()
 
 
-def run(build: Engine, workers: int = 1, *, roles: bool = False) -> Suite:
-    names = [n for n in STAGES if roles or n not in EXTRA]
+def run(url: str, workers: int = 1) -> Suite:
     found: dict[str, Any] = {}
-    path = build.url.database
-    if workers < 2 or not path:  # noqa: PLR2004
-        found = {n: STAGES[n](build) for n in names}
-    else:
-        with ProcessPoolExecutor(min(workers, len(names))) as pool:
-            started = time.monotonic()
-            futures = {
-                pool.submit(_stage, path, n, Sources.chosen, Sources.since): n for n in names
-            }
-            for done in as_completed(futures):
-                found[futures[done]] = done.result()
-                log.info("evaluate %s done after %.0f s", futures[done], time.monotonic() - started)
+    started = time.monotonic()
+    with ProcessPoolExecutor(min(workers, len(STAGES))) as pool:
+        stages = {pool.submit(_stage, url, name): name for name in STAGES}
+        for done in as_completed(stages):
+            found[stages[done]] = done.result()
+            log.info("evaluate %s done after %.0f s", stages[done], time.monotonic() - started)
     evaluation, report = found["draft"]
     repeats = found["repeat"]
     tests = [
         *evaluation.tests,
         *served_tests(repeats),
-        *(t for n in names if n not in {"draft", "repeat"} | EXTRA for t in found[n]),
+        *(t for n in STAGES if n not in {"draft", "repeat"} for t in found[n]),
     ]
-    return Suite(
-        evaluation.model_copy(update={"tests": tests}), report, repeats, found.get("roles")
-    )
+    return Suite(evaluation.model_copy(update={"tests": tests}), report, repeats)

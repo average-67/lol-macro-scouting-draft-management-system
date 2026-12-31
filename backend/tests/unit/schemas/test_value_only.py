@@ -17,10 +17,8 @@ from lol_draft.schemas.players import PlayersOut
 from lol_draft.schemas.sheet import SheetOut
 
 PROSE = {"text", "label", "word", "note", "why", "verdict_text"}
-# what names one game, a date or a GRID ID
 PER_GAME = {"game_id", "series_id", "started_at", "date", "player_id", "team_id"}
-# a raw position or moment: the map views carry cells only
-RAW = {"y", "t", "round"}  # x is also a Share count; `evidence` is the marker
+RAW = {"y", "t", "round"}
 
 
 def walk_field_names(model: type[BaseModel], seen: set[type] | None = None) -> set[str]:
@@ -52,12 +50,10 @@ def test_no_prose_fields() -> None:
     ):
         assert not PROSE & walk_field_names(model), model
     assert "record" in walk_field_names(HabitsOut)
-    # the strength word is a code (StrengthWord), not words; a suggestion's `why` is a WhyCode
     assert not (PROSE - {"word", "why"}) & walk_field_names(MatchupOut)
     assert not (PROSE - {"why"}) & walk_field_names(SheetOut)
 
 
-# a draft option's `why` is a list of codes with their counts, never words
 def test_no_prose_in_the_draft() -> None:
     for model in (Board, Forecast, Ledger, LaneCounters):
         assert not (PROSE - {"why"}) & walk_field_names(model), model

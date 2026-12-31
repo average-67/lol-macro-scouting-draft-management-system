@@ -66,7 +66,6 @@ const TONE_FILL: Record<Tone, string> = {
 }
 
 type StatProps = {
-  /** its own subject: the sign in the corner and its colour */
   mark?: GlyphName
   label: ReactNode
   share?: ShareValue

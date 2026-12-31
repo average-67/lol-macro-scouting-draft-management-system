@@ -1,0 +1,17 @@
+[project]
+name = "grid-loader"
+version = "0.1.0"
+description = "Loads matches from GRID into Lookout's PostgreSQL database"
+requires-python = ">=3.14"
+license = "MIT"
+dependencies = ["lookout-database", "psycopg[binary]>=3.3.11"]
+
+[project.scripts]
+grid-loader = "grid_loader.cli:main"
+
+[tool.uv.sources]
+lookout-database = { workspace = true }
+
+[build-system]
+requires = ["uv_build>=0.13.10,<0.14"]
+build-backend = "uv_build"

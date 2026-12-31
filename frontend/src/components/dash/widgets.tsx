@@ -11,7 +11,7 @@ import { WonRate } from '@/components/shared/won-rate'
 import { GapList } from '@/components/shared/gap-list'
 import { GoLink } from '@/components/shared/go'
 import { PhotoTile } from '@/components/shared/photo-tile'
-import { Plot } from '@/components/shared/plots'
+import { Plot } from '@/components/shared/plot'
 import { Stat, Stats } from '@/components/shared/stat'
 import { useLinks } from '@/hooks/use-links'
 import type { GlyphName } from '@/lib/game/glyphs'
@@ -23,12 +23,10 @@ import { againstLine, gamesLine, tip } from '@/lib/stats/tip'
 import { capitalise, sampleText } from '@/lib/text/format'
 import { signedText } from '@/lib/text/units'
 
-/** The filters of the page, as the endpoints take them. */
 type Cut = PlayersParams
 type OverviewProps = { h: HabitsOut; team: string }
 type FirstsProps = OverviewProps & Pick<Cut, 'side'> & { everyGame?: boolean }
 
-/** The first objectives of the game, each a way into Objectives; how often they win stands in the page head. */
 export function Firsts({ h, team, side, everyGame }: FirstsProps) {
   const window = h.window.key
   const o = ok(useObjectives(team, { window, side }).data)
@@ -84,7 +82,6 @@ const COUNTS = [
 ]
 const CHAMPIONS = 8
 
-/** The champions they pick most, in games: picked, won, and banned against them. */
 export function Champions({ h, team }: OverviewProps) {
   const links = useLinks(team)
   const top = h.champions
@@ -126,7 +123,6 @@ export function Champions({ h, team }: OverviewProps) {
 
 type TeamProps = { team: string; cut: Cut }
 
-/** The five as pictures: each on the champion they play most. */
 export function Five({ team, cut }: TeamProps) {
   const links = useLinks(team)
   const data = ok(usePlayers(team, cut).data)
@@ -167,7 +163,6 @@ export function Five({ team, cut }: TeamProps) {
   )
 }
 
-/** Gold against the lane opponent at 15 minutes: to the right is ahead. */
 export function GoldAt15({ team, cut }: TeamProps) {
   const links = useLinks(team)
   const data = ok(usePlayers(team, cut).data)

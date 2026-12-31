@@ -24,7 +24,6 @@ import { signedText, unitCount } from '@/lib/text/units'
 
 const laneOf = (c: TeamChampion) => (c.role ? capitalise(c.role) : 'Role unknown')
 
-/** The champion picked: who plays it, and how it goes. */
 export function ChampionHero({ c }: { c: TeamChampion }) {
   const [first, second] = c.players
   return (
@@ -70,7 +69,6 @@ const Met = ({ share }: MetProps) => {
   )
 }
 
-/** The two tiles beside it: who it is picked with, and who is hard for it in lane; undefined while that loads. */
 export function useBeside(c: TeamChampion) {
   const links = useLinks()
   const lane = useLaneCounters(c.champion, c.role ? { role: c.role } : undefined, once)
@@ -113,13 +111,10 @@ const SPLIT = [
 
 type ChampionCardProps = {
   c: TeamChampion
-  /** how many of its partners stand in tiles above */
   shown?: number
-  /** a second role, which has no hero of its own */
   other?: boolean
 }
 
-/** All the rest of it. */
 export function ChampionCard({ c, shown = 0, other }: ChampionCardProps) {
   const mates = c.played_with.slice(shown)
   const links = useLinks()

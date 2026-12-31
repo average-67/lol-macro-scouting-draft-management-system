@@ -1,16 +1,18 @@
-# The functional replay (doc 24): Fearless series sent to the board step by step, 13 games and 260
-# steps, every step checked against the draft order, the locks and the lists' shape.
-
 from collections import Counter
 from datetime import UTC, datetime, timedelta
-from typing import Any
+from functools import partial
+from typing import TYPE_CHECKING, Any
 
 import pytest
-from fastapi.testclient import TestClient
 
-from lol_draft.api.app import create_app
 from lol_draft.core.draft import ORDER, ROLES
-from support.grid import FakeGrid, FakeTeam, exported_app, game
+from support.client import client_of
+from support.world import Side, World
+
+if TYPE_CHECKING:
+    from fastapi.testclient import TestClient
+
+    from conftest import Save
 
 POOL = {role: [f"{role.title()}{i:02d}" for i in range(24)] for role in ROLES}
 ROLE_OF = {c: role for role, cs in POOL.items() for c in cs}
@@ -20,7 +22,6 @@ START = datetime(2026, 1, 10, tzinfo=UTC)
 SHOWN = 5
 
 
-# a fixed pseudo-random sequence (a linear congruential generator): the same worlds every run
 class Draws:
     def __init__(self, seed: int) -> None:
         self.x = seed
@@ -38,38 +39,33 @@ class Draws:
 
 
 @pytest.fixture(scope="module")
-def client(tmp_path_factory: pytest.TempPathFactory) -> TestClient:
+def client(save: Save) -> TestClient:
     rng = Draws(7)
-    teams = [FakeTeam.of(name) for name in TEAMS]
-    grid = FakeGrid(tmp_path_factory.mktemp("replay"))
-    # each champion has two role observations, enough to clear the facts' privacy floor
+    teams = [name.lower() for name in TEAMS]
+    world = World(names=dict(zip(teams, TEAMS, strict=True)))
+    play = partial(world.game, event="LEC - Spring 2026", league="LEC")
     for k in range(24):
         champion = k % 12
-        g = game(
-            teams[4],
-            teams[5],
-            [POOL[r][champion] for r in ROLES],
-            [POOL[r][champion + 12] for r in ROLES],
+        play(
+            Side(teams[4], [POOL[r][champion] for r in ROLES]),
+            Side(teams[5], [POOL[r][champion + 12] for r in ROLES]),
+            when=START - timedelta(days=24 - k),
         )
-        grid.add("LEC - Spring 2026", START - timedelta(days=24 - k), g)
     for i in range(60):
         blue, red = rng.sample(teams, 2)
-        # each team leans on its own few champions per role
         sides = [
             [POOL[r][(3 * teams.index(t) + rng.below(9)) % 24] for r in ROLES] for t in (blue, red)
         ]
         used = set(sides[0]) | set(sides[1])
-        bans: list[str | None] = [*rng.sample([c for c in EVERY if c not in used], 10)]
-        g = game(blue, red, sides[0], sides[1], blue_bans=bans[:5], red_bans=bans[5:])
-        grid.add("LEC - Spring 2026", START + timedelta(days=i), g)
-    return TestClient(create_app(exported_app(grid)))
+        bans = rng.sample([c for c in EVERY if c not in used], 10)
+        play(
+            Side(blue, sides[0], bans[:5]),
+            Side(red, sides[1], bans[5:]),
+            when=START + timedelta(days=i),
+        )
+    return client_of(save(world))
 
 
-def slug(name: str) -> str:
-    return name.lower()
-
-
-# a legal Fearless series: picks never repeat across its games, bans never repeat in a game
 def series(rng: Draws, first: str, second: str, best_of: int) -> list[dict[str, Any]]:
     games, locked = [], set()
     for number in range(best_of):
@@ -171,7 +167,7 @@ def test_the_ledger_answers_each_game_of_a_series(client: TestClient) -> None:
         }
         assert set(ledger["locked"]) == picked
         assert len(ledger["new_on_stage"]) == 2 * number
-    assert ledger["coverage"]["alpha"]["total"] == 0  # the series is over
+    assert ledger["coverage"]["alpha"]["total"] == 0
 
 
 def test_every_champion_comes_with_the_roles_it_is_played_in(client: TestClient) -> None:

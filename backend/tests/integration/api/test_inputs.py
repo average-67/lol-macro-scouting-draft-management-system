@@ -1,15 +1,21 @@
-import pytest
-from fastapi.testclient import TestClient
+from typing import TYPE_CHECKING
 
-from lol_draft.api.app import create_app
-from support.grid import exported_app, two_team_league
+import pytest
+
+from support.client import client_of
+from support.world import two_team_league
+
+if TYPE_CHECKING:
+    from fastapi.testclient import TestClient
+
+    from conftest import Save
 
 A = "alpha-esports"
 
 
 @pytest.fixture(scope="module")
-def client(tmp_path_factory: pytest.TempPathFactory) -> TestClient:
-    return TestClient(create_app(exported_app(two_team_league(tmp_path_factory.mktemp("inputs")))))
+def client(save: Save) -> TestClient:
+    return client_of(save(two_team_league()))
 
 
 @pytest.mark.parametrize(

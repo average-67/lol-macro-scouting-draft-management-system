@@ -2,7 +2,6 @@ import type { Share } from '@/api/generated'
 import { MAP_IMAGE } from '@/components/shared/champion-icon'
 import { pct } from '@/lib/stats/shapes'
 
-/** The two halves of the map, brighter where the jungler starts more often. */
 export const StartArt = ({ top }: { top: Share }) => (
   <span className="absolute inset-y-0 right-0 aspect-square h-full [mask-image:linear-gradient(to_right,transparent,black_40%)]">
     <img src={MAP_IMAGE} alt="" className="size-full opacity-60 saturate-50" />

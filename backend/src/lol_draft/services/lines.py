@@ -5,13 +5,12 @@ from lol_draft.services.draft.next_game import INSTEAD, open_picks
 from lol_draft.services.draft.pool_mark import pool_owner
 
 if TYPE_CHECKING:
-    from lol_draft.dao.counters import CounterDao
     from lol_draft.schemas.common import Suggestion
     from lol_draft.schemas.matchup import MatchupOut
+    from lol_draft.services.draft.counters import Counters
 
 
-# the player of `team` whose pool holds the champion, and what he picks with it gone
-def _line(counts: CounterDao, team: str, s: Suggestion, gone: frozenset[str]) -> Line:
+def _line(counts: Counters, team: str, s: Suggestion, gone: frozenset[str]) -> Line:
     owner = pool_owner(counts, team, s.subject)
     out = {s.subject, *gone}
     instead = open_picks(counts, owner[1], owner[0], out, INSTEAD) if owner else []
@@ -24,9 +23,8 @@ def _line(counts: CounterDao, team: str, s: Suggestion, gone: frozenset[str]) ->
     )
 
 
-# the two ban lists of /matchup, each champion with the player it hits and his replacements
 def build_lines(
-    counts: CounterDao,
+    counts: Counters,
     pair: MatchupOut,
     team: str,
     opponent: str,

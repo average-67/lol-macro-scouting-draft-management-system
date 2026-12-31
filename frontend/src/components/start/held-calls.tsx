@@ -24,7 +24,6 @@ import {
 } from '@/lib/text/flags'
 
 const GAP = 0.03
-// "Gold lead at 15:00" and "Do they change sides in a series?" show these on the same page
 const TOLD = new Set<AccuracyKind>(['gd15', 'after_win_red', 'trait_gold_diff_15'])
 
 const NOTE: Partial<Record<AccuracyKind, string>> = {

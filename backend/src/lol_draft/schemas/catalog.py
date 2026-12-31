@@ -6,12 +6,11 @@ from lol_draft.schemas.enums import HealthStatus, MarkerKind, Role, WindowKind
 from lol_draft.schemas.window import Windowed
 
 
-# shared with the VALORANT app: the count is `played` in both
 class HealthOut(Out):
-    """Whether the API has data, up to which event, over how much, from which export."""
+    """Whether the API has data, up to which event and over how much."""
 
     status: HealthStatus = Field(
-        description='"ok" when the app database holds games, "no_data" when the export found none.'
+        description='"ok" when the database holds games, "no_data" when it holds none.'
     )
     data_cut: str = Field(
         description="The event of the latest game in the data, a window label (never a date): "
@@ -19,26 +18,6 @@ class HealthOut(Out):
     )
     teams: int = Field(description="Teams available to scout, as listed by /api/teams.")
     played: int = Field(description="Valid games in the data, all leagues.")
-    export_version: str = Field(
-        description="Version of the app database's layout, written by `lol-draft export`."
-    )
-
-
-# stored in the app database as `catalog_teams`; the profile fields are added when served
-class TeamRow(Out):
-    """One team with games before the data cut, as exported."""
-
-    slug: str = Field(description="Name slug, lower case with hyphens.")
-    name: str = Field(description="Display name.")
-    season: int | None = Field(description="The team's latest season (year) with games.")
-    events: list[str] = Field(
-        description="Events (tournaments) the team played in that season, in date order."
-    )
-    played: int = Field(description="The team's games in that season.")
-    competition: str = Field(description="As in `TeamEntry`.")
-    all_games: int = Field(description="As in `TeamEntry`.")
-    series: int = Field(description="Series the team played, over all seasons.")
-    series_won: int = Field(description="Of those, series it won.")
 
 
 class TeamEntry(Out):
@@ -89,7 +68,6 @@ class PlayerPlacesOut(Out):
     """Players' countries and regions: handle -> place."""
 
     source: str = Field(description="Where the places come from, with its licence.")
-    fetched: str = Field(description="Date of the snapshot, YYYY-MM-DD.")
     players: dict[str, PlayerPlace] = Field(
         description="Player handle in lower case -> country and region; a player without either "
         "is left out."
@@ -150,8 +128,6 @@ class PatchEntry(Out):
     )
 
 
-# stored per team (feature `filters`): the windows the export writes answers for. Never served
-# as it is: `FiltersOut` is the part a client needs.
 class Filters(Windowed):
     """The windows a team can be scouted in."""
 

@@ -45,9 +45,6 @@ class DraftChange(Out):
         description="True: the picks move the chance by the champions' strength gap; false: "
         "the chance is rating and side at every step."
     )
-    gain: float = Field(
-        description="The Brier score the term gained over rating and side on those games."
-    )
 
 
 class BoardWin(WinEstimate):

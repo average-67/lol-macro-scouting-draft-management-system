@@ -18,14 +18,12 @@ import { FIRST } from './objective-data'
 
 const GAMES = 5
 
-/** The latest games that say who took the early goals, newest first. */
 export const latestEarly = (matches: HistorySeries[], most = GAMES) =>
   matches
     .flatMap((m) => m.games.toReversed().map((g) => ({ ...g, match: m.key, opponent: m.opponent })))
     .filter((g) => g.early.length > 0)
     .slice(0, most)
 
-/** The early goals of their last games: lit where they took it first. */
 export function EarlyGoals() {
   const team = useRouteTeam() ?? ''
   const { window, side } = usePageSearch()

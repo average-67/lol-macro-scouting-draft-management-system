@@ -25,12 +25,12 @@ vi.mock('@/components/shared/holds', () => ({
   Holds: ({ kind }: { kind: string }) => <span>{kind}</span>,
 }))
 vi.mock('@/hooks/use-teams', async () => ({
-  ...(await import('../links-mock')).teams,
+  ...(await import('../../helpers/links-mock')).teams,
   usePageSearch: () => ({}),
 }))
-vi.mock('@/hooks/use-lineup', async () => (await import('../lineup-mock')).everyone)
-vi.mock('@/hooks/use-links', async () => (await import('../links-mock')).links)
-vi.mock('@tanstack/react-router', async () => (await import('../links-mock')).router)
+vi.mock('@/hooks/use-lineup', async () => (await import('../../helpers/lineup-mock')).everyone)
+vi.mock('@/hooks/use-links', async () => (await import('../../helpers/links-mock')).links)
+vi.mock('@tanstack/react-router', async () => (await import('../../helpers/links-mock')).router)
 vi.mock('@/components/shared/champion-icon', () => ({
   ChampionIcon: ({ name }: { name: string }) => <i>{name}</i>,
 }))

@@ -1,18 +1,15 @@
-# Each lane whose flag the app would raise (one champion 250+ gold ahead of the other at 15:00 by
-# `lane_edges`, from the games before this one): did the flagged champion lead at 15:00?
-
 from bisect import bisect_left
 from collections import defaultdict
 from typing import TYPE_CHECKING
 
 from lol_draft.core.draft import ROLES
 from lol_draft.core.evidence import Share
-from lol_draft.dao.counters import CounterDao
 from lol_draft.evaluate.bootstrap import cluster_bootstrap
 from lol_draft.evaluate.notes import evidence_of
 from lol_draft.schemas.enums import CheckKey, TestStatistic
 from lol_draft.schemas.evaluation import TestNote
 from lol_draft.services.draft.counter_rows import LaneBook
+from lol_draft.services.draft.counters import Counters
 from lol_draft.services.draft.lanes import EDGE_GOLD, lane_edges
 
 if TYPE_CHECKING:
@@ -23,18 +20,15 @@ if TYPE_CHECKING:
 
 class LaneHits:
     def __init__(self) -> None:
-        # season -> series -> led, flagged
-        self.cells: dict[int, dict[str, list[int]]] = defaultdict(
+        self.cells: dict[int, dict[int, list[int]]] = defaultdict(
             lambda: defaultdict(lambda: [0, 0])
         )
 
-    def add(self, season: int, series: str, *, led: bool) -> None:
+    def add(self, season: int, series: int, *, led: bool) -> None:
         cell = self.cells[season][series]
         cell[0] += led
         cell[1] += 1
 
-    # the flagged champion led its lane at 15:00 (a coin: 0.5), by season; the latest season's
-    # series-cluster interval gives the evidence
     def notes(self) -> list[TestNote]:
         if not self.cells:
             return []
@@ -60,29 +54,28 @@ class LaneHits:
         ]
 
 
-def lane_gold(players: list[dict]) -> dict[str, dict[tuple[str, str], tuple[str, float]]]:
-    out: dict[str, dict[tuple[str, str], tuple[str, float]]] = defaultdict(dict)
+def lane_gold(players: list[dict]) -> dict[int, dict[tuple[str, str], tuple[str, float]]]:
+    out: dict[int, dict[tuple[str, str], tuple[str, float]]] = defaultdict(dict)
     for p in players:
         if p["role"] and p["champion"] and p["gold_15"] is not None:
             out[p["game"]][p["team"], p["role"]] = (p["champion"], p["gold_15"])
     return out
 
 
-# the lane model of the players before a time; the times only grow, so each player is added once
 class LaneCuts:
     def __init__(self, players: list[dict]) -> None:
         self.players, self.at, self.book = players, 0, LaneBook()
-        self.kept: tuple[datetime, CounterDao] | None = None
+        self.kept: tuple[datetime, Counters] | None = None
 
-    def before(self, when: datetime) -> CounterDao:
+    def before(self, when: datetime) -> Counters:
         if self.kept is None or self.kept[0] != when:
             cut = bisect_left(self.players, when, key=lambda p: p["started_at"])
-            if self.kept is not None and cut == self.at:  # no new player: the same model
+            if self.kept is not None and cut == self.at:
                 self.kept = (when, self.kept[1])
                 return self.kept[1]
             self.book.add(self.players[self.at : cut])
             self.at = cut
-            self.kept = (when, CounterDao.from_rows(self.book.rows()))
+            self.kept = (when, Counters.from_rows(self.book.rows()))
         return self.kept[1]
 
 

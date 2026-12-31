@@ -9,7 +9,7 @@ import { useLineup } from '@/hooks/use-lineup'
 import { useLinks } from '@/hooks/use-links'
 import { cn } from '@/lib/utils'
 import { EditorCtx } from './dnd'
-import { Tendencies, Tile, type TileLook, Tiles } from './report'
+import { Tendencies, Tile, type TileLook, Tiles } from './sheet-tiles'
 import { Ed, KeptTile, SheetTitle, TileList } from './kept'
 
 export type SheetBlock = {

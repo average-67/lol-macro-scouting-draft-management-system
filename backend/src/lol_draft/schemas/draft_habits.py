@@ -91,9 +91,6 @@ class Combo(Out):
         "games "
         "that started this way. A record: no test shows it repeats."
     )
-    league_won: Share = Field(
-        description="The same as won over the games the team did not play that started this way."
-    )
 
 
 class SideChoice(Out):
@@ -112,7 +109,6 @@ class SideChoice(Out):
     league_first_pick: Share = Field(
         description="The same as first_pick over such games in scope the team did not play."
     )
-    combos: list[Combo] = Field(description="Side and pick order together, the four starts.")
 
 
 class Repeat(Out):

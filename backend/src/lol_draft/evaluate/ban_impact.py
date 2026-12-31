@@ -1,7 +1,3 @@
-# The league line behind the habits `ban_impact`: over every team-game and every champion
-# of the lineup's pool (services/pools.py), how often the team won when the opponent banned the
-# champion and when it was open. A record, not a forecast; the games are the whole data.
-
 from collections import defaultdict
 from typing import TYPE_CHECKING
 
@@ -14,16 +10,13 @@ from lol_draft.services.pools import BANNED, ban_states
 from lol_draft.services.rows import team_games
 
 if TYPE_CHECKING:
-    from sqlalchemy import Engine
+    from lol_draft.dao.store import Store
 
 
-def ban_impact_test(build: Engine) -> TestNote:
-    with build.connect() as conn:
-        rows, states = team_games(conn, ALL), ban_states(conn)
-    cells: dict[str, list[int]] = defaultdict(
-        lambda: [0, 0, 0, 0]
-    )  # series: banned x, n, open x, n
-    games: dict[str, list[set[str]]] = defaultdict(lambda: [set(), set()])
+def ban_impact_test(store: Store) -> TestNote:
+    rows, states = team_games(store, ALL), ban_states(store)
+    cells: dict[int, list[int]] = defaultdict(lambda: [0, 0, 0, 0])
+    games: dict[int, list[set[int]]] = defaultdict(lambda: [set(), set()])
     for r in rows:
         for state in states.get((r.game, r.team), {}).values():
             cell = cells[r.series]
@@ -39,7 +32,6 @@ def ban_impact_test(build: Engine) -> TestNote:
         if banned.total and open_.total
         else None
     )
-    # a ban that hurts the team would show as a gain range below 0
     evidence = Evidence.untested if span is None else Evidence.history
     if span is not None and span[1] < 0:
         evidence = Evidence.repeats

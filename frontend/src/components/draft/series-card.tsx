@@ -59,7 +59,6 @@ const GOALS = { herald: 'Herald', grubs: 'Grubs', dragon: 'Dragon' } as const
 const goalText = (g: PlanGoal) =>
   `${GOALS[g.first as keyof typeof GOALS] ?? g.first} ${shareText(g.rate)}`
 
-/** Series state, then side and first pick for each game played, from the ledger. */
 export function SeriesStart({ l, name }: { l: Ledger; name: (s: string) => string }) {
   return (
     <>

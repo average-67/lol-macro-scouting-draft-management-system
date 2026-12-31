@@ -8,7 +8,6 @@ import type { TestedCall } from '../shared/holds-up'
 const START = (s: HabitsOut['starts'][number]) =>
   `${s.side === 'blue' ? 'Blue' : 'Red'}, ${s.first_pick ? 'first pick' : 'second pick'}`
 
-/** Side and pick order at the start of their games. */
 export function StartsBlock({ h }: { h: HabitsOut }) {
   return (
     <Block
@@ -52,7 +51,6 @@ const afterItems = ({ when, s }: After, tested?: TestedCall) => [
   },
 ]
 
-/** Side and pick order in the game after a win, and after a loss. */
 export function SwitchBlock({ h }: { h: HabitsOut }) {
   const tested = useAccuracyRow('after_win_red')
   const after = [

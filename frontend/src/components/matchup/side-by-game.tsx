@@ -7,8 +7,8 @@ import { gamesLine, tip } from '@/lib/stats/tip'
 import { cn } from '@/lib/utils'
 
 const SIDES =
-  '[--chart-1:var(--rift-blue)] [--chart-2:oklch(from_var(--rift-red)_calc(l-0.08)_calc(c*1.5)_h)] [--fill-right:65%]'
-const PICKS = '[--chart-2:var(--kind-flash)] [--fill-right:75%]'
+  '[--chart-1:var(--rift-blue)] [--chart-2:oklch(from_var(--rift-red)_calc(l-0.08)_calc(c*1.5)_h)] [--fill-right:60%]'
+const PICKS = '[--chart-2:var(--kind-flash)] [--fill-right:55%]'
 
 const pairOf = (left: Share): Pair => ({
   left,

@@ -1,8 +1,3 @@
-# How often does a player pick a champion he has never played, by game of the series? Descriptive:
-# a fresh pick is the first game of the player on that champion in the data, taken by a player
-# with 20 or more earlier games. Game 1 is the line; game 3 and later is the arm; the bands read
-# G1, G2, G3+. Nothing is tuned and nothing is forecast, so the evidence is history.
-
 from collections import defaultdict
 from typing import TYPE_CHECKING
 
@@ -13,9 +8,9 @@ from lol_draft.schemas.evaluation import TestBand, TestNote
 from lol_draft.services.rows import team_games
 
 if TYPE_CHECKING:
-    from sqlalchemy import Engine
+    from lol_draft.dao.store import Store
 
-SEASONED = 20  # earlier games of the player before a pick can be fresh
+SEASONED = 20
 
 
 def band(number: int) -> str:
@@ -39,9 +34,8 @@ def fresh_bands(rows: list) -> tuple[dict[str, list[int]], int]:
     return bands, len(players)
 
 
-def fresh_test(build: Engine) -> TestNote:
-    with build.connect() as conn:
-        rows = team_games(conn, ALL)
+def fresh_test(store: Store) -> TestNote:
+    rows = team_games(store, ALL)
     bands, players = fresh_bands(rows)
     key = CheckKey.fresh_picks
     if not bands["G1"][1] or not bands["G3+"][1]:

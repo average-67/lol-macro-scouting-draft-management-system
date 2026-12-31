@@ -1,15 +1,16 @@
-# game_number and side on every route that takes the team filters (team, window, opponent): the two
-# that declare them apply them, the others do not advertise them and refuse them (422).
-
 from collections import Counter
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import pytest
-from fastapi.testclient import TestClient
 
-from lol_draft.api.app import create_app
 from lol_draft.schemas.enums import MapKind
-from support.grid import exported_app, two_team_league
+from support.client import client_of
+from support.world import two_team_league
+
+if TYPE_CHECKING:
+    from fastapi.testclient import TestClient
+
+    from conftest import Save
 
 A, B = "alpha-esports", "beta"
 PART_ROUTES = ["players", "habits"]
@@ -27,9 +28,8 @@ WINDOWS = [None, "all", "2026", "lec-spring-2026", "patches-16.1-16.1"]
 
 
 @pytest.fixture(scope="module")
-def client(tmp_path_factory: pytest.TempPathFactory) -> TestClient:
-    grid = two_team_league(tmp_path_factory.mktemp("filters"))
-    return TestClient(create_app(exported_app(grid)))
+def client(save: Save) -> TestClient:
+    return client_of(save(two_team_league()))
 
 
 def _get(client: TestClient, route: str, **params: Any) -> Any:
@@ -51,7 +51,7 @@ def _picks(body: dict[str, Any], route: str) -> Counter[str]:
 def test_the_contract_declares_the_filters_only_where_they_apply(
     client: TestClient, route: str
 ) -> None:
-    spec = client.get("/openapi.json").json()["paths"]
+    spec = client.get("/api/openapi.json").json()["paths"]
     path = route.partition("?")[0]
     operation = spec[f"/api/teams/{{team}}/{path}".replace("maps/" + path[5:], "maps/{kind}")][
         "get"

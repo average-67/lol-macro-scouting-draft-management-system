@@ -13,15 +13,12 @@ const SHOWN = 6
 type BanImpactProps = {
   champions?: ChampionStat[]
   name: string
-  /** whose champions these are, for the links */
   of?: string
   gone?: Gone
-  /** in the draft room a click on the icon bans the champion */
   onBan?: (champion: string) => void
   waiting?: ReactNode
 }
 
-/** Games they won with a champion of theirs banned, beside when it stayed open. */
 export function BanImpact({ champions, name, of, gone, onBan, waiting }: BanImpactProps) {
   const links = useLinks(of)
   const rows = banRows(champions ?? [], gone).slice(0, SHOWN)

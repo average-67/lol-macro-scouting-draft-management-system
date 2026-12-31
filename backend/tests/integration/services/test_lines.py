@@ -10,10 +10,12 @@ from lol_draft.schemas.enums import CheckKey, SuggestionAction, WhyCode, WindowK
 from lol_draft.schemas.matchup import MatchupOut
 from lol_draft.schemas.window import Window
 from lol_draft.services.lines import build_lines
-from support.grid import FakeGrid, FakeTeam, counters_of, game
+from support.lec import counters_of, play
+from support.world import Side, World
 
 if TYPE_CHECKING:
-    from lol_draft.dao.counters import CounterDao
+    from lol_draft.services.draft.counters import Counters
+    from support.world import Open
 
 A5 = ["Aatrox", "Vi", "Ahri", "Jinx", "Nami"]
 B5 = ["Gnar", "Sejuani", "Syndra", "Xayah", "Rakan"]
@@ -22,12 +24,11 @@ A, B = "alpha", "beta"
 
 
 @pytest.fixture(scope="module")
-def counts(tmp_path_factory: pytest.TempPathFactory) -> CounterDao:
-    a, b = FakeTeam.of("Alpha"), FakeTeam.of("Beta")
-    grid = FakeGrid(tmp_path_factory.mktemp("lines"))
+def counts(store: Open) -> Counters:
+    world = World()
     for i in range(6):
-        grid.add("LEC - Spring 2026", START + timedelta(days=i), game(a, b, A5, B5))
-    return counters_of(grid)
+        play(world, Side(A, A5), Side(B, B5), START + timedelta(days=i))
+    return counters_of(store(world))
 
 
 def _ban(champion: str, count: int) -> Suggestion:
@@ -43,7 +44,7 @@ def _ban(champion: str, count: int) -> Suggestion:
 ALL = Window(key="all", kind=WindowKind.all)
 
 
-def test_each_line_names_the_player_it_hits_and_what_he_picks_instead(counts: CounterDao) -> None:
+def test_each_line_names_the_player_it_hits_and_what_he_picks_instead(counts: Counters) -> None:
     pair = MatchupOut.model_construct(
         window=ALL,
         games=6,
@@ -54,15 +55,15 @@ def test_each_line_names_the_player_it_hits_and_what_he_picks_instead(counts: Co
     assert (out.window, out.games) == (ALL, 6)
     (mid,) = out.protect
     assert (mid.champion, mid.rate) == ("Ahri", Share(count=3, total=6))
-    assert mid.in_pool_of == counts.lineup(A)["mid"]  # his own pool: protect
+    assert mid.in_pool_of == counts.lineup(A)["mid"]
     assert 0 < len(mid.instead) <= 3
     assert "Ahri" not in mid.instead
     locked = mid.instead[0]
     assert locked not in build_lines(counts, pair, A, B, frozenset({locked})).protect[0].instead
     jungle, zed = out.target
-    assert jungle.in_pool_of == counts.lineup(B)["jungle"]  # their pool: target
+    assert jungle.in_pool_of == counts.lineup(B)["jungle"]
     assert "Sejuani" not in jungle.instead
-    assert (zed.in_pool_of, zed.instead) == (None, [])  # in no pool: nothing to replace
+    assert (zed.in_pool_of, zed.instead) == (None, [])
 
 
 def test_the_protect_test_is_a_record() -> None:

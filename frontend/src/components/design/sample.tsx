@@ -3,7 +3,6 @@ import { ChampionIcon, LoadingArt, TileArt } from '@/components/shared/champion-
 import type { GlyphName } from '@/lib/game/glyphs'
 import { splashOf } from '@/lib/game/head-art'
 
-/** Examples for `/design`: real champions, made-up numbers. */
 export const UNIT = 'games'
 export const MARKS = ['sword', 'crown', 'dragon', 'gold'] as const satisfies GlyphName[]
 

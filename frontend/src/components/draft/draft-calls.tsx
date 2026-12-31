@@ -8,7 +8,6 @@ import { isFaded, live, rankOf, solid } from '@/lib/stats/shapes'
 import { gamesLine, tip } from '@/lib/stats/tip'
 import { cn } from '@/lib/utils'
 
-/** Their top champion in game 1 and games 3 to 5, over the games where it was still open. Under 8 of those: left out. */
 export function fearlessSentence(rows: BucketRow[]) {
   const said = [0, 2, 3, 4].flatMap((g) => {
     const top = rows

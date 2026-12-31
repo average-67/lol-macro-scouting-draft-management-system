@@ -35,14 +35,11 @@ type DraftMoreProps = {
   us: string
   them: string
   name: (slug: string) => string
-  /** what the opponent does, and what we do */
   habits?: HabitsOut
   ours?: HabitsOut
-  /** while their habits load, or why they did not */
   waiting: ReactNode
 }
 
-/** Everything behind the room, one view at a time. */
 export function DraftMore(props: DraftMoreProps) {
   const { pick, setPick } = usePick('show')
   const [tab] = TABS.find(([key]) => key === pick) ?? TABS[0]

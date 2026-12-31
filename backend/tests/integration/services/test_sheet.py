@@ -4,14 +4,13 @@ from lol_draft.schemas.flags import FlagsOut
 from lol_draft.services import draft_habits, matchup, players, sheet
 
 if TYPE_CHECKING:
-    from sqlalchemy import Connection
+    from lol_draft.dao.store import Store
 
 
-# the sheet only rearranges the four stored answers: every field is one of their parts
-def test_sheet_uses_only_answers(build_db: Connection) -> None:
-    p = players.build(build_db, "c9", "all")
-    h = draft_habits.build(build_db, "c9", "all")
-    m = matchup.build(build_db, "all", {"c9": "c9", "tl": "tl"}, {})
+def test_sheet_uses_only_answers(league_store: Store) -> None:
+    p = players.build(league_store, "c9", "all")
+    h = draft_habits.build(league_store, "c9", "all")
+    m = matchup.build(league_store, "all", "c9", "tl", {})
     out = sheet.compose(p, h, m, FlagsOut(flags=[]))
     assert out.players == p.players
     assert (out.first_bans, out.first_picks) == (h.first_bans, h.first_picks)

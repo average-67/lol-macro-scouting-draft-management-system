@@ -4,8 +4,7 @@ from typing import TYPE_CHECKING
 from lol_draft.core.evidence import Evidence, Share
 from lol_draft.core.order import ranked
 from lol_draft.core.part import GAME_NUMBERS, WHOLE, Part
-from lol_draft.core.rules import REPEATS_MIN_COUNT, REPEATS_MIN_GAMES, served
-from lol_draft.dao.build_reads.sources import Sources
+from lol_draft.core.rules import REPEATS_MIN_COUNT, REPEATS_MIN_GAMES, SERVED
 from lol_draft.schemas.draft_habits import (
     BanImpact,
     ChampionCount,
@@ -25,11 +24,11 @@ from lol_draft.services.rows import TeamGame, league_rows, team_games
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from sqlalchemy import Connection
+    from lol_draft.dao.store import Store
 
 
 TARGET_BANS = 5
-OPENING = 6  # champions listed for first bans and first picks
+OPENING = 6
 
 
 def _games(xs: list[TeamGame], test: Callable[[TeamGame], bool]) -> Share:
@@ -64,7 +63,6 @@ def starts(mine: list[TeamGame], league: list[TeamGame]) -> list[Combo]:
             rate=combo(mine, red=red, first=first),
             league=combo(league, red=red, first=first),
             won=won(mine, red=red, first=first),
-            league_won=won(league, red=red, first=first),
         )
         for red in (False, True)
         for first in (True, False)
@@ -82,15 +80,11 @@ def side_choice(rows: list[TeamGame], team: str, *, won: bool) -> SideChoice | N
         first_pick=_games(mine, lambda r: r.first_pick),
         league_red=_games(after, lambda r: r.red),
         league_first_pick=_games(after, lambda r: r.first_pick),
-        combos=starts(mine, after),
     )
 
 
-# Rival lookups need both teams even when `rows` is a one-side cut. Each champion's counts come
-# from one pass over the team's games (a champion is in a set of a game once), not one pass per
-# champion.
 def _impact(
-    mine: list[TeamGame], states: dict[tuple[str, str], dict[str, str]], champion: str
+    mine: list[TeamGame], states: dict[tuple[int, str], dict[str, str]], champion: str
 ) -> BanImpact | None:
     arms: dict[str, list[TeamGame]] = {BANNED: [], OPEN: []}
     for r in mine:
@@ -102,7 +96,7 @@ def _impact(
         banned=_games(arms[BANNED], lambda g: g.won),
         open=_games(arms[OPEN], lambda g: g.won),
         code=BanImpactCode.small_drop
-        if served(Sources.chosen)[CheckKey.ban_impact] == Evidence.repeats
+        if SERVED[CheckKey.ban_impact] == Evidence.repeats
         else BanImpactCode.no_clear_drop,
     )
 
@@ -111,7 +105,7 @@ def champions(
     rows: list[TeamGame],
     team: str,
     everyone: list[TeamGame],
-    states: dict[tuple[str, str], dict[str, str]] | None = None,
+    states: dict[tuple[int, str], dict[str, str]] | None = None,
 ) -> list[ChampionStat]:
     mine = [r for r in rows if r.team == team]
     by_game = {(r.game, r.team): r for r in everyone}
@@ -193,8 +187,6 @@ def repeats(mine: list[TeamGame], others: list[TeamGame]) -> list[Repeat]:
     return sorted(out, key=lambda x: (-x.rate.count, kinds.index(x.kind), x.champion))
 
 
-# Whether a pick is new follows `StageSummary.new`: no player of the game's lineup had played it
-# earlier in the window (rows are in game order).
 def by_game_number(mine: list[TeamGame]) -> list[GameNumberRow]:
     played: dict[str, set[str]] = defaultdict(set)
     fresh: Counter[int] = Counter()
@@ -221,12 +213,11 @@ def by_game_number(mine: list[TeamGame]) -> list[GameNumberRow]:
     return out
 
 
-# Rival lookups need the whole window even when `part` selects one side.
-def build(conn: Connection, team: str, window: str, part: Part = WHOLE) -> HabitsOut:
-    everyone = team_games(conn, window)
+def build(store: Store, team: str, window: str, part: Part = WHOLE) -> HabitsOut:
+    everyone = team_games(store, window)
     rows = part.of(everyone)
     mine = [r for r in rows if r.team == team]
-    stats = champions(rows, team, everyone, ban_states(conn))
+    stats = champions(rows, team, everyone, ban_states(store))
     return HabitsOut(
         record=record(rows, team),
         champions=stats,
@@ -235,7 +226,7 @@ def build(conn: Connection, team: str, window: str, part: Part = WHOLE) -> Habit
         starts=starts(mine, league_rows(rows, team)),
         after_loss=side_choice(rows, team, won=False),
         after_win=side_choice(rows, team, won=True),
-        fearless=fearless.build(conn, team, window) if part == WHOLE else None,
+        fearless=fearless.build(store, team, window) if part == WHOLE else None,
         repeats=repeats(mine, league_rows(rows, team)),
         by_game_number=by_game_number(mine) if part == WHOLE else None,
     )

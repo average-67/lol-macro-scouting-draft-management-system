@@ -1,31 +1,49 @@
+import re
 from dataclasses import replace
 from typing import TYPE_CHECKING, Any, cast
 
 import pytest
 from fastapi.testclient import TestClient
 
-from lol_draft.api.app import create_app
-from lol_draft.dao.answers import team_key
-from lol_draft.dao.build_store import known_ids
-from lol_draft.dao.engine import connect
-from lol_draft.schemas.catalog import Filters
-from lol_draft.schemas.enums import Feature
-from support.grid import exported_app, two_team_league
+from lol_draft.api.app import contract, create_app
+from lol_draft.core.settings import Settings
+from lol_draft.schemas.enums import MapKind
+from support.world import served_evaluation, two_team_league
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
 
     from fastapi import FastAPI
 
-    from lol_draft.core.settings import Settings
+    from conftest import Save
+    from lol_draft.schemas.catalog import Filters
+    from support.world import World
 
 FORBIDDEN_KEYS = {"game", "series", "game_id", "series_id"}
 GATE = "sky"
+FIRST_GAME, FIRST_SERIES = 910_000, 920_000
+
+
+def _renumbered(world: World) -> set[int]:
+    for rows in (world.games, world.draft, world.players, world.teams, world.takes):
+        for row in rows:
+            row["game"] += FIRST_GAME
+    for row in world.games:
+        row["series"] += FIRST_SERIES
+    return {row[key] for row in world.games for key in ("game", "series")}
 
 
 @pytest.fixture(scope="module")
-def world(tmp_path_factory: pytest.TempPathFactory) -> tuple[TestClient, Settings]:
-    settings = exported_app(two_team_league(tmp_path_factory.mktemp("api")))
+def ids() -> set[int]:
+    return _renumbered(two_team_league())
+
+
+@pytest.fixture(scope="module")
+def world(save: Save) -> tuple[TestClient, Settings]:
+    league = two_team_league()
+    _renumbered(league)
+    league.evaluation = served_evaluation()
+    settings = replace(Settings.from_env(), database_url=save(league))
     return TestClient(create_app(settings)), settings
 
 
@@ -71,12 +89,29 @@ GETS = [
     "/api/accuracy",
     "/api/champions/Aatrox/lane-counters",
     "/api/teams/beta/forecast?opponent=alpha-esports",
+    "/api/players",
+    "/api/champions/presence",
+    "/api/teams/alpha-esports/filters",
+    "/api/teams/alpha-esports/champions",
+    "/api/teams/alpha-esports/items",
+    "/api/teams/alpha-esports/flags",
+    "/api/teams/alpha-esports/history?opponent=beta",
+    *(f"/api/teams/alpha-esports/maps/{k}" for k in MapKind if k != MapKind.deaths),
 ]
 
 
-def test_every_route_answers_without_ids(world: tuple[TestClient, Settings]) -> None:
-    client, settings = world
-    ids, _ = known_ids(connect(settings.app_db.parent / "build.duckdb", read_only=True))
+def test_the_walk_covers_every_route() -> None:
+    asked = {url.partition("?")[0] for url in GETS}
+    for path, methods in contract()["paths"].items():
+        if "get" not in methods or "/replay/" in path:
+            continue
+        pattern = re.sub(r"\{[^}]+\}", "[^/]+", path)
+        assert any(re.fullmatch(pattern, url) for url in asked), path
+
+
+def test_every_route_answers_without_ids(world: tuple[TestClient, Settings], ids: set[int]) -> None:
+    client, _ = world
+    named = ids | {str(i) for i in ids}
     answers = [client.get(url) for url in GETS]
     answers += [
         client.post("/api/draft/board", json=series_body()),
@@ -87,8 +122,8 @@ def test_every_route_answers_without_ids(world: tuple[TestClient, Settings]) -> 
         for key, value in walk(r.json()):
             counted = key == "series" and isinstance(value, dict)
             assert counted or key not in FORBIDDEN_KEYS, (r.url, key)
-            assert not (isinstance(value, str) and value in ids), (r.url, key, value)
-            assert not (isinstance(key, str) and key.split(":")[0] in ids), (r.url, key)
+            assert not (isinstance(value, int | str) and value in named), (r.url, key, value)
+            assert not (isinstance(key, str) and key.split(":")[0] in named), (r.url, key)
 
 
 def test_board_slugs(world: tuple[TestClient, Settings]) -> None:
@@ -129,16 +164,6 @@ def test_rule_error_is_422_with_code(world: tuple[TestClient, Settings]) -> None
     assert r.json() == {"code": "wrong_turn", "params": {"step": 1, "kind": "ban", "team": "beta"}}
 
 
-def test_rule_error_names_teams_by_slug(world: tuple[TestClient, Settings]) -> None:
-    client, settings = world
-    body = series_body(first="beta")
-    body["games"][0]["actions"] = [{"kind": "ban", "team": "alpha-esports", "champion": "Zed"}]
-    params = client.post("/api/draft/board", json=body).json()["params"]
-    assert params["team"] == "beta"
-    ids, _ = known_ids(connect(settings.app_db.parent / "build.duckdb", read_only=True))
-    assert not any(team in str(params) for team in ids)
-
-
 def test_board_and_preview_carry_the_drafters_lists(
     world: tuple[TestClient, Settings],
 ) -> None:
@@ -148,7 +173,7 @@ def test_board_and_preview_carry_the_drafters_lists(
     assert options["team"] == "beta"
     shown = [o["champion"] for o in options["options"]]
     assert 0 < len(shown) <= 5
-    assert "Zed" not in shown  # banned this game
+    assert "Zed" not in shown
     assert all(o["why"] for o in options["options"])
     assert all(
         set(w) >= {"code", "rate"} and "text" not in w for o in options["options"] for w in o["why"]
@@ -179,18 +204,16 @@ def test_team_routes_honour_the_window(
     by_event = client.get(url, params={"window": keys[2]}).json()
     default = client.get(url).json()
     assert default["window"]["key"] == "patches-16.1-16.1"
-    assert default == {**by_event, "window": default["window"]}  # the same games
+    assert default == {**by_event, "window": default["window"]}
     assert client.get(url, params={"window": "nowhere"}).status_code == 404
     assert client.get(url, params={"window": "last-10"}).status_code == 404
 
 
-# the windows the export stored for a team, with the keys the filters no longer list
 def _stored(client: TestClient, team: str) -> Filters:
-    found = cast("FastAPI", client.app).state.catalog.answers.find(Feature.filters, team_key(team))
-    return Filters.model_validate(found)
+    app = cast("FastAPI", client.app)
+    return app.state.live.current.catalog.filters(team)
 
 
-# every window in the filters is one the routes answer for; the unavailable ones are not
 def test_listed_windows_are_answered_and_unavailable_ones_are_not(
     world: tuple[TestClient, Settings],
 ) -> None:
@@ -220,18 +243,13 @@ def test_listed_windows_are_answered_and_unavailable_ones_are_not(
         assert client.get(url, params={"window": key}).status_code == 200
 
 
-def test_a_repeated_get_is_served_from_memory_and_compressed(
-    world: tuple[TestClient, Settings],
-) -> None:
+def test_a_repeated_get_gives_the_same_answer(world: tuple[TestClient, Settings]) -> None:
     client, _ = world
     url = "/api/teams/alpha-esports/habits"
-    first = client.get(url, headers={"Accept-Encoding": "identity"})
-    again = client.get(url, headers={"Accept-Encoding": "gzip"})
+    first, again = client.get(url), client.get(url)
     assert first.status_code == again.status_code == 200
-    assert "content-encoding" not in first.headers
-    assert again.headers["content-encoding"] == "gzip"
     assert again.json() == first.json()
-    assert client.get("/api/teams/nobody/players").status_code == 404  # errors are not kept
+    assert client.get("/api/teams/nobody/players").status_code == 404
 
 
 def test_cors_allows_local_pages_by_default_and_only_the_listed_origins_when_set(
@@ -248,7 +266,7 @@ def test_cors_allows_local_pages_by_default_and_only_the_listed_origins_when_set
     listed = replace(settings, password=GATE, cors_origins=("https://app.example",))
     gated = TestClient(create_app(listed))
     allowed = gated.options("/api/teams", headers={**preflight, "Origin": "https://app.example"})
-    assert allowed.status_code == 200  # the preflight is answered before the password gate
+    assert allowed.status_code == 200
     other = gated.options("/api/teams", headers={**preflight, "Origin": "null"})
     assert "access-control-allow-origin" not in other.headers
 
@@ -257,10 +275,10 @@ def test_the_password_guards_every_page(world: tuple[TestClient, Settings]) -> N
     _, settings = world
     client = TestClient(create_app(replace(settings, password=GATE)))
     assert client.get("/api/teams").status_code == 401
-    assert client.get("/docs").headers["www-authenticate"].startswith("Basic")
+    assert client.get("/api/docs").headers["www-authenticate"].startswith("Basic")
     assert client.get("/api/teams", auth=("coach", "wrong")).status_code == 401
     assert client.get("/api/teams", auth=("coach", "sky")).status_code == 200
-    assert client.get("/api/health").status_code == 200  # the host's healthcheck has no password
+    assert client.get("/api/health").status_code == 200
     assert client.get("/api/health/").status_code == 401
 
 
@@ -277,7 +295,6 @@ def test_preview_leaves_out_champions_locked_earlier_in_the_series(
     assert client.get(url, params={"gone": "x" * 41}).status_code == 422
 
 
-# every key a window lists in `also` answers with the window's own answer
 def test_alias_keys_answer_like_their_window(world: tuple[TestClient, Settings]) -> None:
     client, _ = world
     pairs = [(w.value, a) for w in _stored(client, "beta").windows for a in w.also]

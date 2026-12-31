@@ -8,9 +8,9 @@ import { banRows } from '@/lib/draft/ban-impact'
 
 vi.mock('@/api/generated', () => ({ useChampions: () => ({ data: undefined }) }))
 vi.mock('@/components/shared/holds', () => ({ Holds: () => null }))
-vi.mock('@/hooks/use-links', async () => (await import('../links-mock')).links)
-vi.mock('@tanstack/react-router', async () => (await import('../links-mock')).router)
-vi.mock('@/hooks/use-teams', async () => (await import('../links-mock')).teams)
+vi.mock('@/hooks/use-links', async () => (await import('../../helpers/links-mock')).links)
+vi.mock('@tanstack/react-router', async () => (await import('../../helpers/links-mock')).router)
+vi.mock('@/hooks/use-teams', async () => (await import('../../helpers/links-mock')).teams)
 
 const rate = (count: number, total: number) => ({ count, total })
 const stat = (champion: string, banned: [number, number] | null) =>

@@ -20,7 +20,7 @@ vi.mock('@/api/generated', async (original) => ({
   useLines: () => answer({ target: [] }),
 }))
 vi.mock('@/components/start/use-us', () => ({ useUs: () => 'cloud9' }))
-vi.mock('@/hooks/use-teams', async () => (await import('../links-mock')).teams)
+vi.mock('@/hooks/use-teams', async () => (await import('../../helpers/links-mock')).teams)
 vi.mock('@/hooks/use-accuracy', () => ({ useAccuracyRow: () => undefined }))
 vi.mock('@/components/shared/holds', () => ({ Holds: () => null }))
 vi.mock('@/components/shared/names', () => ({ ChampionName: () => null, PlayerName: () => null }))

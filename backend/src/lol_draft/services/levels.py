@@ -1,15 +1,14 @@
-from functools import cache
 from typing import TYPE_CHECKING, Any
 
 from lol_draft.core.draft import ROLES
 from lol_draft.core.evidence import Share
 from lol_draft.core.samples import median_of
-from lol_draft.dao.run_cache import per_run
+from lol_draft.dao.store import kept
 from lol_draft.schemas.common import LevelClock
 from lol_draft.services.builds import LEVELS, build_rows, league_builds
 
 if TYPE_CHECKING:
-    from sqlalchemy import Connection
+    from lol_draft.dao.store import Store
 
 type Row = dict[str, Any]
 
@@ -19,25 +18,20 @@ def _clock(rows: list[Row], level: int) -> float | None:
     return median_of(clocks)
 
 
-# (role, level) -> the league's clock; the sides and games of a team's answers share it
-@per_run
-@cache
-def _league(conn: Connection, window: str, team: str) -> dict[tuple[str, int], float | None]:
+@kept
+def _league(store: Store, window: str, team: str) -> dict[tuple[str, int], float | None]:
     by_role: dict[str, list[Row]] = {role: [] for role in ROLES}
-    for r in league_builds(conn, window, team):
+    for r in league_builds(store, window, team):
         if r["role"]:
             by_role[r["role"]].append(r)
     return {(role, n): _clock(rows, n) for role, rows in by_role.items() for n in LEVELS}
 
 
 class Levels:
-    """When the players of a team reached level 6, 11 and 16, beside the league in the role."""
+    def __init__(self, store: Store, team: str, window: str) -> None:
+        self.rows = build_rows(store, window)
+        self.league = _league(store, window, team)
 
-    def __init__(self, conn: Connection, team: str, window: str) -> None:
-        self.rows = build_rows(conn, window)
-        self.league = _league(conn, window, team)
-
-    # `games`: the player's rows in scope
     def of(self, role: str, games: list[Row]) -> list[LevelClock]:
         mine = [b for r in games if (b := self.rows.get((r["game"], r["player"])))]
         if not mine:

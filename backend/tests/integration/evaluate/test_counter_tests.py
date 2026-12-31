@@ -12,42 +12,38 @@ from lol_draft.evaluate.shrink import _season
 from lol_draft.evaluate.traits import Pair, correlation, pairs, traits_tests
 from lol_draft.schemas.enums import CheckKey, TraitKey
 from lol_draft.services.rows import team_games
-from support.build_db import START, BuildDb, Side
+from support.world import START, Side, World
 
 if TYPE_CHECKING:
-    from pathlib import Path
+    from support.world import Open
 
-A5 = ["Zed", "Yi", "Xin", "Wu", "Vi"]  # most played, ties by name: Vi, Wu, Xin
+A5 = ["Zed", "Yi", "Xin", "Wu", "Vi"]
 B5 = ["Gnar", "Sejuani", "Syndra", "Xayah", "Rakan"]
 
 
-def test_protect_scores_game_ones_after_eight_games_of_history(tmp_path: Path) -> None:
-    db = BuildDb()
+def test_protect_scores_game_ones_after_eight_games_of_history(store: Open) -> None:
+    db = World()
     for i in range(12):
         db.game(Side("a", A5), Side("b", B5, bans=["Vi"] if i >= 8 else []), series=f"s{i}")
-    build = db.write(tmp_path / "build.duckdb")
-    with build.connect() as conn:
-        cells = protect_cells(team_games(conn, ALL))
-    # games 8-11 of both teams: three picks each; b bans Vi against a's top three in all four
+    build = store(db)
+    cells = protect_cells(team_games(build, ALL))
     banned = sum(c[0] for c in cells[2026].values())
     lists = sum(c[1] for c in cells[2026].values())
     assert (banned, lists) == (4, 24)
-    # four series cannot be resampled: the test is not run
     assert protect_test(build).evidence == Evidence.untested
 
 
-def test_flags_are_scored_on_the_next_event_against_the_other_teams(tmp_path: Path) -> None:
-    db = BuildDb()
+def test_flags_are_scored_on_the_next_event_against_the_other_teams(store: Open) -> None:
+    db = World()
     for i in range(8):
         db.game(Side("a", A5, bans=["Zed"]), Side("b", B5), event="E1", series=f"e1-{i}")
     for i in range(6):
         db.game(Side("a", A5, bans=["Zed"]), Side("b", B5), event="E2", series=f"e2-{i}")
-    build = db.write(tmp_path / "build.duckdb")
-    with build.connect() as conn:
-        cells, teams = flag_cells(team_games(conn, ALL))
+    build = store(db)
+    cells, teams = flag_cells(team_games(build, ALL))
     assert teams == {"a"}
     lines = list(cells[2026].values())
-    assert [(c[0], c[1], c[2], c[3]) for c in lines] == [(1, 1, 0.0, 1)] * 6  # nobody else bans it
+    assert [(c[0], c[1], c[2], c[3]) for c in lines] == [(1, 1, 0.0, 1)] * 6
     assert flags_test(build).key == CheckKey.ban_flags
 
 
@@ -67,8 +63,6 @@ def test_a_dragon_share_the_result_does_not_explain_is_carried_to_the_next_event
             for team in ("a", "b")
         ]
 
-    # E0 teaches the result-only line (from its 50th game) and, after it, the team's own: E1 and E2
-    # are scored
     rows = [
         r
         for e, n, at in (("E0", 60, 0), ("E1", 60, 100), ("E2", 10, 200))
@@ -77,7 +71,7 @@ def test_a_dragon_share_the_result_does_not_explain_is_carried_to_the_next_event
     ]
     cells, teams = dragon_cells(rows)
     assert teams == 2
-    assert sum(c[0] for c in cells[2026].values()) > 0  # the team's own line beats the result's
+    assert sum(c[0] for c in cells[2026].values()) > 0
     assert sum(c[1] for c in cells[2026].values()) == 140
 
 
@@ -96,8 +90,6 @@ def test_a_game_that_started_after_an_event_does_not_teach_its_line() -> None:
             for team in ("a", "b")
         ]
 
-    # E1 starts at 1000 while E0 runs on: only E0's 40 games before 1000 are known to E1, too few
-    # to teach the result-only line (100 team games needed)
     rows = [r for at in [*range(960, 1000), *range(1000, 1100)] for r in game("E0", at)]
     rows += [r for at in range(1000, 1010) for r in game("E1", at)]
     rows.sort(key=lambda r: r["started_at"])
@@ -110,21 +102,20 @@ def test_a_trait_that_keeps_its_order_correlates_beyond_a_flat_win_share() -> No
     assert correlation(found[:5]) is None
 
 
-def test_every_trait_has_a_test_and_a_spec(tmp_path: Path) -> None:
-    db = BuildDb()
+def test_every_trait_has_a_test_and_a_spec(store: Open) -> None:
+    db = World()
     for i in range(3):
         db.game(Side("a", A5), Side("b", B5), series=f"s{i}")
-    notes = traits_tests(db.write(tmp_path / "build.duckdb"))
+    notes = traits_tests(store(db))
     assert [n.key for n in notes] == [CheckKey(f"trait_{s.key}") for s in SPECS]
     assert {s.key for s in SPECS} == set(TraitKey)
     assert {n.evidence for n in notes} == {Evidence.untested}
 
 
-# E2 opens while E1 is still running: a's bans in E1's last games come after E2 began
 def test_flags_ignore_games_of_an_earlier_event_played_after_the_next_one_began(
-    tmp_path: Path,
+    store: Open,
 ) -> None:
-    db = BuildDb()
+    db = World()
     late = START + timedelta(days=30)
     for i in range(8):
         bans = ["Zed"] if i == 0 else []
@@ -137,20 +128,17 @@ def test_flags_ignore_games_of_an_earlier_event_played_after_the_next_one_began(
             event="E1",
             when=late + timedelta(days=i, hours=1),
         )
-    with db.write(tmp_path / "build.duckdb").connect() as conn:
-        cells, teams = flag_cells(team_games(conn, ALL))
+    cells, teams = flag_cells(team_games(store(db), ALL))
     assert (cells, teams) == ({}, set())
 
 
-def test_games_that_start_together_are_no_history_for_each_other(tmp_path: Path) -> None:
-    db = BuildDb()
+def test_games_that_start_together_are_no_history_for_each_other(store: Open) -> None:
+    db = World()
     for i in range(7):
         db.game(Side("a", A5), Side("b", B5), when=START + timedelta(days=i))
-    for _ in range(2):  # the eighth and ninth game of both teams
+    for _ in range(2):
         db.game(Side("a", A5), Side("b", B5), when=START + timedelta(days=9))
-    build = db.write(tmp_path / "build.duckdb")
-    with build.connect() as conn:
-        rows = team_games(conn, ALL)
+    rows = team_games(store(db), ALL)
     assert protect_cells(rows) == {}
     assert _season(rows, (80,)) == {}
 
@@ -174,7 +162,6 @@ def _trait_rows(second: datetime) -> list[dict[str, Any]]:
     ]
 
 
-# E1 lasts eight days: only an E2 that opens after it leaves its eight games as history
 def test_a_players_games_after_his_next_event_began_are_not_the_value_before_it() -> None:
     for second, expected in ((START + timedelta(days=30), 3), (START + timedelta(days=4), 0)):
         rows = _trait_rows(second)
@@ -190,4 +177,4 @@ def test_an_ultimate_count_is_read_against_the_champions_other_players() -> None
         ]
 
     over = ultimates_over_champion([*rows("a", 9, 2), *rows("b", 6, 8)])
-    assert over == {("a0", "a"): 3.0, ("a1", "a"): 3.0}  # b has only a's two games beside him
+    assert over == {("a0", "a"): 3.0, ("a1", "a"): 3.0}

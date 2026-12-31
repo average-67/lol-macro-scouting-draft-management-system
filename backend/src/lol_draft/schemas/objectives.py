@@ -49,7 +49,6 @@ class WardsCleared(Out):
     )
 
 
-# Blue takes first herald/grubs in ~64% of games, red first dragon in ~63% (17-D3 S1).
 class SidesBaseline(Out):
     """The league's rate for one first take, weighted by the team's own blue and red games."""
 
@@ -62,8 +61,6 @@ class SidesBaseline(Out):
         "on blue where someone did."
     )
     red: Share = Field(description="The same on red.")
-    their_blue: int = Field(description="The team's counted games on blue.")
-    their_red: int = Field(description="The team's counted games on red.")
 
 
 class FirstTake(Out):
@@ -186,10 +183,6 @@ class VisionBefore(Out):
         "seconds before; total = the team's takes of it in games with placement data. Control "
         "Wards only: stealth wards and trinkets are not in the data. Zone: the pit (grubs, baron "
         "and Atakhan share the baron pit)."
-    )
-    games_with_data: int = Field(
-        description="The team's games in scope outside 2026-01 to 2026-06, when placements are "
-        "undercounted."
     )
     no_data_games: int = Field(
         description="The team's games in scope inside 2026-01 to 2026-06, left out of this block."

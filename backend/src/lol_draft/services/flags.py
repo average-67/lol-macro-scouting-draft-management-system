@@ -3,16 +3,15 @@ from typing import TYPE_CHECKING
 from lol_draft.core.counters import TRAIT_EDGE, TRAIT_MIN_RANKED
 from lol_draft.core.evidence import THIN, Evidence, Share
 from lol_draft.core.rules import ACCURACY_OF, SERVED
-from lol_draft.schemas.draft_habits import HabitsOut
-from lol_draft.schemas.economy import EconomyOut
-from lol_draft.schemas.enums import AccuracyKind, Feature, Side, Trend
+from lol_draft.schemas.enums import AccuracyKind, Side, Trend
 from lol_draft.schemas.flags import Flag, FlagsOut
-from lol_draft.schemas.objectives import ObjectivesOut
-from lol_draft.schemas.players import PlayersOut
 from lol_draft.services.economy import trend_of
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from lol_draft.schemas.draft_habits import HabitsOut
+    from lol_draft.schemas.economy import EconomyOut
+    from lol_draft.schemas.objectives import ObjectivesOut
+    from lol_draft.schemas.players import PlayersOut
 
 HELD = {ACCURACY_OF[k] for k, e in SERVED.items() if k in ACCURACY_OF and e == Evidence.repeats}
 
@@ -34,8 +33,6 @@ def _measure(
     )
 
 
-# the team's tested measures, from the answers already built for the window; result-only games have
-# no economy and no objectives
 def measure_lines(
     habits: HabitsOut,
     economy: EconomyOut | None,
@@ -91,25 +88,11 @@ def measure_lines(
     return [f for f in out if f is not None]
 
 
-# only calls whose test held up are flags; `measures` are the team's, from `measure_lines`
-def gather(measures: list[Flag]) -> FlagsOut:
+def build(
+    habits: HabitsOut,
+    economy: EconomyOut | None,
+    objectives: ObjectivesOut | None,
+    players: PlayersOut,
+) -> FlagsOut:
+    measures = measure_lines(habits, economy, objectives, players)
     return FlagsOut(flags=[f for f in measures if f.kind in HELD])
-
-
-READS = (Feature.habits, Feature.economy, Feature.objectives, Feature.players)
-
-
-# Composed at request time from the stored whole-window answers: nothing is counted anew. None when
-# the team has no games in the window.
-def from_answers(read: Callable[[Feature], object]) -> FlagsOut | None:
-    habits, economy, objectives, players = (read(f) for f in READS)
-    if habits is None or players is None:
-        return None
-    return gather(
-        measure_lines(
-            HabitsOut.model_validate(habits),
-            None if economy is None else EconomyOut.model_validate(economy),
-            None if objectives is None else ObjectivesOut.model_validate(objectives),
-            PlayersOut.model_validate(players),
-        )
-    )

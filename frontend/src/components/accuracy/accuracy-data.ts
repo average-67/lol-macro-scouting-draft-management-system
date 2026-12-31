@@ -3,7 +3,6 @@ import type { AccuracyRow } from '@/lib/stats/shapes'
 
 export type CallRow = AccuracyRow
 
-/** What a test counted, after its number. */
 export const unitOf = (r: CallRow, on?: string) => on ?? r.sample_unit ?? 'tries'
 
 export const shown = (r: AccuracyRow) => r.result !== 'too_few_games'
@@ -56,7 +55,6 @@ export function verdictOf(r: AccuracyRow): { text: string; good: boolean } {
   return { text, good: false }
 }
 
-/** The calls of a tab, the ones that beat the guess first. */
 export const callsOf = (rows: AccuracyRow[]) =>
   rows.toSorted((a, b) => Number(b.better) - Number(a.better))
 

@@ -4,14 +4,12 @@ import { PlayerName } from '@/components/shared/names'
 import { gamesLine, tip } from '@/lib/stats/tip'
 import { cn } from '@/lib/utils'
 
-/** The comfort champions that stay open; the others of the pool are dimmed. */
 function openSet(p: Pick<EmptyPool, 'champions'>) {
   return new Set(p.champions)
 }
 
 type EmptyPoolRowProps = { p: EmptyPool; of?: string }
 
-/** One player: the comfort pool as icons (open ones lit, the rest dimmed) and how many are open. */
 export function EmptyPoolRow({ p, of }: EmptyPoolRowProps) {
   const open = openSet(p)
   const names = p.pool.length > 0 ? p.pool.map((c) => c.champion) : p.champions

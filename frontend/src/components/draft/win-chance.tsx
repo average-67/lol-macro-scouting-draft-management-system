@@ -1,5 +1,5 @@
 import type { Board } from '@/api/generated'
-import { Ring } from '@/components/shared/plots'
+import { Ring } from '@/components/shared/ring'
 import { GapChart, type GapStep } from '@/components/shared/gap-chart'
 import { Note } from '@/components/shared/layout'
 import type { Side } from '@/lib/draft/series'
@@ -7,14 +7,12 @@ import { pointsLine, tip } from '@/lib/stats/tip'
 import { signedText } from '@/lib/text/units'
 import { FILL } from './sides'
 
-/** The estimate is ours for the side we are on, so theirs is the rest. */
 export function winOf(win: Board['win'], side: Side): Record<Side, number> | undefined {
   if (!win) return undefined
   const blue = side === 'blue' ? win.blue : 100 - win.red
   return { blue, red: 100 - blue }
 }
 
-/** The chance of both sides as one line along the top of the room. */
 export function WinLine({ win }: { win?: Record<Side, number> }) {
   return (
     <div aria-hidden className="flex h-1.5 gap-1">

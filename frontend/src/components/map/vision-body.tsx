@@ -29,7 +29,7 @@ import { unitCount } from '@/lib/text/units'
 
 const perGame = (n: number, games: number) => (n / Math.max(games, 1)).toFixed(1)
 
-const CLEAR = 8 // points from the league that say something
+const CLEAR = 8
 
 type AreaHeroProps = {
   rows: AreaRow[]
@@ -40,7 +40,6 @@ type AreaHeroProps = {
   grid: number
 }
 
-/** The area that holds most of them, on the map. */
 function AreaHero({ rows, noun, games, leagueGames, points, grid }: AreaHeroProps) {
   const byCount = rows
     .filter((r) => !isSmall(r.rate))

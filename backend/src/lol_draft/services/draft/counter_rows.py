@@ -5,57 +5,52 @@ from typing import TYPE_CHECKING, Any
 from lol_draft.core.draft import DRAFT_LEAGUE_GAMES, ROLES, bucket_counts, comfort_pools
 from lol_draft.core.evidence import Evidence
 from lol_draft.core.rating import READY, rated, with_fives
-from lol_draft.dao.build_reads.drafts import Seen, seen
+from lol_draft.dao.reads.drafts import Seen, seen
 from lol_draft.schemas.enums import CheckKey
 from lol_draft.schemas.evaluation import TestNote
 from lol_draft.services.draft.counts import Counts
 from lol_draft.services.draft.lanes import CHAMPION_K
 from lol_draft.services.draft.replies import reply_rows
-from lol_draft.services.rows import latest_home
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable
+    from collections.abc import Collection, Iterable
     from datetime import datetime
 
-    from sqlalchemy import Connection
-
     from lol_draft.core.tally import Tallies, Tally, TallyKey
+    from lol_draft.dao.store import Store
 
 type Rows = dict[str, list[dict[str, Any]]]
 
 TEAM_DRAFT = ("team", "kind", "phase", "role", "champion", "k", "games")
 TALLY = ("kind", "key", "slot", "champion", "slow", "shut", "fast", "fast_shut", "games")
-OF_TEAMS = {"picks", "bans", "against", "side", "turn"}  # the tallies of one team
-MIN_COUNT = 2  # statistical: a counter over one game is not a pattern
+OF_TEAMS = {"picks", "bans", "against", "side", "turn"}
+MIN_COUNT = 2
 
 
-# Walk-forward: only games before `as_of` (all games when None).
 def draft_rows(
-    conn: Connection,
-    slugs: dict[str, str],
+    store: Store,
+    teams: Collection[str],
     as_of: datetime | None = None,
     win_draft: TestNote | None = None,
 ) -> Rows:
-    t = seen(conn, as_of)
+    t = seen(store, as_of)
     counts = Counts.of(t)
-    out = counter_rows(counts, slugs, _names(t))
-    out["draft_tally"] = tally_rows(counts.tallies(), slugs, _names(t))
+    out = counter_rows(counts, teams, _names(t))
+    out["draft_tally"] = tally_rows(counts.tallies(), teams, _names(t))
     out["draft_meta"] += patch_rows(t, counts.games())
-    out |= team_rows(t, slugs)
+    out |= team_rows(t, teams)
     out |= lane_rows(t)
-    out["pick_reply"] = reply_rows(t, slugs)
-    out |= rating_rows(t, slugs, win_draft)
+    out["pick_reply"] = reply_rows(t, teams)
+    out |= rating_rows(t, teams, win_draft)
     return out
 
 
-# player ID -> his latest name
 def _names(t: Seen) -> dict[str, str]:
     return {p["player"]: p["name"] for p in t.players}
 
 
-# `season`: the season whose meetings of two teams are counted (default: the last game's)
 def counter_rows(
-    c: Counts, teams: dict[str, str], handles: dict[str, str], season: int | None = None
+    c: Counts, teams: Collection[str], handles: dict[str, str], season: int | None = None
 ) -> Rows:
     season = c.season if season is None else season
     meta = [("pick", r, ch, k) for r, cs in c.role_meta().items() for ch, k in cs.items()]
@@ -74,22 +69,21 @@ def counter_rows(
     for team, games in c.team_picks.items():
         if len(games) < MIN_COUNT or team not in teams:
             continue
-        key = teams[team]
         picks = Counter((ph, ch, r) for g in games for ch, ph, r in g)
         out["team_draft"] += [
-            dict(zip(TEAM_DRAFT, (key, "pick", ph, r, ch, k, len(games)), strict=True))
+            dict(zip(TEAM_DRAFT, (team, "pick", ph, r, ch, k, len(games)), strict=True))
             for (ph, ch, r), k in picks.items()
         ]
         done = c.team_bans.get(team, ())
         bans = Counter((ph, ch) for g in done for ch, ph in g)
         out["team_draft"] += [
-            dict(zip(TEAM_DRAFT, (key, "ban", ph, None, ch, k, len(done)), strict=True))
+            dict(zip(TEAM_DRAFT, (team, "ban", ph, None, ch, k, len(done)), strict=True))
             for (ph, ch), k in bans.items()
         ]
         against = c.against.get(team, ())
         shot = Counter((ph, ch) for g in against for ch, ph in g)
         out["team_draft"] += [
-            dict(zip(TEAM_DRAFT, (key, "against", ph, None, ch, k, len(against)), strict=True))
+            dict(zip(TEAM_DRAFT, (team, "against", ph, None, ch, k, len(against)), strict=True))
             for (ph, ch), k in shot.items()
         ]
         slots = Counter((at, r) for g in c.role_slots.get(team, ()) for at, r in g)
@@ -97,7 +91,7 @@ def counter_rows(
         for (at, _), k in slots.items():
             games_at[at] += k
         out["role_slots"] += [
-            {"team": key, "seq": at, "role": r, "k": k}
+            {"team": team, "seq": at, "role": r, "k": k}
             for (at, r), k in slots.items()
             if games_at[at] >= MIN_COUNT
         ]
@@ -106,8 +100,8 @@ def counter_rows(
             held = Counter((ph, ch) for g in games for ch, ph in g)
             out["team_versus"] += [
                 {
-                    "team": teams[team],
-                    "opponent": teams[opponent],
+                    "team": team,
+                    "opponent": opponent,
                     "phase": ph,
                     "champion": ch,
                     "k": k,
@@ -132,21 +126,21 @@ def counter_rows(
     return out
 
 
-# of two players with one name, the one of more games is kept
 def tally_rows(
-    tallies: Tallies, teams: dict[str, str], names: dict[str, str]
+    tallies: Tallies, teams: Collection[str], names: dict[str, str]
 ) -> list[dict[str, Any]]:
     kept: dict[TallyKey, Tally] = {}
     for (kind, key, slot), tally in tallies.held.items():
-        known = names if kind == "own" else teams if kind in OF_TEAMS else None
-        name = key if known is None else known.get(key)
+        if kind in OF_TEAMS and key not in teams:
+            continue
+        name = names.get(key) if kind == "own" else key
         if name is None:
             continue
         at = (kind, name, slot)
         if at not in kept or tally.at > kept[at].at:
             kept[at] = tally
     rows: list[tuple] = [
-        ("home", teams[team], 0, league, 0.0, 0.0, 0.0, 0.0, 0)
+        ("home", team, 0, league, 0.0, 0.0, 0.0, 0.0, 0)
         for team, league in tallies.home.items()
         if team in teams
     ]
@@ -163,7 +157,6 @@ def _pool(c: Counts, handles: dict[str, str]) -> list[dict[str, Any]]:
     pool: dict[str, tuple[int, dict[str, list[int]]]] = {}
     for player, history in c.player.items():
         handle = handles.get(player)
-        # shortcut: two players with one handle keep the longer history; rare, per-handle
         if handle is None or len(history) < MIN_COUNT or len(history) <= pool.get(handle, (0,))[0]:
             continue
         counts = {}
@@ -199,22 +192,24 @@ def patch_rows(t: Seen, games: int) -> list[dict[str, Any]]:
     ]
 
 
-def team_rows(t: Seen, slugs: dict[str, str]) -> Rows:
+def team_rows(t: Seen, teams: Collection[str]) -> Rows:
     out: Rows = {"lineups": [], "team_champions": []}
     names = _names(t)
-    for team, key in slugs.items():
-        lineup = _lineup(t, team, names)
+    players: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for p in t.players:
+        players[p["team"]].append(p)
+    for team in teams:
+        lineup = _lineup(players[team], names)
         if not lineup:
             continue
-        out["lineups"] += [{"team": key, "role": r, "player": p} for r, p in lineup.items()]
+        out["lineups"] += [{"team": team, "role": r, "player": p} for r, p in lineup.items()]
         current = set(lineup.values())
         sets = {
-            "seen_split": {"": sorted(_seen_split(t, team))},
             "played": {"": sorted(_played(t, current))},
             "comfort": _comfort(t, current),
         }
         out["team_champions"] += [
-            {"team": key, "kind": kind, "player": p, "champion": ch}
+            {"team": team, "kind": kind, "player": p, "champion": ch}
             for kind, by in sets.items()
             for p, champion_names in by.items()
             for ch in champion_names
@@ -226,32 +221,15 @@ def team_rows(t: Seen, slugs: dict[str, str]) -> Rows:
     return out
 
 
-# 11 R1: a player latest in two roles keeps the role of their latest game; exclude placeholders.
-def _lineup(t: Seen, team: str, names: dict[str, str]) -> dict[str, str]:
-    latest: dict[str, str] = {}  # role -> player, the latest game last
-    for p in t.players:
-        if p["team"] == team and not p["placeholder"] and p["role"] is not None:
+def _lineup(players: list[dict[str, Any]], names: dict[str, str]) -> dict[str, str]:
+    latest: dict[str, str] = {}
+    for p in players:
+        if p["role"] is not None:
             latest.pop(p["role"], None)
             latest[p["role"]] = p["player"]
     roles = {player: role for role, player in latest.items()}
-    players = {role: player for player, role in roles.items()}
-    return {r: names[players[r]] for r in ROLES if r in players}
-
-
-def _plays(g: dict[str, Any], team: str) -> bool:
-    return team in {g["blue"], g["red"]}
-
-
-# 18-A A5: picks unseen in either team's latest league split are "new this split".
-def _seen_split(t: Seen, team: str) -> set[str]:
-    mine = [g for g in t.games if _plays(g, team)]
-    if not mine:
-        return set()
-    last = latest_home(mine)
-    games = {
-        g["game"] for g in t.games if (g["league"], g["split"]) == (last["league"], last["split"])
-    }
-    return {a["champion"] for a in t.draft if a["game"] in games and a["champion"] is not None}
+    seats = {role: player for player, role in roles.items()}
+    return {r: names[seats[r]] for r in ROLES if r in seats}
 
 
 def _comfort(t: Seen, names: set[str]) -> dict[str, list[str]]:
@@ -263,7 +241,6 @@ def _played(t: Seen, names: set[str]) -> set[str]:
     return {p["champion"] for p in t.players if p["name"] in names and p["champion"] is not None}
 
 
-# each champion's most common role (first seen on ties) and most played role (ties by role name)
 def _champion_roles(t: Seen) -> dict[str, tuple[str, str]]:
     counts: dict[str, Counter[str]] = {}
     for p in t.players:
@@ -274,23 +251,18 @@ def _champion_roles(t: Seen) -> dict[str, tuple[str, str]]:
     }
 
 
-# each lane meeting from both sides; strength only from the published pairs (2+ meetings): over
-# every pair it would give back the sum of the dropped one-meeting pairs
 def lane_rows(t: Seen) -> Rows:
     book = LaneBook()
     book.add(t.players)
     return book.rows()
 
 
-# the lane meetings of the games added so far: the walk-forward test adds each game as it is
-# played instead of reading every earlier game again
 class LaneBook:
     def __init__(self) -> None:
         self.met: dict[tuple[str, str, str], list[float]] = defaultdict(list)
 
-    # the players of whole games
     def add(self, players: Iterable[dict[str, Any]]) -> None:
-        lanes: dict[tuple[str, str], list[dict[str, Any]]] = defaultdict(list)
+        lanes: dict[tuple[int, str], list[dict[str, Any]]] = defaultdict(list)
         for p in players:
             if p["role"] is not None and p["gold_15"] is not None and p["champion"] is not None:
                 lanes[p["game"], p["role"]].append(p)
@@ -333,10 +305,7 @@ class LaneBook:
         return {"lane_pairs": pairs, "lane_strength": strength}
 
 
-# each team's rating after the latest game and the fitted scale and side, as the matchup and the
-# board serve them; a team under READY games has none (a rating of a few games is not read)
-# and the champions' wins and games, with the win_draft test's weight, games and gain
-def rating_rows(t: Seen, slugs: dict[str, str], win_draft: TestNote | None = None) -> Rows:
+def rating_rows(t: Seen, teams: Collection[str], win_draft: TestNote | None = None) -> Rows:
     played = [
         g
         for g in t.games
@@ -357,9 +326,9 @@ def rating_rows(t: Seen, slugs: dict[str, str], win_draft: TestNote | None = Non
             {"champion": c, "games": n, "wins": w} for c, (w, n) in sorted(record.items())
         ],
         "team_rating": [
-            {"team": slugs[team], "rating": now.strength(team), "games": n, "wins": now.wins[team]}
+            {"team": team, "rating": now.strength(team), "games": n, "wins": now.wins[team]}
             for team, n in sorted(now.games.items())
-            if team in slugs and n >= READY
+            if team in teams and n >= READY
         ],
         "rating_fit": [
             {

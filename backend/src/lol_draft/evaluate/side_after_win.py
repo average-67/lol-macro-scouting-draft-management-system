@@ -1,9 +1,3 @@
-# Does a team's red-side rate in the games after a win repeat? Walk-forward over each team's
-# consecutive events: the team's rate in such games in its previous event, shrunk toward the
-# league's rate there (other teams, same event) with `k` pseudo-games, against the league's rate
-# alone, scored by Brier on the same games of its next event. `k` is chosen on the seasons before
-# the latest, the latest season scores it with whole series resampled.
-
 import logging
 from collections import defaultdict
 from itertools import pairwise
@@ -12,7 +6,7 @@ from typing import TYPE_CHECKING
 from lol_draft.core.evidence import Evidence
 from lol_draft.core.stats import shrink_mean
 from lol_draft.core.windows import ALL
-from lol_draft.dao.build_reads.results import results
+from lol_draft.dao.reads.results import results
 from lol_draft.evaluate.bootstrap import cluster_gain
 from lol_draft.evaluate.notes import evidence_of
 from lol_draft.schemas.enums import CheckKey, TestStatistic
@@ -22,19 +16,19 @@ from lol_draft.services.rows import TeamGame, team_games
 if TYPE_CHECKING:
     from datetime import datetime
 
-    from sqlalchemy import Engine
+    from lol_draft.dao.store import Store
 
 log = logging.getLogger("lol_draft")
 
-SIDE_K = 20  # pseudo-games of the league's rate; chosen on the seasons before the latest
-MIN_SEASONS = 2  # one to choose k on, one to score it
+SIDE_K = 20
+MIN_SEASONS = 2
 GRID = (0, 2, 5, 10, 20, 50, 100)
-type Cells = dict[str, list[float]]  # series -> [baseline loss, games, rule loss, games]
+type Cells = dict[int, list[float]]
 
 
 def team_events(rows: list[TeamGame]) -> dict[str, list[str]]:
     seen: dict[str, dict[str, None]] = defaultdict(dict)
-    for r in rows:  # rows are in start order
+    for r in rows:
         seen[r.team].setdefault(r.event)
     return {team: list(events) for team, events in seen.items()}
 
@@ -75,10 +69,9 @@ def _gain(cells: Cells) -> float:
     return sum(c[0] - c[2] for c in cells.values())
 
 
-def after_win_red_test(build: Engine) -> TestNote:
-    with build.connect() as conn:
-        rows = team_games(conn, ALL)
-        starts = {g["game"]: g["started_at"] for g in results(conn)}
+def after_win_red_test(store: Store) -> TestNote:
+    rows = team_games(store, ALL)
+    starts = {g["game"]: g["started_at"] for g in results(store)}
     rows = [r for r in rows if r.game in starts]
     seasons = sorted({r.season for r in rows if r.season is not None})
     if len(seasons) < MIN_SEASONS:

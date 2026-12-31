@@ -1,24 +1,19 @@
-# The test of the draft's part in the win chance: one term is added to the rating's chance, the gap
-# of the two drafts' champions, each a shrunk win rate from the games before. Its weight is fitted
-# on the starter games of the seasons before the latest and scored on the latest, so the window is
-# held out.
-
 from collections import defaultdict
 from itertools import groupby
 from typing import TYPE_CHECKING
 
 from lol_draft.core.draft_strength import draft_chance, draft_strength
 from lol_draft.core.evidence import Evidence
-from lol_draft.core.rating import FIT_SOURCE, Called, walk
-from lol_draft.dao.build_reads.drafts import picks
-from lol_draft.dao.build_reads.results import results
+from lol_draft.core.rating import Called, walk
+from lol_draft.dao.reads.drafts import picks
+from lol_draft.dao.reads.results import results
 from lol_draft.evaluate.bootstrap import cluster_bootstrap
 from lol_draft.evaluate.notes import evidence_of
 from lol_draft.schemas.enums import CheckKey, TestStatistic
 from lol_draft.schemas.evaluation import TestNote
 
 if TYPE_CHECKING:
-    from sqlalchemy import Engine
+    from lol_draft.dao.store import Store
 
 NEWTON = 8
 
@@ -55,16 +50,15 @@ def _weight(fitted: list[tuple[Called, float]]) -> float:
     return weight
 
 
-def win_draft_test(build: Engine) -> TestNote:
-    with build.connect() as conn:
-        seen = _draft_gaps(results(conn), picks(conn))
+def win_draft_test(store: Store) -> TestNote:
+    seen = _draft_gaps(results(store), picks(store))
     latest = max((c.season for c, _ in seen if c.season), default=None)
-    fitted = [(c, d) for c, d in seen if c.season != latest and c.source == FIT_SOURCE]
+    fitted = [(c, d) for c, d in seen if c.season != latest and c.detail]
     scored = [(c, d) for c, d in seen if c.season == latest]
     if not fitted or not scored:
         return TestNote(key=CheckKey.win_draft, evidence=Evidence.untested)
     weight = _weight(fitted)
-    by_series: dict[str, list[float]] = defaultdict(lambda: [0.0, 0])
+    by_series: dict[int, list[float]] = defaultdict(lambda: [0.0, 0])
     before = after = 0.0
     for c, d in scored:
         p = draft_chance(c.p_blue, weight, d)

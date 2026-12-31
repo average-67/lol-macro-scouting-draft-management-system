@@ -9,7 +9,7 @@ import { clock } from '@/lib/text/format'
 import { unitCount } from '@/lib/text/units'
 import { FIRST } from './objective-data'
 
-const THRESHOLD = 10 // points from the league that say something
+const THRESHOLD = 10
 
 type First = {
   name: string
@@ -40,7 +40,6 @@ function takeTip(f: First) {
   )
 }
 
-/** Every first of the game, the widest gap to the league first. */
 export const firstsOf = (o: ObjectivesOut): First[] =>
   [
     { name: FIRST.tower, mark: 'turret' as const, side: o.first_turret, ...o.first_turret },
@@ -54,7 +53,6 @@ export const firstsOf = (o: ObjectivesOut): First[] =>
     (a, b) => Number(compared(b)) - Number(compared(a)) || Math.abs(gapOf(b)) - Math.abs(gapOf(a)),
   )
 
-/** The mark of an objective, large, over the map. */
 const OnMap = ({ mark, size }: { mark: GlyphName; size?: string }) => (
   <>
     <img src={MAP_IMAGE} alt="" className="absolute inset-0 size-full object-cover opacity-35" />

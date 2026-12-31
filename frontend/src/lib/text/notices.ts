@@ -17,7 +17,7 @@ export const CONTACTS = [
   { name: 'Vladyslav Chelyk', email: 'vlad.texus.chelik@gmail.com' },
 ]
 
-export const dataCut = (cut: HealthOut) =>
+export const dataCut = (cut: Pick<HealthOut, 'status' | 'data_cut' | 'played' | 'teams'>) =>
   cut.status === 'ok'
     ? `Data up to ${cut.data_cut.replace(' - ', ' ')}: ${cut.played.toLocaleString('en-US')} games, ${cut.teams.toLocaleString('en-US')} teams.`
     : 'No data loaded.'

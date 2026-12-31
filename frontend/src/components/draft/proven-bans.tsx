@@ -1,11 +1,10 @@
 import type { ProvenBans as Proven } from '@/api/generated'
 import { Holds } from '@/components/shared/holds'
 import { Block } from '@/components/shared/layout'
-import { Ring } from '@/components/shared/plots'
+import { Ring } from '@/components/shared/ring'
 
 type ProvenBansProps = { p: Proven }
 
-/** How much of their bans they spend on what the other lineup plays most, beside the league. */
 export const ProvenBans = ({ p }: ProvenBansProps) =>
   p.team.total > 0 && (
     <Block

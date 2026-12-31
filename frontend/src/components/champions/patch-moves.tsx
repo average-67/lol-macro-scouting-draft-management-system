@@ -8,7 +8,6 @@ import { usePageSearch } from '@/hooks/use-teams'
 import { ok } from '@/lib/query/api'
 import { patchMoves } from '@/lib/stats/patch-moves'
 
-/** What they pick more or less than on the patch before. */
 export function PatchMoves({ team }: { team: string }) {
   const { window } = usePageSearch()
   const { pick } = usePick()

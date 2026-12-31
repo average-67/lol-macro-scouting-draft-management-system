@@ -11,7 +11,6 @@ import { PlayerName, TeamName } from '@/components/shared/names'
 import { greyClass } from '@/lib/stats/count'
 import { poolTables } from '@/lib/draft/series'
 
-/** Open comfort picks per player at the start of each game of the series, from the ledger. */
 export function SeriesPools({ l, name }: { l: Ledger; name: (s: string) => string }) {
   const tables = poolTables(l.pool_by_game)
   if (tables.length === 0) return null

@@ -1,9 +1,3 @@
-# Do opponents ban a team's most played picks more than the league does? Walk-forward over every
-# game 1 of a series: the team's top three picks of its last 30 games (3 picks or more, 8+ games
-# of history) against the same champion's ban rate over the league's last 150 games. Scored on
-# the latest season with whole series resampled; nothing is tuned (the counts are the rule's).
-# It failed on the 6 main leagues (-13.1 points), so the list is served as a record: history.
-
 from collections import Counter, deque
 from typing import TYPE_CHECKING
 
@@ -23,9 +17,9 @@ from lol_draft.schemas.evaluation import TestNote
 from lol_draft.services.rows import TeamGame, team_games
 
 if TYPE_CHECKING:
-    from sqlalchemy import Engine
+    from lol_draft.dao.store import Store
 
-type Cells = dict[str, list[float]]  # series -> [banned, lists, league rate summed, lists]
+type Cells = dict[int, list[float]]
 
 
 def protect_cells(rows: list[TeamGame]) -> dict[int, Cells]:
@@ -48,7 +42,7 @@ def protect_cells(rows: list[TeamGame]) -> dict[int, Cells]:
                 cell[1] += 1
                 cell[2] += recent[c] / sides_seen
                 cell[3] += 1
-        games: dict[str, list[TeamGame]] = {}
+        games: dict[int, list[TeamGame]] = {}
         for r in together:
             history.setdefault(r.team, []).append(r)
             games.setdefault(r.game, []).append(r)
@@ -56,9 +50,8 @@ def protect_cells(rows: list[TeamGame]) -> dict[int, Cells]:
     return out
 
 
-def protect_test(build: Engine) -> TestNote:
-    with build.connect() as conn:
-        rows = team_games(conn, ALL)
+def protect_test(store: Store) -> TestNote:
+    rows = team_games(store, ALL)
     cells = protect_cells(rows)
     if not cells:
         return TestNote(key=CheckKey.protect, evidence=Evidence.untested)

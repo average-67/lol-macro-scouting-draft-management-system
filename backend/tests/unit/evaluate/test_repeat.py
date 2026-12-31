@@ -13,7 +13,6 @@ from lol_draft.evaluate.repeat import (
 )
 from lol_draft.schemas.enums import CheckKey, Unit
 
-# a gate keeps the league's own wobble (one team pulls the mean) from reading as a claim
 DRAGON = Claim(
     "dragon_share",
     "test",
@@ -32,7 +31,7 @@ def _rows(team: str, early: float, late: float, n: int = GAMES, league: str = "L
             "series": f"{team}-s{i // 2}",
             "started_at": i,
             "league": league,
-            "split": "S",
+            "event": "S",
             "side": "blue" if i % 2 else "red",
             "win": i % 2 == 0,
             "dragon_share": early if i < n // 2 else late,
@@ -95,7 +94,7 @@ def test_the_baseline_leaves_out_every_entity_of_the_flagged_team() -> None:
         "points of share",
         lambda r: number(r, "dragon_share"),
         lines("dragon_share", 0, gate=0.1),
-        entity=lambda r: (r["team"], r["started_at"] % 2),  # two entities per team
+        entity=lambda r: (r["team"], r["started_at"] % 2),
     )
     league = [r for t in range(12) for r in _rows(f"t{t}", 0.5, 0.5, n=4 * MIN_EARLIER)]
     out = repeat_rows(league + _rows("star", 0.9, 0.9, n=4 * MIN_EARLIER), by_player)
@@ -105,9 +104,20 @@ def test_the_baseline_leaves_out_every_entity_of_the_flagged_team() -> None:
 
 def _outer(games: int, span: tuple[float, float] | None) -> RepeatRow:
     return RepeatRow(
-        "outer_plates", "says", "plates per game", (3, 20), "teams", games, 40, 0.1, span,
-        0.1, span, 1.0, Unit.teamgames,
-    )  # fmt: skip
+        "outer_plates",
+        "says",
+        "plates per game",
+        (3, 20),
+        "teams",
+        games,
+        40,
+        0.1,
+        span,
+        0.1,
+        span,
+        1.0,
+        Unit.teamgames,
+    )
 
 
 def test_a_served_claim_repeats_only_when_the_adjusted_interval_is_above_zero() -> None:
@@ -128,17 +138,28 @@ def test_a_served_claim_repeats_only_when_the_adjusted_interval_is_above_zero() 
 
 
 def test_the_proven_ban_share_of_a_team_game_is_none_without_bans() -> None:
-    proven = {("g", "t"): (1, 4)}
-    assert _share_of_bans(proven, {"game": "g", "team": "t"}) == 0.25
-    assert _share_of_bans(proven, {"game": "g", "team": "u"}) is None
+    proven = {(1, "t"): (1, 4)}
+    assert _share_of_bans(proven, {"game": 1, "team": "t"}) == 0.25
+    assert _share_of_bans(proven, {"game": 1, "team": "u"}) is None
 
 
 def test_the_control_ward_purchase_claim_that_repeats_is_a_tendency() -> None:
     def wards(span: tuple[float, float]) -> RepeatRow:
         return RepeatRow(
-            "control_wards", "says", "share", (3, 20), "teams", 500, 40, 0.1, span,
-            0.1, span, 1.0, Unit.teamgames,
-        )  # fmt: skip
+            "control_wards",
+            "says",
+            "share",
+            (3, 20),
+            "teams",
+            500,
+            40,
+            0.1,
+            span,
+            0.1,
+            span,
+            1.0,
+            Unit.teamgames,
+        )
 
     [held] = served_tests([wards((0.05, 0.2))])
     [crossing] = served_tests([wards((-0.02, 0.2))])

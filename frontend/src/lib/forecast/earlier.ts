@@ -2,12 +2,10 @@ import type { HistoryGame, HistorySeries } from '@/api/generated'
 import { firstPicks } from '@/lib/draft/first-picks'
 import type { DraftTurn } from '@/lib/draft/turns'
 
-/** Their latest games before a step: enough to show a habit, few enough to be the same team. */
 const LATEST = 20
 
 const DID = { ban: ['had banned', 'bans'], pick: ['had picked', 'picks'] } as const
 
-/** What their games before a step show for the champion it took, beside the one we named. `matches` is /history, newest first. */
 export function earlier(
   matches: HistorySeries[],
   key: string,

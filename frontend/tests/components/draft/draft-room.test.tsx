@@ -28,7 +28,6 @@ const sides = {
   onThem: vi.fn(),
 }
 
-/** A game after `n` steps in which every ban was left out. */
 function played(n: number, picks: Record<number, string> = {}): Game {
   const g = newGame('us', 'them')
   const actions = Array.from({ length: n }, (_, i): ActionIn => ({
@@ -108,7 +107,6 @@ it('after step 20 it shows who meets whom and asks who won', () => {
   expect(screen.queryByRole('searchbox')).toBeNull()
 })
 
-/** What the server says about step 2, the first one of the other team. */
 const board = (...names: string[]) => ({
   board: {
     state: { next: { step: 2 }, game_number: 1, locked: [] },

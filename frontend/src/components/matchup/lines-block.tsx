@@ -64,7 +64,7 @@ const InPool = ({ line, of }: InPoolProps) => (
         <span>Likeliest instead:</span>
         <span className="flex gap-1">
           {line.instead.map((c) => (
-            <ChampionPicture key={c} name={c} of={of} size={22} />
+            <ChampionPicture key={c} name={c} of={of} size={24} />
           ))}
         </span>
         <Holds kind="instead_in_list" />
@@ -78,11 +78,9 @@ type LinesBlockProps = {
   names: Slugs
   window: string
   gone: string[]
-  /** protect: what they ban against the team; target: what the team bans against them */
   side: 'protect' | 'target'
 }
 
-/** The most frequent bans of one team against the other: a record, no Holds badge. */
 export function LinesBlock({ slugs, names, window, gone, side }: LinesBlockProps) {
   const q = useLines(slugs.team, {
     opponent: slugs.opponent,

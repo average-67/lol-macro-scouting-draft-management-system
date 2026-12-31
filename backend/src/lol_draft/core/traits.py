@@ -1,6 +1,3 @@
-# What a player trait measures, one function per trait over the player's game row and, for a lead,
-# the lane opponent's row. The same code serves the answers and `lol-draft evaluate`.
-
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
@@ -11,7 +8,7 @@ from lol_draft.schemas.enums import TraitKey
 type Row = dict[str, Any]
 type Measure = Callable[[Row, Row | None], float | None]
 
-MIN_GAMES = 8  # games of a player in an event for the repeat test (the thin mark)
+MIN_GAMES = 8
 
 
 @dataclass(frozen=True, slots=True)

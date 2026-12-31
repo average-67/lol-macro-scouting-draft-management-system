@@ -64,7 +64,6 @@ export const WhyShort = ({ w, teams }: WhyShortProps) =>
 
 type WhyTextProps = { w: Why; teams?: Teams; end?: string }
 
-/** Each reason code in words, with its count. */
 export const WhyText = ({ w, teams, end }: WhyTextProps) => (
   <>
     {reason(
@@ -76,6 +75,5 @@ export const WhyText = ({ w, teams, end }: WhyTextProps) => (
   </>
 )
 
-/** Every reason for a suggested champion, for its tooltip. */
 export const whyTip = (o: Pick<Option, 'champion' | 'why'>) =>
   tip(o.champion, ...o.why.map((w) => `${reason(w)}${w.rate ? ` ${gamesLine(w.rate)}` : ''}`))

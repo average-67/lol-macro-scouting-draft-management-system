@@ -76,7 +76,6 @@ function Maps() {
   const q = useMaps(team, kind, { window, phase })
   const m = ok(q.data)
   const { info, when } = useAnswered({ kind, phase }, q.isPlaceholderData)
-  // the default window is already all games, so the button only shows for a narrower one
   const widen =
     (window ?? 'all') === 'all'
       ? []

@@ -13,14 +13,13 @@ export type Sides = {
   name: (slug: string) => string
   onUs: (slug: string) => void
   onThem: (slug: string) => void
-  /** they take their steps from our lists */
   auto?: boolean
   onAuto?: (auto: boolean) => void
 }
 
 type TeamFieldsProps = { sides: Sides; locked?: boolean }
 
-export function TeamFields({ sides, locked }: TeamFieldsProps) {
+function TeamFields({ sides, locked }: TeamFieldsProps) {
   const { us, them, teams } = sides
   const options = (other: string) =>
     teams.filter((t) => t.slug !== other).map((t) => ({ value: t.slug, label: t.name }))
@@ -60,7 +59,6 @@ function LockNote({ s }: { s: Series }) {
   )
 }
 
-/** Who plays, how many games, who is on blue and who picks first: one button that says it, and opens it. */
 export function SeriesSetup({ s, sides }: { s: Series; sides: Sides }) {
   const { us, them, name } = sides
   const teams = [us, them].map((t) => [t, name(t)] as const)

@@ -109,7 +109,6 @@ function Pool({ player, list, elsewhere }: PoolProps) {
 
 type PlayerProps = { p: Player }
 
-/** The player picked, on the champion they play most: what they are known for, and how that champion goes. */
 export function PlayerHero({ p, main }: PlayerProps & { main?: PoolChampion }) {
   const links = useLinks()
   const known = knownFor(p)
@@ -185,7 +184,6 @@ export function PlayerHero({ p, main }: PlayerProps & { main?: PoolChampion }) {
   )
 }
 
-/** Another champion of theirs; it opens the page of that champion. */
 export function AlsoPlays({ c }: { c: PoolChampion }) {
   const links = useLinks()
   const won = numberOf(c.won, 'games won')

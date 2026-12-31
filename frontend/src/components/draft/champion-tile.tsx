@@ -6,12 +6,10 @@ type ChampionTileProps = ComponentProps<'button'> & {
   name: string
   icon?: string
   chosen: boolean
-  /** why it cannot be taken */
   gone?: string
   note?: ReactNode
 }
 
-/** A champion to choose: the picture with its name under it, everywhere in the room the same. */
 export function ChampionTile({ name, icon, chosen, gone, note, ...button }: ChampionTileProps) {
   return (
     <button

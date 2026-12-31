@@ -9,27 +9,20 @@ import type {
   SheetOut,
 } from '@/api/generated'
 import type { BlockRow } from '@/lib/report/csv'
-import { solid, rankOf, xOfN } from '@/lib/stats/shapes'
+import { solid, rankOf } from '@/lib/stats/shapes'
 import { flagLabel, flagMeasure, flagValue, heldFlags } from '@/lib/text/flags'
 import { capitalise } from '@/lib/text/format'
 import { signedText } from '@/lib/text/units'
 
-/**
- * The one place the planner reads the API. Blocks take `PlanData` only, so a change in the API's fields changes only this file.
- * Today it reads `/sheet`.
- */
-/** One line of a block. `key` is the tile key the editor keeps or drops; `champion` draws the icon. */
 export type Entry = {
   key: string
   name: string
   label?: string
   detail?: string
-  /** A measure in its own unit ("+320 gold on average"); its sample is `share`. */
   value?: string
   champion?: string
   banned?: boolean
   share?: Share
-  /** What the share counts, when not games. */
   unit?: string
 }
 export type PlanData = {
@@ -43,22 +36,17 @@ export type PlanData = {
   headToHead: Entry[]
   held: Entry[]
 }
-/** The answers beside `/sheet` the extra blocks read; each is absent while it loads or when it fails. */
 export type Extra = {
   state?: SeriesState
   objectives?: ObjectivesOut
   economy?: EconomyOut
   matchup?: MatchupOut
   flags?: FlagsOut
-  /** The accuracy rows: a flag is held up only when its row says so. */
   accuracy?: AccuracyRow[]
 }
 
 const asShare = (share: Share) => ({ share })
 const habit = (r: Share) => solid(r) && (100 * r.count) / r.total >= 20
-
-/** "12/20 games": every number with its sample. */
-export const shareText = xOfN
 
 type Counted = { champion: string; rate: Share }[]
 const cells = (rows: Counted, kind: string): Entry[] =>
@@ -173,7 +161,6 @@ function headToHeadEntries(m?: MatchupOut): Entry[] {
     .map((x) => ({ key: x.key, name: x.name, unit: x.unit, ...asShare(x.rate) }))
 }
 
-/** The calls that held up, one per player (Players lists every one) and each measure of the team, worded as on Start. */
 function heldEntries(
   f: FlagsOut | undefined,
   accuracy: AccuracyRow[] | undefined,
@@ -238,7 +225,6 @@ export function planData(
   }
 }
 
-/** Entries as spreadsheet rows, with the keys of their edited texts. */
 export const entryRows = (entries: Entry[]): BlockRow[] =>
   entries.map((e) => ({
     keys: [e.key],

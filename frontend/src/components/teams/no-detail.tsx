@@ -5,7 +5,6 @@ import { usePageSearch, useTeamList } from '@/hooks/use-teams'
 import { APP } from '@/lib/game/app'
 import { TABS, tabOf, teamTarget } from '@/lib/nav/nav'
 
-/** A page about the play inside a game, opened for a team with results only. */
 export function NoDetail({ team }: { team: string }) {
   const { name } = useTeamList()
   const { window, vs } = usePageSearch()

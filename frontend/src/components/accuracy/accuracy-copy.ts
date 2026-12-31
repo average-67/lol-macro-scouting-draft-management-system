@@ -1,6 +1,5 @@
 import type { AccuracyKind, HistoryKind } from '@/api/generated'
 
-/** One test in plain words: what was called, when it counts, on what, and the guess to beat. */
 export type Test = {
   name: string
   right: string
@@ -10,7 +9,6 @@ export type Test = {
   family?: 'player' | 'team'
 }
 
-/** The games behind the tests. Round numbers: the count of each test comes with its row. */
 export const GAMES = [
   {
     title: 'Results and drafts',
@@ -28,7 +26,6 @@ const SAME_RECORD = 'teams that win about as often'
 const TOP_LEAGUES = 'In the six top leagues alone it was about as good as the guess.'
 const RECENT_MIX = "the favourites of the league and of the team's last ten games"
 
-/** Tests that ask the same question of many numbers share one row. */
 export const FAMILIES: Record<NonNullable<Test['family']>, Test> = {
   player: {
     name: 'Player numbers',

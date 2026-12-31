@@ -2,41 +2,15 @@ import pytest
 
 from lol_draft.api.policy import RequestPolicy
 from lol_draft.core.errors import NotFound
-from lol_draft.core.rules import EXPORT_VERSION
-from lol_draft.dao import app_schema
-from lol_draft.dao.build_store import write
-from lol_draft.dao.catalog import Catalog
-from lol_draft.dao.engine import connect
 from lol_draft.schemas.enums import ErrorCode
+from support.catalog import StubCatalog
 
 
 @pytest.fixture(scope="module")
-def policy(tmp_path_factory: pytest.TempPathFactory) -> RequestPolicy:
-    out = tmp_path_factory.mktemp("alias") / "app.duckdb"
-    teams = [
-        {
-            "slug": "c9",
-            "name": "C9",
-            "season": 2026,
-            "events": [],
-            "played": 22,
-            "competition": "",
-            "all_games": 22,
-            "series": 9,
-            "series_won": 5,
-        }
-    ]
-    windows = [{"team": "c9", "window": w, "games": 22} for w in ("2026", "patches-16.17-16.17")]
-    aliases = [{"team": "c9", "alias": "2026~patches-16.17-16.17", "window": "patches-16.17-16.17"}]
-    manifest = [{"key": "version", "value": EXPORT_VERSION}]
-    tables = {
-        "catalog_teams": teams,
-        "catalog_windows": windows,
-        "window_aliases": aliases,
-        "manifest": manifest,
-    }
-    write(tables, out, app_schema.metadata)
-    return RequestPolicy(Catalog(connect(out, read_only=True)))
+def policy() -> RequestPolicy:
+    windows = {"c9": {"2026": 22, "patches-16.17-16.17": 22}}
+    also = {"patches-16.17-16.17": ["2026~patches-16.17-16.17"]}
+    return RequestPolicy(StubCatalog(windows, also=also))
 
 
 def test_an_alias_key_reads_the_answer_of_its_window(policy: RequestPolicy) -> None:

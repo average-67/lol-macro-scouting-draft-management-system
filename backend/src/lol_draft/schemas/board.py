@@ -30,7 +30,6 @@ class LaneMatch(Out):
     )
 
 
-# no patch or season cut: a patch-only league list added under 1 point in the 2026 test
 class CountsWindow(Out):
     """What the draft lists count: the latest league games and each player's and team's last."""
 
@@ -64,11 +63,6 @@ class Board(Out):
         default=None,
         description="Lists for the team acting next: our options when options.team is the "
         "series' first team, else the forecast of the other team. Null when no step is next.",
-    )
-    seen_this_split: list[str] = Field(
-        default=[],
-        description="Champions picked or banned in the two teams' current league splits, "
-        "sorted; any other champion is new this split (context, never an edge).",
     )
     lanes: list[LaneMatch] = Field(
         default=[],

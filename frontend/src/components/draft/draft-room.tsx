@@ -64,7 +64,6 @@ function Title({ game, no, seq, name }: TitleProps) {
 
 type DraftRoomProps = { s: Series; sides: Sides }
 
-/** The draft as it runs on stage: the players at the sides, the champions between them, one button to take one. */
 export function DraftRoom({ s, sides }: DraftRoomProps) {
   const { us, them, name, teams } = sides
   const list = useChampions(once)
@@ -83,7 +82,6 @@ export function DraftRoom({ s, sides }: DraftRoomProps) {
   const o = ready ? s.board?.options : undefined
   const known = (champion?: string | null) => champions.find((c) => c.name === champion)
   const inList = (champion?: string) => o?.options.find((x) => x.champion === champion)
-  /** Where the chosen champion would sit; before that, the seat of the first name in our list. */
   const seatFor = (champion?: string) =>
     team && kind === 'pick'
       ? openSeat(

@@ -9,7 +9,7 @@ from lol_draft.services.pools import proven_bans
 from lol_draft.services.rows import TeamGame, league_rows, team_games
 
 if TYPE_CHECKING:
-    from sqlalchemy import Connection
+    from lol_draft.dao.store import Store
 
 BUCKET_CHAMPIONS = 8
 
@@ -19,21 +19,21 @@ def _open(group: list[TeamGame], champion: str, number: int) -> Share:
     return Share(count=sum(r.present(champion) for r in chances), total=len(chances))
 
 
-def _proven(conn: Connection, rows: list[TeamGame]) -> Share:
-    found = proven_bans(conn)
+def _proven(store: Store, rows: list[TeamGame]) -> Share:
+    found = proven_bans(store)
     counted = [found[r.game, r.team] for r in rows if (r.game, r.team) in found]
     return Share(count=sum(x for x, _ in counted), total=sum(n for _, n in counted))
 
 
-def build(conn: Connection, team: str, window: str) -> Fearless:
-    rows = team_games(conn, window)
+def build(store: Store, team: str, window: str) -> Fearless:
+    rows = team_games(store, window)
     mine = [r for r in rows if r.team == team]
     others = league_rows(rows, team)
     top = Counter(c for r in mine for cs in r.own.values() for c in cs)
     return Fearless(
         proven_bans=ProvenBans(
-            team=_proven(conn, mine),
-            league=_proven(conn, others),
+            team=_proven(store, mine),
+            league=_proven(store, others),
         ),
         champions=[
             BucketRow(

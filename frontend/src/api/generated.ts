@@ -507,8 +507,6 @@ export interface SeriesState {
  * The draft's term in the win chance and its test (`win_draft` in /api/accuracy).
  */
 export interface DraftChange {
-  /** The Brier score the term gained over rating and side on those games. */
-  gain: number;
   /** Games the term was tested on: the latest season's. */
   games: number;
   /** True: the picks move the chance by the champions' strength gap; false: the chance is rating and side at every step. */
@@ -611,8 +609,6 @@ export interface Board {
   lineups: BoardLineups;
   /** Lists for the team acting next: our options when options.team is the series' first team, else the forecast of the other team. Null when no step is next. */
   options?: StepOptions | null;
-  /** Champions picked or banned in the two teams' current league splits, sorted; any other champion is new this split (context, never an edge). */
-  seen_this_split?: string[];
   /** Where the series and the current game stand. */
   state: SeriesState;
   /** The first team's chance of winning a game against the second, from their ratings and the side, before the draft; null when either team has under 10 rated games or it is not calibrated. */
@@ -837,8 +833,6 @@ export interface Combo {
   first_pick: boolean;
   /** The same over the games in scope of every league the team did not play, both sides. */
   league: Share;
-  /** The same as won over the games the team did not play that started this way. */
-  league_won: Share;
   /** count = their games that started this way; total = their games. */
   rate: Share;
   /** The team's side. */
@@ -1239,10 +1233,6 @@ export interface SidesBaseline {
   red: Share;
   /** League rate weighted by the team's side mix, 0..1. The league: the same leagues' games the team did not play, both sides. */
   share: number;
-  /** The team's counted games on blue. */
-  their_blue: number;
-  /** The team's counted games on red. */
-  their_red: number;
 }
 
 /**
@@ -1387,8 +1377,6 @@ export interface GameStart {
  * The `red` share after a win is the `after_win_red` flag.
  */
 export interface SideChoice {
-  /** Side and pick order together, the four starts. */
-  combos: Combo[];
   /** count = such games they picked first; total = such games. */
   first_pick: Share;
   /** The same as first_pick over such games in scope the team did not play. */
@@ -1499,16 +1487,14 @@ export const HealthStatus = {
 } as const;
 
 /**
- * Whether the API has data, up to which event, over how much, from which export.
+ * Whether the API has data, up to which event and over how much.
  */
 export interface HealthOut {
   /** The event of the latest game in the data, a window label (never a date): every answer counts games up to it; "" with no data. */
   data_cut: string;
-  /** Version of the app database's layout, written by `lol-draft export`. */
-  export_version: string;
   /** Valid games in the data, all leagues. */
   played: number;
-  /** "ok" when the app database holds games, "no_data" when the export found none. */
+  /** "ok" when the database holds games, "no_data" when it holds none. */
   status: HealthStatus;
   /** Teams available to scout, as listed by /api/teams. */
   teams: number;
@@ -1750,24 +1736,7 @@ export interface PressurePoint {
 }
 
 /**
- * What covers a player if his likeliest open pick is banned.
- *
- * `test` is instead: the same 3 open picks `comfort_left[].instead` names, held out in
- * /api/accuracy `evaluation[]`.
- */
-export interface StressRow {
-  /** The 3 open champions he is likeliest to pick in the role without `top`, likeliest first. */
-  cover: string[];
-  /** Player name. */
-  player: string;
-  /** The role of the seat. */
-  role: Role;
-  /** His likeliest open pick in the role. */
-  top: string;
-}
-
-/**
- * One team's card for one coming game of the series: lists, goals, pressure and cover.
+ * One team's card for one coming game of the series: lists, goals and pressure.
  */
 export interface PlanCard {
   /** Its likeliest bans and first picks with the champions locked so far taken out: the same lists as /api/teams/{team}/forecast with `gone`. */
@@ -1778,8 +1747,6 @@ export interface PlanCard {
   goals: PlanGoal[];
   /** Null before the third game, with fewer than 3 players with a pool, or when two players share the fewest open picks. */
   pressure: PressurePoint | null;
-  /** One per seat, top to support. */
-  stress: StressRow[];
 }
 
 /**
@@ -2213,8 +2180,6 @@ export interface Vision {
  * Control Wards the team placed in the 90 seconds before it took one kind of objective.
  */
 export interface VisionBefore {
-  /** The team's games in scope outside 2026-01 to 2026-06, when placements are undercounted. */
-  games_with_data: number;
   /** The team's games in scope inside 2026-01 to 2026-06, left out of this block. */
   no_data_games: number;
   /** dragon, baron, atakhan or grubs. */
@@ -2329,8 +2294,6 @@ export interface Player {
   name: string;
   /** count = the games he played for the team, in any role (one he was listed for and sat out is left out); total = the team's games. */
   played: Share;
-  /** The games the pool counts: `count` of `played`. */
-  pool_games: number;
   /** The player's role; null when none could be voted. */
   role: Role | null;
   /** True in their first 15 pro games, and not only cut off by the data start. */
@@ -2360,8 +2323,6 @@ export type PlayerPlacesOutPlayers = {[key: string]: PlayerPlace};
  * Players' countries and regions: handle -> place.
  */
 export interface PlayerPlacesOut {
-  /** Date of the snapshot, YYYY-MM-DD. */
-  fetched: string;
   /** Player handle in lower case -> country and region; a player without either is left out. */
   players: PlayerPlacesOutPlayers;
   /** Where the places come from, with its licence. */
@@ -3064,7 +3025,7 @@ export const getPresenceUrl = (params?: PresenceParams,) => {
 /**
  * Decision: which champions a league picks and bans on a patch, before scouting a team from it.
  *
- * Plain counts over every game of the league and patch in the exported data: `games` once at the top, then each champion's `picked` and `banned` games. No team and no rate. A champion can be both picked and banned in a game, so the counts do not sum to `games`.
+ * Plain counts over every game of the league and patch in the data: `games` once at the top, then each champion's `picked` and `banned` games. No team and no rate. A champion can be both picked and banned in a game, so the counts do not sum to `games`.
  * @summary List league-wide picks and bans in a league and patch
  */
 export const presence = async (params?: PresenceParams, options?: RequestInit): Promise<presenceResponse> => {
@@ -3121,7 +3082,7 @@ export type PresenceQueryError = ErrorOut
 /**
  * Decision: which champions a league picks and bans on a patch, before scouting a team from it.
  *
- * Plain counts over every game of the league and patch in the exported data: `games` once at the top, then each champion's `picked` and `banned` games. No team and no rate. A champion can be both picked and banned in a game, so the counts do not sum to `games`.
+ * Plain counts over every game of the league and patch in the data: `games` once at the top, then each champion's `picked` and `banned` games. No team and no rate. A champion can be both picked and banned in a game, so the counts do not sum to `games`.
  * @summary List league-wide picks and bans in a league and patch
  */
 export function usePresence<TData = Awaited<ReturnType<typeof presence>>, TError = ErrorOut>(
@@ -3137,7 +3098,7 @@ export function usePresence<TData = Awaited<ReturnType<typeof presence>>, TError
 /**
  * Decision: which champions a league picks and bans on a patch, before scouting a team from it.
  *
- * Plain counts over every game of the league and patch in the exported data: `games` once at the top, then each champion's `picked` and `banned` games. No team and no rate. A champion can be both picked and banned in a game, so the counts do not sum to `games`.
+ * Plain counts over every game of the league and patch in the data: `games` once at the top, then each champion's `picked` and `banned` games. No team and no rate. A champion can be both picked and banned in a game, so the counts do not sum to `games`.
  * @summary List league-wide picks and bans in a league and patch
  */
 export function usePresence<TData = Awaited<ReturnType<typeof presence>>, TError = ErrorOut>(
@@ -3153,7 +3114,7 @@ export function usePresence<TData = Awaited<ReturnType<typeof presence>>, TError
 /**
  * Decision: which champions a league picks and bans on a patch, before scouting a team from it.
  *
- * Plain counts over every game of the league and patch in the exported data: `games` once at the top, then each champion's `picked` and `banned` games. No team and no rate. A champion can be both picked and banned in a game, so the counts do not sum to `games`.
+ * Plain counts over every game of the league and patch in the data: `games` once at the top, then each champion's `picked` and `banned` games. No team and no rate. A champion can be both picked and banned in a game, so the counts do not sum to `games`.
  * @summary List league-wide picks and bans in a league and patch
  */
 export function usePresence<TData = Awaited<ReturnType<typeof presence>>, TError = ErrorOut>(
@@ -3163,7 +3124,7 @@ export function usePresence<TData = Awaited<ReturnType<typeof presence>>, TError
 /**
  * Decision: which champions a league picks and bans on a patch, before scouting a team from it.
  *
- * Plain counts over every game of the league and patch in the exported data: `games` once at the top, then each champion's `picked` and `banned` games. No team and no rate. A champion can be both picked and banned in a game, so the counts do not sum to `games`.
+ * Plain counts over every game of the league and patch in the data: `games` once at the top, then each champion's `picked` and `banned` games. No team and no rate. A champion can be both picked and banned in a game, so the counts do not sum to `games`.
  * @summary List league-wide picks and bans in a league and patch
  */
 export function usePresence<TData = Awaited<ReturnType<typeof presence>>, TError = ErrorOut>(
@@ -3661,7 +3622,7 @@ export const getHealthUrl = () => {
 /**
  * Decision: which data the answers rest on, and up to which event.
  *
- * Whether the app database holds games, how many games and teams, the data cut (the event of the latest game) and the export's layout version. Every other answer counts the games up to the data cut.
+ * Whether the database holds games, how many games and teams, and the data cut (the event of the latest game). Every other answer counts the games up to the data cut.
  * @summary Check that the data is loaded
  */
 export const health = async ( options?: RequestInit): Promise<healthResponse> => {
@@ -3718,7 +3679,7 @@ export type HealthQueryError = ErrorOut
 /**
  * Decision: which data the answers rest on, and up to which event.
  *
- * Whether the app database holds games, how many games and teams, the data cut (the event of the latest game) and the export's layout version. Every other answer counts the games up to the data cut.
+ * Whether the database holds games, how many games and teams, and the data cut (the event of the latest game). Every other answer counts the games up to the data cut.
  * @summary Check that the data is loaded
  */
 export function useHealth<TData = Awaited<ReturnType<typeof health>>, TError = ErrorOut>(
@@ -3734,7 +3695,7 @@ export function useHealth<TData = Awaited<ReturnType<typeof health>>, TError = E
 /**
  * Decision: which data the answers rest on, and up to which event.
  *
- * Whether the app database holds games, how many games and teams, the data cut (the event of the latest game) and the export's layout version. Every other answer counts the games up to the data cut.
+ * Whether the database holds games, how many games and teams, and the data cut (the event of the latest game). Every other answer counts the games up to the data cut.
  * @summary Check that the data is loaded
  */
 export function useHealth<TData = Awaited<ReturnType<typeof health>>, TError = ErrorOut>(
@@ -3750,7 +3711,7 @@ export function useHealth<TData = Awaited<ReturnType<typeof health>>, TError = E
 /**
  * Decision: which data the answers rest on, and up to which event.
  *
- * Whether the app database holds games, how many games and teams, the data cut (the event of the latest game) and the export's layout version. Every other answer counts the games up to the data cut.
+ * Whether the database holds games, how many games and teams, and the data cut (the event of the latest game). Every other answer counts the games up to the data cut.
  * @summary Check that the data is loaded
  */
 export function useHealth<TData = Awaited<ReturnType<typeof health>>, TError = ErrorOut>(
@@ -3760,7 +3721,7 @@ export function useHealth<TData = Awaited<ReturnType<typeof health>>, TError = E
 /**
  * Decision: which data the answers rest on, and up to which event.
  *
- * Whether the app database holds games, how many games and teams, the data cut (the event of the latest game) and the export's layout version. Every other answer counts the games up to the data cut.
+ * Whether the database holds games, how many games and teams, and the data cut (the event of the latest game). Every other answer counts the games up to the data cut.
  * @summary Check that the data is loaded
  */
 export function useHealth<TData = Awaited<ReturnType<typeof health>>, TError = ErrorOut>(

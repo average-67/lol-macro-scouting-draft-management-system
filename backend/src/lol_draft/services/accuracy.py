@@ -4,9 +4,8 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from lol_draft.core.evidence import Evidence, Share
-from lol_draft.core.rules import ACCURACY_OF, DRAFT_LISTS, HISTORY_ONLY, TEAM_LIST, served
-from lol_draft.dao.build_reads.sources import Sources
-from lol_draft.dao.profiles import DATA
+from lol_draft.core.rules import ACCURACY_OF, DRAFT_LISTS, HISTORY_ONLY, SERVED, TEAM_LIST
+from lol_draft.core.settings import DATA
 from lol_draft.schemas.accuracy import AccuracyOut, AccuracyRow, StepOutcome
 from lol_draft.schemas.enums import (
     AccuracyKind,
@@ -23,7 +22,6 @@ if TYPE_CHECKING:
     from lol_draft.schemas.evaluation import Evaluation, TestNote
 
 SNAPSHOT = DATA / "accuracy_snapshot.json"
-# the list tests with a plain list to beat; role_first has none
 LIST_KINDS = (
     EvalKind.ban_in_list,
     EvalKind.ban_names_gone,
@@ -40,8 +38,6 @@ RESULT = {
 }
 
 
-# the lists served say `DRAFT_LISTS` evidence: every latest-season row with a plain list to beat
-# must agree, else the evaluation is stale
 def served_lists(key: CheckKey, evaluation: Evaluation) -> None:
     rows = [r for r in evaluation.rows if r.key == key]
     latest = [r for r in rows if r.season == rows[-1].season and r.gain is not None] if rows else []
@@ -50,21 +46,18 @@ def served_lists(key: CheckKey, evaluation: Evaluation) -> None:
         raise ValueError(msg)
 
 
-# an answer states the evidence of its test: a database whose evaluation says otherwise is stale
 def _served(evaluation: Evaluation) -> list[TestNote]:
     found = {t.key: t for t in evaluation.tests}
-    expected = served(Sources.chosen)
-    if missing := [key for key in expected if key not in found]:
+    if missing := [key for key in SERVED if key not in found]:
         msg = f"the evaluation has no test {', '.join(missing)}: run `lol-draft evaluate`"
         raise ValueError(msg)
-    for key, evidence in expected.items():
+    for key, evidence in SERVED.items():
         if found[key].evidence != evidence:
             msg = f"{key} is {found[key].evidence} in the evaluation, {evidence} served"
             raise ValueError(msg)
-    return [found[key] for key in expected]
+    return [found[key] for key in SERVED]
 
 
-# the team-list test: the latest season's rows that have a team list, each with its interval above 0
 def check_team_list(evaluation: Evaluation) -> None:
     rows = [r for r in evaluation.rows if r.team_gain is not None]
     if not rows:
@@ -110,7 +103,6 @@ def _row(
     )
 
 
-# one row per list test: the latest season's plain-list rows of every phase added up
 def _list_rows(evaluation: Evaluation) -> list[AccuracyRow]:
     out = []
     for kind in LIST_KINDS:

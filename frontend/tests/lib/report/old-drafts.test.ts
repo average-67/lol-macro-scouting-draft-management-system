@@ -1,5 +1,5 @@
 import { expect, test, vi } from 'vitest'
-import oldDrafts from '../../../e2e/fixtures/old-report-draft.json'
+import oldDrafts from '../../fixtures/old-report-draft.json'
 import { NOT_IN_DATA } from '@/lib/nav/carry'
 import { draftKey, loadDraft, loadTemplates, withoutBadges } from '@/lib/report/report-store'
 

@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
 
-MIN_CLUSTERS = 5  # fewer series cannot show how much a rate moves from one series to the next
+MIN_CLUSTERS = 5
 
 
 def spearman(pairs: Sequence[tuple[float, float]]) -> float | None:
@@ -13,13 +13,12 @@ def spearman(pairs: Sequence[tuple[float, float]]) -> float | None:
         return None
     try:
         return statistics.correlation(*map(list, zip(*pairs, strict=True)), method="ranked")
-    except statistics.StatisticsError:  # every value the same on one side
+    except statistics.StatisticsError:
         return None
 
 
-# 95% span of a pooled rate, resampling whole series (games of one series are not independent)
 def cluster_bootstrap(
-    clusters: Sequence[tuple[float, int]], draws: int = 2000, seed: int = 0
+    clusters: Sequence[tuple[float, int]], draws: int = 10_000, seed: int = 0
 ) -> tuple[float, float] | None:
     if len(clusters) < MIN_CLUSTERS:
         return None
@@ -32,9 +31,8 @@ def cluster_bootstrap(
     return rates[round(0.025 * (draws - 1))], rates[round(0.975 * (draws - 1))]
 
 
-# 95% span of the difference of two pooled rates over the same series, resampling whole series
 def cluster_gain(
-    clusters: Sequence[tuple[float, int, float, int]], draws: int = 1000, seed: int = 0
+    clusters: Sequence[tuple[float, int, float, int]], draws: int = 10_000, seed: int = 0
 ) -> tuple[float, float] | None:
     if len(clusters) < MIN_CLUSTERS:
         return None
@@ -52,8 +50,6 @@ def cluster_gain(
     return gains[round(0.025 * (len(gains) - 1))], gains[round(0.975 * (len(gains) - 1))]
 
 
-# 95% span of a statistic over items in clusters, resampling whole clusters, with the one-sided
-# share of draws at or below 0 (add-one) for a Benjamini-Hochberg pass
 def cluster_statistic[T](
     clusters: Sequence[Sequence[T]],
     statistic: Callable[[list[T]], float | None],
@@ -74,7 +70,6 @@ def cluster_statistic[T](
     return found[round(0.025 * last)], found[round(0.975 * last)], (below + 1) / (len(found) + 1)
 
 
-# which of the tests pass at the false discovery rate `q`; None is a test that was not run
 def benjamini_hochberg(ps: list[float | None], q: float = 0.05) -> list[bool]:
     order = sorted((p, i) for i, p in enumerate(ps) if p is not None)
     cut = max((k for k, (p, _) in enumerate(order, 1) if p <= q * k / len(order)), default=0)

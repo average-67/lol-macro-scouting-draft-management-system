@@ -1,6 +1,3 @@
-# Do a player's first item, level times and ultimates repeat at their next event? The test of the
-# traits (evaluate/traits.py) on the numbers of /items, /champions and the levels.
-
 from collections import defaultdict
 from typing import TYPE_CHECKING
 
@@ -12,8 +9,7 @@ from lol_draft.services.builds import LEVELS, build_rows
 from lol_draft.services.items import FIRST_ITEM_BY
 
 if TYPE_CHECKING:
-    from sqlalchemy import Engine
-
+    from lol_draft.dao.store import Store
     from lol_draft.schemas.evaluation import TestNote
     from lol_draft.services.builds import Row
 
@@ -25,11 +21,9 @@ KEYS = (
 )
 
 
-# how many more ultimates than the champion's other players use: champions differ, and a player
-# who keeps the same champions would repeat their number, not the player's own
-def ultimates_over_champion(rows: list[Row]) -> dict[tuple[str, str], float]:
+def ultimates_over_champion(rows: list[Row]) -> dict[tuple[int, str], float]:
     total: dict[str, list[int]] = defaultdict(lambda: [0, 0])
-    own: dict[tuple[str, str], list[int]] = defaultdict(lambda: [0, 0])
+    own: dict[tuple[int, str], list[int]] = defaultdict(lambda: [0, 0])
     counted = [r for r in rows if r["ultimates"] is not None]
     for r in counted:
         for cell in (total[r["champion"]], own[r["champion"], r["player"]]):
@@ -43,9 +37,9 @@ def ultimates_over_champion(rows: list[Row]) -> dict[tuple[str, str], float]:
     return out
 
 
-def _measures(rows: list[Row]) -> dict[tuple[str, str], dict[str, float]]:
+def _measures(rows: list[Row]) -> dict[tuple[int, str], dict[str, float]]:
     over = ultimates_over_champion(rows)
-    out: dict[tuple[str, str], dict[str, float]] = {}
+    out: dict[tuple[int, str], dict[str, float]] = {}
     for r in rows:
         first = r["first_item"]
         found = {
@@ -58,7 +52,6 @@ def _measures(rows: list[Row]) -> dict[tuple[str, str], dict[str, float]]:
     return out
 
 
-def builds_tests(build: Engine) -> list[TestNote]:
-    with build.connect() as conn:
-        rows = list(build_rows(conn, ALL).values())
+def builds_tests(store: Store) -> list[TestNote]:
+    rows = list(build_rows(store, ALL).values())
     return repeat_tests(rows, _measures(rows), {k: k for k in KEYS})

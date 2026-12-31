@@ -1,13 +1,9 @@
-# Does the "clear edge" word of /matchup `strength` name the winner? Every game is called walk-
-# forward with the served `SeasonRecords.call` (earlier games of the season only); the hit is the
-# favourite winning, the baseline the blue side winning, on the same games, whole series resampled.
-
 from collections import defaultdict
 from itertools import groupby
 from typing import TYPE_CHECKING
 
 from lol_draft.core.evidence import Evidence, Share
-from lol_draft.dao.build_reads.results import results
+from lol_draft.dao.reads.results import results
 from lol_draft.evaluate.bootstrap import cluster_gain
 from lol_draft.evaluate.notes import evidence_of
 from lol_draft.schemas.enums import CheckKey, StrengthWord, TestStatistic
@@ -15,16 +11,15 @@ from lol_draft.schemas.evaluation import TestNote
 from lol_draft.services.matchup import SeasonRecords
 
 if TYPE_CHECKING:
-    from sqlalchemy import Engine
+    from lol_draft.dao.store import Store
 
 
-def strength_test(build: Engine) -> TestNote:
-    with build.connect() as conn:
-        rows = results(conn)
+def strength_test(store: Store) -> TestNote:
+    rows = results(store)
     records = SeasonRecords()
-    called: list[tuple[int, str, bool, bool]] = []  # season, series, favourite won, blue won
+    called: list[tuple[int, str, bool, bool]] = []
     for _, batch in groupby(rows, key=lambda row: row["started_at"]):
-        together = list(batch)  # none is history for another
+        together = list(batch)
         for g in together:
             word, favourite, _ = records.call(g["season"], g["blue"], g["red"])
             if word == StrengthWord.edge and favourite is not None:

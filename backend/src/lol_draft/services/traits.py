@@ -1,31 +1,28 @@
 from collections import defaultdict
-from functools import cache
 from statistics import fmean
 from typing import TYPE_CHECKING
 
 from lol_draft.core.evidence import THIN, Share
 from lol_draft.core.traits import SPECS, Row
-from lol_draft.dao.build_reads.units import detail_player_rows
-from lol_draft.dao.run_cache import per_run
+from lol_draft.dao.reads.seats import detail_player_rows
+from lol_draft.dao.store import kept
 from lol_draft.schemas.enums import AccuracyKind
 from lol_draft.schemas.players import Trait
 
 if TYPE_CHECKING:
-    from sqlalchemy import Connection
-
+    from lol_draft.dao.store import Store
     from lol_draft.schemas.enums import TraitKey
 
-type Slot = tuple[str, str]  # role, trait
-PAIR = 2  # the two players of one lane in one game
+type Slot = tuple[str, str]
+PAIR = 2
 
 
-def lane_opponents(rows: list[Row]) -> dict[tuple[str, str], Row]:
-    slots: dict[tuple[str, str], list[Row]] = defaultdict(list)
+def lane_opponents(rows: list[Row]) -> dict[tuple[int, str], Row]:
+    slots: dict[tuple[int, str], list[Row]] = defaultdict(list)
     for r in rows:
-        role = r["game_role"] or r["role"]
-        if not r["placeholder"] and role:
-            slots[r["game"], role].append(r)
-    out: dict[tuple[str, str], Row] = {}
+        if r["role"]:
+            slots[r["game"], r["role"]].append(r)
+    out: dict[tuple[int, str], Row] = {}
     for pair in slots.values():
         if len(pair) == PAIR and pair[0]["team"] != pair[1]["team"]:
             out[pair[0]["game"], pair[0]["player"]] = pair[1]
@@ -33,12 +30,10 @@ def lane_opponents(rows: list[Row]) -> dict[tuple[str, str], Row]:
     return out
 
 
-def measures(rows: list[Row]) -> dict[tuple[str, str], dict[TraitKey, float]]:
+def measures(rows: list[Row]) -> dict[tuple[int, str], dict[TraitKey, float]]:
     versus = lane_opponents(rows)
-    out: dict[tuple[str, str], dict[TraitKey, float]] = {}
+    out: dict[tuple[int, str], dict[TraitKey, float]] = {}
     for r in rows:
-        if r["placeholder"]:
-            continue
         opponent = versus.get((r["game"], r["player"]))
         found = {s.key: v for s in SPECS if (v := s.measure(r, opponent)) is not None}
         out[r["game"], r["player"]] = found
@@ -46,21 +41,16 @@ def measures(rows: list[Row]) -> dict[tuple[str, str], dict[TraitKey, float]]:
 
 
 class Table:
-    """The window's players by role and trait: league means over games the team missed, ranks."""
-
     def __init__(self, rows: list[Row]) -> None:
         self.found = measures(rows)
         self.total: dict[Slot, list[float]] = defaultdict(lambda: [0.0, 0])
         self.by_team: dict[tuple[str, str, str], list[float]] = defaultdict(lambda: [0.0, 0])
-        # a lead is zero-sum within a lane: the league leaves out every game of the team, its
-        # opponents' rows included, or it would read as the team's own lead with the sign flipped
         teams_of: dict[str, set[str]] = defaultdict(set)
         for r in rows:
-            if not r["placeholder"]:
-                teams_of[r["game"]].add(r["team"])
+            teams_of[r["game"]].add(r["team"])
         mine: dict[tuple[Slot, str], list[float]] = defaultdict(list)
         for r in rows:
-            if r["placeholder"] or not r["role"]:
+            if not r["role"]:
                 continue
             for key, v in self.found[r["game"], r["player"]].items():
                 slot = (r["role"], key)
@@ -83,13 +73,11 @@ class Table:
         return 1 + sum(m > value for m in means), len(means)
 
 
-@per_run
-@cache
-def table(conn: Connection, window: str) -> Table:
-    return Table(detail_player_rows(conn, window))
+@kept
+def table(store: Store, window: str) -> Table:
+    return Table(detail_player_rows(store, window))
 
 
-# the player's traits over `mine` (his games in scope), against the window's table
 def of_player(mine: list[Row], role: str, team: str, found: Table, total: int) -> list[Trait]:
     out = []
     for spec in SPECS:

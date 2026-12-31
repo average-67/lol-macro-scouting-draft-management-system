@@ -1,5 +1,3 @@
-# The hits of the draft lists: ours, the league's and the team's own, by season, kind and phase.
-
 from collections import defaultdict
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
@@ -17,31 +15,26 @@ if TYPE_CHECKING:
     from lol_draft.core.draft import Step
     from lol_draft.evaluate.played import Played
 
-# the kinds with a test key of their own, scored in picks and not by phase
 CHECKS = {
     EvalKind.next_game_in_list: CheckKey.next_game,
     EvalKind.instead_in_list: CheckKey.instead,
 }
 
-# (season, kind, phase, scope, shown) -> [hits, scored]
 type Key = tuple[int, EvalKind, int, Scope, int]
 
 
-# what the markdown adds to the rows: the series-cluster span of each rate and, per patch, the hits
-# of the all-lists rows as (patch, kind, phase, hits, scored)
 @dataclass
 class Report:
     spans: dict[Key, tuple[float, float]] = field(default_factory=dict)
     patches: list[tuple[str, EvalKind, int, int, int]] = field(default_factory=list)
 
 
-# one baseline list's hits, in the shape of ours
 class Baseline:
     def __init__(self) -> None:
-        self.events: list[tuple[Key, str, bool]] = []
+        self.events: list[tuple[Key, int, bool]] = []
         self.hits: dict[Key, list[int]] = defaultdict(lambda: [0, 0])
 
-    def add(self, key: Key, *, hit: bool, game: str) -> None:
+    def add(self, key: Key, *, hit: bool, game: int) -> None:
         self.events.append((key, game, hit))
         self.hits[key][0] += hit
         self.hits[key][1] += 1
@@ -53,7 +46,6 @@ class Baseline:
         return Share(count=found[0], total=found[1])
 
 
-# the lists of one step: ours, the league's most picked or banned, the team's own last 15 games
 @dataclass(frozen=True)
 class Lists:
     ours: list[str]
@@ -61,8 +53,6 @@ class Lists:
     team: list[str]
 
 
-# our five at a step (None: not scored), where the champion taken stood on our whole list, and why
-# it was not in the five
 @dataclass(frozen=True, slots=True)
 class Ours:
     shown: list[str] | None = None
@@ -72,17 +62,17 @@ class Ours:
 
 class Score:
     def __init__(self) -> None:
-        self.events: list[tuple[Key, str, bool]] = []
+        self.events: list[tuple[Key, int, bool]] = []
         self.league = Baseline()
         self.team = Baseline()
-        self.meta: dict[str, tuple[str, str | None]] = {}  # game -> series, patch
+        self.meta: dict[int, tuple[int, str | None]] = {}
         self.replay: list[ReplayRecord] = []
         self.ours: dict[Key, list[int]] = defaultdict(lambda: [0, 0])
-        self.steps: dict[tuple[int, int], list[int]] = defaultdict(lambda: [0, 0])  # season, seq
+        self.steps: dict[tuple[int, int], list[int]] = defaultdict(lambda: [0, 0])
         self.lanes = LaneHits()
 
     def add(
-        self, key: Key, *, hit: bool, game: str, base: bool | None = None, team: bool | None = None
+        self, key: Key, *, hit: bool, game: int, base: bool | None = None, team: bool | None = None
     ) -> None:
         self.events.append((key, game, hit))
         self.ours[key][0] += hit
@@ -92,7 +82,7 @@ class Score:
         if team is not None:
             self.team.add(key, hit=team, game=game)
 
-    def add_ban_names(self, key: Key, lists: Lists, later: set[str], game: str) -> None:
+    def add_ban_names(self, key: Key, lists: Lists, later: set[str], game: int) -> None:
         for champion in lists.ours:
             self.add(key, hit=champion in later, game=game)
         for champion in lists.league:
@@ -122,7 +112,6 @@ class Score:
         self.steps[season, seq][0] += hit
         self.steps[season, seq][1] += 1
 
-    # the latest season only: the earlier ones include the games the settings were chosen on
     def by_step(self) -> list[StepHit]:
         latest = max((season for season, _ in self.steps), default=0)
         return [
@@ -135,7 +124,7 @@ class Score:
         ]
 
     def report(self) -> Report:
-        by_series: dict[Key, dict[str, list[int]]] = defaultdict(
+        by_series: dict[Key, dict[int, list[int]]] = defaultdict(
             lambda: defaultdict(lambda: [0, 0])
         )
         by_patch: dict[tuple[str, EvalKind, int], list[int]] = defaultdict(lambda: [0, 0])
@@ -160,10 +149,8 @@ class Score:
         ]
         return Report(spans, patches)
 
-    # the gain of each key over a baseline with its 95% span, resampling the series both lists
-    # were scored in
     def _gains(self, base: Baseline) -> dict[Key, tuple[float, float] | None]:
-        cells: dict[Key, dict[str, list[int]]] = defaultdict(
+        cells: dict[Key, dict[int, list[int]]] = defaultdict(
             lambda: defaultdict(lambda: [0, 0, 0, 0])
         )
         for offset, events in ((0, self.events), (2, base.events)):

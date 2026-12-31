@@ -1,4 +1,3 @@
-# draft rows built in code for the drafter's tests: two teams, the same picks every game
 from datetime import UTC, datetime
 
 from lol_draft.core.draft import ORDER, ROLES, Kind
@@ -11,8 +10,7 @@ OURS = dict(zip(ROLES, ["Aatrox", "Vi", "Ahri", "Jinx", "Nami"], strict=True))
 THEIRS = dict(zip(ROLES, ["Gnar", "Sejuani", "Syndra", "Xayah", "Rakan"], strict=True))
 
 
-# a full draft: US is team A (bans first); picks fill roles in ROLES order
-def draft(game: str, ours: dict[str, str], theirs: dict[str, str], bans: list[str]) -> list[dict]:
+def draft(game: int, ours: dict[str, str], theirs: dict[str, str], bans: list[str]) -> list[dict]:
     a_picks, b_picks = list(ours.items()), list(theirs.items())
     out = []
     for step in ORDER:
@@ -45,7 +43,7 @@ def seats() -> dict[str, dict[str, Seat]]:
 def counts(games: int = 6) -> Counts:
     c = Counts()
     for i in range(games):
-        c.add(draft(f"g{i}", OURS, THEIRS, ["Zed", "Yone", "Kayn"]), lineup())
+        c.add(draft(i, OURS, THEIRS, ["Zed", "Yone", "Kayn"]), lineup())
     return c
 
 

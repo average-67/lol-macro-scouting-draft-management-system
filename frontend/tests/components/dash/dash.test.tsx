@@ -8,14 +8,13 @@ vi.mock('@/hooks/use-teams', () => ({
 vi.mock('@/hooks/use-links', () => ({
   useLinks: () => ({ match: (key: string) => ({ to: `/match/${key}` }) }),
 }))
-vi.mock('@tanstack/react-router', async () => (await import('../links-mock')).router)
+vi.mock('@tanstack/react-router', async () => (await import('../../helpers/links-mock')).router)
 vi.mock('@/components/teams/team-badge', () => ({ TeamBadge: () => null }))
 
 import { LastMatches } from '@/components/dash/last-matches'
 
 const turn = (name: string) => screen.getByRole<HTMLButtonElement>('button', { name })
 
-// newest first, every third one lost
 const matches = Array.from({ length: 12 }, (_, i) => ({
   key: `s${i}`,
   opponent: `${i}`,
@@ -40,7 +39,6 @@ it('shows the form as ten squares, each a way to its match', () => {
   expect(form.getAllByRole('button').map((b) => b.textContent)).toEqual([...'LWWLWWLWWL'])
   fireEvent.click(form.getByRole('button', { name: 'Won against Team 7' }))
   expect(open).toHaveBeenCalledWith('s7')
-  // the list turns to the page of that match
   expect(screen.queryByText('Team 7')).not.toBeNull()
 })
 

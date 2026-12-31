@@ -16,10 +16,9 @@ if TYPE_CHECKING:
     from lol_draft.evaluate.played import Played
 
 
-CLOSE = 10  # a miss among the next five names
+CLOSE = 10
 
 
-# lineup is (team, champion) -> player; the drafter wants team -> role -> player
 def seats_of(
     draft: list[dict], lineup: dict[tuple[str, str], str], teams: list[str]
 ) -> dict[str, dict[str, Seat]]:
@@ -31,7 +30,6 @@ def seats_of(
     return seats
 
 
-# each step of a drafted game with what was known before it
 def steps_of(played: Played, seats: dict[str, dict[str, Seat]]) -> Iterator[tuple[int, Situation]]:
     teams = list(seats)
     gone = set(played.locked)
@@ -163,7 +161,6 @@ def _score_pick(drafter: Drafter, played: Played, i: int, s: Situation, score: S
         )
 
 
-# the role of a pick; in a same-team double pick the order is arbitrary, so both roles of the pair
 def _roles_at(draft: list[dict], i: int) -> set[str | None]:
     after = i + 1
     double = (

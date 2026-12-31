@@ -22,9 +22,8 @@ function Brief() {
   const { missing, title } = useVersus()
   const filters = useFilterValues(team)
   const fd = filters.data?.status === 200 ? filters.data.data : undefined
-  // shortcut: /sheet needs an opponent; with the coach's team not in the data a team they met stands in and every part aimed at it is left out. Upgrade: an optional opponent on /sheet.
-  const stand = missing ? fd?.opponents?.[0]?.value : undefined
-  const against = opponent ?? stand
+  const standIn = missing ? fd?.opponents?.[0]?.value : undefined
+  const against = opponent ?? standIn
   const q = useSheet(
     team,
     { opponent: against ?? '', window: window ?? 'all' },

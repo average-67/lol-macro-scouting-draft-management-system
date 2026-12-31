@@ -1,6 +1,3 @@
-# The lists ours are measured against: the league's most picked or banned champions and the team's
-# own over its last 15 games.
-
 from collections import Counter
 from typing import TYPE_CHECKING, Any
 
@@ -9,8 +6,6 @@ from lol_draft.services.draft.scoring import SHOWN
 if TYPE_CHECKING:
     from lol_draft.services.draft.counts import DraftCounts
 
-# The full orders below are kept for the counts they were made from: a day's counts serve every
-# step of its games (they are rebuilt once a day), so each order is sorted once, not per step.
 _ORDERS: list[Any] = [None, {}]
 
 
@@ -20,8 +15,6 @@ def _orders(counts: DraftCounts) -> dict[tuple, list[str]]:
     return _ORDERS[1]
 
 
-# the team's picks in the role (bans in the phase when no role) over its last 15 games, ties by the
-# league's count
 def team_list(
     counts: DraftCounts, team: str, phase: int, role: str | None, gone: set[str]
 ) -> list[str]:

@@ -1,8 +1,3 @@
-# Does a team's ward map repeat? Per team and event the share of its ward spots over (cell, side)
-# on the served 10x10 grid, minus the share of the other teams of the same event. The test is the
-# Pearson r of that departure between a team's consecutive events, averaged over the team's
-# transitions into the latest season, with whole teams resampled; r = 0 is no repeat.
-
 import math
 from collections import Counter, defaultdict
 from itertools import pairwise
@@ -10,7 +5,7 @@ from typing import TYPE_CHECKING
 
 from lol_draft.core.evidence import Evidence
 from lol_draft.core.windows import ALL
-from lol_draft.dao.build_reads.positions import game_spot_counts
+from lol_draft.dao.reads.spots import game_spots
 from lol_draft.evaluate.bootstrap import cluster_bootstrap
 from lol_draft.evaluate.notes import evidence_of
 from lol_draft.evaluate.side_after_win import team_events
@@ -21,10 +16,10 @@ from lol_draft.services.rows import TeamGame, team_games
 if TYPE_CHECKING:
     from datetime import datetime
 
-    from sqlalchemy import Engine
+    from lol_draft.dao.store import Store
 
 type Spots = Counter[tuple[int, int]]
-MIN_CELLS = 3  # fewer cells than this has no correlation
+MIN_CELLS = 3
 
 
 def _share(counts: Spots) -> dict[tuple[int, int], float]:
@@ -54,7 +49,7 @@ def departure(by_team: dict[str, Spots], team: str) -> dict[tuple[int, int], flo
 
 
 class Wards:
-    def __init__(self, rows: list[TeamGame], spots: dict[tuple[str, str], Spots]) -> None:
+    def __init__(self, rows: list[TeamGame], spots: dict[tuple[int, str], Spots]) -> None:
         self.spots = spots
         self.games: dict[str, list[TeamGame]] = defaultdict(list)
         self.first: dict[tuple[str, str], datetime | None] = {}
@@ -63,7 +58,6 @@ class Wards:
             if (r.game, r.team) in spots:
                 self.games[r.event].append(r)
 
-    # each team's spots in the event; with `until`, in its games before that start
     def placed(self, event: str, until: datetime | None = None) -> dict[str, Spots]:
         out: dict[str, Spots] = defaultdict(Counter)
         for r in self.games[event]:
@@ -71,7 +65,6 @@ class Wards:
                 out[r.team] += self.spots[r.game, r.team]
         return out
 
-    # events overlap: the earlier map counts the games before the team's later event began
     def repeat(self, team: str, earlier: str, later: str) -> float | None:
         before = self.placed(earlier, self.first[team, later])
         after = self.placed(later)
@@ -80,10 +73,9 @@ class Wards:
         return pearson(departure(before, team), departure(after, team))
 
 
-def maps_wards_test(build: Engine) -> TestNote:
-    with build.connect() as conn:
-        rows = team_games(conn, ALL)
-        wards = Wards(rows, game_spot_counts(conn, MapKind.wards))
+def maps_wards_test(store: Store) -> TestNote:
+    rows = team_games(store, ALL)
+    wards = Wards(rows, game_spots(store, MapKind.wards))
     season_of = {r.event: r.season for r in rows}
     latest = max((s for s in season_of.values() if s is not None), default=None)
     by_team: dict[str, list[float]] = defaultdict(list)

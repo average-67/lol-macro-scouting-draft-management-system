@@ -7,7 +7,6 @@ import { splashOf, tileOf } from '@/lib/game/head-art'
 import { cn } from '@/lib/utils'
 
 export const DDRAGON = `${CDN}/img/champion`
-/** Summoner's Rift, the map behind Vision and fights and its Start tile. */
 export const MAP_IMAGE = `${CDN}/img/map/map11.png`
 
 export function ChampionIcon({
@@ -37,7 +36,6 @@ export function ChampionIcon({
           el.dataset.tip = banned ? `${name} banned` : quiet ? `${name}, locked` : name
       }}
     >
-      {/* a ban keeps the portrait recognisable in both themes: half grey, no fade, a red corner mark; a locked champion fades */}
       {icon && (
         <img
           src={`${DDRAGON}/${icon}.png`}
@@ -63,13 +61,11 @@ function useIconId(name?: string) {
   return data?.status === 200 ? data.data.find((c) => c.name === name)?.icon : undefined
 }
 
-/** The wide picture of a champion, the ground of a hero. */
 export function useSplash(name?: string) {
   const id = useIconId(name)
   return id && splashOf(id)
 }
 
-/** Loading-screen art: the tall portrait, used as the one hero image where a single champion is the subject. */
 export function LoadingArt({ name, className }: { name: string; className?: string }) {
   const id = useIconId(name)
   if (!id) return null
@@ -82,7 +78,6 @@ export function LoadingArt({ name, className }: { name: string; className?: stri
   )
 }
 
-/** The wide picture as the ground of a `PhotoTile`. */
 export function WideArt({ name }: { name: string }) {
   const src = useSplash(name)
   return (
@@ -97,7 +92,6 @@ export function WideArt({ name }: { name: string }) {
   )
 }
 
-/** The picture of a champion in a small tile. */
 export const TileArt = ({ name }: { name: string }) => (
   <LoadingArt
     name={name}
@@ -126,7 +120,6 @@ function useSpells(name: string) {
 
 type SpellsProps = { name: string; size?: number; ultimate?: boolean }
 
-/** Passive and the four abilities of one champion, or its ultimate alone, from Data Dragon; names on hover. */
 export function Spells({ name, size = 28, ultimate }: SpellsProps) {
   const spells = useSpells(name)?.map((s, i) => ({ ...s, key: ['Passive', 'Q', 'W', 'E', 'R'][i] }))
   return (

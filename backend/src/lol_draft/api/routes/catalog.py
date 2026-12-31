@@ -1,10 +1,9 @@
 from fastapi import APIRouter
 
-from lol_draft.api.deps import Answers, Applicable, CatalogDep, Policy
+from lol_draft.api.deps import Applicable, Data, Policy
 from lol_draft.api.params import Team, WindowKey
 from lol_draft.api.responses import problem
 from lol_draft.core.errors import NotFound
-from lol_draft.dao.answers import WHOLE_KEY
 from lol_draft.schemas.accuracy import AccuracyOut
 from lol_draft.schemas.catalog import (
     ChampionEntry,
@@ -13,9 +12,9 @@ from lol_draft.schemas.catalog import (
     PlayerPlacesOut,
     TeamEntry,
 )
-from lol_draft.schemas.enums import ErrorCode, Feature
+from lol_draft.schemas.enums import ErrorCode
 
-NO_DATA = problem(404, "the export stored no accuracy answer", ErrorCode.not_found)
+NO_DATA = problem(404, "no evaluation was saved yet", ErrorCode.not_found)
 
 
 def router() -> APIRouter:
@@ -25,13 +24,12 @@ def router() -> APIRouter:
         "/health",
         summary="Check that the data is loaded",
         description="Decision: which data the answers rest on, and up to which event.\n\n"
-        "Whether the app database holds games, how many games and teams, the data cut (the "
-        "event of the latest game) and the export's layout version. Every other answer counts "
-        "the games up to the data cut.",
-        response_description="Data status, size, data cut and export version.",
+        "Whether the database holds games, how many games and teams, and the data cut (the "
+        "event of the latest game). Every other answer counts the games up to the data cut.",
+        response_description="Data status, size and data cut.",
     )
-    def health(catalog: CatalogDep) -> HealthOut:
-        return catalog.health()
+    def health(data: Data) -> HealthOut:
+        return data.catalog.health()
 
     @r.get(
         "/teams",
@@ -42,8 +40,8 @@ def router() -> APIRouter:
         "`series` every game in the data; `competition` is the team's latest home league.",
         response_description="Teams, sorted by name.",
     )
-    def teams(catalog: CatalogDep) -> list[TeamEntry]:
-        return catalog.teams()
+    def teams(data: Data) -> list[TeamEntry]:
+        return data.catalog.teams
 
     @r.get(
         "/players",
@@ -53,11 +51,8 @@ def router() -> APIRouter:
         "Each handle's country and region. Show the source with the flags.",
         response_description="Source, snapshot date and handle -> country and region.",
     )
-    def player_places(catalog: CatalogDep) -> PlayerPlacesOut:
-        p = catalog.profiles
-        return PlayerPlacesOut(
-            source=p.players_source, fetched=p.players_fetched, players=p.players
-        )
+    def player_places(data: Data) -> PlayerPlacesOut:
+        return data.catalog.places
 
     @r.get(
         "/champions",
@@ -67,8 +62,8 @@ def router() -> APIRouter:
         "with the key of the Data Dragon square icon. Show Riot's legal notice with the icons.",
         response_description="Champions, sorted by name.",
     )
-    def champions(catalog: CatalogDep) -> list[ChampionEntry]:
-        return catalog.champions()
+    def champions(data: Data) -> list[ChampionEntry]:
+        return data.catalog.champions
 
     @r.get(
         "/accuracy",
@@ -84,11 +79,10 @@ def router() -> APIRouter:
         response_description="The accuracy rows and the history-only list.",
         responses=NO_DATA,
     )
-    def accuracy(answers: Answers) -> AccuracyOut:
-        found = answers.find(Feature.accuracy, WHOLE_KEY)
-        if found is None:  # an export always writes it: this app database is broken
+    def accuracy(data: Data) -> AccuracyOut:
+        if data.accuracy is None:
             raise NotFound(ErrorCode.not_found, path="/api/accuracy")
-        return AccuracyOut.model_validate(found)
+        return data.accuracy
 
     return r
 
@@ -120,9 +114,9 @@ def scoped() -> APIRouter:
         | problem(422, "a value over its length limit", ErrorCode.invalid_request),
     )
     def filter_values(
-        team: Team, catalog: CatalogDep, policy: Policy, window: WindowKey = None
+        team: Team, data: Data, policy: Policy, window: WindowKey = None
     ) -> FiltersOut:
         f = policy.filters(team, window, None, meta=True)
-        return catalog.filter_values(team, f.window, f.games, f.named)
+        return data.catalog.filter_values(team, f.named)
 
     return r

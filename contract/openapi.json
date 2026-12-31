@@ -364,15 +364,6 @@
             ],
             "description": "Lists for the team acting next: our options when options.team is the series' first team, else the forecast of the other team. Null when no step is next."
           },
-          "seen_this_split": {
-            "default": [],
-            "description": "Champions picked or banned in the two teams' current league splits, sorted; any other champion is new this split (context, never an edge).",
-            "items": {
-              "type": "string"
-            },
-            "title": "Seen This Split",
-            "type": "array"
-          },
           "state": {
             "$ref": "#/components/schemas/SeriesState",
             "description": "Where the series and the current game stand."
@@ -783,10 +774,6 @@
             "$ref": "#/components/schemas/Share",
             "description": "The same over the games in scope of every league the team did not play, both sides."
           },
-          "league_won": {
-            "$ref": "#/components/schemas/Share",
-            "description": "The same as won over the games the team did not play that started this way."
-          },
           "rate": {
             "$ref": "#/components/schemas/Share",
             "description": "count = their games that started this way; total = their games."
@@ -805,8 +792,7 @@
           "first_pick",
           "rate",
           "league",
-          "won",
-          "league_won"
+          "won"
         ],
         "title": "Combo",
         "type": "object"
@@ -969,11 +955,6 @@
       "DraftChange": {
         "description": "The draft's term in the win chance and its test (`win_draft` in /api/accuracy).",
         "properties": {
-          "gain": {
-            "description": "The Brier score the term gained over rating and side on those games.",
-            "title": "Gain",
-            "type": "number"
-          },
           "games": {
             "description": "Games the term was tested on: the latest season's.",
             "title": "Games",
@@ -987,8 +968,7 @@
         },
         "required": [
           "games",
-          "used",
-          "gain"
+          "used"
         ],
         "title": "DraftChange",
         "type": "object"
@@ -2127,16 +2107,11 @@
         "type": "object"
       },
       "HealthOut": {
-        "description": "Whether the API has data, up to which event, over how much, from which export.",
+        "description": "Whether the API has data, up to which event and over how much.",
         "properties": {
           "data_cut": {
             "description": "The event of the latest game in the data, a window label (never a date): every answer counts games up to it; \"\" with no data.",
             "title": "Data Cut",
-            "type": "string"
-          },
-          "export_version": {
-            "description": "Version of the app database's layout, written by `lol-draft export`.",
-            "title": "Export Version",
             "type": "string"
           },
           "played": {
@@ -2146,7 +2121,7 @@
           },
           "status": {
             "$ref": "#/components/schemas/HealthStatus",
-            "description": "\"ok\" when the app database holds games, \"no_data\" when the export found none."
+            "description": "\"ok\" when the database holds games, \"no_data\" when it holds none."
           },
           "teams": {
             "description": "Teams available to scout, as listed by /api/teams.",
@@ -2158,8 +2133,7 @@
           "status",
           "data_cut",
           "teams",
-          "played",
-          "export_version"
+          "played"
         ],
         "title": "HealthOut",
         "type": "object"
@@ -3711,7 +3685,7 @@
         "type": "object"
       },
       "PlanCard": {
-        "description": "One team's card for one coming game of the series: lists, goals, pressure and cover.",
+        "description": "One team's card for one coming game of the series: lists, goals and pressure.",
         "properties": {
           "forecast": {
             "$ref": "#/components/schemas/Forecast",
@@ -3740,22 +3714,13 @@
               }
             ],
             "description": "Null before the third game, with fewer than 3 players with a pool, or when two players share the fewest open picks."
-          },
-          "stress": {
-            "description": "One per seat, top to support.",
-            "items": {
-              "$ref": "#/components/schemas/StressRow"
-            },
-            "title": "Stress",
-            "type": "array"
           }
         },
         "required": [
           "game_number",
           "forecast",
           "goals",
-          "pressure",
-          "stress"
+          "pressure"
         ],
         "title": "PlanCard",
         "type": "object"
@@ -3817,11 +3782,6 @@
             "$ref": "#/components/schemas/Share",
             "description": "count = the games he played for the team, in any role (one he was listed for and sat out is left out); total = the team's games."
           },
-          "pool_games": {
-            "description": "The games the pool counts: `count` of `played`.",
-            "title": "Pool Games",
-            "type": "integer"
-          },
           "role": {
             "anyOf": [
               {
@@ -3857,7 +3817,6 @@
           "role",
           "played",
           "source",
-          "pool_games",
           "champions",
           "rookie"
         ],
@@ -4076,11 +4035,6 @@
       "PlayerPlacesOut": {
         "description": "Players' countries and regions: handle -> place.",
         "properties": {
-          "fetched": {
-            "description": "Date of the snapshot, YYYY-MM-DD.",
-            "title": "Fetched",
-            "type": "string"
-          },
           "players": {
             "additionalProperties": {
               "$ref": "#/components/schemas/PlayerPlace"
@@ -4097,7 +4051,6 @@
         },
         "required": [
           "source",
-          "fetched",
           "players"
         ],
         "title": "PlayerPlacesOut",
@@ -4915,14 +4868,6 @@
       "SideChoice": {
         "description": "Side and pick order chosen in games after winning or losing the previous game.\n\nThe `red` share after a win is the `after_win_red` flag.",
         "properties": {
-          "combos": {
-            "description": "Side and pick order together, the four starts.",
-            "items": {
-              "$ref": "#/components/schemas/Combo"
-            },
-            "title": "Combos",
-            "type": "array"
-          },
           "first_pick": {
             "$ref": "#/components/schemas/Share",
             "description": "count = such games they picked first; total = such games."
@@ -4944,8 +4889,7 @@
           "red",
           "first_pick",
           "league_red",
-          "league_first_pick",
-          "combos"
+          "league_first_pick"
         ],
         "title": "SideChoice",
         "type": "object"
@@ -4986,24 +4930,12 @@
             "description": "League rate weighted by the team's side mix, 0..1. The league: the same leagues' games the team did not play, both sides.",
             "title": "Share",
             "type": "number"
-          },
-          "their_blue": {
-            "description": "The team's counted games on blue.",
-            "title": "Their Blue",
-            "type": "integer"
-          },
-          "their_red": {
-            "description": "The team's counted games on red.",
-            "title": "Their Red",
-            "type": "integer"
           }
         },
         "required": [
           "share",
           "blue",
-          "red",
-          "their_blue",
-          "their_red"
+          "red"
         ],
         "title": "SidesBaseline",
         "type": "object"
@@ -5213,41 +5145,6 @@
         ],
         "title": "StrengthWord",
         "type": "string"
-      },
-      "StressRow": {
-        "description": "What covers a player if his likeliest open pick is banned.\n\n`test` is instead: the same 3 open picks `comfort_left[].instead` names, held out in\n/api/accuracy `evaluation[]`.",
-        "properties": {
-          "cover": {
-            "description": "The 3 open champions he is likeliest to pick in the role without `top`, likeliest first.",
-            "items": {
-              "type": "string"
-            },
-            "title": "Cover",
-            "type": "array"
-          },
-          "player": {
-            "description": "Player name.",
-            "title": "Player",
-            "type": "string"
-          },
-          "role": {
-            "$ref": "#/components/schemas/Role",
-            "description": "The role of the seat."
-          },
-          "top": {
-            "description": "His likeliest open pick in the role.",
-            "title": "Top",
-            "type": "string"
-          }
-        },
-        "required": [
-          "player",
-          "role",
-          "top",
-          "cover"
-        ],
-        "title": "StressRow",
-        "type": "object"
       },
       "Suggestion": {
         "description": "One ranked suggestion row: its subject, what to do, the team's own count behind it.",
@@ -5790,11 +5687,6 @@
       "VisionBefore": {
         "description": "Control Wards the team placed in the 90 seconds before it took one kind of objective.",
         "properties": {
-          "games_with_data": {
-            "description": "The team's games in scope outside 2026-01 to 2026-06, when placements are undercounted.",
-            "title": "Games With Data",
-            "type": "integer"
-          },
           "no_data_games": {
             "description": "The team's games in scope inside 2026-01 to 2026-06, left out of this block.",
             "title": "No Data Games",
@@ -5813,7 +5705,6 @@
         "required": [
           "objective",
           "with_ward",
-          "games_with_data",
           "no_data_games"
         ],
         "title": "VisionBefore",
@@ -6119,7 +6010,7 @@
                 }
               }
             },
-            "description": "the export stored no accuracy answer"
+            "description": "no evaluation was saved yet"
           },
           "422": {
             "content": {
@@ -6240,7 +6131,7 @@
     },
     "/api/champions/presence": {
       "get": {
-        "description": "Decision: which champions a league picks and bans on a patch, before scouting a team from it.\n\nPlain counts over every game of the league and patch in the exported data: `games` once at the top, then each champion's `picked` and `banned` games. No team and no rate. A champion can be both picked and banned in a game, so the counts do not sum to `games`.",
+        "description": "Decision: which champions a league picks and bans on a patch, before scouting a team from it.\n\nPlain counts over every game of the league and patch in the data: `games` once at the top, then each champion's `picked` and `banned` games. No team and no rate. A champion can be both picked and banned in a game, so the counts do not sum to `games`.",
         "operationId": "presence",
         "parameters": [
           {
@@ -6791,7 +6682,7 @@
     },
     "/api/health": {
       "get": {
-        "description": "Decision: which data the answers rest on, and up to which event.\n\nWhether the app database holds games, how many games and teams, the data cut (the event of the latest game) and the export's layout version. Every other answer counts the games up to the data cut.",
+        "description": "Decision: which data the answers rest on, and up to which event.\n\nWhether the database holds games, how many games and teams, and the data cut (the event of the latest game). Every other answer counts the games up to the data cut.",
         "operationId": "health",
         "responses": {
           "200": {
@@ -6802,7 +6693,7 @@
                 }
               }
             },
-            "description": "Data status, size, data cut and export version."
+            "description": "Data status, size and data cut."
           },
           "401": {
             "content": {

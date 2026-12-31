@@ -9,7 +9,6 @@ from lol_draft.services.rules import series_state
 BANS_A = ["b1", "b2", "b3"]
 
 
-# a complete game on the 20-step order; `first` picks first and plays blue
 def full_game(
     first: str, second: str, picks_a: list[str], picks_b: list[str], winner: str
 ) -> GameIn:
@@ -113,7 +112,6 @@ def test_the_previous_games_loser_holds_first_selection() -> None:
 
 
 def test_side_and_pick_order_are_separate_choices() -> None:
-    # B takes red side but first pick: B acts at every "A" step of the order
     g = GameIn(
         blue="A", red="B", first_pick="B", actions=[ActionIn(kind="ban", team="B", champion="Zed")]
     )

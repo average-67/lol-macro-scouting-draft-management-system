@@ -1,13 +1,6 @@
-# Does pulling a champion's pick share toward the league's forecast the team's later picks better
-# than its raw share? Walk-forward inside each season: before each game of a team with MIN_GAMES
-# earlier games, every champion the team picked before (and the league's 30 most picked) is
-# forecast by the raw share and by the share shrunk with `k` pseudo-games of the league's share;
-# the outcome is whether the team picked it. `k` is chosen on the seasons before the latest, the
-# latest season scores it with whole series resampled.
-
 import logging
 from collections import Counter, defaultdict
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from lol_draft.core.evidence import Evidence
 from lol_draft.core.rules import SHRINK_K
@@ -21,16 +14,15 @@ from lol_draft.schemas.evaluation import TestNote
 from lol_draft.services.rows import TeamGame, team_games
 
 if TYPE_CHECKING:
-    from sqlalchemy import Engine
+    from lol_draft.dao.store import Store
 
 log = logging.getLogger("lol_draft")
 
 MIN_GAMES = 8
-MIN_SEASONS = 2  # one to choose k on, one to score it
+MIN_SEASONS = 2
 LEAGUE_TOP = 30
 GRID = (0, 5, 10, 20, 40, 80, 160, 320)
-# series -> per grid entry [Brier sum, forecasts]
-type Cells = dict[str, list[list[float]]]
+type Cells = dict[Any, list[list[float]]]
 
 
 def _picked(r: TeamGame) -> set[str]:
@@ -73,16 +65,14 @@ def _mean(cells: Cells, i: int) -> float:
     return sum(v[i][0] for v in cells.values()) / count if count else float("inf")
 
 
-def shrink_test(build: Engine) -> TestNote:
-    with build.connect() as conn:
-        rows = team_games(conn, ALL)
+def shrink_test(store: Store) -> TestNote:
+    rows = team_games(store, ALL)
     seasons = sorted({r.season for r in rows if r.season is not None})
     if len(seasons) < MIN_SEASONS:
         return TestNote(key=CheckKey.champion_shrink, evidence=Evidence.untested)
     ks = tuple(sorted({*GRID, SHRINK_K}))
     by_season = {s: _season([r for r in rows if r.season == s], ks) for s in seasons}
     latest = seasons[-1]
-    # the choice is made on the seasons before the latest, with the same grid
     earlier = {f"{s}:{k}": v for s in seasons[:-1] for k, v in by_season[s].items()}
     k = ks[min(range(len(ks)), key=lambda idx: _mean(earlier, idx))]
     if k != SHRINK_K:

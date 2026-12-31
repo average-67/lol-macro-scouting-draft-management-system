@@ -9,22 +9,18 @@ import {
 import { Seg } from '@/components/shared/layout'
 import { cn } from '@/lib/utils'
 
-/** The view of a map, in fractions of the frame: a map point (u, v) sits at (u * s + tx, v * s + ty). */
 export type ZoomView = { s: number; tx: number; ty: number }
-/** A named place to zoom to: its centre in map units (0..1, u across, v down). */
 export type MapArea = { name: string; u: number; v: number }
 const AREA_ZOOM = 2
 const HOME: ZoomView = { s: 1, tx: 0, ty: 0 }
 const clamp = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x))
 
-/** The view that centres an area at AREA_ZOOM, held inside the map; no area, the whole map. */
 function viewOf(area?: MapArea): ZoomView {
   if (!area) return HOME
   const s = AREA_ZOOM
   return { s, tx: clamp(0.5 - area.u * s, 1 - s, 0), ty: clamp(0.5 - area.v * s, 1 - s, 0) }
 }
 
-/** Zoom by named area. `shared` is a [name, set] pair from the page, so maps side by side zoom together. */
 export function useMapZoom(
   areas: MapArea[] = [],
   shared?: [string | undefined, (name?: string) => void],
@@ -34,7 +30,6 @@ export function useMapZoom(
   const [area, setArea] = shared ?? own
   const view = viewOf(areas.find((a) => a.name === area))
   const [detail, setDetail] = useState(1)
-  // the heat canvas repaints at the settled zoom, after the glide
   useEffect(() => {
     const t = setTimeout(() => setDetail(view.s), 260)
     return () => clearTimeout(t)
@@ -46,11 +41,8 @@ export function useMapZoom(
     areas,
     area: areas.some((a) => a.name === area) ? area : undefined,
     setArea,
-    /** Screen fractions (0..1 of the frame) to map u, v. */
     toMap: (fx: number, fy: number) => ({ u: (fx - view.tx) / view.s, v: (fy - view.ty) / view.s }),
-    /** Map u, v to screen fractions of the frame. */
     toScreen: (u: number, v: number) => ({ fx: u * view.s + view.tx, fy: v * view.s + view.ty }),
-    /** The map u, v under a pointer event. */
     at(e: { clientX: number; clientY: number }) {
       const r = frame.current!.getBoundingClientRect()
       return this.toMap((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height)
@@ -61,7 +53,6 @@ export type MapZoom = ReturnType<typeof useMapZoom>
 
 const WHOLE = 'Whole map'
 
-/** "Whole map" and every named area; the pressed one is the view shown. */
 export function AreaButtons({
   zoom,
   className,
@@ -84,10 +75,6 @@ export function AreaButtons({
 
 type Ui = 'always' | 'hover' | 'none'
 
-/**
- * The square frame of a map. Children draw in the zoomed layer (map units, 0..1); `overlay` draws in
- * screen space on top (labels, tooltips) and is never scaled. The area buttons above it zoom; `ui` other than 'always' (small maps) hides them.
- */
 export function ZoomFrame({
   zoom,
   label,

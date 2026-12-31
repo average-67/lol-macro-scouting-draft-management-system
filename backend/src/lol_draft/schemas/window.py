@@ -22,7 +22,6 @@ class Window(Out):
     )
 
 
-# the stored answer has no window or games; every 200 adds them, so the contract marks them required
 def _required(schema: dict[str, Any]) -> None:
     for name in ("window", "games"):
         schema["properties"][name].pop("default", None)

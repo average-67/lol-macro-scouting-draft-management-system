@@ -1,7 +1,6 @@
 import type { Picture } from '@/components/shared/call-cards'
 import { sliceOf } from '@/lib/game/head-art'
 
-/** Several champions side by side as one picture. */
 export const stripes = (icons: string[]): Picture => {
   const strips = icons.map((icon) => (
     <img

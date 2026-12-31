@@ -1,16 +1,10 @@
-# Does a team's share of the dragons repeat from its earlier events to its next one, beyond the
-# result of the game? Event-forward: the team's mean share, with the share the games' result
-# explains taken out, over every game before the event, pulled toward 0 with the objectives
-# constant; each game of the event is scored by squared error against the league's result-only
-# line. Scored on the latest season with whole series resampled; the constant is the app's.
-
 from collections import defaultdict
 from typing import TYPE_CHECKING
 
 from lol_draft.core.evidence import Evidence
 from lol_draft.core.stats import shrink_mean
 from lol_draft.core.windows import ALL
-from lol_draft.dao.build_reads.units import detail_team_rows
+from lol_draft.dao.reads.seats import detail_team_rows
 from lol_draft.evaluate.bootstrap import cluster_bootstrap
 from lol_draft.evaluate.notes import evidence_of
 from lol_draft.schemas.enums import CheckKey, TestStatistic
@@ -18,25 +12,23 @@ from lol_draft.schemas.evaluation import TestNote
 from lol_draft.services.objectives import K, measured
 
 if TYPE_CHECKING:
-    from sqlalchemy import Engine
+    from lol_draft.dao.store import Store
 
-MIN_HISTORY = 8  # earlier games of the team
-MIN_LINE_GAMES = 100  # games the result-only line needs before it scores or teaches
+MIN_HISTORY = 8
+MIN_LINE_GAMES = 100
 
 
-def dragon_cells(rows: list[dict]) -> tuple[dict[int, dict[str, list[float]]], int]:
-    rows = [r for r in rows if r["dragon_share"] is not None]  # in start order
+def dragon_cells(rows: list[dict]) -> tuple[dict[int, dict[int, list[float]]], int]:
+    rows = [r for r in rows if r["dragon_share"] is not None]
     events: dict[str, list[dict]] = {}
     for r in rows:
         events.setdefault(r["event"], []).append(r)
-    seen: dict[str, list[float]] = defaultdict(lambda: [0.0, 0])  # team -> residual sum, games
-    result: dict[bool, list[float]] = {True: [0.0, 0], False: [0.0, 0]}  # win -> share sum, games
-    out: dict[int, dict[str, list[float]]] = defaultdict(dict)
+    seen: dict[str, list[float]] = defaultdict(lambda: [0.0, 0])
+    result: dict[bool, list[float]] = {True: [0.0, 0], False: [0.0, 0]}
+    out: dict[int, dict[int, list[float]]] = defaultdict(dict)
     teams = set()
     taken = 0
     for later in events.values():
-        # only games that started before the event's first game teach the line and the history,
-        # each read with the line as it stood before it, also when another event ran at the time
         cut = later[0]["started_at"]
         while taken < len(rows) and rows[taken]["started_at"] < cut:
             r = rows[taken]
@@ -61,9 +53,8 @@ def dragon_cells(rows: list[dict]) -> tuple[dict[int, dict[str, list[float]]], i
     return out, len(teams)
 
 
-def dragon_events_test(build: Engine) -> TestNote:
-    with build.connect() as conn:
-        rows = measured(detail_team_rows(conn, ALL))
+def dragon_events_test(store: Store) -> TestNote:
+    rows = measured(detail_team_rows(store, ALL))
     cells, teams = dragon_cells(rows)
     key = CheckKey.macro_dragon_share
     if not cells:

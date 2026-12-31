@@ -1,19 +1,22 @@
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import pytest
-from fastapi.testclient import TestClient
 
-from lol_draft.api.app import create_app
-from support.grid import exported_app, two_team_league
+from support.client import client_of
+from support.world import two_team_league
+
+if TYPE_CHECKING:
+    from fastapi.testclient import TestClient
+
+    from conftest import Save
 
 A, B = "alpha-esports", "beta"
 URL = f"/api/teams/{A}/history"
 
 
 @pytest.fixture(scope="module")
-def client(tmp_path_factory: pytest.TempPathFactory) -> TestClient:
-    grid = two_team_league(tmp_path_factory.mktemp("history"))
-    return TestClient(create_app(exported_app(grid)))
+def client(save: Save) -> TestClient:
+    return client_of(save(two_team_league()))
 
 
 def _get(client: TestClient, **params: Any) -> Any:
@@ -59,7 +62,6 @@ def test_the_record_counts_the_listed_games(client: TestClient) -> None:
     assert body["series_record"]["count"] == sum(m["won"] for m in body["matches"])
 
 
-# head to head is this route with `opponent`: its games equal the matchup's head_to_head
 def test_the_opponent_cut_equals_the_matchup_record(client: TestClient) -> None:
     mine = _get(client, opponent=B, window="all")
     pair = client.get(f"/api/teams/{A}/matchup", params={"opponent": B, "window": "all"}).json()
@@ -76,7 +78,7 @@ def test_the_opponent_cut_equals_the_matchup_record(client: TestClient) -> None:
 
 def test_the_champion_cut_equals_a_pick_count(client: TestClient) -> None:
     body = _get(client, champion="Ahri")
-    assert body["record"]["total"] == 24  # Alpha picks Ahri in every game
+    assert body["record"]["total"] == 24
     assert _get(client, champion="Nobody")["matches"] == []
 
 

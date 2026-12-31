@@ -15,7 +15,6 @@ const turn = (game: Game, seq: number) =>
 
 type PhaseTimelineProps = { game: Game; next: number }
 
-/** The 20 steps as one line in the colours of the sides: whose turn it is, and whose comes after. */
 export function PhaseTimeline({ game, next }: PhaseTimelineProps) {
   const ahead = [next, next + 1, next + 2].filter((seq) => seq <= 20)
   return (

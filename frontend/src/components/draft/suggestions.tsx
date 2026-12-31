@@ -16,7 +16,6 @@ type SuggestionsProps = {
   onLock: (champion: string) => void
 }
 
-/** Five names for this step: ours to take, or theirs to expect. The reasons are on hover. */
 export function Suggestions(props: SuggestionsProps) {
   const { o, champions, kind, ours, chosen, onChoose, onLock } = props
   return (

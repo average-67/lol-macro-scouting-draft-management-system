@@ -20,7 +20,7 @@ from lol_draft.core.tally import Tallies
 if TYPE_CHECKING:
     from collections.abc import Iterable
 
-    from lol_draft.dao.build_reads.drafts import Seen
+    from lol_draft.dao.reads.drafts import Seen
 
 
 class DraftCounts(Protocol):
@@ -44,12 +44,9 @@ class DraftCounts(Protocol):
     def tallies(self) -> Tallies: ...
 
 
-# a drafted game: its actions, (team, champion) -> player, the season, the league and the champions
-# locked by the earlier games of its series
 type Drafted = tuple[list[dict], dict[tuple[str, str], str], int | None, str, frozenset[str]]
 
 
-# fed one game at a time in date order: a game never sees later ones
 @dataclass(slots=True)
 class Counts:
     player: dict[str, deque[str]] = field(default_factory=dict)
@@ -57,7 +54,6 @@ class Counts:
     team_bans: dict[str, deque[list[tuple[str, int]]]] = field(default_factory=dict)
     role_slots: dict[str, deque[list[tuple[int, str | None]]]] = field(default_factory=dict)
     against: dict[str, deque[list[tuple[str, int]]]] = field(default_factory=dict)
-    # season -> (team, opponent) -> that team's bans in each of its games against the opponent
     versus: dict[int | None, dict[tuple[str, str], list[list[tuple[str, int]]]]] = field(
         default_factory=dict
     )
@@ -76,7 +72,6 @@ class Counts:
             out.add(*game)
         return out
 
-    # `draft`: the game's 20 actions in order; `lineup`: (team, champion) -> player
     def add(
         self,
         draft: list[dict],
@@ -206,7 +201,7 @@ class Counts:
 
 
 def games_in_order(seen: Seen) -> Iterable[Drafted]:
-    lineups: dict[str, dict[tuple[str, str], str]] = defaultdict(dict)
+    lineups: dict[int, dict[tuple[str, str], str]] = defaultdict(dict)
     for p in seen.players:
         if p["champion"] is not None:
             lineups[p["game"]][(p["team"], p["champion"])] = p["player"]

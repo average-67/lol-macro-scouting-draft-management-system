@@ -13,13 +13,11 @@ import { gamesLine } from '@/lib/stats/tip'
 
 const EVERY = 'all'
 
-/** The team's leagues from /filters, most games first; only when it has none, the first word of its events' slugs ("lec-spring-2026"), upper case. */
 export const leaguesOf = (leagues: { value: string }[], events: { value: string }[] = []) =>
   leagues.length > 0
     ? leagues.map((l) => l.value)
     : [...new Set(events.map((e) => e.value.split('-')[0].toUpperCase()))]
 
-/** What the whole league picks and bans in one league and patch: a context for the team's own numbers. */
 export function LeaguePresence({ team }: { team: string }) {
   const links = useLinks()
   const { pick: league, setPick: setLeague } = usePick('league')

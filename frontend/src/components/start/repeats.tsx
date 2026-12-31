@@ -41,7 +41,6 @@ const RepeatTile = ({ r, how, link }: RepeatTileProps) => (
 
 type RepeatsListProps = { h: HabitsOut }
 
-/** Bans and first picks that repeat; what they pick most is in `Champions`. */
 export function RepeatsList({ h }: RepeatsListProps) {
   const links = useLinks()
   const tiles = (kind: keyof typeof HOW) =>

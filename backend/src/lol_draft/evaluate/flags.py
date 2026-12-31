@@ -1,9 +1,3 @@
-# Do the champions a team bans in a large share of its games get banned again at its next event?
-# Event-forward: before each event, the team's flags from every game before it (8+ games, share of
-# 0.3 or more); then each of the team's games in the event scores each flag against the other
-# teams' ban rate of the same champion in that event. Scored on the latest season with whole
-# series resampled; the share and the games are the rule's, nothing is tuned on the scored season.
-
 from collections import Counter, defaultdict
 from typing import TYPE_CHECKING
 
@@ -17,15 +11,15 @@ from lol_draft.schemas.evaluation import TestNote
 from lol_draft.services.rows import TeamGame, team_games
 
 if TYPE_CHECKING:
-    from sqlalchemy import Engine
+    from lol_draft.dao.store import Store
 
-MIN_LATER = 6  # games of the team in the event a flag is scored on
+MIN_LATER = 6
 
 
-def flag_cells(rows: list[TeamGame]) -> tuple[dict[int, dict[str, list[float]]], set[str]]:
+def flag_cells(rows: list[TeamGame]) -> tuple[dict[int, dict[int, list[float]]], set[str]]:
     seen: dict[str, Counter[str]] = defaultdict(Counter)
     played: Counter[str] = Counter()
-    out: dict[int, dict[str, list[float]]] = defaultdict(dict)
+    out: dict[int, dict[int, list[float]]] = defaultdict(dict)
     teams: set[str] = set()
     for earlier, later in by_event(rows):
         for r in earlier:
@@ -56,9 +50,8 @@ def flag_cells(rows: list[TeamGame]) -> tuple[dict[int, dict[str, list[float]]],
     return out, teams
 
 
-def flags_test(build: Engine) -> TestNote:
-    with build.connect() as conn:
-        rows = team_games(conn, ALL)
+def flags_test(store: Store) -> TestNote:
+    rows = team_games(store, ALL)
     cells, teams = flag_cells(rows)
     if not cells:
         return TestNote(key=CheckKey.ban_flags, evidence=Evidence.untested)
@@ -71,7 +64,7 @@ def flags_test(build: Engine) -> TestNote:
         return TestNote(key=CheckKey.ban_flags, evidence=Evidence.untested, season=season)
     return TestNote(
         key=CheckKey.ban_flags,
-        evidence=Evidence.history,  # failed on the 6 main leagues: a record
+        evidence=Evidence.history,
         statistic=TestStatistic.gain,
         value=round((again - expected) / lines, 4),
         low=round(span[0], 4),

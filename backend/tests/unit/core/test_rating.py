@@ -22,12 +22,12 @@ def _game(
     blue_won: bool,
     season: int = 2026,
     started_at: datetime | None = None,
-    source: str = "grid",
+    detail: bool = True,
 ) -> dict:
     return {
-        "game": f"g{i}",
-        "source": source,
-        "series": f"s{i}",
+        "game": i + 1,
+        "detail": detail,
+        "series": i + 1,
         "season": season,
         "started_at": started_at or datetime(2026, 1, 1, tzinfo=UTC) + timedelta(days=i),
         "blue": blue,
@@ -79,7 +79,6 @@ def test_a_team_is_ready_after_enough_games_and_the_side_edge_is_fitted_on_earli
     games = [_game(i, "a", "b", blue_won=True) for i in range(FIT_FROM + 20)]
     called = list(walk(games))
     assert [c.ready for c in called[: READY + 1]] == [False] * READY + [True]
-    # blue always won: the side term is fitted from the earlier games, never the scored one
     assert called[-1].side_only > 0.95
     assert called[-1].p_blue > called[0].p_blue
 
@@ -130,18 +129,18 @@ def test_a_team_is_worth_its_own_record_and_that_of_its_five() -> None:
     five = {"a": ["p1", "p2"], "b": ["p3", "p4"]}
     ratings.add({**_game(0, "a", "b", blue_won=True), "five": five})
     assert ratings.strength("a") > ratings.rating["a"] > START
-    ratings.five["c"] = ["p1", "p2"]  # the same two in a new team
-    assert ratings.strength("c") > START  # bring what they won with `a`
+    ratings.five["c"] = ["p1", "p2"]
+    assert ratings.strength("c") > START
 
 
-def test_the_scale_is_fitted_on_starter_games_only() -> None:
-    def after(source: str) -> Ratings:
+def test_the_scale_is_fitted_on_games_with_detail_only() -> None:
+    def after(*, detail: bool) -> Ratings:
         ratings = Ratings()
         for i in range(FIT_FROM + 20):
-            ratings.add(_game(i, "a", "b", blue_won=i % 3 > 0, source=source))
+            ratings.add(_game(i, "a", "b", blue_won=i % 3 > 0, detail=detail))
         return ratings
 
-    ours, theirs = after("grid"), after("open_access")
+    ours, theirs = after(detail=True), after(detail=False)
     assert theirs.fit == Fit()
     assert ours.fit != Fit()
     assert ours.rating == theirs.rating

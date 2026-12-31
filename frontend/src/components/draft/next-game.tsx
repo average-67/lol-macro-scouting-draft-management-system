@@ -12,7 +12,6 @@ const LIKELIEST = 3
 
 type NextGameProps = { l: Ledger; name: (s: string) => string }
 
-/** Ten names per seat for the next game. A click bans a champion for both teams, and the three likeliest left stand out. */
 export function NextGame({ l, name }: NextGameProps) {
   const [banned, setBanned] = useState<string[]>([])
   const teams = Object.entries(l.next_game.teams)

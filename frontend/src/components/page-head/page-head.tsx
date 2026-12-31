@@ -23,7 +23,6 @@ import { HeadWinter } from '@/components/app/winter/scenes'
 
 type PageHeadProps = {
   answer?: Answer | null
-  /** Of the games, those with in-game detail, on a page that counts only them. */
   detail?: number
   children?: ReactNode
   filters?: FilterKey[]
@@ -121,7 +120,6 @@ type StatusProps = {
 export function Status({ pending, res }: StatusProps) {
   if (pending)
     return (
-      // the shape of the page to come: its answer, and two tiles beside it
       <div
         role="status"
         aria-label="Loading"

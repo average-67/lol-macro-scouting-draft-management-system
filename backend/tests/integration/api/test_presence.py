@@ -1,42 +1,26 @@
-from dataclasses import replace
 from typing import TYPE_CHECKING
 
 import pytest
-from fastapi.testclient import TestClient
 
-from lol_draft.api.app import contract, create_app
-from lol_draft.core.settings import Settings
-from lol_draft.export.build import run
-from support.build_db import BuildDb, Side
+from lol_draft.api.app import contract
+from support.client import client_of
+from support.world import A5, B5, Side, World
 
 if TYPE_CHECKING:
-    from pathlib import Path
+    from fastapi.testclient import TestClient
 
-A = ["Aatrox", "Vi", "Ahri", "Jinx", "Nami"]
-B = ["Gnar", "Sejuani", "Syndra", "Xayah", "Rakan"]
+    from conftest import Save
 
 
 @pytest.fixture(scope="module")
-def client(tmp_path_factory: pytest.TempPathFactory) -> TestClient:
-    root: Path = tmp_path_factory.mktemp("presence")
-    db = BuildDb()
-    alpha, beta = Side("a", A, ["Zed", "Lux"]), Side("b", B, ["Zed", "Ornn"])
-    db.game(alpha, beta, league="LCS")
-    db.game(alpha, beta, league="LCS")
-    db.game(alpha, beta, league="LEC")
-    db.games[2]["patch"] = "16.2"
-    # a game of a source not chosen does not count
-    db.game(alpha, beta, league="LEC")
-    db.games[3]["patch"] = "16.2"
-    db.games[3]["source"] = "open_access"
-    db.draft = [{**d, "source": "open_access"} if d["game"] == "g3" else d for d in db.draft]
-    db.names.update({"a": "Alpha", "b": "Beta"})
-    build = db.write(root / "build.duckdb")
-    try:
-        assert run(build, root / "app.duckdb").issues == ()
-    finally:
-        build.dispose()
-    return TestClient(create_app(replace(Settings.from_env(), app_db=root / "app.duckdb")))
+def client(save: Save) -> TestClient:
+    world = World()
+    alpha, beta = Side("a", A5, ["Zed", "Lux"]), Side("b", B5, ["Zed", "Ornn"])
+    world.game(alpha, beta, league="LCS")
+    world.game(alpha, beta, league="LCS")
+    world.game(alpha, beta, league="LEC", patch="16.2")
+    world.game(alpha, beta, league="LEC", patch="16.2", detail=False)
+    return client_of(save(world))
 
 
 def test_picks_sum_to_ten_a_game_and_games_are_stated_once(client: TestClient) -> None:
@@ -47,12 +31,12 @@ def test_picks_sum_to_ten_a_game_and_games_are_stated_once(client: TestClient) -
     assert zed == {"champion": "Zed", "picked": 0, "banned": 4}
 
 
-def test_the_league_filter_keeps_the_chosen_sources(client: TestClient) -> None:
+def test_the_league_filter_counts_games_with_and_without_detail(client: TestClient) -> None:
     lec = client.get("/api/champions/presence", params={"league": "LEC"}).json()
-    assert (lec["league"], lec["patch"], lec["games"]) == ("LEC", None, 1)
-    assert sum(c["picked"] for c in lec["champions"]) == 10
+    assert (lec["league"], lec["patch"], lec["games"]) == ("LEC", None, 2)
+    assert sum(c["picked"] for c in lec["champions"]) == 20
     everything = client.get("/api/champions/presence").json()
-    assert everything["games"] == 3
+    assert everything["games"] == 4
 
 
 def test_an_unknown_league_or_patch_is_a_404(client: TestClient) -> None:

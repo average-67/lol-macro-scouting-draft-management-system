@@ -9,7 +9,6 @@ import { MapTip } from './map-tip'
 import { type MapArea, useMapZoom, ZoomFrame } from './map-zoom'
 import { unitCount } from '@/lib/text/units'
 
-/** A layer as the API sends it: integer rows over a square grid, cell centres in u (left to right) and v (top to bottom). */
 export type Layer = {
   columns: string[]
   names: Record<string, string[]>
@@ -20,7 +19,6 @@ export type Layer = {
 }
 export type MapMode = 'density' | 'difference'
 
-/** Places to zoom to on the map image (blue base bottom left, red base top right): plain names, not game data. */
 export const RIFT_AREAS: MapArea[] = [
   { name: 'Top lane', u: 0.2, v: 0.2 },
   { name: 'Mid lane', u: 0.5, v: 0.5 },
@@ -37,7 +35,6 @@ export type Cell = {
   perGame: number
 }
 
-/** Merge rows of one layer into cells for the chosen side; `perGame` is count over that layer's games. */
 export function cellsOf(layer: Layer, games: number, side: 'all' | 'blue' | 'red'): Cell[] {
   const ci = layer.columns.indexOf('cell')
   const si = layer.columns.indexOf('side')
@@ -60,18 +57,15 @@ export function cellsOf(layer: Layer, games: number, side: 'all' | 'blue' | 'red
   return [...byCell.values()].map((c) => ({ ...c, perGame: games ? c.count / games : 0 }))
 }
 
-/** What the pointer is over or what is pinned: a cell id shared by every map on the page. */
 export type MapProps = {
   image: string
   alt: string
   grid: number
   title: ReactNode
   cells: Cell[]
-  /** The same metric on the other map, by cell id; makes the tooltip and the difference mode possible. */
   other?: Map<number, Cell>
   games: number
   mode: MapMode
-  /** One scale for every map of the page: the largest per-game value across all layers. */
   max: number
   noun: string
   otherLabel: string
@@ -81,13 +75,11 @@ export type MapProps = {
   onHover: (id: number | null) => void
   onPin: (id: number) => void
   caption?: ReactNode
-  /** Where the area buttons show: small maps and maps that share a row of buttons pass 'none'. */
   zoomUi?: 'always' | 'hover' | 'none'
-  /** The zoomed area, shared by the maps of a page. */
   zoomArea?: [string | undefined, (name?: string) => void]
 }
 
-export const per = (v: number) => (v >= 0.1 ? v.toFixed(2) : v.toFixed(3))
+const per = (v: number) => (v >= 0.1 ? v.toFixed(2) : v.toFixed(3))
 
 export const heatRadius = (grid: number) => 0.55 / grid
 
@@ -104,7 +96,6 @@ export function MapPanel(p: MapProps) {
   const mine = p.cells.find((c) => c.id === id)
   const theirs = id !== null && p.mode === 'difference' ? p.other?.get(id) : undefined
   const hot = mine ?? (theirs && { ...theirs, count: 0, perGame: 0 })
-  // a string, not the callback: the page passes a new `dim` function every render and the layer must not repaint on hover
   const dimKey = p.cells.map((c) => (p.dim?.(c) ? '1' : '0')).join('')
   const heat = useMemo(
     () =>
@@ -225,7 +216,6 @@ function mergeDiff(cells: Cell[], other: Map<number, Cell> | undefined) {
   })
 }
 
-/** One legend for every map of the page: the same scale, in words. */
 export function MapLegend({ mode, max, noun }: { mode: MapMode; max: number; noun: string }) {
   if (mode === 'difference')
     return (

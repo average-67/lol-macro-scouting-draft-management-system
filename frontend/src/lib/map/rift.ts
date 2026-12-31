@@ -1,18 +1,16 @@
 export type RiftSide = 'blue' | 'red'
-export type Lane = 'top' | 'mid' | 'bot'
+type Lane = 'top' | 'mid' | 'bot'
 export type Landmark = {
   kind: 'turret' | 'inhibitor' | 'nexus' | 'dragon' | 'baron'
   u: number
   v: number
   side?: RiftSide
-  /** Lane and tier of a turret (top1 is the outer one), the lane of an inhibitor. */
   id?: string
 }
 
 type Spot = [x: number, y: number]
 
-/** Game units to the map image: u from the left edge, v from the top. */
-export const riftUv = ([x, y]: Spot) => ({ u: (x + 120) / 14990, v: 1 - (y + 120) / 15100 })
+const riftUv = ([x, y]: Spot) => ({ u: (x + 120) / 14990, v: 1 - (y + 120) / 15100 })
 
 type Base = Record<Lane, { turrets: Spot[]; inhibitor: Spot }> & { last: Spot[]; nexus: Spot }
 
@@ -81,7 +79,7 @@ const BASES: Record<RiftSide, Base> = {
   },
 }
 
-export const LANES: readonly Lane[] = ['top', 'mid', 'bot']
+const LANES: readonly Lane[] = ['top', 'mid', 'bot']
 
 export const PITS: readonly Landmark[] = [
   { kind: 'dragon', ...riftUv([9866, 4414]) },

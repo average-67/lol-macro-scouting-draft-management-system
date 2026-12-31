@@ -6,7 +6,7 @@ if TYPE_CHECKING:
 
     from lol_draft.core.evidence import Share
 
-MIN_MEAN = 2  # a mean or a median of one value is that value: a line needs two to be one
+MIN_MEAN = 2
 
 
 def x_of_n(rate: Share) -> str:
@@ -17,7 +17,6 @@ def share_of(rate: Share) -> float | None:
     return round(rate.count / rate.total, 3) if rate.total else None
 
 
-# how much more often the rate happens than its baseline, 4 decimals
 def lift(rate: Share, league: Share) -> float:
     return round((share_of(rate) or 0.0) - (share_of(league) or 0.0), 4)
 

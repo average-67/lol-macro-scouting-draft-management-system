@@ -1,6 +1,6 @@
 from lol_draft.schemas.enums import ErrorCode
 
-CLIP = 64  # a client's input comes back in `params`: never in full
+CLIP = 64
 
 
 class ApiError(Exception):

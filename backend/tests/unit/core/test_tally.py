@@ -11,8 +11,8 @@ def test_a_count_halves_after_its_half_life_and_a_shut_game_is_not_an_open_one()
     ahri = tally.read()["Ahri"]
     assert ahri.fast == pytest.approx(0.5)
     assert ahri.games == tally.total == 1
-    assert ahri.fast_shut == pytest.approx(tally.fast_n - 0.5)  # open in the first game only
-    assert "Zed" not in tally.cells  # never taken: nothing to say about it
+    assert ahri.fast_shut == pytest.approx(tally.fast_n - 0.5)
+    assert "Zed" not in tally.cells
 
 
 def test_reading_twice_fades_once() -> None:

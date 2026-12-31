@@ -1,3 +1,5 @@
+from types import SimpleNamespace
+
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
@@ -6,6 +8,7 @@ from lol_draft.api.cache import AnswerCache
 
 def app_of(size: int) -> tuple[TestClient, list[str]]:
     app = FastAPI()
+    app.state.live = SimpleNamespace(current=SimpleNamespace(bodies={}))
     calls: list[str] = []
 
     @app.get("/api/one/{name}")
@@ -48,7 +51,6 @@ def test_the_least_recently_used_answer_goes_first() -> None:
     client, calls = app_of(2)
     for name in ("x", "y", "x", "z", "x", "y"):
         client.get(f"/api/one/{name}")
-    # x kept alive by its reuse, y evicted by z, then y comes back
     assert calls == ["x", "y", "z", "y"]
 
 

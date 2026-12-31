@@ -6,8 +6,8 @@ from lol_draft.core.evidence import Share
 from lol_draft.core.part import WHOLE, Part
 from lol_draft.core.samples import mean_of
 from lol_draft.core.stats import shrink_mean
-from lol_draft.dao.build_reads.objectives import gold_leads
-from lol_draft.dao.build_reads.units import detail_player_rows
+from lol_draft.dao.reads.objectives import gold_leads
+from lol_draft.dao.reads.seats import detail_player_rows
 from lol_draft.schemas.economy import (
     ControlWards,
     EconomyOut,
@@ -23,22 +23,20 @@ from lol_draft.services.objectives import K, Mean, Scope, line
 from lol_draft.services.players import current
 
 if TYPE_CHECKING:
-    from sqlalchemy import Connection
+    from lol_draft.dao.store import Store
 
 type Row = dict[str, Any]
 
 GD15_WORD_GOLD = 500
 GD15_WORD_GAMES = 10
 K_CS = 17
-CS_OFF = 0.5  # macro test: a player's CS line is shown 0.5+ off the role's league
+CS_OFF = 0.5
 
 
-# a gold lead is zero-sum: the league mean is 0
 def gd15_mean(mine: list[Row]) -> Mean:
     return line(mine, [], "gd15", K["gd15"], total=len(mine))
 
 
-# ahead or behind: 10+ games and over 500 gold shrunk toward 0, else even (the gd15 flag)
 def trend_of(gold_at_15: float | None, games: int) -> Trend:
     if gold_at_15 is None:
         return Trend.even
@@ -68,10 +66,9 @@ def _in(seats: list[Row], rows: list[Row]) -> list[Row]:
     return [p for p in seats if p["role"] and (p["game"], p["team"]) in keys]
 
 
-# a substitute can leave two players on one role in a game: such pairs say nothing
 def lanes(seats: list[Row], mine: list[Row], team: str, five: dict[str, str]) -> list[RoleLane]:
     counts = Counter((p["game"], p["team"], p["role"]) for p in seats)
-    lane: dict[tuple[str, str], list[Row]] = {}  # (game, role) -> its single-seat players
+    lane: dict[tuple[int, str], list[Row]] = {}
     for p in seats:
         if counts[p["game"], p["team"], p["role"]] == 1:
             lane.setdefault((p["game"], p["role"]), []).append(p)
@@ -133,11 +130,10 @@ def control_wards(mine: list[Row], league: list[Row]) -> ControlWards:
     return ControlWards(buys_per_min=base.team, league_buys_per_min=base.league, games=base.games)
 
 
-# every fifth minute; the lead is zero-sum, so the league's mean sits near 0
 LADDER = range(5, 31, 5)
 
 
-type Leads = dict[tuple[str, str], dict[int, float]]
+type Leads = dict[tuple[int, str], dict[int, float]]
 
 
 def _lead_mean(rows: list[Row], leads: Leads, minute: int) -> tuple[list[float], float | None]:
@@ -163,25 +159,23 @@ def ladder(mine: list[Row], league: list[Row], leads: Leads) -> list[LadderStep]
     return out
 
 
-def build(conn: Connection, team: str, window: str, part: Part = WHOLE) -> EconomyOut | None:
-    s = Scope(conn, team, window, part)
+def build(store: Store, team: str, window: str, part: Part = WHOLE) -> EconomyOut | None:
+    s = Scope(store, team, window, part)
     if s.last is None or not s.mine:
         return None
-    seats = detail_player_rows(conn, window)
-    five = current(conn, team, window)
+    seats = detail_player_rows(store, window)
+    five = current(store, team, window)
     own = [p for p in _in(seats, s.mine) if p["team"] == team]
     return EconomyOut(
         gd15=gd15(s.mine),
-        ladder=ladder(s.mine, s.league, gold_leads(conn, window)),
+        ladder=ladder(s.mine, s.league, gold_leads(store)),
         control_wards=control_wards(s.mine, s.league),
         outer_plates=outer_plates(s.mine, s.league),
         roles=lanes(_in(seats, s.rows), s.mine, team, five),
-        players=players(own, _in(seats, s.league), five, Levels(conn, team, window)),
+        players=players(own, _in(seats, s.league), five, Levels(store, team, window)),
     )
 
 
-# a row-subset of the stored answer: `roles` and `players` are cut; the team's gold lead and outer
-# plates, the ladder and the Control Ward buys cannot be, so they come back null
 def cut(out: EconomyOut, player: str | None, role: Role | None) -> EconomyOut:
     lines = [
         p for p in out.players if (not player or p.name == player) and (not role or p.role == role)

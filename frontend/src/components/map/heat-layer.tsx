@@ -3,10 +3,8 @@ import { useEffect, useRef } from 'react'
 import { heatDots } from './heat-dots'
 import { HEAT_RAMP } from './heat-legend'
 
-/** One weighted spot on a map, u across and v down in 0..1. */
 export type HeatPoint = { u: number; v: number; w: number }
 
-/** Nearest point to (u, v) within `within` (same 0..1 units), for hover and click on a smooth layer. */
 export function nearestPoint<T extends { u: number; v: number }>(
   pts: T[],
   u: number,
@@ -25,9 +23,7 @@ export function nearestPoint<T extends { u: number; v: number }>(
   return best
 }
 
-/** Any CSS colour (including var() and color-mix()) to rgb, by letting the canvas element resolve it. */
 function resolve(canvas: HTMLCanvasElement, css: string): [number, number, number] {
-  // no transition, or the colour read back would be the old one mid-change
   canvas.style.transition = 'none'
   canvas.style.color = css
   const c = document.createElement('canvas')
@@ -56,7 +52,7 @@ const smooth = (a: number, b: number, x: number) => {
   return t * t * (3 - 2 * t)
 }
 
-const SCALE = 0.5 // the field is computed at half size and smoothed up by the browser: blobs stay smooth, cost stays low
+const SCALE = 0.5
 const LEVELS = 3
 
 function paint(
@@ -124,11 +120,6 @@ function paint(
   heatDots(canvas, { value, colours }, detail)
 }
 
-/**
- * Smooth density layer: every point is a soft blob weighted by `w / max`, blobs add up, the sum runs through a colour ramp.
- * Pass the same `max` to maps that are compared. `radius` is a fraction of the map width. Fills its positioned parent and
- * ignores the pointer; use `nearestPoint` on the parent for hover. One short fade when the points change, nothing loops.
- */
 export function HeatLayer({
   points,
   max,
@@ -145,7 +136,7 @@ export function HeatLayer({
   ramp?: string[]
   contours?: boolean
   opacity?: number
-  /** Zoom the layer is shown at: the field is painted this much finer so it stays crisp (capped at 3). */ detail?: number
+  detail?: number
   className?: string
 }) {
   const ref = useRef<HTMLCanvasElement>(null)

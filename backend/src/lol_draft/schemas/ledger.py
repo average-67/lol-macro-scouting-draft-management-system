@@ -111,24 +111,8 @@ class PressurePoint(Out):
     )
 
 
-class StressRow(Out):
-    """What covers a player if his likeliest open pick is banned.
-
-    `test` is instead: the same 3 open picks `comfort_left[].instead` names, held out in
-    /api/accuracy `evaluation[]`.
-    """
-
-    player: str = Field(description="Player name.")
-    role: Role = Field(description="The role of the seat.")
-    top: str = Field(description="His likeliest open pick in the role.")
-    cover: list[str] = Field(
-        description="The 3 open champions he is likeliest to pick in the role without `top`, "
-        "likeliest first."
-    )
-
-
 class PlanCard(Out):
-    """One team's card for one coming game of the series: lists, goals, pressure and cover."""
+    """One team's card for one coming game of the series: lists, goals and pressure."""
 
     game_number: int = Field(description="The game of the series the card is for.")
     forecast: Forecast = Field(
@@ -143,7 +127,6 @@ class PlanCard(Out):
         description="Null before the third game, with fewer than 3 players with a pool, or when "
         "two players share the fewest open picks."
     )
-    stress: list[StressRow] = Field(description="One per seat, top to support.")
 
 
 class PoolGame(Out):

@@ -12,7 +12,7 @@ import { clock } from '@/lib/text/format'
 import { unitCount } from '@/lib/text/units'
 import { StartArt } from './start-art'
 
-const EVEN = 10 // percentage points either side of half
+const EVEN = 10
 const SHOWN = 10
 
 type Timed = FirstClear & { median_s: number }
@@ -98,7 +98,6 @@ function StartHero({ j }: { j?: Jungle }) {
   )
 }
 
-/** One jungle champion and when it clears its first camp. */
 function ClearPicture({ name, c }: { name: string; c: Timed }) {
   const links = useLinks()
   return (

@@ -5,6 +5,7 @@ import pytest
 from lol_draft.api.deps import part
 from lol_draft.api.responses import GATES, TOO_LARGE, problem
 from lol_draft.core.errors import ApiError
+from lol_draft.core.part import Part
 from lol_draft.core.settings import CONTRACT
 from lol_draft.schemas.enums import ErrorCode, Side
 
@@ -13,8 +14,8 @@ def test_one_filter_at_a_time() -> None:
     with pytest.raises(ApiError) as refused:
         part(1, Side.blue)
     assert (refused.value.status, refused.value.code) == (422, "invalid_request")
-    assert part(2, None).key == "game:2"
-    assert part(None, Side.red).key == "side:red"
+    assert part(2, None) == Part(game_number=2)
+    assert part(None, Side.red) == Part(side=Side.red)
 
 
 def test_error_examples_show_the_params_a_code_carries() -> None:

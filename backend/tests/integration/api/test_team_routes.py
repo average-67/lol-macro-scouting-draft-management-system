@@ -1,32 +1,31 @@
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING
 
 import pytest
-from fastapi.testclient import TestClient
-from sqlalchemy import delete
 
-from lol_draft.api.app import create_app
-from lol_draft.dao import app_schema
-from lol_draft.dao.engine import connect
 from lol_draft.schemas.draft_habits import HabitsOut
-from lol_draft.schemas.enums import Feature, MapKind
+from lol_draft.schemas.enums import MapKind
 from lol_draft.schemas.flags import FlagsOut
 from lol_draft.schemas.matchup import MatchupOut
 from lol_draft.schemas.players import PlayersOut
 from lol_draft.services import sheet as sheet_service
-from support.grid import A5, B5, START, exported_app, game, two_team_league
+from support.client import client_of
+from support.world import A5, B5, Side, served_evaluation, two_team_league
 
 if TYPE_CHECKING:
-    from pathlib import Path
+    from fastapi.testclient import TestClient
+
+    from conftest import Save
 
 A, B = "alpha-esports", "beta"
 FEATURES = ["players", "habits", "objectives", "economy"]
 
 
 @pytest.fixture(scope="module")
-def client(tmp_path_factory: pytest.TempPathFactory) -> TestClient:
-    grid = two_team_league(tmp_path_factory.mktemp("team"))
-    return TestClient(create_app(exported_app(grid)))
+def client(save: Save) -> TestClient:
+    world = two_team_league()
+    world.evaluation = served_evaluation()
+    return client_of(save(world))
 
 
 @pytest.mark.parametrize(
@@ -76,8 +75,6 @@ def test_the_bans_between_two_teams_are_the_matchup_s_alone(client: TestClient) 
 def test_the_ward_map_has_cells(client: TestClient) -> None:
     wards = client.get(f"/api/teams/{A}/maps/wards").json()
     assert wards["team"]["columns"] == ["cell", "side", "count"]
-    # `games` is the header count of the window; the layer divides by its own detail games, and
-    # the games of the undercounted months are counted apart
     assert 0 < wards["team_games"] + wards["no_data_games"] <= wards["games"]
     assert client.get(f"/api/teams/{A}/maps/vision").status_code == 422
 
@@ -102,7 +99,6 @@ def test_matchup_is_stored_per_pair_and_window(client: TestClient) -> None:
     assert other["team_bans"] == out["opponent_bans"]
 
 
-# the sheet is the stored players, habits, matchup and flags answers put together
 def test_sheet_uses_only_answers(client: TestClient) -> None:
     params = {"opponent": B, "window": "all"}
     sheet = client.get(f"/api/teams/{A}/sheet", params=params).json()
@@ -133,20 +129,12 @@ def test_sheet_uses_only_answers(client: TestClient) -> None:
     assert sheet["first_picks"] == habits["first_picks"]
 
 
-def test_a_team_with_results_only_has_its_other_flags_and_a_sheet(tmp_path: Path) -> None:
-    grid = two_team_league(tmp_path)
-    settings = exported_app(grid)
-    writer = connect(settings.app_db, read_only=False)
-    with writer.begin() as db:
-        db.execute(
-            delete(app_schema.answers).where(
-                app_schema.answers.c.team == A,
-                app_schema.answers.c.feature.in_((Feature.objectives, Feature.economy)),
-            )
-        )
-        db.execute(delete(app_schema.answers).where(app_schema.answers.c.team == B))
-    writer.dispose()
-    client = TestClient(create_app(settings))
+def test_a_team_without_game_detail_has_its_other_flags_and_a_sheet(save: Save) -> None:
+    world = two_team_league()
+    for rows in (world.games, world.draft, world.players, world.teams):
+        for row in rows:
+            row["detail"] = False
+    client = client_of(save(world))
 
     flags = client.get(f"/api/teams/{A}/flags", params={"window": "all"})
     assert flags.status_code == 200
@@ -158,8 +146,8 @@ def test_a_team_with_results_only_has_its_other_flags_and_a_sheet(tmp_path: Path
     assert sheet.json()["flags"] == flags.json()["flags"]
     assert {t["slug"]: t["detail"] for t in client.get("/api/teams").json()} == {A: False, B: False}
 
-    missing = client.get(f"/api/teams/{B}/flags", params={"window": "all"})
-    assert (missing.status_code, missing.json()["code"]) == (404, "no_games_in_window")
+    missing = client.get(f"/api/teams/{B}/objectives")
+    assert (missing.status_code, missing.json()["code"]) == (404, "no_round_detail")
 
 
 def test_lines_put_the_two_ban_lists_of_the_matchup_side_by_side(client: TestClient) -> None:
@@ -177,7 +165,7 @@ def test_lines_put_the_two_ban_lists_of_the_matchup_side_by_side(client: TestCli
     assert (same.status_code, same.json()["code"]) == (422, "same_team")
 
 
-def test_accuracy_is_one_stored_row(client: TestClient) -> None:
+def test_accuracy_lists_a_row_per_call(client: TestClient) -> None:
     out = client.get("/api/accuracy").json()
     kinds = {r["kind"] for r in out["rows"]}
     assert {"win_gate", "after_win_red", "maps_wards", "ban_line", "head_to_head"} <= kinds
@@ -197,17 +185,20 @@ def test_every_flag_kind_has_an_accuracy_row_that_holds_up(client: TestClient) -
     assert client.get(f"/api/teams/{A}/protect").status_code == 404
 
 
-def test_a_slice_of_one_game_is_served_and_an_empty_one_is_a_404(tmp_path: Path) -> None:
-    grid = two_team_league(tmp_path)
-    a, b = grid.series[0].games[0].blue, grid.series[0].games[0].red
-    grid.add(
-        "LEC - Spring 2026",
-        START + timedelta(days=20),
-        game(a, b, A5, B5),
-        game(b, a, B5, A5),
-        game(a, b, A5, B5),
-    )
-    one = TestClient(create_app(exported_app(grid)))
+def test_a_slice_of_one_game_is_served_and_an_empty_one_is_a_404(save: Save) -> None:
+    world = two_team_league()
+    a, b = Side(A, A5), Side(B, B5)
+    for number, (blue, red) in enumerate(((a, b), (b, a), (a, b)), 1):
+        world.game(
+            blue,
+            red,
+            number=number,
+            series="decider",
+            event="LEC - Spring 2026",
+            league="LEC",
+            when=datetime(2026, 3, 21, tzinfo=UTC) + timedelta(hours=number),
+        )
+    one = client_of(save(world))
     url = f"/api/teams/{A}/habits"
     single = one.get(url, params={"game_number": 3})
     assert single.status_code == 200, single.text

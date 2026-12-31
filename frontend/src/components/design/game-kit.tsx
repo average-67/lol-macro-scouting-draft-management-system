@@ -24,7 +24,6 @@ const PLACES = [
   { name: 'Mid', x: 50, y: 50, share: [9, 48] },
 ] as const
 
-/** The parts only this game has. */
 export function GameKit() {
   const of = useSample()
   const [place, setPlace] = useState<string>(PLACES[0].name)

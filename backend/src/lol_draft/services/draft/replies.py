@@ -5,32 +5,28 @@ from lol_draft.core.evidence import Share
 from lol_draft.schemas.drafter import After
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Sequence
+    from collections.abc import Collection, Iterable, Sequence
 
-    from lol_draft.dao.build_reads.drafts import Seen
-    from lol_draft.dao.counters import CounterDao
+    from lol_draft.dao.reads.drafts import Seen
+    from lol_draft.services.draft.counters import Counters
 
-# the two tested pick lists: `pick` = the champion of the enemy's last pick, `action` = the champion
-# of the previous draft action, whatever its kind or team
 RULES = ("pick", "action")
-ALL = "all"  # the league over every event, the fallback of a short event
-PLAIN = ""  # the trigger of the unconditioned list
-LIST = 17  # names ranked per list before they are merged
+ALL = "all"
+PLAIN = ""
+LIST = 17
 SHOWN = 5
-LEAGUE_MIN = 20  # team-games a league list needs in the event before it is read
+LEAGUE_MIN = 20
 
-type Action = tuple[str, str, str | None]  # kind, team, champion
-type Key = tuple[str, str, str, str]  # event, team ("" the league), rule, trigger
+type Action = tuple[str, str, str | None]
+type Key = tuple[str, str, str, str]
 
 
-# the champion the step answers; none when there is none (the step is not counted)
 def trigger(rule: str, before: Sequence[Action], team: str) -> str | None:
     if rule == "action":
         return before[-1][2] if before else None
     return next((c for k, t, c in reversed(before) if k == "pick" and t != team and c), None)
 
 
-# the picks of one team-game after each trigger: trigger -> champions
 def _picks_after(rule: str, actions: list[dict[str, Any]], team: str) -> dict[str, list[str]]:
     order = [(a["kind"], a["team"], a["champion"]) for a in actions]
     out: dict[str, list[str]] = defaultdict(list)
@@ -42,19 +38,19 @@ def _picks_after(rule: str, actions: list[dict[str, Any]], team: str) -> dict[st
 
 
 class _Book:
-    def __init__(self, slugs: dict[str, str]) -> None:
-        self.slugs = slugs
+    def __init__(self, teams: Collection[str]) -> None:
+        self.teams = teams
         self.held: dict[Key, list[Any]] = {}
-        self.latest: dict[str, str] = {}  # team slug -> event of its latest game
+        self.latest: dict[str, str] = {}
 
     def add(self, g: dict[str, Any], team: str, rule: str, by: dict[str, list[str]]) -> None:
         every = [c for cs in by.values() for c in cs]
-        events = {ALL, g["event"]} - {None}
+        events = {ALL, g["event"]}
         for trig, champions in [*by.items(), (PLAIN, every)]:
             for event in events:
                 self._count((event, "", rule, trig), champions)
-                if team in self.slugs and event != ALL:
-                    self._count((event, self.slugs[team], rule, trig), champions)
+                if team in self.teams and event != ALL:
+                    self._count((event, team, rule, trig), champions)
 
     def _count(self, key: Key, champions: Iterable[str]) -> None:
         found = self.held.setdefault(key, [0, Counter()])
@@ -78,17 +74,15 @@ class _Book:
         return rows
 
 
-# the team's pick lists in its latest event after each trigger, the unconditioned list, and the
-# league's lists of that event (top LIST only) and of all events
-def reply_rows(t: Seen, slugs: dict[str, str]) -> list[dict[str, Any]]:
+def reply_rows(t: Seen, teams: Collection[str]) -> list[dict[str, Any]]:
     drafts: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for a in t.draft:
         drafts[a["game"]].append(a)
-    book = _Book(slugs)
+    book = _Book(teams)
     for g in t.games:
         for team in (g["blue"], g["red"]):
-            if team in slugs and g["event"] is not None:
-                book.latest[slugs[team]] = g["event"]
+            if team in teams:
+                book.latest[team] = g["event"]
             for rule in RULES:
                 if by := _picks_after(rule, drafts.get(g["game"], []), team):
                     book.add(g, team, rule, by)
@@ -103,10 +97,8 @@ def _ranked(counts: Counter[str]) -> list[str]:
     return [c for c, _ in sorted(counts.items(), key=_by_count)[:LIST]]
 
 
-# up to SHOWN champions: the team's picks after the trigger, then the league's, then the team's
-# unconditioned list, then the league's, without the champions gone; `count` of `total` team games
 def after_list(
-    counts: CounterDao, team: str, rule: str, before: Sequence[Action], gone: frozenset[str]
+    counts: Counters, team: str, rule: str, before: Sequence[Action], gone: frozenset[str]
 ) -> list[After]:
     trig = trigger(rule, before, team)
     event = counts.reply_event(team)

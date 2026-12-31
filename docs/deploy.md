@@ -1,80 +1,77 @@
-# Settings and deploy
+# Run and deploy
 
-## Environment
+The same four services run on a laptop and on Railway. What they do is in [architecture.md](architecture.md).
 
-Everything has a default; a local run needs none of these.
+## On a laptop
 
-| Variable | Default | Meaning |
-| -- | -- | -- |
-| `STL_DATA_DIR` | `../stl-hackathon-2026-grid-starter` | GRID data repo, read only |
-| `LOL_DRAFT_SINCE` | `2025-01-01` | First day `evaluate` and `export` read; empty for no limit |
-| `LOL_DRAFT_PAGE_LEAGUES` | `starter` | Whose teams get pages: `starter` for the teams of the starter data, or leagues (as in `games.league`, comma-separated) with every team that played Cloud9; empty for every team |
-| `LOL_DRAFT_QUICK` | unset | `1` for daily work: this year only, Cloud9's league and the internationals |
-| `LOL_DRAFT_SOURCES` | `grid` | Sources `evaluate` and `export` read: `grid`, `open_access` |
-| `LOL_DRAFT_APP_DB` | `backend/data/app.duckdb` | The app database `export` writes and the API reads |
-| `LOL_DRAFT_LOGOS` | `logos/` beside the app database | Team logos (`<slug>.png`, `<slug>.dark.png`), served at `/logos` |
-| `LOL_DRAFT_PASSWORD` | unset | Optional password for the whole app except `/api/health` (HTTP Basic, any user name). Without it the app is open to everyone who has the address. Ten wrong ones block an address for a minute |
-| `LOL_DRAFT_CORS_ORIGINS` | local pages; none with a password | Browser origins allowed to call the API, comma-separated |
-| `LOL_DRAFT_RATE_LIMIT` | `1200` | API requests per minute per client; pages and images do not count |
-| `LOL_DRAFT_CLIENT_IP_HEADER` | unset; `x-real-ip` in the image | Proxy header that names the client |
-| `LOL_DRAFT_API` | `http://127.0.0.1:8100` | API address the MCP server calls |
-| `LOL_DRAFT_KEY` | unset | Your GRID Open Access key, for `open-access sync` only |
-| `GRID_OA_DIR` | `../grid-open-access` | Where Open Access downloads go (this app uses its `lol` folder) |
-| `E2E_BASE_URL`, `CHROME` | `http://localhost:5173`, `/usr/bin/google-chrome-stable` | For the Playwright tests |
+You need Docker (or Podman) with Compose.
 
-## Deploy to Railway
-
-One Docker image serves the React app and the API. Deploys are by hand, because CI has no GRID data.
-
-**Once:**
-
-1. Install Railway's tool (`npm install -g @railway/cli --allow-scripts=@railway/cli`; npm 12 skips its download step without the flag), then `railway login`. File uploads go over SSH: `railway ssh keys add` registers your public key.
-1. Create the project, `railway link`, `npm install`, `railway config apply` ([.railway/railway.ts](../.railway/railway.ts): service `lookout`, volume `lookout-data` at `/data`, Amsterdam, at most 1 vCPU and 1 GB).
-1. In the dashboard, generate a domain. The site is open to everyone; to close it, set `LOL_DRAFT_PASSWORD` first.
-
-**Each time:**
-
-1. Build the data: `uv run lol-draft ingest`, then `uv run lol-draft export`. Go on only if `export` exits 0.
-1. Look at it locally: `uv run lol-draft serve`.
-1. Send the code: `railway up`. Without data the page says so and the deploy still turns green.
-1. Send the data: `LOL_DRAFT_LOGOS=../app-volumes/lol/logos deploy/railway-data.sh`. It uploads the app database under another name, replaces the logos and restarts the app, which then swaps the new database in.
-1. Check that `/api/health` answers `"status":"ok"`, not `"no data"`.
-
-Keep credits on the Railway account until judging ends: Railway may suspend a service that runs out.
-
-## Team logos
-
-Logos are never in git. Locally, keep them in a folder outside the repo: `LOL_DRAFT_LOGOS=../app-volumes/lol/logos uv run lol-draft serve`. On Railway they are in `/data/logos`. A team without a file gets a badge with its tag.
-
-## The nightly data loading
-
-The service `lookout-grid-loader` in the Railway project of the PostgreSQL server fills the database `lookout-db` every night. It has no address and no disk: it starts, loads what is new, and ends. The code is [backend/database](../backend/database/README.md#every-night), built from the `Dockerfile` in that folder, not from the one of the app. That image holds only the job: the database folder, six folders of the app's code and their libraries, no web server.
-
-| Setting | Value |
+| Command | What you get |
 | -- | -- |
-| Source | this repository, branch `railway`; after the merge `main` |
-| Dockerfile path | `backend/database/Dockerfile` |
-| Watch paths | `/backend/database/**` without its tests and test page, `/backend/src/lol_draft/` with `__init__.py`, `core`, `dao`, `data`, `ingest`, `openaccess`, `schemas`, and the project files `pyproject.toml`, `uv.lock`, `.python-version`, `.dockerignore` |
-| `DATABASE_URL` | the user `lookout` and the private address of `postgres-db` |
-| `LOL_DRAFT_KEY` | the GRID key: a sealed variable, its owner enters it |
-| Cron schedule | `0 8 * * *` in UTC: 00:00 in California in winter, one hour later from March to November |
-| Restart | never: after an error the next night starts at the same moment |
+| `docker compose up` | the app on http://localhost:8100; a saved file in `backend/src` or `frontend/src` shows at once |
+| `docker compose -f compose.yaml up --build` | the images as they run in production |
+| `docker compose run --rm grid_loader` | one nightly load, with your GRID key in `LOL_DRAFT_KEY` |
+| `docker compose down` | stops it; the data stays. Add `--volumes` to delete it |
 
-New code: a push to that branch builds the job again when a file of the watch paths changed. Only this job works so; the app itself is still sent by hand. Start it now: `railway cron run`. See the runs: `railway cron list`, and `data_loading.load_logs` in the database.
+The database starts empty and the pages say so. Fill it in one of two ways:
+
+- **From the hackathon's files:** `DATABASE_URL=postgresql://lookout@127.0.0.1:5433/lookout-db uv run grid-loader load`. It reads `STL_DATA_DIR` (default `../stl-hackathon-2026-grid-starter`) and `GRID_OA_DIR` (default `../grid-open-access`) and takes about four minutes. Then `uv run lol-draft evaluate` fills the Accuracy page.
+- **From a database that has the data:** `scripts/copy-data.sh <its address>`, 20 seconds.
+
+To work without Docker, start a PostgreSQL 18, then `uv run python -m lookout_database`, `uv run lol-draft serve --reload` and `npm run dev` in `frontend/`.
+
+## Settings
+
+A laptop needs none of these. On Railway they are variables of the service.
+
+| Service | Variable | Default | Meaning |
+| -- | -- | -- | -- |
+| all but frontend | `DATABASE_URL` | the database of `compose.yaml` | address of PostgreSQL |
+| backend | `LOL_DRAFT_LOGOS_URL` | unset: badges | where the team logos are |
+| backend | `LOL_DRAFT_PASSWORD` | unset: open | password for the whole app except `/api/health` (HTTP Basic, any user name); ten wrong ones block an address for a minute |
+| backend | `LOL_DRAFT_RATE_LIMIT` | `1200` | API requests per minute per client |
+| backend | `LOL_DRAFT_CLIENT_IP_HEADER` | unset; `x-real-ip` in the image | proxy header that names the client |
+| backend | `LOL_DRAFT_CORS_ORIGINS` | unset | other browser origins that may call the API |
+| frontend | `API_ADDRESS` | `localhost:8100` | where Caddy sends `/api` |
+| grid_loader | `LOL_DRAFT_KEY` | unset | GRID Open Access key: a sealed variable, entered by its owner |
+
+## On Railway
+
+One project holds both apps. Each app has three services beside the shared PostgreSQL server, where it has a database and a user of its own.
+
+|  | frontend | backend | grid loader |
+| -- | -- | -- | -- |
+| Dockerfile | `frontend/Dockerfile` | `backend/Dockerfile` | `grid_loader/Dockerfile` |
+| Built when these change | `frontend/**` | `backend/**`, `database/**` | `grid_loader/**`, `database/**` |
+| Address | public | private | none |
+| Before a release |  | `python -m lookout_database` |  |
+| Health check | `/` | `/api/health` |  |
+| Runs | always | always | 08:00 UTC, then stops |
+
+`pyproject.toml` and `uv.lock` rebuild the two Python services as well. 08:00 UTC is midnight in California in winter and 01:00 in summer.
+
+- A push to the branch builds and releases only the services whose files changed. A release that fails its health check never replaces the running one.
+- A migration runs before the new API starts. If it fails, the old API keeps running on the old tables.
+- The loader never restarts by itself. If a night fails, the next one starts from the same moment.
+- See the runs: `railway cron list`, and `data_loading.load_logs` in the database. Start one now: `railway cron run`.
+- Keep credits on the Railway account until judging ends.
+
+## Pictures
+
+Team logos and flags are on a small assets server and never in this repository. Champion, item and map pictures come from Riot's Data Dragon. A team without a logo gets a badge with its tag.
 
 ## GRID Open Access
 
-An optional second source: results, drafts and patches of many more games, with no in-game timeline.
+Results, drafts and final numbers of many more games, without the timeline.
 
-1. Register at `riot.grid.gg/register` (one account per person) and set `LOL_DRAFT_KEY` in your shell. Never put the key in a file, a log or a prompt. On Railway it is only a sealed variable, and its owner enters it.
-1. `uv run lol-draft open-access sync` downloads, resumes or updates; `open-access status` shows the counts.
-1. `ingest` adds the games in which a team of the starter data plays, with `source = 'open_access'`. A series already in the starter data is compared, not added.
-1. `export` ignores them until `LOL_DRAFT_SOURCES=grid,open_access`.
+1. Register at `riot.grid.gg/register` (one account per person). Never put the key in a file, a log or a prompt. On Railway it is only a sealed variable, and its owner enters it.
+1. The nightly load asks for the matches of the teams in the hackathon's data that changed since the last good load.
+1. A match that is also in the hackathon's files keeps the version with the timeline.
 
 GRID's terms for this source:
 
-- No raw or bulk form leaves the machine (5.2).
+- No raw or bulk form leaves our own private database (5.2).
 - AI tools may process it only on a business or enterprise plan with no training rights (8.2).
-- No model is fitted or evaluated on it without GRID's written approval (8.3).
+- No model is fitted or evaluated on it without GRID's written approval (8.3). `evaluate` reads games with a timeline only.
 - Where the app shows it: "Official Riot Esports Data powered by GRID" with GRID's logo, and a line that the product is not endorsed or sponsored by Riot Games or GRID.
-- Delete the folder when access ends.
+- Delete the data when access ends.

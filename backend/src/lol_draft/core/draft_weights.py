@@ -1,4 +1,3 @@
-# Written by scripts/fit_draft_lists.py: the weights of the inputs by list, or by its step.
 WEIGHTS: dict[str, tuple[float, ...]] = {
     "ban1": (
         0.242,

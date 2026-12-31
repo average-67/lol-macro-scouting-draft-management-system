@@ -1,5 +1,3 @@
-# The text of the API docs (/docs).
-
 DESCRIPTION = """
 League of Legends draft preparation for coaches: scouting reports, map play, a live Fearless
 draft board and series ledger, built on the GRID esports data.

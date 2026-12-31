@@ -2,20 +2,19 @@ from typing import TYPE_CHECKING, Any
 
 from lol_draft.core.evidence import Share
 from lol_draft.core.samples import median_of
-from lol_draft.dao.build_reads.objectives import first_inhibitors
+from lol_draft.dao.reads.objectives import first_inhibitors
 from lol_draft.schemas.objectives import FirstInhibitor, InhibitorLane
 
 if TYPE_CHECKING:
-    from sqlalchemy import Connection
+    from lol_draft.dao.store import Store
 
 LANES = ("top", "mid", "bot")
 
 
-# `mine`: the team's rows, one per game; `league`: both sides of the games it did not play
 def first_inhibitor(
-    conn: Connection, window: str, mine: list[dict[str, Any]], league: list[dict[str, Any]]
+    store: Store, mine: list[dict[str, Any]], league: list[dict[str, Any]]
 ) -> FirstInhibitor:
-    falls = first_inhibitors(conn, window)
+    falls = first_inhibitors(store)
     ours = [(falls[r["game"]], r["team"]) for r in mine if r["game"] in falls]
     took = [(t, lane) for (t, lane, taker), team in ours if taker == team]
     lost = [(t, lane) for (t, lane, taker), team in ours if taker not in (team, None)]

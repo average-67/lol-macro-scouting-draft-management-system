@@ -16,7 +16,7 @@ import { usePick } from '@/hooks/use-pick'
 import { useTeamName } from '@/hooks/use-teams'
 import { gamesLine, tip } from '@/lib/stats/tip'
 
-const TILES = 2 // champions beside the hero
+const TILES = 2
 
 export function Body({ players: p }: { players: PlayersOut }) {
   const { pick: asked, setPick: setAsked } = usePick('player')

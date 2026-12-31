@@ -1,7 +1,3 @@
-# The walk behind the draft-list tests. A coach knows the starting five before the draft. The
-# weights come from the starter games of 2025 (scripts/fit_draft_lists.py); the list length was
-# chosen on 2026 games.
-
 from collections import defaultdict
 from datetime import UTC, datetime
 from itertools import groupby
@@ -9,48 +5,44 @@ from typing import TYPE_CHECKING
 
 from lol_draft.core.draft import ORDER
 from lol_draft.core.tally import Tallies, Tally
-from lol_draft.dao.build_reads.drafts import seen
-from lol_draft.dao.counters import CounterDao
+from lol_draft.dao.reads.drafts import seen
 from lol_draft.evaluate.draft_lists import score_game
 from lol_draft.evaluate.draft_score import Report, Score
 from lol_draft.evaluate.lane_flag import LaneCuts, lane_gold
 from lol_draft.evaluate.played import Past, Played
 from lol_draft.schemas.evaluation import Evaluation
 from lol_draft.services.draft.counter_rows import counter_rows
+from lol_draft.services.draft.counters import Counters
 from lol_draft.services.draft.counts import Counts, games_in_order
 from lol_draft.services.draft.scoring import Drafter
 
 if TYPE_CHECKING:
-    from sqlalchemy import Engine
+    from lol_draft.dao.store import Store
 
 CHOSEN_FROM = datetime(2025, 7, 1, tzinfo=UTC)
 
 
 def evaluate(
-    build: Engine, start: datetime = CHOSEN_FROM, report: Report | None = None
+    store: Store, start: datetime = CHOSEN_FROM, report: Report | None = None
 ) -> Evaluation:
-    with build.connect() as conn:
-        t = seen(conn)
+    t = seen(store)
     counts = Counts()
     handles = {p["player"]: p["name"] for p in t.players}
     ids = {name: player for player, name in handles.items()}
     game_of = {g["game"]: g for g in t.games}
-    locks: dict[str, set[str]] = defaultdict(set)
-    bans: dict[tuple[str, str], set[str]] = defaultdict(set)
-    last: dict[str, tuple[str, dict[str, str]]] = {}  # team -> series, role -> player of its game
-    before: dict[str, tuple[tuple[str, str | None], ...]] = {}  # series -> its latest draft
+    locks: dict[int, set[str]] = defaultdict(set)
+    bans: dict[tuple[int, str], set[str]] = defaultdict(set)
+    last: dict[str, tuple[int, dict[str, str]]] = {}
+    before: dict[int, tuple[tuple[str, str | None], ...]] = {}
     lanes = lane_gold(t.players)
     lane_cuts = LaneCuts(t.players)
     score = Score()
     ordered = games_in_order(t)
-    # day walk-forward: a game is scored on the games of the days before it, so the meta and team
-    # tables are rebuilt once a day, not once a game (16k games made per-game rebuilds take hours)
     for day, tied in groupby(ordered, key=lambda pair: _day(game_of[pair[0][0]["game"]])):
         batch = list(tied)
         season = game_of[batch[0][0][0]["game"]]["season"]
-        # the lists of this batch read only the teams that play in it
         playing = {a["team"]: a["team"] for draft, *_ in batch for a in draft}
-        read = CounterDao.from_rows(
+        read = Counters.from_rows(
             counter_rows(counts, playing, handles, season), Named(counts.faded, ids)
         )
         drafter = Drafter(read)
@@ -94,7 +86,6 @@ def evaluate(
     )
 
 
-# the walk's own counts under the players' names, as the served lists ask for them
 class Named(Tallies):
     def __init__(self, of: Tallies, ids: dict[str, str]) -> None:
         self.held, self.home, self.ids = of.held, of.home, ids
@@ -114,12 +105,11 @@ def _in_order(draft: list[dict]) -> bool:
     )
 
 
-# the teams' lineups from their last game, when it was in this series
 def _previous(
     counts: Counts,
     handles: dict[str, str],
-    last: dict[str, tuple[str, dict[str, str]]],
-    series: str,
+    last: dict[str, tuple[int, dict[str, str]]],
+    series: int,
 ) -> dict[str, dict[str, Past]]:
     return {
         team: {

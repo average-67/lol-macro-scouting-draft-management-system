@@ -1,6 +1,3 @@
-# What the draft lists weigh for each open champion. The same code feeds the fit
-# (scripts/fit_draft_lists.py), the walk-forward test and the served lists.
-
 import math
 from typing import TYPE_CHECKING
 
@@ -14,7 +11,7 @@ if TYPE_CHECKING:
     from lol_draft.services.draft.counts import DraftCounts
     from lol_draft.services.draft.situation import Situation
 
-type Rows = dict[str, list[float]]  # champion -> its inputs, in the order of the names below
+type Rows = dict[str, list[float]]
 
 PICK_INPUTS = (
     "own_open",
@@ -56,8 +53,8 @@ BAN_INPUTS = (
     "side_recent",
     "turn_last",
 )
-FACES_OWN_PICK = 1.3  # a lane the banning team has already filled
-LIFT_PRIOR = 8.0  # games of the usual rate added before a pairing is read
+FACES_OWN_PICK = 1.3
+LIFT_PRIOR = 8.0
 PHASES = (1, 2)
 
 
@@ -65,12 +62,10 @@ def _log(value: float, floor: float) -> float:
     return math.log(value + floor)
 
 
-# the log share of its open games a champion was taken in, `games` of the usual share added
 def _open(taken: float, shut: float, n: float, games: float, usual: float) -> float:
     return math.log((taken + games * usual + 1e-4) / (max(n - shut, 0.0) + games))
 
 
-# the log of how much more often than usual a champion comes with, or against, another
 def _lift(taken: float, n: float, usual: float) -> float:
     return math.log((taken + LIFT_PRIOR * usual) / (n + LIFT_PRIOR) / usual) if usual else 0.0
 
@@ -83,7 +78,6 @@ def _mean(tallies: list[Tally], champion: str, usual: float) -> float:
     )
 
 
-# one set of counts, read once: the league's parts are kept for the next question
 class Inputs:
     def __init__(self, counts: DraftCounts) -> None:
         self.c = counts
@@ -97,7 +91,7 @@ class Inputs:
             c: sum(t.read().get(c, NONE).slow / (t.n or 1.0) for t in roles) for c in self.champions
         }
         whole = sum(shares.values()) or 1.0
-        self.usual = {c: x / whole for c, x in shares.items()}  # its share of all picks
+        self.usual = {c: x / whole for c, x in shares.items()}
 
     def _keep(
         self, key: tuple, build: Callable[[], dict[str, tuple[float, ...]]]
@@ -106,7 +100,6 @@ class Inputs:
             self._kept[key] = build()
         return self._kept[key]
 
-    # champion -> its share of the games, the log share of its open games, the recent one and logs
     def _role(self, role: int) -> dict[str, tuple[float, ...]]:
         def build() -> dict[str, tuple[float, ...]]:
             tally = self.t.of("pick", "", role)
@@ -130,7 +123,6 @@ class Inputs:
 
         return self._keep(("role", role), build)
 
-    # champion -> recent and slow ban rate in the phase
     def _bans(self, phase: int) -> dict[str, tuple[float, ...]]:
         def build() -> dict[str, tuple[float, ...]]:
             tally = self.t.of("ban", "", phase)
@@ -147,7 +139,6 @@ class Inputs:
 
         return self._keep(("ban", phase), build)
 
-    # champion -> the player's log share of its open games, recent share, slow share, games
     def _own(self, player: str | None, role: int) -> dict[str, tuple[float, ...]]:
         def build() -> dict[str, tuple[float, ...]]:
             tally, usual = self.t.of("own", player or ""), self._role(role)
@@ -278,7 +269,6 @@ class Inputs:
         cells, n = tally.read(), tally.fast_n or 1.0
         return lambda c: cells.get(c, NONE).fast / n
 
-    # the answers to the banning team's own picks in the lanes the opponent has not filled
     def _counters(
         self, s: Situation, filled: set[str | None]
     ) -> list[tuple[Mapping[str, int], int, dict[str, tuple[float, ...]]]]:

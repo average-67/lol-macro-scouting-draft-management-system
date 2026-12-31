@@ -1,34 +1,29 @@
 [tool.uv.workspace]
-members = ["backend"]
+members = ["backend", "database", "grid_loader"]
 
 [dependency-groups]
-# the nightly loading of backend/database: only what it uses, no web server
-grid-loader = ["alembic>=1.20.1", "duckdb", "duckdb-engine", "psycopg[binary,pool]>=3.3.11", "pydantic", "sqlalchemy"]
-database = ["lol-draft", { include-group = "grid-loader" }]
-dev = [{ include-group = "database" }, "httpx2>=2.18.1", "prek>=0.6.1", "pytest>=9.2.0", "ruff>=0.17.7", "ty>=1.4.0"]
+dev = ["grid-loader", "lol-draft", "lookout-database", "httpx2>=2.18.1", "prek>=0.6.1", "pytest>=9.2.0", "ruff>=0.17.7", "ty>=1.4.0"]
 
 [tool.uv.sources]
 lol-draft = { workspace = true }
+grid-loader = { workspace = true }
+lookout-database = { workspace = true }
 
 [tool.ruff]
 target-version = "py314"
 line-length = 100
-src = ["backend/src", "backend/tests"]
+src = ["backend/src", "backend/tests", "database/src", "grid_loader/src", "grid_loader/tests"]
 force-exclude = true
-# vendored agent skills keep their upstream text and examples
 extend-exclude = [".agents"]
 
 [tool.ruff.lint]
 select = ["ALL"]
 ignore = [
-  # docstrings only where they say more than the name (backend/AGENTS.md)
   "D",
   "COM812",
-  # no license header per file: the repository LICENSE covers it
   "CPY001",
 ]
 
-# pydantic reads field annotations at runtime, so their imports stay outside TYPE_CHECKING
 [tool.ruff.lint.flake8-type-checking]
 runtime-evaluated-base-classes = [
   "pydantic.BaseModel",
@@ -38,36 +33,33 @@ runtime-evaluated-base-classes = [
 ]
 
 [tool.ruff.lint.per-file-ignores]
-"backend/scripts/**" = ["ALL"]
-# the local database tool: scripts around long SQL
-"backend/database/**" = ["ALL"]
-# uvicorn is imported in serve() only, so the other commands start without it
+"scripts/fit_draft_lists.py" = ["ALL"]
+"scripts/**" = ["INP001", "S310", "ANN401"]
+"database/migrations/**" = ["INP001"]
+"database/src/lookout_database/throwaway.py" = ["S603"]
+"database/tests/**" = ["S101", "PLR2004", "INP001", "S608"]
+"grid_loader/src/grid_loader/cli.py" = ["T201"]
+"grid_loader/src/grid_loader/database/connection.py" = ["ANN401"]
+"grid_loader/src/grid_loader/grid/client.py" = ["S310"]
+"grid_loader/src/grid_loader/grid/schema.py" = ["PLR0913", "PLR0917"]
+"grid_loader/src/grid_loader/read/champions.py" = ["ANN401", "S310"]
+"grid_loader/src/grid_loader/read/files.py" = ["ANN401"]
+"grid_loader/tests/**" = ["S101", "PLR2004", "INP001", "ANN401", "S608", "EM101", "TRY003", "SLF001", "ARG002", "C901", "TC002"]
 "backend/src/lol_draft/cli.py" = ["PLC0415"]
-"**/__init__.py" = ["D104"]
-# FastAPI reads route signatures at runtime: their imports stay outside TYPE_CHECKING
-# FAST003 as well: the {team} path parameter arrives through a dependency
 "backend/src/lol_draft/api/routes/**" = ["TC001", "TC002", "TC003", "FAST003"]
-# the error classes are named for the answer they give (NotFound), not as errors
 "backend/src/lol_draft/core/errors.py" = ["N818", "TC001"]
-# the bootstrap needs a seeded, repeatable generator; nothing here is secret
 "backend/src/lol_draft/evaluate/bootstrap.py" = ["S311"]
 "backend/src/lol_draft/api/errors.py" = ["TC001", "TC002"]
-# pytest asserts on literal expectations; test folders are namespace packages
 "backend/tests/**" = ["S101", "PLR2004", "INP001", "PLR0913", "ANN401"]
 
 [tool.ty.environment]
 python-version = "3.14"
 
-[tool.ty.src]
-exclude = ["backend/database"]
-
 [tool.pytest.ini_options]
-testpaths = ["backend/tests"]
-# e2e starts real servers: run it with `uv run pytest -m e2e`
-addopts = ["--import-mode=importlib", "--strict-markers", "--strict-config", "-m", "not e2e"]
-pythonpath = ["backend/tests"]
+testpaths = ["backend/tests", "database/tests", "grid_loader/tests"]
+addopts = ["-p", "grid_loader", "--import-mode=importlib", "--strict-markers", "--strict-config"]
+pythonpath = ["backend/tests", "grid_loader/tests"]
 markers = [
   "unit: pure functions and rules over small inputs, no database",
-  "integration: DAOs, services, ingest and export over fixture build and app databases, and the app in process",
-  "e2e: the real server over HTTP",
+  "integration: reads, services and the app in process, over a throwaway database",
 ]

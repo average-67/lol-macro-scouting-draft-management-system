@@ -6,28 +6,25 @@ from lol_draft.core.evidence import Share
 from lol_draft.core.part import WHOLE
 from lol_draft.schemas.enums import Role
 from lol_draft.services import champions, draft_habits, economy, items, objectives, players
-from support.build_db import BuildDb, Side
+from support.world import Side, World
 
 if TYPE_CHECKING:
-    from sqlalchemy import Connection
-
-    from support.build_db import Connect
+    from lol_draft.dao.store import Store
+    from support.world import Open
 
 C9 = ["Ambessa", "Vi", "Ahri", "Jinx", "Nami"]
 TL = ["Gnar", "Sejuani", "Syndra", "Xayah", "Rakan"]
 FORCE, SKY, CLEAVER = "Trinity Force", "Sundered Sky", "Black Cleaver"
 
 
-# c9's top laner in three games: Ambessa twice, then Jayce (whose R is not counted); tl and fly
-# play two games without c9
 @pytest.fixture
-def db() -> BuildDb:
-    db = BuildDb()
+def db() -> World:
+    db = World()
     db.game(Side("c9", C9), Side("tl", TL))
     db.built(
         "c9",
         "top",
-        [(600, FORCE), (1100, SKY), (1500, FORCE)],  # sold and bought again: one item
+        [(600, FORCE), (1100, SKY), (1500, FORCE)],
         boots=(500, "Plated Steelcaps"),
         runes=["Magical Footwear"],
         ultimates=[400, 700, 900],
@@ -45,11 +42,11 @@ def db() -> BuildDb:
 
 
 @pytest.fixture
-def conn(connect: Connect, db: BuildDb) -> Connection:
-    return connect(db)
+def conn(store: Open, db: World) -> Store:
+    return store(db)
 
 
-def test_items_are_counted_over_the_games_with_a_finished_item(conn: Connection) -> None:
+def test_items_are_counted_over_the_games_with_a_finished_item(conn: Store) -> None:
     out = items.build(conn, "c9", "2026")
     assert out is not None
     top = out.players[0]
@@ -67,8 +64,7 @@ def test_items_are_counted_over_the_games_with_a_finished_item(conn: Connection)
     assert [(r.rune, r.seen) for r in top.runes] == [("Magical Footwear", Share(count=1, total=3))]
 
 
-# tl bought at 5:00 in a game against c9: not the league's
-def test_the_league_beside_the_items_is_the_games_the_team_did_not_play(conn: Connection) -> None:
+def test_the_league_beside_the_items_is_the_games_the_team_did_not_play(conn: Store) -> None:
     out = items.build(conn, "c9", "2026")
     assert out is not None
     top = out.players[0]
@@ -76,14 +72,14 @@ def test_the_league_beside_the_items_is_the_games_the_team_did_not_play(conn: Co
     assert top.league_first_item_by_12 == Share(count=1, total=4)
 
 
-def test_a_clock_over_one_game_is_null_and_never_the_leagues(connect: Connect) -> None:
-    db = BuildDb()
+def test_a_clock_over_one_game_is_null_and_never_the_leagues(store: Open) -> None:
+    db = World()
     db.game(Side("c9", C9), Side("tl", TL))
     db.built("c9", "top", [(600, FORCE)], ultimates=[400], levels={6: 400})
     for _ in range(2):
         db.game(Side("fly", C9), Side("tl", TL))
         db.built("fly", "top", [(700, FORCE)], levels={6: 380})
-    conn = connect(db)
+    conn = store(db)
     out, stats = items.build(conn, "c9", "2026"), champions.build(conn, "c9", "2026")
     assert out is not None
     assert stats is not None
@@ -93,7 +89,7 @@ def test_a_clock_over_one_game_is_null_and_never_the_leagues(connect: Connect) -
     assert (ambessa.first_item_clock_s, ambessa.ultimates_per_game) == (None, None)
 
 
-def test_a_champion_row_counts_its_own_games(conn: Connection) -> None:
+def test_a_champion_row_counts_its_own_games(conn: Store) -> None:
     out = champions.build(conn, "c9", "2026")
     assert out is not None
     rows = {c.champion: c for c in out.champions}
@@ -118,7 +114,7 @@ def test_a_champion_row_counts_its_own_games(conn: Connection) -> None:
     assert rows["Jayce"].ultimates_per_game is None
 
 
-def test_the_champion_rows_add_up_to_the_draft_habits(conn: Connection) -> None:
+def test_the_champion_rows_add_up_to_the_draft_habits(conn: Store) -> None:
     out = champions.build(conn, "c9", "2026")
     assert out is not None
     picked = {c.champion: c.picked for c in draft_habits.build(conn, "c9", "2026").champions}
@@ -128,7 +124,7 @@ def test_the_champion_rows_add_up_to_the_draft_habits(conn: Connection) -> None:
         )
 
 
-def test_the_players_and_the_economy_answer_state_the_same_levels(conn: Connection) -> None:
+def test_the_players_and_the_economy_answer_state_the_same_levels(conn: Store) -> None:
     gold = economy.build(conn, "c9", "2026")
     assert gold is not None
     top = players.build(conn, "c9", "2026", WHOLE).players[0]
@@ -140,7 +136,7 @@ def test_the_players_and_the_economy_answer_state_the_same_levels(conn: Connecti
     assert sixteen.games == Share(count=0, total=3)
 
 
-def test_a_cut_keeps_whole_rows(conn: Connection) -> None:
+def test_a_cut_keeps_whole_rows(conn: Store) -> None:
     out, built = champions.build(conn, "c9", "2026"), items.build(conn, "c9", "2026")
     assert out is not None
     assert built is not None
@@ -150,15 +146,18 @@ def test_a_cut_keeps_whole_rows(conn: Connection) -> None:
     assert [p.name for p in items.cut(built, None, Role.mid).players] == ["c9mid"]
 
 
-def test_only_the_first_inhibitor_of_a_game_counts(connect: Connect) -> None:
-    db = BuildDb()
+def _inhibitors(falls: list[tuple[int, str, str]], team: str) -> list[tuple[str, int, str]]:
+    return [("inhibitor", t, lane) for t, lane, by in falls if by == team]
+
+
+def test_only_the_first_inhibitor_of_a_game_counts(store: Open) -> None:
+    db = World()
     for falls in ([(1500, "mid", "c9"), (1400, "bot", "tl")], [(1600, "mid", "c9")], []):
-        db.game(Side("c9", C9), Side("tl", TL))
-        db.inhibitors += [
-            {"game": f"g{len(db.games) - 1}", "t": t, "lane": lane, "team": team, "source": "grid"}
-            for t, lane, team in falls
-        ]
-    found = objectives.build(connect(db), "c9", "2026")
+        db.game(
+            Side("c9", C9, takes=_inhibitors(falls, "c9")),
+            Side("tl", TL, takes=_inhibitors(falls, "tl")),
+        )
+    found = objectives.build(store(db), "c9", "2026")
     assert found is not None
     first = found.first_inhibitor
     assert first.took == Share(count=1, total=2)
@@ -170,18 +169,17 @@ def test_only_the_first_inhibitor_of_a_game_counts(connect: Connect) -> None:
     ]
 
 
-def test_a_first_inhibitor_or_turret_in_the_same_second_is_neither_teams(connect: Connect) -> None:
-    db = BuildDb()
+def test_a_first_inhibitor_or_turret_in_the_same_second_is_neither_teams(store: Open) -> None:
+    db = World()
     for falls in (
         [(1500, "mid", "c9"), (1500, "bot", "tl")],
         [(1600, "bot", "c9"), (1600, "top", "c9")],
     ):
-        db.game(Side("c9", C9, towers=["top1:600"]), Side("tl", TL, towers=["bot1:600"]))
-        db.inhibitors += [
-            {"game": f"g{len(db.games) - 1}", "t": t, "lane": lane, "team": team, "source": "grid"}
-            for t, lane, team in falls
-        ]
-    conn = connect(db)
+        db.game(
+            Side("c9", C9, towers=["top1:600"], takes=_inhibitors(falls, "c9")),
+            Side("tl", TL, towers=["bot1:600"], takes=_inhibitors(falls, "tl")),
+        )
+    conn = store(db)
     for team, took in (("c9", 1), ("tl", 0)):
         found = objectives.build(conn, team, "2026")
         assert found is not None

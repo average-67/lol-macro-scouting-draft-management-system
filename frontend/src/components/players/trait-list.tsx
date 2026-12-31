@@ -36,7 +36,6 @@ const shown = (v: number, { unit, digits, scale = 1, signed }: Look) => {
   return `${text}${unit}`
 }
 
-/** Place on the role line, 0 = lowest in the role, 100 = highest. */
 export const rankPos = (t: Pick<Trait, 'rank' | 'ranked'>) => {
   const field = fieldOf(t)
   return field > 1 ? (100 * (field - t.rank)) / (field - 1) : 50

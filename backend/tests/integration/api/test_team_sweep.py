@@ -1,13 +1,15 @@
-# Self-scouting is the same pages with the team chosen: every team route answers for a team with
-# every window and every opponent its /filters lists (the fixture team stands in for Cloud9), and
-# each answer names its window.
+from typing import TYPE_CHECKING
 
 import pytest
-from fastapi.testclient import TestClient
 
-from lol_draft.api.app import create_app
 from lol_draft.schemas.enums import MapKind
-from support.grid import exported_app, two_team_league
+from support.client import client_of
+from support.world import two_team_league
+
+if TYPE_CHECKING:
+    from fastapi.testclient import TestClient
+
+    from conftest import Save
 
 A = "alpha-esports"
 SOLO = [
@@ -25,9 +27,8 @@ PAIR = ["matchup", "sheet"]
 
 
 @pytest.fixture(scope="module")
-def client(tmp_path_factory: pytest.TempPathFactory) -> TestClient:
-    grid = two_team_league(tmp_path_factory.mktemp("sweep"))
-    return TestClient(create_app(exported_app(grid)))
+def client(save: Save) -> TestClient:
+    return client_of(save(two_team_league()))
 
 
 def test_every_route_answers_for_every_listed_window_and_opponent(client: TestClient) -> None:
@@ -65,7 +66,6 @@ def test_window_names_season_and_event(client: TestClient) -> None:
     assert (event["kind"], event["event"], event["season"]) == ("event", "LEC - Spring 2026", None)
 
 
-# the fixture games are all in March 2026, inside the months the placements were undercounted
 def test_a_ward_map_in_the_undercounted_months_is_no_data(client: TestClient) -> None:
     base = f"/api/teams/{A}/maps"
     assert client.get(f"{base}/wards", params={"window": "all"}).json()["no_data"] is True

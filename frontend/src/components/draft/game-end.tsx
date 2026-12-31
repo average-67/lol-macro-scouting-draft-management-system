@@ -9,7 +9,6 @@ type EndProps = { s: Series; name: (slug: string) => string }
 
 const FRAME = 'grid content-center justify-items-center gap-4 text-center'
 
-/** An earlier game of the series, opened again. */
 export function Finished({ s, name }: EndProps) {
   const { winner } = s.games[s.shown]
   return (
@@ -46,7 +45,6 @@ function Winner({ slug, name, on, onPick }: WinnerProps) {
   )
 }
 
-/** All 20 steps are done: the winner decides who picks first in the next game. */
 export function WhoWon({ s, teams, name }: EndProps & { teams: string[] }) {
   const { current } = s
   const { winner } = current

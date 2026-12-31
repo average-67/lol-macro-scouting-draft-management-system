@@ -12,8 +12,6 @@ if TYPE_CHECKING:
     from lol_draft.services.draft.situation import Seat
 
 
-# each pick by a player with a pool champion already locked, banned or picked at that step,
-# against the 3 shown for the player and against the league's 3 most picked open in the role
 def score_instead(
     drafter: Drafter, played: Played, seats: dict[str, dict[str, Seat]], score: Score
 ) -> None:

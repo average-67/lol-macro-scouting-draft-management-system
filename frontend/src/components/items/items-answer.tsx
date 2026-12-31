@@ -14,11 +14,10 @@ import { numberOf, percent, solid } from '@/lib/stats/shapes'
 import { clock, clockGap, sampleText, capitalise } from '@/lib/text/format'
 import { unitCount } from '@/lib/text/units'
 
-const CLEAR_GAP = 30 // seconds
+const CLEAR_GAP = 30
 
 type Gap = { p: PlayerItems; own: number; league: number; gap: number }
 
-/** Whose first item comes at another time than the league's: the players of today first, then the widest gap. */
 export const gapsOf = (players: PlayerItems[], five: { name: string }[]): Gap[] => {
   const here = (p: PlayerItems) => Number(five.some((x) => x.name === p.name))
   return players
@@ -30,7 +29,6 @@ export const gapsOf = (players: PlayerItems[], five: { name: string }[]): Gap[] 
     .sort((a, b) => here(b.p) - here(a.p) || Math.abs(b.gap) - Math.abs(a.gap))
 }
 
-/** Who builds an item, the most often first. */
 const buildersOf = (players: PlayerItems[], item: string) =>
   players
     .flatMap((p) => {
@@ -48,7 +46,6 @@ const buildersOf = (players: PlayerItems[], item: string) =>
 
 type Builder = { name: string; as: string }
 
-/** "B builds it first. A, C build it in the first two." */
 const BuildLine = ({ builders }: { builders: Builder[] }) =>
   [...new Set(builders.map((b) => b.as))].map((as) => {
     const names = builders.filter((b) => b.as === as).map((b) => b.name)
@@ -67,7 +64,6 @@ const BuildLine = ({ builders }: { builders: Builder[] }) =>
 
 type PickedProps = { players: PlayerItems[]; item: string }
 
-/** The item picked: who builds it, and how early. */
 export function PickedItem({ players, item }: PickedProps) {
   const team = useRouteTeam() ?? ''
   const { window } = usePageSearch()
@@ -93,7 +89,6 @@ export function PickedItem({ players, item }: PickedProps) {
   )
 }
 
-/** The player whose first item stands out. */
 export function FirstItemHero({ top, games }: { top?: Gap; games: number }) {
   const ground = useSplash(mainOf(useFive(), top?.p.name))
   if (!top)
@@ -135,7 +130,6 @@ export function FirstItemHero({ top, games }: { top?: Gap; games: number }) {
   )
 }
 
-/** Another player off the league's time. */
 export function GapTile({ p, own, league }: Gap) {
   const team = useRouteTeam() ?? ''
   const { window } = usePageSearch()
@@ -158,7 +152,6 @@ export function GapTile({ p, own, league }: Gap) {
 
 type UsualProps = { player: string; first: ItemCount }
 
-/** What that player finishes first; it picks the item. */
 export function UsualItem({ player, first }: UsualProps) {
   const team = useRouteTeam() ?? ''
   const { window } = usePageSearch()

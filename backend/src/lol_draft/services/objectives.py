@@ -13,12 +13,8 @@ from lol_draft.core.maps import (
 from lol_draft.core.part import WHOLE, Part
 from lol_draft.core.samples import mean_of, median_of
 from lol_draft.core.stats import shrink_mean
-from lol_draft.dao.build_reads.objectives import (
-    first_take_clocks,
-    jungle_first_clears,
-    vision_events,
-)
-from lol_draft.dao.build_reads.units import detail_team_rows
+from lol_draft.dao.reads.objectives import first_take_clocks, jungle_first_clears, vision_events
+from lol_draft.dao.reads.seats import detail_team_rows
 from lol_draft.schemas.enums import FirstThing, Side
 from lol_draft.schemas.objectives import (
     DragonShare,
@@ -40,12 +36,10 @@ from lol_draft.services.rows import latest_home, league_rows
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from sqlalchemy import Connection
+    from lol_draft.dao.store import Store
 
 type Row = dict[str, Any]
 
-# pseudo-games of the league x split mean
-# bought: a per-minute count of the same support habit as vision, so its constant
 K = {"dragon": 20, "gd15": 12, "vision": 22, "wards": 19, "plates": 20, "bought": 22}
 LANES = ("top", "mid", "bot")
 TURRETS = tuple(f"{lane}{tier}" for lane in LANES for tier in (1, 2, 3))
@@ -58,17 +52,15 @@ FIRSTS = {
 }
 
 
-# the first-take kinds served with a clock: the column that says the team took it first, and the
-# kind in `objective_takes`
 CLOCKED = {
     FirstThing.herald: "herald",
     FirstThing.dragon: "dragon",
     FirstThing.grubs: "grubs",
 }
 
-EPIC_BY = 540  # 9:00
+EPIC_BY = 540
 
-PLATE_FALL = 840  # plates fall at 14:00
+PLATE_FALL = 840
 OUTER = {
     "top",
     "mid",
@@ -76,10 +68,9 @@ OUTER = {
     "top1",
     "mid1",
     "bot1",
-}  # 2025 feeds name the outer turret's plates by lane alone, 2026 feeds by lane and tier
+}
 
 
-# entries "lane:clock"; inner-turret plates (tiers 2 and 3, 2026 feeds only) are another scale
 def outer_plates(plates: list[str] | None) -> int:
     return sum(e.split(":")[0] in OUTER and int(e.split(":")[1]) < PLATE_FALL for e in plates or [])
 
@@ -110,8 +101,7 @@ def measured(rows: list[Row]) -> list[Row]:
     return out
 
 
-# the clock of a team's own first herald, dragon or grubs, kept only where it took it first
-def with_clocks(rows: list[Row], clocks: dict[tuple[str, str, str], int]) -> list[Row]:
+def with_clocks(rows: list[Row], clocks: dict[tuple[int, str, str], int]) -> list[Row]:
     return [
         r
         | {
@@ -123,13 +113,12 @@ def with_clocks(rows: list[Row], clocks: dict[tuple[str, str, str], int]) -> lis
 
 
 class Scope:
-    def __init__(self, conn: Connection, team: str, window: str, part: Part = WHOLE) -> None:
-        self.clocks = first_take_clocks(conn, window)
-        self.rows = with_clocks(measured(detail_team_rows(conn, window)), self.clocks)
+    def __init__(self, store: Store, team: str, window: str, part: Part = WHOLE) -> None:
+        self.clocks = first_take_clocks(store)
+        self.rows = with_clocks(measured(detail_team_rows(store, window)), self.clocks)
         everything = [r for r in self.rows if r["team"] == team]
         leagues = {r["league"] for r in everything}
         self.league = league_rows([r for r in self.rows if r["league"] in leagues], team)
-        # the league and the latest event stay the window's: a side slice is read against them
         self.last = latest_home(everything) if everything else None
         self.mine = [r for r in everything if part.side is None or r["side"] == part.side]
         self.team = team
@@ -137,12 +126,6 @@ class Scope:
 
 @dataclass(frozen=True)
 class Mean:
-    """One team average beside the league's, pulled toward the league by its sample size.
-
-    The answers carry `team` and `league` (null under MIN_MEAN values) and `games`; `gap`, the
-    pulled average minus the league's, is for the evaluation only.
-    """
-
     team: float | None
     league: float | None
     league_games: int
@@ -166,7 +149,7 @@ def line(mine: list[Row], league: list[Row], column: str, k: float, *, total: in
 
 
 def with_opponent(rows: list[Row], everyone: list[Row]) -> list[Row]:
-    by_game: dict[str, list[Row]] = {}
+    by_game: dict[int, list[Row]] = {}
     for r in everyone:
         by_game.setdefault(r["game"], []).append(r)
     return [
@@ -182,7 +165,6 @@ def with_opponent(rows: list[Row], everyone: list[Row]) -> list[Row]:
     ]
 
 
-# entries "name:clock"
 def _first(entries: list[str] | None) -> int | None:
     for e in entries or []:
         return int(e.split(":")[1])
@@ -243,12 +225,9 @@ def for_sides(
         share=round(share, 4),
         blue=rates[Side.blue],
         red=rates[Side.red],
-        their_blue=theirs[Side.blue],
-        their_red=theirs[Side.red],
     )
 
 
-# only the first turret keeps a clock: the clocks of first epic takes do not repeat
 def first_turret(mine: list[Row], league: list[Row]) -> FirstTake:
     took = took_first(mine)
     own = [clock for won, clock in took if won]
@@ -260,8 +239,6 @@ def first_turret(mine: list[Row], league: list[Row]) -> FirstTake:
     )
 
 
-# 17-D3 S1: blue takes the first herald and grubs, red the first dragon: read against the league's
-# rate for the team's own side mix
 def first_takes(mine: list[Row], league: list[Row]) -> list[FirstSide]:
     out = []
     for first in (FirstThing.herald, FirstThing.dragon, FirstThing.grubs):
@@ -293,9 +270,8 @@ def dragon_share(mine: list[Row], league: list[Row]) -> DragonShare:
     return DragonShare(dragons=dragons(mine), league=dragons(league))
 
 
-# GRID games only: a game without objective times is not counted
 def first_epic_by_9(
-    mine: list[Row], league: list[Row], clocks: dict[tuple[str, str, str], int]
+    mine: list[Row], league: list[Row], clocks: dict[tuple[int, str, str], int]
 ) -> EpicByNine:
     seen = {game for game, _, _ in clocks}
     early = {(game, team) for (game, team, _), t in clocks.items() if t <= EPIC_BY}
@@ -308,7 +284,7 @@ def first_epic_by_9(
 
 
 def first_clears(
-    mine: list[Row], clears: dict[tuple[str, str], tuple[str, int]]
+    mine: list[Row], clears: dict[tuple[int, str], tuple[str, int]]
 ) -> list[FirstClear]:
     by_champion: dict[str, list[int]] = {}
     for r in mine:
@@ -334,10 +310,8 @@ def wards_cleared(mine: list[Row], event: list[Row], total: int) -> WardsCleared
     )
 
 
-# a take counts when the team placed a Control Ward in the zone in the 90 s before it; games of the
-# months GRID undercounts placements are left out and counted
-def vision_before(conn: Connection, window: str, mine: list[Row]) -> list[VisionBefore]:
-    takes, wards = vision_events(conn, window)
+def vision_before(store: Store, mine: list[Row]) -> list[VisionBefore]:
+    takes, wards = vision_events(store)
     kept = [r for r in mine if not in_ward_gap(r["started_at"])]
     found: dict[str, list[bool]] = {kind: [] for kind in VISION_KINDS}
     for r in kept:
@@ -353,15 +327,14 @@ def vision_before(conn: Connection, window: str, mine: list[Row]) -> list[Vision
         VisionBefore(
             objective=kind,
             with_ward=Share(count=sum(hits), total=len(hits)),
-            games_with_data=len(kept),
             no_data_games=len(mine) - len(kept),
         )
         for kind, hits in found.items()
     ]
 
 
-def build(conn: Connection, team: str, window: str, part: Part = WHOLE) -> ObjectivesOut | None:
-    s = Scope(conn, team, window, part)
+def build(store: Store, team: str, window: str, part: Part = WHOLE) -> ObjectivesOut | None:
+    s = Scope(store, team, window, part)
     if s.last is None or not s.mine:
         return None
     total = len(s.mine)
@@ -371,12 +344,12 @@ def build(conn: Connection, team: str, window: str, part: Part = WHOLE) -> Objec
         turrets=turrets(mine, league),
         first_turret=first_turret(mine, league),
         first_takes=first_takes(mine, league),
-        first_inhibitor=first_inhibitor(conn, window, s.mine, s.league),
+        first_inhibitor=first_inhibitor(store, s.mine, s.league),
         first_epic_by_9=first_epic_by_9(s.mine, s.league, s.clocks),
-        first_clears=first_clears(s.mine, jungle_first_clears(conn, window)),
+        first_clears=first_clears(s.mine, jungle_first_clears(store)),
         dragon_share=dragon_share(s.mine, s.league),
         vision=vision(s.mine, s.league, total),
         wards_cleared=wards_cleared(s.mine, event, total),
-        vision_before=vision_before(conn, window, s.mine),
-        jungle=jungle.build(conn, team, window) if part == WHOLE else None,
+        vision_before=vision_before(store, s.mine),
+        jungle=jungle.build(store, team, window) if part == WHOLE else None,
     )

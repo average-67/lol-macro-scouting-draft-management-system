@@ -20,53 +20,67 @@ Built for the Cloud9 x JetBrains Hackathon 2026, Category 2. Its sister app for 
 - **How do they play the map?** Wards, kills, deaths, dragons, turrets and the jungler's start.
 - **How much can I trust this?** Every number shows the games behind it. The Accuracy page shows how often each call came true on games it had not seen, beside a plain guess.
 
-The last step is a one-page match report to print or share. An AI assistant can ask the same questions over [MCP](docs/architecture.md#mcp-server).
+The last step is a one-page match report to print or share.
 
 ![The report on one opponent](docs/img/2026-12-27-lookout-report.png)
 
+## How it works
+
+A small loader asks GRID every night what changed and writes it into PostgreSQL. A FastAPI service counts, a React app shows. One rule keeps the numbers honest: a table holds what GRID sends, once, and everything we count is a view or a function over it.
+
+[docs/architecture.md](docs/architecture.md) has the services, the database and how to add a number to a page.
+
+| Folder | What it is |
+| -- | -- |
+| [frontend/](frontend) | the pages: React, TypeScript, Tailwind |
+| [backend/](backend) | the API: Python, FastAPI |
+| [grid_loader/](grid_loader) | the nightly load from GRID |
+| [database/](database) | tables, views, checks, migrations |
+| [e2e/](e2e) | browser tests of the running app |
+
 ## Run it
 
-You need Python 3.14, [uv](https://docs.astral.sh/uv/), Node 24, and the hackathon's [GRID starter data](https://github.com/cloud9esports/stl-hackathon-2026-grid-starter) next to this folder (or set `STL_DATA_DIR`).
+You need Docker with Compose, and a copy of the hackathon's [GRID starter data](https://github.com/cloud9esports/stl-hackathon-2026-grid-starter) next to this folder.
 
 ```sh
-uv sync
-npm --prefix frontend ci && npm --prefix frontend run build
-uv run lol-draft ingest   # GRID files to .cache/build.duckdb
-uv run lol-draft export   # results to backend/data/app.duckdb, leak-scanned
-uv run lol-draft serve    # http://127.0.0.1:8100, API docs at /docs
+docker compose up          # http://localhost:8100, API docs at http://localhost:8100/api/docs
 ```
 
-For frontend work, keep `serve` running and start `npm run dev` in `frontend/`.
+The database starts empty. With [uv](https://docs.astral.sh/uv/) installed, fill it once from the starter data, in about four minutes:
+
+```sh
+export DATABASE_URL=postgresql://lookout@127.0.0.1:5433/lookout-db
+uv run grid-loader load
+uv run lol-draft evaluate
+```
+
+A change in `backend/src` or `frontend/src` shows at once. Settings and deployment are in [docs/deploy.md](docs/deploy.md).
 
 ## Check it
 
 ```sh
-uv run prek install            # once
-uv run prek run --all-files    # lint and format
-uv run pytest                  # unit and integration tests
-uv run pytest -m e2e           # the real server over HTTP
-uv run lol-draft openapi       # after an API change
-uv run lol-draft evaluate      # rewrites docs/evaluation.md
+uv run prek run --all-files            # format, lint, types
+uv run pytest                          # Python tests, on a throwaway PostgreSQL
+npm --prefix frontend test             # frontend tests
+npm --prefix e2e ci && npm --prefix e2e test   # a browser against the running app
 ```
-
-The browser tests need `serve`, Google Chrome and `npm run dev`; then run `npm run e2e` in `frontend/`.
 
 ## Docs
 
 | Read | For |
 | -- | -- |
 | [AI_SHOWCASE.md](AI_SHOWCASE.md) | how AI agents and JetBrains tools built this |
+| [docs/architecture.md](docs/architecture.md) | the services, the database, the API |
 | [docs/features.md](docs/features.md) | what the app answers, and how well each answer held up |
-| [docs/architecture.md](docs/architecture.md) | how it works |
-| [docs/design.md](docs/design.md) | colours, type, layout, motion, wording |
-| [docs/deploy.md](docs/deploy.md) | settings, Railway, GRID Open Access |
-| [docs/decisions.md](docs/decisions.md) | why it is built this way |
 | [docs/evaluation.md](docs/evaluation.md) | test results (generated) |
+| [docs/decisions.md](docs/decisions.md) | why it is built this way |
+| [docs/design.md](docs/design.md) | colours, type, layout, motion, wording |
+| [docs/deploy.md](docs/deploy.md) | running it, settings, Railway, GRID Open Access |
 | [docs/jetbrains.md](docs/jetbrains.md) | the log of tool sessions |
 
 ## Problems and ideas
 
-Open a [GitHub issue](https://github.com/average-67/lookout/issues/new/choose) and pick a form. Players can ask there to correct or remove their data. The page is public, so leave out private details; the app's Privacy page has our email addresses.
+Open a [GitHub issue](https://github.com/average-67/lookout/issues/new). Players can ask there to correct or remove their data. The page is public, so leave out private details; the app's Privacy page has our email addresses.
 
 ## Data and credits
 
@@ -74,9 +88,9 @@ The MIT licence covers our code only.
 
 - **Match data:** GRID's starter data for this hackathon and [GRID Open Access](docs/deploy.md#grid-open-access), an extra source of results and drafts. Neither is ever in this repository; the app shows results and statistics built from them. Official Riot Esports Data powered by GRID.
 - **Champion images, the map and the item list:** Riot's Data Dragon.
-- **Team and player facts:** Liquipedia, Logopedia and Leaguepedia, CC BY-SA 3.0 (`backend/src/lol_draft/data/`).
+- **Team and player facts:** Liquipedia, Logopedia and Leaguepedia, CC BY-SA 3.0 (`grid_loader/src/grid_loader/data/`).
 - **Team names and logos:** trademarks of their owners, shown only to identify teams. No team gave us a licence. Logos are not in git, a team whose terms ask for permission first gets a badge instead, and a team that asks gets its logo removed.
-- **Flags:** flag-icons (MIT, `frontend/public/flags/LICENSE`); region flags from Liquipedia Commons, see `frontend/public/flags/SOURCE`.
+- **Flags:** [flag-icons](https://github.com/lipis/flag-icons) (MIT); region flags from Liquipedia Commons.
 - **Libraries and fonts in the app:** their licences are at `/licences.txt` and `/licences-fonts.txt`.
 
 A free, non-commercial hackathon project, not affiliated with or endorsed by any team, league, Riot Games, GRID, Cloud9 or JetBrains.

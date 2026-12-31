@@ -2,20 +2,27 @@
 
 What we chose and why, as it stands today. Test numbers are in [features.md](features.md) and [evaluation.md](evaluation.md); older versions are in the git history.
 
-## DuckDB, one data path
+## One PostgreSQL database
 
-DuckDB through SQLAlchemy Core, for the build database and the app database. Polars over Parquet took 175 MB of dependencies and a second query language; the standard library alone meant writing every filter and sum by hand. DuckDB takes 97 MB in all.
+Until 2026-12-30 every answer was computed on a laptop, written into a DuckDB file and uploaded by hand. A new metric meant a full export of 50 minutes, and new matches waited for a person. Now the matches are in PostgreSQL, a nightly job adds what changed, and the API counts from them.
 
-The API reads the app database only, so a laptop and the server give the same answers. Each answer is stored as its own zstd frame: a lookup unpacks one answer, not thousands.
+- **Tables hold what GRID sends, once; what we count is a view.** So two pages cannot show two numbers for the same thing, and a new metric needs no new load.
+- **Each app has its own database and user** on one server. Nothing is shared, so one app cannot break the other.
+- **The API keeps what it read.** One team's answers take 2 to 100 ms the first time and 3 ms after. It reads everything once per load, in about 30 seconds, before it takes visitors.
+- **No Redis, no queue, no second store.** One API process holds the answers in memory; a new load drops them.
+- We compared old and new over 1,604 answers of six teams. The differences are games the old way had wrong and a name GRID changed.
 
-## Data rules and leak scan
+## Caddy in front of the pages
+
+The built React app is plain files. Caddy serves them compressed, sends unknown addresses to the app and passes `/api` on, so the browser sees one address and the API stays private. It is one 20-line file; the usual alternative, nginx, needs more for the same.
+
+## What may be shown
 
 The GRID licence forbids sharing the data (3(a)) and allows results, statistics and charts in a demo (4(b)). The organizers confirmed that single-match counts and match history are fine. So a single game may be shown; GRID files, raw events and GRID IDs may not.
 
-- Teams are slugs and players are public handles.
-- Positions are snapped to a map grid of at most 20 by 20.
-- The leak scan fails the export on a GRID ID, a UUID, an ID column, a raw position or a place off the map grid.
-- Until 2026-12-14 we also hid any number that rested on one game. The licence never asked for that, and it cost coaches data, so it was dropped.
+- Teams are slugs and players are public handles. GRID IDs stay in one schema the API does not read.
+- Map answers count places on a grid of at most 20 by 20.
+- No endpoint gives events or positions in bulk.
 
 ## Small samples
 
@@ -29,8 +36,8 @@ A league line beside a team's figure counts the games the team did not play, bot
 
 `/history` takes `how` (what the team did with the champion) beside the window, side and game of the page; the VALORANT app has the same filter for agents.
 
-- A day is a UTC day, set where a DuckDB connection opens, so dates and series keys are the same on every machine.
-- A player listed without a champion sat out: the game is not his. A player spelled two ways has his latest name everywhere. Both are decided in one read, `played()` in `dao/build_reads/units.py`.
+- A day is a UTC day, so dates and series keys are the same on every machine.
+- A player listed without a champion sat out: the game is not his. A player spelled two ways has his latest name everywhere. Both are decided when the match is loaded.
 - A first take is counted over the games where someone took it, for the team as for the league. Two in the same second count for neither team.
 
 ## Default window
@@ -39,7 +46,7 @@ Picks and bans follow the patch. On 874 team-games of 2026, a team's latest patc
 
 ## Exact windows
 
-A coach can pick a season, an event and a patch range, alone or together. The export stores every range with at least 10 games and at most 3 played patches; the limit of 3 keeps the database small. Neighbouring seasons, and neighbouring events of one season, are stored over that limit, so a coach can choose several at once. Events that are not neighbours in time cannot be joined: the filter says "on its own". "Last N games" windows were removed: they predicted worse than the event and took 7 to 8 minutes each to export.
+A coach can pick a season, an event and a patch range, alone or together. A range has at least 10 games and at most 3 played patches. Neighbouring seasons, and neighbouring events of one season, can be longer, so a coach can choose several at once. Events that are not neighbours in time cannot be joined: the filter says "on its own". "Last N games" windows were removed: they predicted worse than the event.
 
 ## What repeats, and what is only history
 
@@ -68,38 +75,32 @@ The opponent in the draft room plays our likeliest open name, always the first o
 
 ## Win chance
 
-An Elo rating over results plus the side. A team's strength is its own rating and the mean rating of its latest five, so a new player brings what they won elsewhere. The scale, the side and the weight of the draft are fitted on starter games only. The size of a win (gold, kills) added nothing. Head to head puts it beside the season records, because the two can disagree: a record does not say who was played. It shows only when both teams have 10 rated games, and `export` refuses it if the test no longer finds a gain over the side alone.
+An Elo rating over results plus the side. A team's strength is its own rating and the mean rating of its latest five, so a new player brings what they won elsewhere. The scale, the side and the weight of the draft are fitted on starter games only. The size of a win (gold, kills) added nothing. Head to head puts it beside the season records, because the two can disagree: a record does not say who was played. It shows only when both teams have 10 rated games, and `evaluate` refuses it if the test no longer finds a gain over the side alone.
 
-## Data checks on every ingest
+## Data checks on every load
 
-`ingest` reports Fearless repeats, drafts where events and `draftActions` disagree, and games GRID rolled back. `draftActions` wins, because in every disagreement it was the events that missed steps.
+`database/checks.sql` runs inside the load's transaction: two teams and one winner in every game, 20 draft steps, ten players, kills and assists that add up, and eighteen more like these. One wrong row and nothing is saved. Where events and `draftActions` disagree, `draftActions` wins, because in every disagreement it was the events that missed steps.
 
 ## Items, ultimates and inhibitors
 
-- A finished item is built from parts, costs at least 1,500 gold and builds into nothing the shop sells. Boots and support quest items are not finished items. The list comes from Data Dragon (`data/items.json`, written by `backend/scripts/fetch_items.py`).
+- A finished item is built from parts, costs at least 1,500 gold and builds into nothing the shop sells. Boots and support quest items are not finished items. The list comes from Data Dragon (`scripts/fetch_items.py`).
 - An undone purchase is dropped. A sold item keeps its purchase and gets a sale.
 - Presses of R within 20 seconds are one ultimate. Fourteen champions have no count, because their R changes form, is a stance or a charge, or is ready again within seconds (`NO_ULTIMATE_COUNT`).
-- The app database gets counts and medians of items, never a purchase.
 - "First item by 12:00" was set on 2025: a third to two thirds of the games of every role but support had their first item by then.
 - Ultimates are tested against the champion's other players, because a player who keeps the same champions would repeat their number and not the player's own.
 
 ## GRID Open Access as a second source
 
-It has many more games, without in-game detail. Its rows share the tables of the starter data and carry a `source`. The default stays `grid`, so adding them changes no answer until someone asks for it. Where both sources hold a game, results matched in 1,695 of 1,695.
+It has many more games, without in-game detail, and new ones every day. Its rows share the tables of the starter data and carry a `source`. Where both sources hold a game, results matched in 1,695 of 1,695, and the version with the timeline is kept.
 
-`ingest` keeps only its games in which a team of the starter data plays, and only those teams get pages. A coach finds the teams of this hackathon, each with its whole record. The cost: a count over a league we hold only partly covers our teams' games in it.
-
-## PostgreSQL beside the app
-
-`backend/database/` loads the same matches into a PostgreSQL database of this app, so a new metric is one entry instead of a new export. The pages still read DuckDB. Each app has its own database and its own copy of the code: the two use the same table names and the same rules, and never read each other's data. Alembic keeps the tables, and only this repository changes them. A table holds what GRID sends, once; leads, first dragons and tactics are views, so two numbers cannot disagree. Measured: one team takes 2 to 100 ms, all teams together up to half a second.
-
-## Running the pipeline
-
-`ingest`, `evaluate` and `export` use 6 workers, and only one of them runs at a time across both apps, under 8 GB of memory. More workers gave little on 6 cores. The full export of December 27, 2026 took 50 minutes with 3 workers and at most 5 GB. DuckDB writes what does not fit to the temporary folder: where `/tmp` is in memory, set `TMPDIR` to a folder on disk.
+The loader keeps the matches of the teams in the starter data, and only those teams get pages. A coach finds the teams of this hackathon, each with its whole record. The cost: a count over a league we hold only partly covers our teams' games in it.
 
 ## Media and places
 
-- Git holds what we may commit: flags, our own images, screenshots. The Railway volume holds what git must not: the app database and the team logos. Champion images load from Data Dragon.
-- Each app has its own volume, because Railway attaches a volume to one service.
+- Git holds what we may commit: our own images and screenshots. Team logos and flags are on a small assets server; champion images load from Data Dragon.
 - Teams and players have a `country` (for the flag) and a `region` (for filters). A team's region is its league's; a player's follows their country. Russia and Belarus are never shown.
-- The facts come from Liquipedia, Logopedia and Leaguepedia and are refetched by hand into `backend/src/lol_draft/data/`.
+- The facts come from Liquipedia, Logopedia and Leaguepedia and are refetched by hand into `grid_loader/src/grid_loader/data/`.
+
+## No comments in the code
+
+A comment ages without a test to notice. What a function does is its name, why it does it is here, and what an endpoint means is in the API docs.

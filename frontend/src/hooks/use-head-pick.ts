@@ -5,7 +5,6 @@ import { useSeriesFeed } from '@/lib/report/series-feed'
 import { useMatchPage } from './use-match-page'
 import { useScouting, useTab } from './use-teams'
 
-/** The champion the page is about: the one picked on it, the one a picked player plays most, or on Draft the last one put on the board. */
 export function useHeadPick() {
   const { slug = '', window, search } = useScouting()
   const { player, side, game: game_number } = search
@@ -23,7 +22,6 @@ export function useHeadPick() {
   return ok(useChampions(once).data)?.find((c) => c.name === wanted)
 }
 
-/** The item picked on Items, with its Data Dragon number. */
 export function useItemPick() {
   const { slug = '', search } = useScouting()
   const { item, window } = search

@@ -8,18 +8,15 @@ import { tip } from '@/lib/stats/tip'
 import { cn } from '@/lib/utils'
 import { BANNER, FILL, RING, TEXT } from './sides'
 
-const MORE = 4 // comfort picks beside the first one
+const MORE = 4
 
-/** What the side to move is about to take, and the seat it goes to. */
 export type Turn = { kind: 'ban' | 'pick'; seq: number; champion?: string; role?: Role }
 
 type SeatProps = {
   role: Role
   side: Side
   player?: string
-  /** locked in */
   taken?: { champion: string; seq: number }
-  /** its turn: the champion that is chosen so far */
   now?: { champion?: string }
   call?: string
   comfort: string[]
@@ -182,7 +179,6 @@ type SeatsProps = {
   onChoose?: (champion: string) => void
 }
 
-/** The five players of a side. An open seat shows in grey what its player likes most; an arrow marks the one that picks. */
 export function Seats(props: SeatsProps) {
   const { game, gameNo, side, team, roles, lineup, comfort, turn, onChoose } = props
   const seats = seatsOf(game, game[side], gameNo, roles)

@@ -10,8 +10,6 @@ if TYPE_CHECKING:
     from lol_draft.services.draft.scoring import Drafter
 
 
-# game 2 on: each pick of a team against the 10 shown for its role from the previous game's
-# lineup, and against that player's 10 most-played champions still open
 def score_next_game(drafter: Drafter, played: Played, score: Score) -> None:
     game = played.draft[0]["game"]
     key = (played.season, EvalKind.next_game_in_list, 0, Scope.all, SHORTLIST)

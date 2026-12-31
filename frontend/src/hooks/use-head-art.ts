@@ -14,7 +14,6 @@ const PLAIN: HeadPicture = {
   slices: COLLAGE.map((id) => ({ id, image: sliceOf(id) })),
 }
 
-/** The banner: the picked champion, else a slice for each of the team's own (beside the opponent's, where a page is about both); nothing while they load. */
 export function useHeadArt(): HeadPicture | undefined {
   const { slug = '', window, search } = useScouting()
   const page = useTab()
@@ -59,7 +58,6 @@ export function useHeadArt(): HeadPicture | undefined {
   if (!slices.length) return PLAIN
   return {
     id: slices.map((s) => s.id).join(),
-    // the most played stands on the right, where the picture is whole
     slices: slices.reverse(),
   }
 }

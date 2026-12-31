@@ -6,7 +6,7 @@ import { ChampionsBody } from '@/components/champions/champions-body'
 const state = vi.hoisted(() => ({ pick: undefined as string | undefined, setPick: vi.fn() }))
 
 vi.mock('@/hooks/use-pick', () => ({ usePick: () => state }))
-vi.mock('@/hooks/use-teams', async () => (await import('../links-mock')).teams)
+vi.mock('@/hooks/use-teams', async () => (await import('../../helpers/links-mock')).teams)
 vi.mock('@/components/shared/champion-icon', () => ({ ChampionIcon: () => null }))
 vi.mock('@/components/champions/champion-card', () => ({
   ChampionCard: () => null,

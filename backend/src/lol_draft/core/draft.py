@@ -1,5 +1,3 @@
-# Settings chosen on 2025 H2, scored on 2026 games.
-
 from collections import Counter, defaultdict
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Literal
@@ -13,38 +11,49 @@ type Kind = Literal["pick", "ban"]
 type Slot = Literal["A", "B"]
 
 PLAYER_GAMES = 80
-HALF_LIFE = 10.0  # games
-SHOWN_GAMES = 20  # the player's games counted in the shown x/n
-DRAFT_LEAGUE_GAMES = 60  # league games the draft lists count, not the meta window (core/windows.py)
-META_WEIGHT = 16.0  # games' worth of role meta added to a player's own games
+HALF_LIFE = 10.0
+SHOWN_GAMES = 20
+DRAFT_LEAGUE_GAMES = 60
+META_WEIGHT = 16.0
 TEAM_GAMES = 15
 PRESENCE_WEIGHT = 0.4
-# game ages (newest 0) the stored player pool is counted in; an exact half-life weight per game
-# would give back each game's position
 RECENCY = ((0, 10), (10, SHOWN_GAMES), (SHOWN_GAMES, 40), (40, PLAYER_GAMES))
 
 
-# champions of a player's games (oldest first) with a decayed score of POOL_SCORE or more; the
-# caller hands in only games before the day asked about
-def decayed_pool(champions: Sequence[str]) -> set[str]:
-    score: defaultdict[str, float] = defaultdict(float)
-    last = len(champions) - 1
-    for i, c in enumerate(champions):
-        score[c] += 0.5 ** ((last - i) / POOL_HALF_LIFE)
-    return {c for c, v in score.items() if v >= POOL_SCORE - 1e-9}
+class Pool:
+    __slots__ = ("_played", "_scores")
+
+    def __init__(self) -> None:
+        self._played = 0
+        self._scores: defaultdict[str, float] = defaultdict(float)
+
+    def add(self, champion: str) -> None:
+        self._played += 1
+        self._scores[champion] += self._weight()
+
+    def comfort(self) -> set[str]:
+        needed = (POOL_SCORE - 1e-9) * self._weight()
+        return {champion for champion, score in self._scores.items() if score >= needed}
+
+    def _weight(self) -> float:
+        return 2.0 ** (self._played / POOL_HALF_LIFE)
 
 
-# each player's decayed pool from (player, champion) rows, oldest first: the one builder behind
-# the players' pools, the ledger and the matchup's empty pools; a player with no pool is left out
+def decayed_pool(champions: Iterable[str]) -> set[str]:
+    pool = Pool()
+    for champion in champions:
+        pool.add(champion)
+    return pool.comfort()
+
+
 def comfort_pools(plays: Iterable[tuple[str, str | None]]) -> dict[str, set[str]]:
-    history: defaultdict[str, list[str]] = defaultdict(list)
+    pools: defaultdict[str, Pool] = defaultdict(Pool)
     for who, champion in plays:
         if champion is not None:
-            history[who].append(champion)
-    return {who: pool for who, h in history.items() if (pool := decayed_pool(h))}
+            pools[who].add(champion)
+    return {who: comfort for who, pool in pools.items() if (comfort := pool.comfort())}
 
 
-# a champion's league ban rate, credited to its main role
 def presence_of(
     role_meta: dict[str, Counter[str]], banned: Counter[str], games: int
 ) -> dict[str, dict[str, float]]:
@@ -67,7 +76,6 @@ class League:
     presence: dict[str, dict[str, float]]
 
 
-# own weighted games padded with the role's league picks, plus the league's ban presence
 def rates_of(
     own: dict[str, float], total: float, role: str, gone: frozenset[str], league: League
 ) -> dict[str, float]:
@@ -83,14 +91,12 @@ def rates_of(
     return out
 
 
-# the first recency bucket holding each age; ages past the last bucket are not listed
 _BUCKET_OF_AGE = [
     next((i for i, (lo, hi) in enumerate(RECENCY) if lo <= age < hi), None)
     for age in range(max(hi for _, hi in RECENCY))
 ]
 
 
-# a player's champions newest last -> champion -> games in each recency bucket
 def bucket_counts(history: Sequence[str]) -> dict[str, list[int]]:
     out: dict[str, list[int]] = defaultdict(lambda: [0] * len(RECENCY))
     for bucket, champion in zip(_BUCKET_OF_AGE, reversed(history), strict=False):
@@ -105,7 +111,6 @@ def pooled(counts: dict[str, list[int]], games: int) -> tuple[dict[str, float], 
     return own, sum(n * w for n, w in weights)
 
 
-# per recency bucket: how many games fall in it and their mean half-life weight
 def bucket_weights(games: int) -> list[tuple[int, float]]:
     out = []
     for lo, hi in RECENCY:
@@ -115,7 +120,6 @@ def bucket_weights(games: int) -> list[tuple[int, float]]:
     return out
 
 
-# A is the team that picks first
 @dataclass(frozen=True, slots=True)
 class Step:
     seq: int
@@ -138,4 +142,4 @@ def _steps() -> tuple[Step, ...]:
 
 ORDER: tuple[Step, ...] = _steps()
 ROLES: tuple[str, ...] = ("top", "jungle", "mid", "bot", "support")
-FLEX_SHARE = 0.1  # share of a champion's picks from which a role counts as one of its own
+FLEX_SHARE = 0.1

@@ -8,7 +8,6 @@ import { cn } from '@/lib/utils'
 type LockBarProps = {
   kind: 'ban' | 'pick'
   chosen?: ChampionEntry
-  /** its place in our list for this step */
   option?: Option
   effect: PoolEffect
   busy: boolean
@@ -19,7 +18,6 @@ type LockBarProps = {
 const later = (e: NonNullable<PoolEffect>) =>
   `Locked for both teams after this game: ${unitCount(e.later, 'later games')} ${e.later === 1 ? 'starts' : 'start'} with ${e.after}/${e.open} champions open`
 
-/** The name of the chosen champion, the first reason for it, and the one button that takes it. */
 export function LockBar({ kind, chosen, option, effect, busy, onLock, onSkip }: LockBarProps) {
   const word = kind === 'ban' ? 'Ban' : 'Lock in'
   return (

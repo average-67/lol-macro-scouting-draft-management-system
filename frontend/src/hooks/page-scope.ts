@@ -3,12 +3,10 @@ import type { Window } from '@/api/generated'
 import { windowLabel } from '@/lib/nav/window'
 import { usePageSearch, useRouteTeam } from './use-teams'
 
-/** What an answer says about its window: the window it counted and the team's games in it. */
 export type Answer = { window: Window | string; games: number }
 
 export type OffReason = (slug: string) => string | undefined
 
-/** `fallback`: the window the page uses when the URL names none (the picker must match the answer). */
 export function useOpponentOff(fallback?: string): OffReason | undefined {
   const team = useRouteTeam() ?? ''
   const { window } = usePageSearch()

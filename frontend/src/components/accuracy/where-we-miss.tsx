@@ -27,7 +27,6 @@ const GROUPS = [
 
 const endOf = (x: StepOutcome) => x.miss ?? HIT
 
-/** For each part of the draft: how often the champion was in our five, and why it was not. */
 export function WhereWeMiss({ steps }: Pick<AccuracyOut, 'steps'>) {
   if (!steps?.length) return null
   const seen = ENDS.filter((end) => steps.some((x) => endOf(x) === end))

@@ -10,7 +10,6 @@ const clean = (s: string) => s.toLowerCase().replace(/[^a-z]/g, '')
 
 type LanesProps = { lane: Role | ''; onLane: (lane: Role | '') => void }
 
-/** The roles as marks: a second click shows every champion again. */
 const Lanes = ({ lane, onLane }: LanesProps) => (
   <div role="group" aria-label="Role" className="flex gap-1">
     {SEATS.map((role) => (
@@ -36,9 +35,7 @@ const Lanes = ({ lane, onLane }: LanesProps) => (
 
 type ChampionGridProps = {
   champions: ChampionEntry[]
-  /** in place of the champions while there are none */
   missing?: ReactNode
-  /** over the champions while nobody is searched for */
   children?: ReactNode
   gone: Map<string, string>
   chosen?: string
@@ -46,7 +43,6 @@ type ChampionGridProps = {
   onLock: (champion: string) => void
 }
 
-/** Every champion, by name and role: a click chooses, a second one locks it in. */
 export function ChampionGrid(props: ChampionGridProps) {
   const { champions, missing, children, gone, chosen, onChoose, onLock } = props
   const [q, setQ] = useState('')

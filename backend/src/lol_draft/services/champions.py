@@ -13,10 +13,10 @@ from lol_draft.services.items import first_item_clock, first_of, item_counts
 from lol_draft.services.rows import TeamGame, team_games
 
 if TYPE_CHECKING:
-    from sqlalchemy import Connection
+    from lol_draft.dao.store import Store
 
 type Row = dict[str, Any]
-type Slot = tuple[str, str | None]  # champion, role
+type Slot = tuple[str, str | None]
 
 ITEMS = 6
 PARTNERS = 3
@@ -61,13 +61,13 @@ def _champion(
     )
 
 
-def build(conn: Connection, team: str, window: str) -> ChampionsOut | None:
-    mine = [r for r in team_games(conn, window) if r.team == team]
+def build(store: Store, team: str, window: str) -> ChampionsOut | None:
+    mine = [r for r in team_games(store, window) if r.team == team]
     if not mine:
         return None
     built = {
         (r["game"], r["champion"]): r
-        for r in build_rows(conn, window).values()
+        for r in build_rows(store, window).values()
         if r["team"] == team
     }
     numbers = Counter(r.number for r in mine)

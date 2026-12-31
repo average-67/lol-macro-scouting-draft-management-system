@@ -8,7 +8,7 @@ import { GoPicture } from '@/components/shared/go'
 import { Holds } from '@/components/shared/holds'
 import { Block, Note, SubHead } from '@/components/shared/layout'
 import { ChampionName, TeamName } from '@/components/shared/names'
-import { Ring } from '@/components/shared/plots'
+import { Ring } from '@/components/shared/ring'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useLinks } from '@/hooks/use-links'
 import { useTeamList } from '@/hooks/use-teams'
@@ -21,7 +21,6 @@ const UNIT = 'bans and picks'
 
 type StepProps = { s: ReplayStep; team: string }
 
-/** What was taken, where it stood on our list, and the five names we gave before it. */
 function Step({ s, team }: StepProps) {
   const links = useLinks()
   const taken = s.played[0]

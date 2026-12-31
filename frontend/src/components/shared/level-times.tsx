@@ -17,7 +17,6 @@ const LEVELS = [
 
 const EDGE = 0.08
 
-/** Place on the track, 50 = the league's clock, 0 and 100 = 8% faster and slower or more. */
 export const levelPos = (seconds: number, league: number) =>
   50 + 50 * Math.max(-1, Math.min(1, (seconds - league) / league / EDGE))
 

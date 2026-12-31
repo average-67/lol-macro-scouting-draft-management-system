@@ -4,7 +4,6 @@ import { type Game, ROLES, type Roles, seatsOf, type Side } from '@/lib/draft/se
 import { cn } from '@/lib/utils'
 import { RING } from './sides'
 
-/** Where the blue player of a role starts, in percent of the map. Red stands on the other side of the lane. */
 const SPOT: Record<Role, readonly [x: number, y: number]> = {
   top: [10, 36],
   jungle: [27, 47],
@@ -15,7 +14,6 @@ const SPOT: Record<Role, readonly [x: number, y: number]> = {
 
 type LaneMapProps = { game: Game; gameNo: number; roles: Roles }
 
-/** The ten champions where they start: who meets whom. */
 export function LaneMap({ game, gameNo, roles }: LaneMapProps) {
   const pins = (['blue', 'red'] as Side[]).flatMap((side) =>
     [...seatsOf(game, game[side], gameNo, roles)].map(([role, { champion }]) => {

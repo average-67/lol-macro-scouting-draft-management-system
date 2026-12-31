@@ -1,10 +1,3 @@
-# Does a trait repeat at the player's next event beyond win share? For each trait, the player's
-# mean over an event (8+ games of the measure) is taken from the mean of his role in that event;
-# each pair of consecutive events of one player gives (earlier, later) values with the win share
-# of each event taken out; the test is the Spearman correlation of the pairs whose later event is
-# in the latest season, with whole players resampled. Benjamini-Hochberg over the traits, 5%:
-# a trait repeats when it passes and its interval is above 0.
-
 from collections import Counter, defaultdict
 from dataclasses import dataclass
 from itertools import pairwise
@@ -14,7 +7,7 @@ from typing import TYPE_CHECKING
 from lol_draft.core.evidence import Evidence
 from lol_draft.core.traits import MIN_GAMES, SPECS
 from lol_draft.core.windows import ALL
-from lol_draft.dao.build_reads.units import detail_player_rows
+from lol_draft.dao.reads.seats import detail_player_rows
 from lol_draft.evaluate.bootstrap import benjamini_hochberg, cluster_statistic, spearman
 from lol_draft.schemas.enums import CheckKey, TestStatistic
 from lol_draft.schemas.evaluation import TestNote
@@ -23,27 +16,25 @@ from lol_draft.services.traits import measures
 if TYPE_CHECKING:
     from datetime import datetime
 
-    from sqlalchemy import Engine
+    from lol_draft.dao.store import Store
 
 DRAWS = 500
 Q = 0.05
-MIN_CELL = 2  # players of a role in an event a mean is taken from
-MIN_PAIRS = 10  # fewer pairs have no correlation worth reading
+MIN_CELL = 2
+MIN_PAIRS = 10
 
 
 @dataclass(frozen=True, slots=True)
 class Pair:
     player: str
     season: int
-    before: tuple[float, float]  # demeaned value, win share
+    before: tuple[float, float]
     after: tuple[float, float]
 
 
-type Key = tuple[str, str]  # player, event
+type Key = tuple[str, str]
 
 
-# (player, event) -> his mean less the mean of his role in the event, and his win share. `until`:
-# a player's games of an event from his next event's first game on are not counted
 def values(
     rows: list[dict], measure: str, found: dict, until: dict[Key, datetime] | None = None
 ) -> dict[Key, tuple[float, float]]:
@@ -71,11 +62,9 @@ def values(
     return out
 
 
-# Events overlap: the games of the earlier event a player played after his next event began are not
-# history for it, so the value before counts only the games up to that start.
 def pairs(rows: list[dict], measure: str, found: dict) -> list[Pair]:
-    rows = [r for r in rows if r["role"] and not r["placeholder"]]
-    first: dict[str, dict[str, dict]] = defaultdict(dict)  # player -> event -> his first game
+    rows = [r for r in rows if r["role"]]
+    first: dict[str, dict[str, dict]] = defaultdict(dict)
     for r in rows:
         first[r["player"]].setdefault(r["event"], r)
     full = values(rows, measure, found)
@@ -93,7 +82,6 @@ def pairs(rows: list[dict], measure: str, found: dict) -> list[Pair]:
     ]
 
 
-# the values with the least-squares line on `control` taken out
 def residuals(observations: list[float], control: list[float]) -> list[float]:
     mv, mc = fmean(observations), fmean(control)
     var = sum((c - mc) ** 2 for c in control)
@@ -122,13 +110,11 @@ def resampled(found: list[Pair]) -> tuple[float, float, float, float] | None:
     return None if rho is None or span is None else (rho, *span)
 
 
-def traits_tests(build: Engine) -> list[TestNote]:
-    with build.connect() as conn:
-        rows = detail_player_rows(conn, ALL)
+def traits_tests(store: Store) -> list[TestNote]:
+    rows = detail_player_rows(store, ALL)
     return repeat_tests(rows, measures(rows), {CheckKey(f"trait_{s.key}"): s.key for s in SPECS})
 
 
-# one family of measures (`found`: by game and player), corrected for its own number of tests
 def repeat_tests(rows: list[dict], found: dict, keys: dict[CheckKey, str]) -> list[TestNote]:
     latest = max((r["season"] for r in rows if r["season"] is not None), default=None)
     scored: list[tuple[CheckKey, list[Pair], tuple[float, float, float, float] | None]] = []

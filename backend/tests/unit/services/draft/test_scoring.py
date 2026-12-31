@@ -41,8 +41,7 @@ def test_gone_champions_are_never_listed() -> None:
 
 def test_filled_roles_get_no_list_and_answers_follow_the_enemy_laner() -> None:
     c = counts()
-    # league history: a team picked Jayce into Gnar once (Gnar's side picked first)
-    extra = draft("g9", THEIRS, {**OURS, "top": "Jayce"}, ["Zed"])
+    extra = draft(9, THEIRS, {**OURS, "top": "Jayce"}, ["Zed"])
     c.add(extra, lineup(THEIRS, {**OURS, "top": "Jayce"}))
     s = situation("pick", picked={US: [("Vi", "jungle")], THEM: [("Gnar", "top")]})
     lists = picks(Drafter(c), s)
@@ -55,7 +54,7 @@ def test_filled_roles_get_no_list_and_answers_follow_the_enemy_laner() -> None:
 def test_bans_aim_at_their_open_roles_and_carry_reasons() -> None:
     d = Drafter(counts())
     bans = {o.champion: o for o in d.bans(situation("ban"), shown=8)}
-    assert set(THEIRS.values()) <= set(bans)  # their five, beside the three banned every game
+    assert set(THEIRS.values()) <= set(bans)
     assert all(bans[c].role for c in THEIRS.values())
     later = d.bans(situation("ban", phase=2, picked={US: [], THEM: [("Gnar", "top")]}))
     assert "top" not in {o.role for o in later}
@@ -81,9 +80,9 @@ def test_the_ban_of_the_same_turn_last_game_rises() -> None:
 
 def test_bans_follow_the_games_the_team_was_the_same_side_to_ban() -> None:
     c = counts(1)
-    for i in range(8):  # US bans first with Olaf in turn, second with Varus
-        first = draft(f"a{i}", OURS, THEIRS, ["Olaf"])
-        second = draft(f"b{i}", THEIRS, OURS, ["Varus"])
+    for i in range(8):
+        first = draft(100 + i, OURS, THEIRS, ["Olaf"])
+        second = draft(200 + i, THEIRS, OURS, ["Varus"])
         for a in second:
             a["team"] = THEM if a["team"] == US else US
         c.add(first, lineup())
@@ -97,7 +96,7 @@ def test_bans_follow_the_games_the_team_was_the_same_side_to_ban() -> None:
 def test_role_order_follows_the_teams_slot_habit() -> None:
     d = Drafter(counts())
     s = situation("pick")
-    assert d.role_order(s, list(ROLES))[0] == "top"  # our first pick (step 7) was top in 6/6
+    assert d.role_order(s, list(ROLES))[0] == "top"
 
 
 def test_a_teammate_already_picked_brings_its_usual_partner() -> None:
@@ -108,9 +107,9 @@ def test_a_teammate_already_picked_brings_its_usual_partner() -> None:
 
 def test_a_champion_played_in_two_roles_is_marked_flex() -> None:
     c = counts()
-    for i in range(3):  # the league plays Gnar mid in 3 of 9 games
+    for i in range(3):
         modified = {**OURS, "mid": "Gnar"}
-        c.add(draft(f"f{i}", modified, THEIRS, ["Zed"]), lineup(modified, THEIRS))
+        c.add(draft(100 + i, modified, THEIRS, ["Zed"]), lineup(modified, THEIRS))
     d = Drafter(c)
     roles, flex = d.roles("Gnar")
     assert flex
@@ -125,7 +124,7 @@ def test_pick_roles_keep_only_the_roles_the_team_has_open() -> None:
     c = counts()
     for i in range(3):
         modified = {**OURS, "mid": "Gnar"}
-        c.add(draft(f"f{i}", modified, THEIRS, ["Zed"]), lineup(modified, THEIRS))
+        c.add(draft(100 + i, modified, THEIRS, ["Zed"]), lineup(modified, THEIRS))
     d = Drafter(c)
     s = situation("pick")
     assert {r.role for r in d.roles("Gnar", s)[0]} == {"top", "mid"}
@@ -137,9 +136,9 @@ def test_pick_roles_keep_only_the_roles_the_team_has_open() -> None:
 def test_a_champion_the_league_bans_rises_in_its_main_role_with_the_reason() -> None:
     c = counts()
     modified = {**THEIRS, "top": "Riven"}
-    c.add(draft("r0", OURS, modified, ["Zed"]), lineup(OURS, modified))
-    for i in range(4):  # banned in 4 of 11 games, picked only at top
-        c.add(draft(f"r{i + 1}", OURS, THEIRS, ["Riven", "Zed"]), lineup())
+    c.add(draft(100, OURS, modified, ["Zed"]), lineup(OURS, modified))
+    for i in range(4):
+        c.add(draft(101 + i, OURS, THEIRS, ["Riven", "Zed"]), lineup())
     top = {o.champion: o for o in picks(Drafter(c), situation("pick"))["top"]}
     assert "Riven" in top
     reasons = [w for w in top["Riven"].why if w.code == WhyCode.league_bans_phase]
@@ -176,7 +175,7 @@ def test_first_picks_take_each_champion_once_over_all_roles() -> None:
 def test_first_picks_keep_a_flex_champion_at_its_best_rank() -> None:
     c = counts()
     modified = {**OURS, "top": "Gnar", "mid": "Aatrox"}
-    c.add(draft("f0", modified, THEIRS, ["Zed"]), lineup(modified, THEIRS))
+    c.add(draft(100, modified, THEIRS, ["Zed"]), lineup(modified, THEIRS))
     first = Drafter(c).first_picks(situation("pick"))
     assert [o.role for o in first if o.champion == "Aatrox"] == ["top"]
 

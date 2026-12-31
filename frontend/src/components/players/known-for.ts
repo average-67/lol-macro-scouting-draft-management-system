@@ -3,7 +3,6 @@ import { isSmall, percentOf, shareText, solid, xOfN } from '@/lib/stats/shapes'
 import { tip } from '@/lib/stats/tip'
 import { fieldOf } from '@/lib/text/flags'
 
-/** What the top and the bottom of a role is called, and what was ranked. */
 const EDGES: Partial<Record<TraitKey, { top: string; bottom?: string; what: string }>> = {
   gold_diff_15: {
     top: 'Wins lane gold',
@@ -17,12 +16,10 @@ const EDGES: Partial<Record<TraitKey, { top: string; bottom?: string; what: stri
   vision_per_min: { top: 'High vision score', bottom: 'Low vision score', what: 'Vision score' },
   wards_cleared_per_min: { top: 'Clears wards', what: 'Wards cleared' },
 }
-const RANKS = 8 // a role with fewer players has no edge
+const RANKS = 8
 
-/** Top or bottom three of the role: the only ranks the traits test covers. */
 export const atEdge = (t: Trait) => t.ranked >= RANKS && (t.rank <= 3 || t.rank > t.ranked - 3)
 
-/** A player in a few short labels, each with why. */
 export function knownFor(p: Player) {
   const edges = (p.traits ?? []).flatMap((t) => {
     const words = EDGES[t.trait]
@@ -36,7 +33,6 @@ export function knownFor(p: Player) {
         ]
       : []
   })
-  // the main champion has this as a number of its own
   const taken = p.champions
     .slice(1)
     .flatMap((c) => (solid(c.open_picked) ? [{ ...c, open: c.open_picked }] : []))

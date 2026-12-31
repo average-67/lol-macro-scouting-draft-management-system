@@ -4,7 +4,6 @@ import { splashOf } from '@/lib/game/head-art'
 import { cn } from '@/lib/utils'
 
 type StageArtProps = {
-  /** Data Dragon name of the champion that is chosen, or was taken last; before that our first name */
   icon?: string
   banned?: boolean
   turn?: Side
@@ -15,7 +14,6 @@ const LIGHT = {
   red: 'right-0 bg-[radial-gradient(ellipse_at_right,var(--rift-red),transparent_70%)]',
 }
 
-/** Behind the room: the champion it is about, and light from the side whose turn it is. */
 export function StageArt({ icon, banned, turn }: StageArtProps) {
   const src = icon && splashOf(icon)
   const [layers, setLayers] = useState(src ? [src] : [])

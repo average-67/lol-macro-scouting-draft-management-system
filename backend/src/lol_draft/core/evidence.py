@@ -1,18 +1,14 @@
-# The same text in both apps but the package name: change both together.
-
 from enum import StrEnum
 
 from pydantic import Field
 
 from lol_draft.schemas.base import Out
 
-THIN = 8  # fewer chances than this is a thin sample: the client greys it, the API never marks it
+THIN = 8
 
-# the sentences every answer's descriptions share, so they are never retyped
 HISTORY_NOTE = "History, never a forecast."
 
 
-# what a held-out test found, inside `evaluate` and the export; never on the API
 class Evidence(StrEnum):
     repeats = "repeats"
     history = "history"

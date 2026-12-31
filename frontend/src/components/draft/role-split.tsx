@@ -2,7 +2,6 @@ import type { Option } from '@/api/generated'
 import { Share } from '@/components/shared/share'
 import { ROLES } from '@/lib/draft/series'
 
-/** The roles the league plays a champion in, each x of n picks; a record, no verdict. Flex when it has more than one. */
 export function RoleSplit({ x }: { x: Option }) {
   const roles = x.roles ?? []
   if (roles.length === 0) return null

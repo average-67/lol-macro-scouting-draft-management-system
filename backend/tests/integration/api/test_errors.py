@@ -6,27 +6,26 @@ from fastapi.testclient import TestClient
 
 from lol_draft.api.app import create_app
 from lol_draft.core.errors import CLIP
-from support.grid import exported_app, two_team_league
+from lol_draft.core.settings import Settings
+from support.world import two_team_league
 
 if TYPE_CHECKING:
     from fastapi import FastAPI
 
-    from lol_draft.core.settings import Settings
+    from conftest import Save
 
 
 GATE = "pw"
 
 
 @pytest.fixture(scope="module")
-def settings(tmp_path_factory: pytest.TempPathFactory) -> Settings:
-    return exported_app(two_team_league(tmp_path_factory.mktemp("errors")))
+def settings(save: Save) -> Settings:
+    return replace(Settings.from_env(), database_url=save(two_team_league()))
 
 
 @pytest.fixture(scope="module")
-def app(settings: Settings, tmp_path_factory: pytest.TempPathFactory) -> FastAPI:
-    web = tmp_path_factory.mktemp("web")
-    (web / "index.html").write_text("<html></html>")
-    return create_app(replace(settings, web_dir=web))
+def app(settings: Settings) -> FastAPI:
+    return create_app(settings)
 
 
 @pytest.fixture(scope="module")
@@ -146,11 +145,10 @@ def test_draft_rule_is_code_with_slug_params(client: TestClient) -> None:
     }
 
 
-def test_unknown_api_path_is_json_even_with_the_web_app(client: TestClient) -> None:
+def test_unknown_api_path_is_json(client: TestClient) -> None:
     r = client.get("/api/nowhere/at/all")
     assert r.status_code == 404
     assert r.json() == {"code": "not_found", "params": {"path": "/api/nowhere/at/all"}}
-    assert client.get("/").status_code == 200
 
 
 def test_password_gate_is_code(settings: Settings) -> None:
@@ -160,7 +158,7 @@ def test_password_gate_is_code(settings: Settings) -> None:
     assert r.json() == {"code": "unauthorized", "params": {}}
     assert "WWW-Authenticate" in r.headers
     big = TestClient(gated).post("/api/draft/board", content=b"x" * 10_000_000)
-    assert big.status_code == 401  # refused before the body is read
+    assert big.status_code == 401
 
 
 def test_spec_has_no_default_validation_schema(app: FastAPI) -> None:

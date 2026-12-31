@@ -20,11 +20,9 @@ const MEASURE: Partial<Record<AccuracyKind, { label: string; unit?: '%'; digits?
   trait_gold_diff_20: { label: 'Gold lead at 20:00', digits: 0 },
 }
 
-/** The flags whose test held up on unseen games: the one rule behind Start's and the report's "Calls that held up". */
 export const heldFlags = (flags: Flag[] | undefined, rows: AccuracyRow[] | undefined) =>
   (flags ?? []).filter((f) => rows?.find((r) => r.kind === f.kind)?.result === 'holds_up')
 
-/** What a flag says, in words: "Plays red after a win", or the measure's name, with the player when there is one. */
 export function flagLabel(f: Flag) {
   const red = f.league && percentOf(f) < percentOf(f.league) ? 'Plays red less often' : 'Plays red'
   const text =
@@ -32,7 +30,6 @@ export function flagLabel(f: Flag) {
   return f.subject ? `${f.subject}: ${text}` : text
 }
 
-/** A measure flag's value and the league's, in its own unit (shares are stored 0..1). Undefined for a count flag. */
 export function flagMeasure(f: Flag) {
   const m = MEASURE[f.kind]
   if (!m || f.value === null) return undefined

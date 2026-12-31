@@ -43,7 +43,7 @@ class HealthStatus(StrEnum):
 
 class Unit(StrEnum):
     games = "games"
-    teamgames = "teamgames"  # a team's side of a game: the league baselines count these
+    teamgames = "teamgames"
     playergames = "playergames"
     bans = "bans"
     meetings = "meetings"
@@ -60,27 +60,10 @@ class Unit(StrEnum):
     takes = "takes"
     souls = "souls"
     picks = "picks"
-    chances = "chances"  # games where the champion was still open
-    drops = "drops"  # bans dropped
+    chances = "chances"
+    drops = "drops"
     wards = "wards"
-    snapshots = "snapshots"  # a late-game position read, one per 15 s
-
-
-class Feature(StrEnum):
-    players = "players"
-    champions = "champions"
-    items = "items"
-    habits = "habits"
-    objectives = "objectives"
-    economy = "economy"
-    maps_wards = "maps_wards"
-    maps_kills = "maps_kills"
-    maps_deaths = "maps_deaths"
-    matchup = "matchup"
-    history = "history"
-    replay = "replay"  # one answer per team and series, and the team's index; written once
-    filters = "filters"  # stored only: the windows a team can be scouted in, per team
-    accuracy = "accuracy"  # the one league-wide answer, keyed by nothing else
+    snapshots = "snapshots"
 
 
 class Side(StrEnum):
@@ -121,20 +104,16 @@ class MapKind(StrEnum):
     deaths = "deaths"
 
 
-# laning 0:00-14:00, mid game 14:00-25:00, late 25:00 on (no ward is placed outside the base
-# before 3:00, so no earlier bucket)
 class MapPhase(StrEnum):
     laning = "laning"
     mid = "mid"
     late = "late"
 
 
-# why a 422 `invalid_opponent` refused the opponent, in its `reason` param
 class OpponentReason(StrEnum):
     no_games_in_window = "no_games_in_window"
 
 
-# Each code names a count in `Why`.
 class WhyCode(StrEnum):
     player_plays = "player_plays"
     enemy_answers = "enemy_answers"
@@ -146,13 +125,11 @@ class WhyCode(StrEnum):
     team_banned_series = "team_banned_series"
     banned_against_opponent = "banned_against_opponent"
     team_banned_versus = "team_banned_versus"
-    # ban reasons: the enemy player's pool, bans the enemy met, the league's ban rate
     in_player_pool = "in_player_pool"
     banned_against_us = "banned_against_us"
     league_priority = "league_priority"
 
 
-# what a player trait measures; each has its own test, `trait_<key>` in CheckKey
 class TraitKey(StrEnum):
     vision_per_min = "vision_per_min"
     wards_cleared_per_min = "wards_cleared_per_min"
@@ -169,12 +146,10 @@ class TraitKey(StrEnum):
     gold_diff_20 = "gold_diff_20"
 
 
-# what a suggestion row says to do about its subject
 class SuggestionAction(StrEnum):
     ban = "ban"
 
 
-# a draft step: a ban or a pick
 class MissReason(StrEnum):
     """Why a champion was not among the five names of a step's list."""
 
@@ -190,19 +165,16 @@ class StepKind(StrEnum):
     pick = "pick"
 
 
-# the team that took a draft step, `team` being the one asked for
 class StepWho(StrEnum):
     team = "team"
     opponent = "opponent"
 
 
-# the league line behind a champion's ban impact: whether banning a pool champion lowered results
 class BanImpactCode(StrEnum):
     no_clear_drop = "no_clear_drop"
     small_drop = "small_drop"
 
 
-# two teams' season records in one word: no probability, no rating
 class StrengthWord(StrEnum):
     close = "close"
     edge = "edge"
@@ -214,7 +186,6 @@ class StrengthReason(StrEnum):
     no_shared_league = "no_shared_league"
 
 
-# the tests of `lol-draft evaluate`, as docs/evaluation.md names them
 class CheckKey(StrEnum):
     win_gate = "win_gate"
     macro_cs15 = "macro_cs15"
@@ -260,14 +231,13 @@ class CheckKey(StrEnum):
     trait_gold_diff_20 = "trait_gold_diff_20"
 
 
-# what the `value` of a served test is
 class TestStatistic(StrEnum):
-    correlation = "correlation"  # correlation of one season's values with the next's
-    mean_miss = "mean_miss"  # mean absolute miss of a forecast
-    share = "share"  # a share of units, with the interval of the share
-    share_gain = "share_gain"  # hit share minus the plain list's share
-    gain = "gain"  # difference of two shares, with its interval
-    brier_gain = "brier_gain"  # Brier score of the baseline minus the Brier score of the rule
+    correlation = "correlation"
+    mean_miss = "mean_miss"
+    share = "share"
+    share_gain = "share_gain"
+    gain = "gain"
+    brier_gain = "brier_gain"
 
 
 class EvalKind(StrEnum):
@@ -280,7 +250,6 @@ class EvalKind(StrEnum):
     instead_in_list = "instead_in_list"
 
 
-# where a player's champion pool comes from; scrims are not in the data
 class PoolSource(StrEnum):
     pro_games = "pro_games"
 
@@ -291,25 +260,20 @@ class Scope(StrEnum):
     open = "open"
 
 
-# what one accuracy row tests and what a flag is about: the tested calls, named once
 class AccuracyKind(StrEnum):
-    ban_in_list = "ban_in_list"  # the real ban was in the five shown
-    ban_names_gone = "ban_names_gone"  # names shown were gone by the end of the draft
-    pick_in_list = "pick_in_list"  # the real pick was in the five shown for its role
-    pick_reply = (
-        "pick_reply"  # the real pick was in the five the team made after the enemy's last pick
-    )
-    ban_shield = (
-        "ban_shield"  # the real pick was in the five the team made after the previous draft action
-    )
-    pick_first = "pick_first"  # the real pick was the first shown
-    next_game_in_list = "next_game_in_list"  # Fearless next-game shortlist
-    instead_in_list = "instead_in_list"  # the replacement list of a pool champion gone
+    ban_in_list = "ban_in_list"
+    ban_names_gone = "ban_names_gone"
+    pick_in_list = "pick_in_list"
+    pick_reply = "pick_reply"
+    ban_shield = "ban_shield"
+    pick_first = "pick_first"
+    next_game_in_list = "next_game_in_list"
+    instead_in_list = "instead_in_list"
     win_gate = "win_gate"
     win_estimate = "win_estimate"
     win_draft = "win_draft"
-    ban_line = "ban_line"  # a ban the team repeats
-    protect = "protect"  # a pick opponents ban
+    ban_line = "ban_line"
+    protect = "protect"
     after_win_red = "after_win_red"
     gd15 = "gd15"
     cs15 = "cs15"
@@ -348,14 +312,12 @@ class AccuracyKind(StrEnum):
     trait_gold_diff_20 = "trait_gold_diff_20"
 
 
-# what a test found, in the words a coach reads
 class AccuracyResult(StrEnum):
-    holds_up = "holds_up"  # the held-out test passed: the call is a flag
-    record_only = "record_only"  # tested, does not predict the next games: shown as what happened
-    too_few_games = "too_few_games"  # too few games to test
+    holds_up = "holds_up"
+    record_only = "record_only"
+    too_few_games = "too_few_games"
 
 
-# what an accuracy row's `sample` counts
 class SampleUnit(StrEnum):
     games = "games"
     teams = "teams"
@@ -364,7 +326,6 @@ class SampleUnit(StrEnum):
     pairs = "pairs"
 
 
-# served numbers shown as a record, with no test and no claim
 class HistoryKind(StrEnum):
     side_by_game = "side_by_game"
     team_bans = "team_bans"
@@ -378,7 +339,6 @@ class HistoryKind(StrEnum):
     turrets = "turrets"
 
 
-# what the team did with a champion in a listed game; the same `how` filter as the VALORANT app
 class HistoryHow(StrEnum):
     picked = "picked"
     banned = "banned"

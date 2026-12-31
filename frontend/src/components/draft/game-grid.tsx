@@ -67,7 +67,6 @@ function Icons({ list, banned, of }: IconsProps) {
   )
 }
 
-/** One card a game or a team: its first champion as the picture, the others under it. */
 export function GameCards({ label, of, columns, rows }: GameCardsProps) {
   const fresh = rows.some((r) =>
     r.cells.some((cell) => Array.isArray(cell) && cell.some((e) => e.fresh)),

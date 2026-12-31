@@ -1,21 +1,18 @@
 from typing import TYPE_CHECKING
 
 from lol_draft.core.counters import GOALS
-from lol_draft.core.draft import ROLES
 from lol_draft.core.evidence import Share
-from lol_draft.schemas.enums import Role
-from lol_draft.schemas.ledger import PlanCard, PlanGoal, PressurePoint, StressRow
+from lol_draft.schemas.ledger import PlanCard, PlanGoal, PressurePoint
 from lol_draft.services.draft.board import forecast
-from lol_draft.services.draft.next_game import INSTEAD, open_picks
 
 if TYPE_CHECKING:
-    from lol_draft.dao.counters import CounterDao
+    from lol_draft.services.draft.counters import Counters
 
-PRESSURE_FROM = 3  # the game of the series the pressure point is named from
-PRESSURE_PLAYERS = 3  # players with a comfort pool it needs
+PRESSURE_FROM = 3
+PRESSURE_PLAYERS = 3
 
 
-def _goals(counts: CounterDao, team: str) -> list[PlanGoal]:
+def _goals(counts: Counters, team: str) -> list[PlanGoal]:
     found = counts.goals(team)
     return [
         PlanGoal(first=first, rate=Share(count=found[first][0], total=found[first][1]))
@@ -24,7 +21,6 @@ def _goals(counts: CounterDao, team: str) -> list[PlanGoal]:
     ]
 
 
-# the fewest open comfort picks, if one player has them alone
 def pressure(open_: dict[str, tuple[int, int]]) -> PressurePoint | None:
     pools = {p: (left, total) for p, (left, total) in open_.items() if total}
     if len(pools) < PRESSURE_PLAYERS:
@@ -37,30 +33,8 @@ def pressure(open_: dict[str, tuple[int, int]]) -> PressurePoint | None:
     return PressurePoint(player=alone[0], open=Share(count=left, total=total))
 
 
-def stress(counts: CounterDao, team: str, gone: set[str]) -> list[StressRow]:
-    lineup = counts.lineup(team)
-    out = []
-    for role in ROLES:
-        if role not in lineup:
-            continue
-        top = open_picks(counts, lineup[role], role, gone, 1)
-        if not top:
-            continue
-        out.append(
-            StressRow(
-                player=lineup[role],
-                role=Role(role),
-                top=top[0],
-                cover=open_picks(counts, lineup[role], role, gone | {top[0]}, INSTEAD),
-            )
-        )
-    return out
-
-
-# `open_`: team -> player -> (open comfort picks, comfort picks); `gone`: locked or picked now;
-# one card per game number in `games`
 def build_plan(
-    counts: CounterDao,
+    counts: Counters,
     teams: list[str],
     games: range,
     gone: set[str],
@@ -75,7 +49,6 @@ def build_plan(
             ),
             goals=_goals(counts, team),
             pressure=None,
-            stress=stress(counts, team, gone),
         )
         point = pressure(open_[team])
         out[team] = [

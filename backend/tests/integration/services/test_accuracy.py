@@ -3,8 +3,7 @@ import json
 import pytest
 
 from lol_draft.core.evidence import Evidence, Share
-from lol_draft.core.rules import ACCURACY_OF, SERVED, SERVED_WITH_OPEN_ACCESS
-from lol_draft.dao.build_reads.sources import Sources
+from lol_draft.core.rules import ACCURACY_OF, SERVED
 from lol_draft.schemas.enums import (
     AccuracyKind,
     AccuracyResult,
@@ -77,7 +76,6 @@ def test_list_tests_become_rows_of_the_latest_season_with_the_leagues_guess() ->
 
 def test_a_latest_season_that_does_not_repeat_refuses_the_served_evidence() -> None:
     accuracy.served_lists(CheckKey.next_game, Evaluation(rows=[_row(Evidence.repeats)], by_step=[]))
-    # an earlier season may differ: only the latest season is served
     rows = [_row(Evidence.history, 2025), _row(Evidence.repeats)]
     accuracy.served_lists(CheckKey.next_game, Evaluation(rows=rows, by_step=[]))
     with pytest.raises(ValueError, match="next_game is history"):
@@ -90,25 +88,6 @@ def test_a_served_test_missing_from_the_evaluation_fails() -> None:
     stale = Evaluation(rows=[], by_step=[], tests=_served_tests(skip=CheckKey.lane_flag))
     with pytest.raises(ValueError, match="lane_flag"):
         accuracy.build(stale)
-
-
-def test_the_expected_evidence_follows_the_sources() -> None:
-    grid = Evaluation(rows=[], by_step=[], tests=_served_tests())
-    both = Evaluation(
-        rows=[],
-        by_step=[],
-        tests=[TestNote(key=k, evidence=e) for k, e in SERVED_WITH_OPEN_ACCESS.items()],
-    )
-    try:
-        accuracy.build(grid)
-        with pytest.raises(ValueError, match="proven_bans is repeats"):
-            accuracy.build(both)
-        Sources.use(("grid", "open_access"))
-        accuracy.build(both)
-        with pytest.raises(ValueError, match="proven_bans is history"):
-            accuracy.build(grid)
-    finally:
-        Sources.use(("grid",))
 
 
 def test_the_team_list_test_follows_the_rows() -> None:
@@ -144,12 +123,12 @@ def test_a_rate_test_row_carries_how_many_it_scored() -> None:
         AccuracyKind.lane_flag: (213, "tries"),
     }
     assert {k: (rows[k].sample, rows[k].sample_unit) for k in want} == want
-    assert all(rows[k].ours is None for k in want)  # a counted row keeps its own count
+    assert all(rows[k].ours is None for k in want)
 
 
 def _step(season: int, *, hit: bool | None, miss: MissReason | None = None) -> ReplayRecord:
     return ReplayRecord(
-        series="s",
+        series=1,
         number=1,
         team="t",
         season=season,

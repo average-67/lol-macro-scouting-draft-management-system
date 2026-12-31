@@ -16,7 +16,6 @@ import { useLinks } from '@/hooks/use-links'
 import { useRouteTeam } from '@/hooks/use-teams'
 import { GoLink } from './go'
 
-/** Popover: champions expected to lead this champion's lane by 250+ gold at 15:00 (GET /api/champions/{champion}/lane-counters). */
 export function LaneLeaders({
   champion,
   role,

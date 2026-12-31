@@ -7,7 +7,6 @@ from pydantic import StringConstraints
 from lol_draft.schemas.enums import GameResult, HistoryHow, Role, Side
 
 TEAM = "Team name slug from /api/teams, e.g. example-esports. Unknown: 404."
-# Free text is bounded: a bad value gives 422, never a long echo or a database error.
 Team = Annotated[str, PathParam(max_length=40, description=TEAM, examples=["example-esports"])]
 Opponent = Annotated[
     str,
@@ -19,7 +18,6 @@ Opponent = Annotated[
         examples=["sample-gaming"],
     ),
 ]
-# four earlier games lock ten champions each
 Gone = Annotated[
     list[Annotated[str, StringConstraints(max_length=40)]] | None,
     Query(

@@ -95,7 +95,6 @@ class Option(Out):
     )
 
 
-# the same lists are the forecast on their turn and the options on ours
 class StepOptions(Out):
     """The lists for one draft step: up to 5 per open role for a pick, 5 for a ban."""
 

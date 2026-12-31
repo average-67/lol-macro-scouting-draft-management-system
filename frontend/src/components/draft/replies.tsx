@@ -32,7 +32,6 @@ function List({ title, rows, kind, of }: ListProps) {
   )
 }
 
-/** The picks the team made right after the enemy's last pick, and after the previous draft action, in its current event. */
 export function Replies({ o, of }: { o: StepOptions; of: string }) {
   const pick = o.after_pick ?? []
   const action = o.after_action ?? []

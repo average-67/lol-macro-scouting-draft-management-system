@@ -19,7 +19,7 @@ import { useLineup } from '@/hooks/use-lineup'
 import { gapInThousands, signedText, unitCount } from '@/lib/text/units'
 
 const two = (v: number) => v.toFixed(2)
-const EVEN = 5 // percentage points either side of half
+const EVEN = 5
 
 function aheadLine(ahead?: Share) {
   if (!solid(ahead)) return 'Too few games for a verdict on their early gold.'
@@ -35,7 +35,6 @@ const IN_GOLD = (
   </>
 )
 
-/** Their gold at 15:00, on the champion of the lane that wins the most. */
 function GoldHero({ e }: { e: EconomyOut }) {
   const { gd15, control_wards: wards, outer_plates: plates } = e
   const five = useFive()

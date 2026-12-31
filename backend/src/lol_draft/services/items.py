@@ -13,13 +13,11 @@ from lol_draft.services.players import current
 if TYPE_CHECKING:
     from collections.abc import Iterable
 
-    from sqlalchemy import Connection
-
+    from lol_draft.dao.store import Store
     from lol_draft.services import builds
 
 type Row = dict[str, Any]
 
-# 12:00: chosen on 2025, where a third to two thirds of the games of each role but support had it
 FIRST_ITEM_BY = 720
 TOP = 3
 
@@ -79,16 +77,16 @@ def _player(role: str, mine: list[Row], league: list[Row]) -> PlayerItems:
     )
 
 
-def build(conn: Connection, team: str, window: str) -> ItemsOut | None:
-    five = current(conn, team, window)
+def build(store: Store, team: str, window: str) -> ItemsOut | None:
+    five = current(store, team, window)
     seats: dict[tuple[str, str], list[Row]] = defaultdict(list)
-    for r in build_rows(conn, window).values():
+    for r in build_rows(store, window).values():
         if r["team"] == team and r["role"] and r["player"] == five.get(r["role"]):
             seats[r["role"], r["player"]].append(r)
     if not seats:
         return None
     league: dict[str, list[Row]] = defaultdict(list)
-    for r in league_builds(conn, window, team):
+    for r in league_builds(store, window, team):
         league[r["role"]].append(r)
     found = [_player(role, mine, league[role]) for (role, _), mine in seats.items()]
     order = {role: i for i, role in enumerate(ROLES)}

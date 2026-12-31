@@ -1,37 +1,29 @@
 from collections import defaultdict
-from functools import cache
 from itertools import groupby
 from typing import TYPE_CHECKING
 
-from lol_draft.core.draft import decayed_pool
+from lol_draft.core.draft import Pool
 from lol_draft.core.windows import ALL
-from lol_draft.dao.build_reads.units import player_rows
-from lol_draft.dao.run_cache import per_run
+from lol_draft.dao.reads.seats import player_rows
+from lol_draft.dao.store import kept
 from lol_draft.services.rows import TeamGame, team_games
 
 if TYPE_CHECKING:
-    from sqlalchemy import Connection
+    from lol_draft.dao.store import Store
 
 BANNED = "banned"
 OPEN = "open"
 
 
-# the champions in the decayed pool of a team's lineup in each game, from the games before it
-@per_run
-@cache
-def lineup_pools(conn: Connection) -> dict[tuple[str, str], set[str]]:
-    history: dict[str, list[str]] = defaultdict(list)
-    out: dict[tuple[str, str], set[str]] = {}
-    for game, group in groupby(player_rows(conn, ALL), key=lambda r: r["game"]):
-        rows = list(group)
-        for team in {r["team"] for r in rows}:
-            pool: set[str] = set()
-            for r in rows:
-                if r["team"] == team:
-                    pool |= decayed_pool(history[r["player"]])
-            out[game, team] = pool
-        for r in rows:
-            history[r["player"]].append(r["champion"])
+@kept
+def lineup_pools(store: Store) -> dict[tuple[int, str], set[str]]:
+    pools: dict[str, Pool] = defaultdict(Pool)
+    out: dict[tuple[int, str], set[str]] = {}
+    for game, group in groupby(player_rows(store, ALL), key=lambda r: r["game"]):
+        for r in group:
+            pool = pools[r["player"]]
+            out.setdefault((game, r["team"]), set()).update(pool.comfort())
+            pool.add(r["champion"])
     return out
 
 
@@ -39,16 +31,12 @@ def bans_of(r: TeamGame) -> set[str]:
     return {c for (kind, _), cs in r.own.items() if kind == "ban" for c in cs}
 
 
-# for each team-game and champion of the team's pool: banned by the opponent, or open (banned by
-# nobody and not locked by an earlier game of the series); the rest (the team's own ban, a locked
-# champion) says nothing about a ban
-@per_run
-@cache
-def ban_states(conn: Connection) -> dict[tuple[str, str], dict[str, str]]:
-    rows = team_games(conn, ALL)
+@kept
+def ban_states(store: Store) -> dict[tuple[int, str], dict[str, str]]:
+    rows = team_games(store, ALL)
     by_game = {(r.game, r.team): r for r in rows}
-    pools = lineup_pools(conn)
-    out: dict[tuple[str, str], dict[str, str]] = {}
+    pools = lineup_pools(store)
+    out: dict[tuple[int, str], dict[str, str]] = {}
     for r in rows:
         theirs = by_game.get((r.game, r.opponent))
         against = bans_of(theirs) if theirs else set()
@@ -63,16 +51,14 @@ def ban_states(conn: Connection) -> dict[tuple[str, str], dict[str, str]]:
     return out
 
 
-# bans of a team-game on champions in the opponent's pool: (those, all bans)
-@per_run
-@cache
-def proven_bans(conn: Connection) -> dict[tuple[str, str], tuple[int, int]]:
-    pools = lineup_pools(conn)
+@kept
+def proven_bans(store: Store) -> dict[tuple[int, str], tuple[int, int]]:
+    pools = lineup_pools(store)
     return {
         (r.game, r.team): (
             len(bans & pools.get((r.game, r.opponent), set())),
             len(bans),
         )
-        for r in team_games(conn, ALL)
+        for r in team_games(store, ALL)
         if (bans := bans_of(r))
     }

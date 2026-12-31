@@ -30,17 +30,3 @@ it('reads the record of the window it is given as percent and x of n', () => {
   expect(screen.getByText('Won on blue').parentElement?.textContent).toContain('7/10')
   expect(screen.queryByText('Won on red')).toBeNull()
 })
-
-it('dims the figures while the new window loads', () => {
-  habits.mockReturnValue({
-    data: {
-      status: 200,
-      data: { record: { games: rate(12, 20), blue: rate(7, 10), red: rate(5, 10) } },
-    },
-    isPlaceholderData: true,
-  })
-  render(<TeamKpis team="cloud9" window="2025" />)
-  const dl = screen.getByText('Games won').closest('dl')
-  expect(dl?.getAttribute('aria-busy')).toBe('true')
-  expect(dl?.className).toContain('opacity-50')
-})

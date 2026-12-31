@@ -5,7 +5,6 @@ import { cn } from '@/lib/utils'
 
 type GameTabsProps = { s: Series; total: number; name: (slug: string) => string }
 
-/** The games of the series, each with the champions still open in it. */
 export function GameTabs({ s, total, name }: GameTabsProps) {
   return (
     <div role="tablist" aria-label="Games of the series" className="flex flex-wrap gap-1.5">

@@ -8,25 +8,17 @@ from typing import TYPE_CHECKING, Any
 if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator, Mapping
 
-# Elo over game results, read before it is updated, so a game is never in its own rating. The
-# step and the carry are fixed model settings (set on the 2025 games, 2026 stays held out); the
-# scale of the rating gap and the blue-side advantage are fitted by logistic regression on the
-# games before the one scored, never on it, and on the starter games only: GRID's terms allow no
-# fitting on Open Access rows (docs/deploy.md, 8.3). A team's strength is its own rating plus the
-# mean rating of its latest five, so a new player brings what they won elsewhere. Chosen on the
-# starter games of 2025: a Brier score of 0.2153 against 0.2172 with the team rating alone.
 START = 1500.0
-K = 32.0  # rating points a game moves
-CARRY = 0.25  # the share of its distance from 1500 a rating keeps into the next season
-PLAYER_CARRY = 0.625  # the same for a player
-SETTLED = 8  # games after which the extra step of a new team or player has halved
-READY = 10  # games a team needs before its rating is read
-FIT_FROM = 100  # games before the scale and the side are fitted; until then the textbook scale
+K = 32.0
+CARRY = 0.25
+PLAYER_CARRY = 0.625
+SETTLED = 8
+READY = 10
+FIT_FROM = 100
 TEXTBOOK = math.log(10) / 400
-FIT_SOURCE = "grid"
-SINGULAR = 1e-12  # a fit with no spread in the gaps is left as it was
-NEWTON = 3  # steps per refit, from the last fit
-BANDS = (0.3, 0.4, 0.5, 0.6, 0.7)  # the cuts of the win-chance bands
+SINGULAR = 1e-12
+NEWTON = 3
+BANDS = (0.3, 0.4, 0.5, 0.6, 0.7)
 
 
 CUTS = (0.0, *BANDS, 1.0)
@@ -37,7 +29,6 @@ def band_of(p: float) -> str:
     return BAND_KEYS[bisect(BANDS, p)]
 
 
-# logit P(blue) = scale * (blue rating - red rating) + side
 @dataclass
 class Fit:
     scale: float = TEXTBOOK
@@ -64,11 +55,10 @@ class Fit:
             self.side += (h_ss * g_b - h_sb * g_s) / det
 
 
-# each game with its players by team; a row of `players` is one player in one game
 def with_fives(
     games: Iterable[dict[str, Any]], players: Iterable[Mapping[str, Any]]
 ) -> list[dict[str, Any]]:
-    five: dict[tuple[str, str], list[str]] = defaultdict(list)
+    five: dict[tuple[int, str], list[str]] = defaultdict(list)
     for p in players:
         five[p["game"], p["team"]].append(p["player"])
     return [
@@ -84,15 +74,15 @@ def _step(games: int) -> float:
 class Ratings:
     def __init__(self) -> None:
         self.rating: dict[str, float] = defaultdict(lambda: START)
-        self.player: dict[str, float] = defaultdict(float)  # from 0: added to the team's rating
+        self.player: dict[str, float] = defaultdict(float)
         self.player_games: dict[str, int] = defaultdict(int)
-        self.five: dict[str, list[str]] = {}  # the players of the team's latest game
+        self.five: dict[str, list[str]] = {}
         self.games: dict[str, int] = defaultdict(int)
         self.wins: dict[str, int] = defaultdict(int)
         self.season: int | None = None
         self.blue_wins = 0
         self.seen = 0
-        self.gaps: list[float] = []  # of the games to fit on, with who won them
+        self.gaps: list[float] = []
         self.blue_won: list[bool] = []
         self.fit = Fit()
 
@@ -122,8 +112,6 @@ class Ratings:
     def side_only(self) -> float:
         return (self.blue_wins + 1) / (self.seen + 2)
 
-    # ratings fall back toward 1500 when a new season starts, before its first game is read; a
-    # game without a season (0) starts none
     def enter(self, season: int) -> None:
         if not season:
             return
@@ -138,7 +126,7 @@ class Ratings:
         blue, red, blue_won = game["blue"], game["red"], game["winner"] == game["blue"]
         self.seen += 1
         self.blue_wins += blue_won
-        fits = game["source"] == FIT_SOURCE
+        fits = game["detail"]
         if fits:
             self.gaps.append(self.gap(blue, red))
             self.blue_won.append(blue_won)
@@ -166,14 +154,14 @@ def _textbook(gap: float) -> float:
 
 @dataclass(frozen=True, slots=True)
 class Called:
-    game: str
-    source: str
-    series: str
+    game: int
+    detail: bool
+    series: int
     season: int
-    p_blue: float  # from the games before this one
-    side_only: float  # blue's share of the games before this one
+    p_blue: float
+    side_only: float
     blue_won: bool
-    ready: bool  # both teams had READY games before it
+    ready: bool
 
 
 def walk(results: list[dict[str, Any]]) -> Iterator[Called]:
@@ -184,7 +172,7 @@ def walk(results: list[dict[str, Any]]) -> Iterator[Called]:
         called = [
             Called(
                 game=g["game"],
-                source=g["source"],
+                detail=g["detail"],
                 series=g["series"],
                 season=g["season"],
                 p_blue=ratings.p_blue(g["blue"], g["red"]),
@@ -199,7 +187,6 @@ def walk(results: list[dict[str, Any]]) -> Iterator[Called]:
             ratings.add(g)
 
 
-# the ratings after every game of seasons up to `season`
 def rated(results: list[dict[str, Any]], season: int) -> Ratings:
     ratings = Ratings()
     for g in results:

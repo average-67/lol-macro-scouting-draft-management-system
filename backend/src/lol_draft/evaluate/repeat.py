@@ -1,5 +1,3 @@
-# The repeat tests behind the macro claims (docs/evaluation.md).
-
 from bisect import bisect
 from collections import defaultdict
 from collections.abc import Callable, Hashable, Mapping
@@ -9,7 +7,7 @@ from typing import TYPE_CHECKING, Any
 
 from lol_draft.core.evidence import Evidence, Share
 from lol_draft.core.windows import ALL
-from lol_draft.dao.build_reads.units import detail_player_rows, team_rows
+from lol_draft.dao.reads.seats import detail_player_rows, team_rows
 from lol_draft.evaluate.bootstrap import cluster_bootstrap
 from lol_draft.schemas.enums import CheckKey, TestStatistic, Trend, Unit
 from lol_draft.schemas.evaluation import TestNote
@@ -18,16 +16,16 @@ from lol_draft.services.objectives import K, line, measured, with_opponent
 from lol_draft.services.pools import proven_bans
 
 if TYPE_CHECKING:
-    from sqlalchemy import Engine
+    from lol_draft.dao.store import Store
 
 type Row = dict[str, Any]
 type Entity = tuple[str | int, ...]
 type Peer = tuple[str | int, ...]
 type Flag = Callable[[Mapping[Entity, list[Row]]], dict[Entity, int]]
 
-MIN_EARLIER = economy.GD15_WORD_GAMES  # earlier games an entity needs before a claim is read
-WIN_BANDS = (0.3, 0.45, 0.55, 0.7)  # earlier win share cuts for the win-share-adjusted baseline
-MIN_SHOWN = 100  # later games of the flagged: fewer cannot show a repeat or its absence
+MIN_EARLIER = economy.GD15_WORD_GAMES
+WIN_BANDS = (0.3, 0.45, 0.55, 0.7)
+MIN_SHOWN = 100
 
 
 def number(row: Row, column: str) -> float | None:
@@ -35,7 +33,6 @@ def number(row: Row, column: str) -> float | None:
     return None if value is None or isnan(value) else float(value)
 
 
-# the claim is the sign of the shrunk value against its peers, past a gate, as the lines show it
 def lines(column: str, k: float, gate: float = 0.0) -> Flag:
     def flag(earlier: Mapping[Entity, list[Row]]) -> dict[Entity, int]:
         peers = _peers(earlier)
@@ -69,16 +66,16 @@ def _peers(earlier: Mapping[Entity, list[Row]]) -> dict[Peer, list[Row]]:
 @dataclass(frozen=True)
 class Claim:
     name: str
-    says: str  # what the API states, as the field and its codes
+    says: str
     unit: str
     value: Callable[[Row], float | None]
     flag: Flag
     entity: Callable[[Row], Entity] = lambda r: (r["team"],)
-    peer: Callable[[Row], Peer] = lambda r: (r["league"],)  # the league the claim is read against
-    scale: float = 1.0  # 100: a share, shown in points
-    players: bool = False  # read over playergames, else teamgames
+    peer: Callable[[Row], Peer] = lambda r: (r["league"],)
+    scale: float = 1.0
+    players: bool = False
     who: str = "teams"
-    record: bool = False  # read over every game, not only the games with in-game detail
+    record: bool = False
 
 
 def _column(column: str) -> Callable[[Row], float | None]:
@@ -176,9 +173,9 @@ class RepeatRow:
     name: str
     says: str
     unit: str
-    teams: tuple[int, int]  # flagged, tested
+    teams: tuple[int, int]
     who: str
-    games: int  # later games of the flagged
+    games: int
     series: int
     effect: float | None
     span: tuple[float, float] | None
@@ -209,7 +206,7 @@ def _band(rows: list[Row]) -> int:
 
 
 def _cell(row: Row) -> Hashable:
-    return row["league"], row["split"], row.get("side") or row.get("role")
+    return row["league"], row["event"], row.get("side") or row.get("role")
 
 
 def _order(row: Row) -> tuple[Any, str]:
@@ -218,7 +215,7 @@ def _order(row: Row) -> tuple[Any, str]:
 
 def repeat_rows(rows: list[Row], claim: Claim, game_unit: Unit = Unit.teamgames) -> RepeatRow:
     by_entity: dict[Entity, list[Row]] = defaultdict(list)
-    for r in sorted(rows, key=_order):  # from_build sorts once: sorting sorted rows is linear
+    for r in sorted(rows, key=_order):
         if (value := claim.value(r)) is not None:
             by_entity[claim.entity(r)].append(r | {"peer": claim.peer(r), "_value": value})
     halves = {e: (rs[: len(rs) // 2], rs[len(rs) // 2 :]) for e, rs in by_entity.items() if rs[1:]}
@@ -236,7 +233,7 @@ def repeat_rows(rows: list[Row], claim: Claim, game_unit: Unit = Unit.teamgames)
     }
     flagged = {e for e, d in flags.items() if d}
     games = 0
-    for e in sorted(flagged):  # the draws must not follow the set's hash order
+    for e in sorted(flagged):
         before, after = halves[e]
         for r in after:
             value = r["_value"] or 0.0
@@ -244,7 +241,7 @@ def repeat_rows(rows: list[Row], claim: Claim, game_unit: Unit = Unit.teamgames)
             adj = adjusted.others((_cell(r), _band(before)), e[0])
             games += base is not None
             for name, mean in (("plain", base), ("adj", adj)):
-                if mean is not None:  # a thin cell of the adjusted baseline leaves the game out
+                if mean is not None:
                     cluster = tests[name][r["series"]]
                     cluster[0] += flags[e] * (value - mean)
                     cluster[1] += 1
@@ -270,13 +267,13 @@ def _pooled(clusters: Mapping[str, list[float]]) -> float | None:
     return sum(c[0] for c in clusters.values()) / n if n else None
 
 
-def _share_of_bans(proven: dict[tuple[str, str], tuple[int, int]], r: Row) -> float | None:
+def _share_of_bans(proven: dict[tuple[int, str], tuple[int, int]], r: Row) -> float | None:
     x, n = proven.get((r["game"], r["team"]), (0, 0))
     return x / n if n else None
 
 
 def team_claim_rows(
-    rows: list[Row], proven: dict[tuple[str, str], tuple[int, int]] | None = None
+    rows: list[Row], proven: dict[tuple[int, str], tuple[int, int]] | None = None
 ) -> list[Row]:
     return [
         r
@@ -292,11 +289,9 @@ def player_claim_rows(rows: list[Row]) -> list[Row]:
     return [r for r in rows if r["role"]]
 
 
-def from_build(build: Engine) -> list[RepeatRow]:
-    with build.connect() as conn:
-        teams = sorted(team_claim_rows(team_rows(conn, ALL), proven_bans(conn)), key=_order)
-        players = sorted(player_claim_rows(detail_player_rows(conn, ALL)), key=_order)
-    # a claim read from in-game detail scores the games with detail only; a record claim, all
+def from_build(store: Store) -> list[RepeatRow]:
+    teams = sorted(team_claim_rows(team_rows(store, ALL), proven_bans(store)), key=_order)
+    players = sorted(player_claim_rows(detail_player_rows(store, ALL)), key=_order)
     seen = [r for r in teams if r["detail"]]
     return [
         repeat_rows(players, c, Unit.playergames)
@@ -306,9 +301,8 @@ def from_build(build: Engine) -> list[RepeatRow]:
     ]
 
 
-# the claims served with a test key of their own: held out when the adjusted interval is above 0
 TESTED = {
-    "cs_15_line": CheckKey.macro_cs15,  # the gated cs_15 flag is untestable (1/328 players)
+    "cs_15_line": CheckKey.macro_cs15,
     "gd15": CheckKey.macro_gd15,
     "vision": CheckKey.macro_vision,
     "wards_cleared": CheckKey.macro_wards_cleared,

@@ -154,9 +154,9 @@ class TestNote(Out):
 class ReplayRecord(Out):
     """One step of a scored draft: the list the board showed and what the team did."""
 
-    series: str = Field(description="The series the game belongs to, by the build's own id.")
+    series: int = Field(description="The series the game belongs to, by the database's own id.")
     number: int = Field(description="Place of the game in its series, 1-5.")
-    team: str = Field(description="The team that acted at this step, by the build's own id.")
+    team: str = Field(description="The team that acted at this step, by its slug.")
     season: int = Field(description="Season (year) of the game.")
     seq: int = Field(description="Step of the draft order, 1-20.")
     kind: StepKind = Field(description="ban or pick.")

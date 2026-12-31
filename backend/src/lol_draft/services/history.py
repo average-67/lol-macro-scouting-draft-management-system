@@ -1,31 +1,32 @@
-from collections import defaultdict
+from collections import Counter, defaultdict
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from lol_draft.core.draft import ROLES
 from lol_draft.core.evidence import Share
 from lol_draft.core.windows import ALL
-from lol_draft.dao.build_reads.objectives import jungle_first_clears
-from lol_draft.dao.build_reads.units import detail_team_rows
+from lol_draft.dao.reads.games import tracked_teams
+from lol_draft.dao.reads.objectives import jungle_first_clears
+from lol_draft.dao.reads.seats import detail_team_rows
+from lol_draft.dao.store import kept
 from lol_draft.schemas.enums import FirstThing, GameResult, HistoryHow, Side, StepKind, StepWho
 from lol_draft.schemas.history import EarlyGoal, HistoryGame, HistoryOut, HistorySeries, HistoryStep
 from lol_draft.services.rows import TeamGame, team_games
 
 if TYPE_CHECKING:
-    from sqlalchemy import Connection
+    from collections.abc import Collection
+
+    from lol_draft.dao.store import Store
 
 
-# series (GRID id) -> `date-team-team`: the date of the first game and both slugs in alphabetical
-# order, numbered from 2 when the same pair met again that day. Read over every game, so a
-# window that cuts a series keeps its key; a series of a team without a slug of its own has none.
-# `slugs`: team GRID id -> slug.
-def series_keys(conn: Connection, slugs: dict[str, str]) -> dict[str, str]:
-    out: dict[str, str] = {}
-    taken: dict[str, int] = defaultdict(int)
-    for r in team_games(conn, ALL):
-        if r.series not in out and r.team in slugs and r.opponent in slugs:
-            pair = sorted((slugs[r.team], slugs[r.opponent]))
-            base = f"{r.day}-{pair[0]}-{pair[1]}"
+@kept
+def series_keys(store: Store) -> dict[int, str]:
+    tracked = tracked_teams(store)
+    out: dict[int, str] = {}
+    taken: Counter[str] = Counter()
+    for r in team_games(store, ALL):
+        if r.series not in out and r.team in tracked and r.opponent in tracked:
+            base = "-".join((r.day, *sorted((r.team, r.opponent))))
             taken[base] += 1
             out[r.series] = base if taken[base] == 1 else f"{base}-{taken[base]}"
     return out
@@ -71,9 +72,8 @@ EARLY = {
 LAST = 10
 
 
-# the team's early goals per game: its take rate over its last 10 games of the window before it
-def _early(conn: Connection, team: str, window: str) -> dict[str, list[EarlyGoal]]:
-    mine = [r for r in detail_team_rows(conn, window) if r["team"] == team]
+def _early(store: Store, team: str, window: str) -> dict[int, list[EarlyGoal]]:
+    mine = [r for r in detail_team_rows(store, window) if r["team"] == team]
     return {
         r["game"]: [
             EarlyGoal(
@@ -98,29 +98,21 @@ def _record(matches: list[HistorySeries]) -> tuple[Share, Share]:
     )
 
 
-# what names a series and its teams outside the build: team id -> slug, series (GRID id) -> key,
-# and the keys the replay holds
-@dataclass(frozen=True, slots=True)
-class Names:
-    slugs: dict[str, str]
-    keys: dict[str, str]
-    replayed: frozenset[str] = frozenset()
-
-
-# `team`'s series in the window, newest first
-def build(conn: Connection, team: str, window: str, names: Names) -> HistoryOut | None:
-    slugs, keys, replayed = names.slugs, names.keys, names.replayed
-    rows = team_games(conn, window)
+def build(
+    store: Store, team: str, window: str, replayed: Collection[str] = frozenset()
+) -> HistoryOut | None:
+    keys = series_keys(store)
+    rows = team_games(store, window)
     theirs = {(r.game, r.team): r for r in rows}
-    by_series: dict[str, list[TeamGame]] = defaultdict(list)
+    by_series: dict[int, list[TeamGame]] = defaultdict(list)
     for r in rows:
         if r.team == team:
             by_series[r.series].append(r)
-    early = _early(conn, team, window)
-    clears = jungle_first_clears(conn, window)
+    early = _early(store, team, window)
+    clears = jungle_first_clears(store)
     matches = []
     for series, played in by_series.items():
-        if series not in keys:  # an opponent without a page has no slug
+        if series not in keys:
             continue
         won = sum(r.won for r in played)
         matches.append(
@@ -128,7 +120,7 @@ def build(conn: Connection, team: str, window: str, names: Names) -> HistoryOut 
                 key=keys[series],
                 date=played[0].day,
                 event=played[0].event,
-                opponent=slugs[played[0].opponent],
+                opponent=played[0].opponent,
                 score=Share(count=won, total=len(played)),
                 won=2 * won > len(played),
                 replay=keys[series] in replayed,
@@ -156,7 +148,6 @@ def build(conn: Connection, team: str, window: str, names: Names) -> HistoryOut 
     )
 
 
-# the champions of a game a `how` counts, the way /habits and `first_clears` count them
 def _named(g: HistoryGame, how: HistoryHow | None) -> set[str | None]:
     picks = [s.champion for s in g.steps if s.kind == StepKind.pick and s.who == StepWho.team]
     match how:
@@ -183,7 +174,6 @@ def _of_the_cut(g: HistoryGame, filters: Cut) -> bool:
     )
 
 
-# `player` and `champion` together: the player played that champion; `player` alone: played
 def _kept(g: HistoryGame, filters: Cut) -> bool:
     if not _of_the_cut(g, filters):
         return False
@@ -204,13 +194,10 @@ class Cut:
     player: str | None = None
     side: Side | None = None
     result: GameResult | None = None
-    how: HistoryHow | None = None  # what the team did with `champion`
+    how: HistoryHow | None = None
     game_number: int | None = None
 
 
-# the stored answer cut to an opponent, a champion on either side's picks or bans (with `player`:
-# one he played; with `how`: what the team did with it), a patch, a player, a side, a game, a
-# result; the series scores keep the games of the whole window
 def cut(out: HistoryOut, by: Cut) -> HistoryOut:
     if by == Cut():
         return out

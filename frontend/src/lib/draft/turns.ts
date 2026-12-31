@@ -11,14 +11,12 @@ export type DraftTurn = Turn & {
   game: number
   step: HistoryStep
   before: HistoryStep[]
-  /** our list for the step, and where the champion taken stood on it */
   call: ReplayStep
 }
 
 const picks = (g: HistoryGame) =>
   g.steps.flatMap((s) => (s.kind === 'pick' && s.champion ? [s.champion] : []))
 
-/** The steps of the team that our lists were scored on, with the draft as it stood before each. */
 export const draftTurns = (r: ReplayOut, series: HistorySeries): DraftTurn[] =>
   r.games.flatMap((g) => {
     const steps = series.games.find((x) => x.game_number === g.game_number)?.steps ?? []
@@ -40,7 +38,6 @@ export const draftTurns = (r: ReplayOut, series: HistorySeries): DraftTurn[] =>
     })
   })
 
-/** Why a champion cannot be called for a turn. Earlier picks count only in a series that never repeats one. */
 export function goneBefore(series: HistorySeries, turn: DraftTurn) {
   const gone = new Map<string, string>()
   const all = series.games.flatMap(picks)

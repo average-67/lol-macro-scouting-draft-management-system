@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { IconShares } from '@/components/shared/icon-shares'
 import { championShare } from '@/components/start/champion-share'
 
-vi.mock('@tanstack/react-router', async () => (await import('../links-mock')).router)
+vi.mock('@tanstack/react-router', async () => (await import('../../helpers/links-mock')).router)
 vi.mock('@/components/shared/champion-icon', () => ({ ChampionIcon: () => null }))
 
 describe('championShare', () => {

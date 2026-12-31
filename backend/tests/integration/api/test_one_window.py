@@ -1,17 +1,18 @@
-# One window per answer: every team route answers in the window /filters names, echoes it, and
-# every value /filters lists for that window answers 200.
-
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import pytest
-from fastapi.testclient import TestClient
 
-from lol_draft.api.app import contract, create_app
+from lol_draft.api.app import contract
 from lol_draft.schemas.enums import MapKind, MapPhase
-from support.grid import exported_app, two_team_league
+from support.client import client_of
+from support.world import two_team_league
+
+if TYPE_CHECKING:
+    from fastapi.testclient import TestClient
+
+    from conftest import Save
 
 A, B = "alpha-esports", "beta"
-# the routes built from in-game detail default to every game in scope, the others to the meta window
 DETAIL_ROUTES = ["objectives", "economy", *(f"maps/{k}" for k in MapKind)]
 ROUTES = [
     "players",
@@ -23,9 +24,8 @@ ROUTES = [
 
 
 @pytest.fixture(scope="module")
-def client(tmp_path_factory: pytest.TempPathFactory) -> TestClient:
-    grid = two_team_league(tmp_path_factory.mktemp("scope"))
-    return TestClient(create_app(exported_app(grid)))
+def client(save: Save) -> TestClient:
+    return client_of(save(two_team_league()))
 
 
 def _get(client: TestClient, route: str, **params: Any) -> Any:
@@ -137,7 +137,7 @@ def test_every_map_phase_answers_with_its_own_cells(client: TestClient, kind: Ma
     assert minutes == sorted(minutes)
     for p in whole["phases"]:
         r = _get(client, f"maps/{kind}", phase=p["phase"])
-        assert r.status_code == 200, r.text  # also with no cell kept
+        assert r.status_code == 200, r.text
         assert len(r.json()["team"]["rows"]) == p["cells_kept"]
         assert r.json()["phases"] == whole["phases"]
     bad = _get(client, f"maps/{kind}", phase="early")

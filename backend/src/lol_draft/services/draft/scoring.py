@@ -1,6 +1,3 @@
-# The weights are fitted on 2025 games (scripts/fit_draft_lists.py) and scored walk-forward on 2026
-# games; only SHOWN was chosen on 2026 games: docs/evaluation.md says so.
-
 import math
 from collections import Counter
 from dataclasses import dataclass
@@ -19,15 +16,12 @@ if TYPE_CHECKING:
     from lol_draft.services.draft.inputs import Rows
     from lol_draft.services.draft.situation import Seat, Situation
 
-SLOT_PRIOR = 1.0  # games added to each role before a step's role shares are read
-PRESENCE_SHOWN = 0.2  # a pick's ban rate is named as a reason from here
-# phase -> the chance of the five names below which a pick list is open, and from which it is sure:
-# the bottom and the top fifth of the lists of the 2025 starter games
+SLOT_PRIOR = 1.0
+PRESENCE_SHOWN = 0.2
 SURENESS = {1: (0.83, 0.93), 2: (0.71, 0.84)}
-SHOWN = 5  # 2026 test: a 6th name adds under 5 points of hits in every list
+SHOWN = 5
 
 
-# a pick list's concentration, only scored by `lol-draft evaluate`; never served
 class Sureness(StrEnum):
     sure = "sure"
     open = "open"
@@ -41,7 +35,6 @@ class Drafter:
         self.c = counts
         self.inputs = Inputs(counts)
 
-    # (chance, champion) of every champion still open: a ban, or a pick for one role
     def ranked(self, s: Situation, role: str | None = None) -> list[tuple[float, str]]:
         rows = self.inputs.picks(s, role) if role else self.inputs.bans(s)
         return likeliest(rows, weights_of(s))
@@ -63,8 +56,6 @@ class Drafter:
         scored, shares = self._picks(s, shown)
         return {role: [o for _, o in rows] for role, rows in scored.items()}, shares
 
-    # the best `shown` over all open roles, each champion once: how likely it is in the role times
-    # how often the team fills the role at this step
     def first_picks(self, s: Situation, shown: int = SHOWN) -> list[Option]:
         scored, _ = self._picks(s, shown)
         slots = self.c.slots_at(s.team, s.seq)
@@ -75,7 +66,6 @@ class Drafter:
         best = {o.champion: o for _, o in reversed(picks)}
         return [best[c] for c in dict.fromkeys(o.champion for _, o in picks)][:shown]
 
-    # returned, not kept: one Drafter serves concurrent requests
     def _picks(self, s: Situation, shown: int) -> tuple[dict[str, Scored], dict[str, float]]:
         team = self._team_rates(s)
         out = {}
@@ -128,7 +118,6 @@ class Drafter:
                 why.append(Why(code=WhyCode.player_plays, subject=lane.seat.name, rate=played))
         return why
 
-    # picks: the roles the team has not filled yet; bans: every role
     def roles(self, champion: str, s: Situation | None = None) -> tuple[list[RoleCount], bool]:
         meta = self.c.role_meta()
         total = sum(meta[r][champion] for r in meta)
@@ -141,7 +130,6 @@ class Drafter:
         rows = [RoleCount(role=Role(r), rate=Share(count=k, total=total)) for k, r in found]
         return [x for x in rows if open_ is None or x.role in open_], flex
 
-    # k/n is this champion's share of picks in the role beside that teammate.
     def _pairs(self, s: Situation, role: str) -> dict[str, tuple[str, int, int]]:
         out: dict[str, tuple[str, int, int]] = {}
         for mate, _ in s.picked.get(s.team, []):
@@ -174,7 +162,6 @@ class Drafter:
             out.append(_option(c, Role(role) if role else None, why, self.roles(c, s)))
         return out
 
-    # the role of the opponent's player who has played it most, and what speaks for the ban
     def _ban_why(self, s: Situation, champion: str) -> tuple[str | None, list[Why]]:
         why, best = [], None
         for role in self.open_roles(s, s.opponent):
@@ -219,7 +206,6 @@ def weights_of(s: Situation) -> tuple[float, ...]:
     return WEIGHTS.get(f"{group}_{s.seq}") or WEIGHTS[group]
 
 
-# (chance, champion), the likeliest first: a softmax over the champions still open
 def likeliest(rows: Rows, weights: tuple[float, ...]) -> list[tuple[float, str]]:
     scores = {c: math.sumprod(x, weights) for c, x in rows.items()}
     top = max(scores.values(), default=0.0)
@@ -228,7 +214,6 @@ def likeliest(rows: Rows, weights: tuple[float, ...]) -> list[tuple[float, str]]
     return sorted(((v / whole, c) for c, v in raised.items()), key=lambda x: (-x[0], x[1]))
 
 
-# the row's x of n: the first reason that carries a count
 def _option(
     champion: str, role: Role | None, why: list[Why], roles: tuple[list[RoleCount], bool]
 ) -> Option:

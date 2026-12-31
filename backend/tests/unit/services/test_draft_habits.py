@@ -5,10 +5,10 @@ from lol_draft.services.rows import TeamGame
 
 
 def game(
-    team: str, number: int, picks: dict[str, str], bans: tuple[str, ...] = (), series: str = "s"
+    team: str, number: int, picks: dict[str, str], bans: tuple[str, ...] = (), series: int = 1
 ) -> TeamGame:
     return TeamGame(
-        game=f"{series}{number}{team}",
+        game=series * 10 + number,
         team=team,
         opponent="x",
         event="e",
@@ -19,7 +19,7 @@ def game(
         first_pick=True,
         after_loss=False,
         after_win=False,
-        locked=set(),
+        locked=frozenset(),
         series=series,
         own={("pick", 1): set(picks.values()), ("ban", 1): set(bans)},
         order={"pick": list(picks.values())},
@@ -28,8 +28,8 @@ def game(
 
 
 def test_repeats_rank_by_count_and_need_the_minimum_games() -> None:
-    mine = [game("a", 1, {"p": "Vi"}, ("Zed",), series=str(i)) for i in range(REPEATS_MIN_GAMES)]
-    mine[0] = game("a", 1, {"p": "Ahri"}, ("Zed",), series="0")
+    mine = [game("a", 1, {"p": "Vi"}, ("Zed",), series=i) for i in range(REPEATS_MIN_GAMES)]
+    mine[0] = game("a", 1, {"p": "Ahri"}, ("Zed",), series=0)
     other = [game("b", 1, {"q": "Vi"})]
     out = repeats(mine, other)
     assert [(r.kind, r.champion, r.rate.count) for r in out] == [
@@ -44,8 +44,8 @@ def test_repeats_rank_by_count_and_need_the_minimum_games() -> None:
 def test_a_pick_is_new_when_no_lineup_player_played_it_before() -> None:
     mine = [
         game("a", 1, {"p": "Vi", "q": "Nami"}),
-        game("a", 2, {"p": "Nami", "q": "Vi"}, series="t"),  # swapped: still played by one
-        game("a", 3, {"p": "Ahri", "q": "Vi"}, series="u"),
+        game("a", 2, {"p": "Nami", "q": "Vi"}, series=2),
+        game("a", 3, {"p": "Ahri", "q": "Vi"}, series=3),
     ]
     rows = by_game_number(mine)
     assert [r.game_number for r in rows] == [1, 2, 3, 4, 5]

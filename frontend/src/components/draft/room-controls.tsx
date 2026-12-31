@@ -3,7 +3,6 @@ import { Button } from '@/components/ui/button'
 import type { Series } from '@/hooks/use-series'
 import { type Sides, SeriesSetup } from './series-setup'
 
-/** Under the board: whether the opponent drafts itself, the series setup, undo and start over. */
 export const RoomControls = ({ s, sides }: { s: Series; sides: Sides }) => (
   <div className="flex flex-wrap items-center gap-2 text-label max-lg:order-2 max-lg:p-3 max-lg:pt-0 lg:justify-end">
     {sides.onAuto && (

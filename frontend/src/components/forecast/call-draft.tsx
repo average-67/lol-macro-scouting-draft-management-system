@@ -55,15 +55,12 @@ const OurFive = ({ turn }: { turn: DraftTurn }) => (
 type CallDraftProps = {
   replay: ReplayOut
   series: HistorySeries
-  /** every series of the team, newest first */
   matches: HistorySeries[]
   team: string
   teams: readonly [string, string]
-  /** the opponent to draft against, once the series is called */
   vs?: string
 }
 
-/** A past series of the team, one step at a time: name what it takes, then see it beside our first name and why. */
 export function CallDraft({ replay, series, matches, team, teams, vs }: CallDraftProps) {
   const champions = ok(useChampions(once).data) ?? []
   const links = useLinks()
@@ -148,10 +145,8 @@ type StepsProps = {
   why: (turn: DraftTurn) => string | undefined
 }
 
-/** Every step of the series by game, a click for one of them: what our five were, who had named it, and why. */
 function Steps({ turns, calls, team, why }: StepsProps) {
   const inList = (t: DraftTurn) => t.list.some((c) => t.taken.includes(c))
-  // it opens on the first pick that none of our five named
   const [id, setId] = useState(
     () => (turns.find((t) => t.step.kind === 'pick' && !inList(t)) ?? turns[0]).id,
   )

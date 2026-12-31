@@ -19,15 +19,14 @@ const REASONS = {
   no_shared_league: 'they have not played in the same league this season',
 } as const
 
-const EVEN = 5 // percentage points either side of half
+const EVEN = 5
 
 const favouriteOf = (chance: number, team: string, opponent: string) =>
   Math.abs(chance - 50) < EVEN ? undefined : chance > 50 ? team : opponent
 
 type StrengthProps = { m: MatchupOut; team: string; opponent: string; slugs: Slugs }
 
-/** Who is ahead, in the words the tests allow. */
-export function strengthOf({ m, team, opponent, slugs }: StrengthProps) {
+function strengthOf({ m, team, opponent, slugs }: StrengthProps) {
   const s = m.strength
   const better = s.favourite === slugs.team ? team : opponent
   const favourite = m.win && favouriteOf(m.win.chance, team, opponent)
@@ -46,7 +45,6 @@ export function strengthOf({ m, team, opponent, slugs }: StrengthProps) {
 
 type MatchupHeroProps = StrengthProps & { theirs?: HabitsOut }
 
-/** Both teams on their records this season, over what the opponent plays most. */
 export function MatchupHero({ theirs, ...both }: MatchupHeroProps) {
   const { m, team, opponent, slugs } = both
   const pair = { vs: slugs.opponent, window: usePageSearch().window }

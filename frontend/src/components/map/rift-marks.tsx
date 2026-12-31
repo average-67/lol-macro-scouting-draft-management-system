@@ -4,8 +4,7 @@ import { Glyph } from '@/components/shared/glyph'
 import { type Landmark, PITS, type RiftSide, STRUCTURES } from '@/lib/map/rift'
 import { cn } from '@/lib/utils'
 
-/** As in the game: the own base is blue and bottom left, the enemy's red and top right. */
-export const SIDES: Record<RiftSide, string> = { blue: 'text-rift-blue', red: 'text-rift-red' }
+const SIDES: Record<RiftSide, string> = { blue: 'text-rift-blue', red: 'text-rift-red' }
 const SIZE = {
   turret: 'size-3',
   inhibitor: 'size-3',
@@ -53,7 +52,6 @@ type RiftMapProps = {
   children: ReactNode
 }
 
-/** The whole map with its landmarks, seen from the team's own base whichever side it played; the caller puts its numbers on top. */
 export const RiftMap = ({ skip, className, children }: RiftMapProps) => (
   <div className={cn('relative aspect-square w-full overflow-hidden rounded-md', className)}>
     <img

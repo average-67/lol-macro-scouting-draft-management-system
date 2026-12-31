@@ -1,14 +1,13 @@
 from collections import Counter, defaultdict
 from fractions import Fraction
-from functools import cache
 from typing import TYPE_CHECKING
 
 from lol_draft.core.evidence import Share
 from lol_draft.core.order import ranked
 from lol_draft.core.part import GAME_NUMBERS
 from lol_draft.core.rating import Ratings, rated
-from lol_draft.dao.build_reads.results import results
-from lol_draft.dao.run_cache import per_run
+from lol_draft.dao.reads.results import results
+from lol_draft.dao.store import kept
 from lol_draft.schemas.common import Suggestion
 from lol_draft.schemas.enums import (
     StrengthReason,
@@ -33,18 +32,16 @@ from lol_draft.services.rating import estimate
 from lol_draft.services.rows import player_rows_by, team_games
 
 if TYPE_CHECKING:
-    from sqlalchemy import Connection
-
+    from lol_draft.dao.store import Store
     from lol_draft.services.rows import TeamGame
 
-CUTOFF_POINTS = 15  # 14-strength: fixed, never refitted per window or league
+CUTOFF_POINTS = 15
 MIN_SEASON_GAMES = 10
-MIN_MEETINGS = 2  # bans against an opponent are listed from two meetings
-THIN_POOL = 1  # comfort champions: one ban, or two, empties the pool
+MIN_MEETINGS = 2
+THIN_POOL = 1
 
 
 def _own_league(league: str) -> bool:
-    # a cross-conference event does not put two conferences in one league
     return "Cross-Conference" not in league
 
 
@@ -82,58 +79,50 @@ class SeasonRecords:
         return word_for(abs(gap) * 100), favourite, None
 
 
-# Cached per connection like services/rows.py, and cleared with it.
-@per_run
-@cache
-def records(conn: Connection) -> SeasonRecords:
+@kept
+def records(store: Store) -> SeasonRecords:
     out = SeasonRecords()
-    for g in results(conn):
+    for g in results(store):
         out.add(g["season"], g["league"], g["blue"], g["red"], g["winner"])
     return out
 
 
-def _latest_season(conn: Connection, team: str, window: str) -> int | None:
-    mine = (r.season for r in team_games(conn, window) if r.team == team)
+def _latest_season(store: Store, team: str, window: str) -> int | None:
+    mine = (r.season for r in team_games(store, window) if r.team == team)
     return max((s for s in mine if s), default=None)
 
 
-# `slugs`: the two teams' GRID IDs -> their slugs, `team` first; records are keyed by slug
-def strength(conn: Connection, window: str, slugs: dict[str, str]) -> SeasonStrength:
-    team, opponent = slugs
-    season = _latest_season(conn, team, window)
+def strength(store: Store, window: str, team: str, opponent: str) -> SeasonStrength:
+    season = _latest_season(store, team, window)
     if season is None:
         return SeasonStrength(
             season=None,
             word=StrengthWord.none,
             reason=StrengthReason.too_few_games,
-            records={slugs[t]: Share(count=0, total=0) for t in (team, opponent)},
+            records={t: Share(count=0, total=0) for t in (team, opponent)},
             favourite=None,
         )
-    seen = records(conn)
+    seen = records(store)
     word, favourite, reason = seen.call(season, team, opponent)
     return SeasonStrength(
         season=season,
         word=word,
         reason=reason,
-        records={slugs[t]: seen.rate(season, t) for t in (team, opponent)},
-        favourite=slugs.get(favourite or ""),
+        records={t: seen.rate(season, t) for t in (team, opponent)},
+        favourite=favourite,
     )
 
 
-@per_run
-@cache
-def ratings(conn: Connection, season: int) -> Ratings:
-    return rated(results(conn), season)
+@kept
+def ratings(store: Store, season: int) -> Ratings:
+    return rated(results(store), season)
 
 
-# `team`'s chance on either side from the ratings after its latest season in the window
-def win_estimate(conn: Connection, window: str, slugs: dict[str, str]) -> WinEstimate | None:
-    team, opponent = slugs
-    season = _latest_season(conn, team, window)
-    return None if season is None else estimate(ratings(conn, season), team, opponent, slugs)
+def win_estimate(store: Store, window: str, team: str, opponent: str) -> WinEstimate | None:
+    season = _latest_season(store, team, window)
+    return None if season is None else estimate(ratings(store, season), team, opponent)
 
 
-# `team`'s most frequent bans against `opponent`, beside its bans against every other team
 def bans_against(rows: list[TeamGame], team: str, opponent: str) -> list[Suggestion]:
     mine = [r for r in rows if r.team == team]
     met = [r for r in mine if r.opponent == opponent]
@@ -154,7 +143,6 @@ def bans_against(rows: list[TeamGame], team: str, opponent: str) -> list[Suggest
     ]
 
 
-# per opponent player: the meetings where `team` banned a champion of his comfort pool
 def bans_on_player(
     rows: list[TeamGame], team: str, opponent: str, comfort: dict[str, list[str]]
 ) -> list[PlayerBans]:
@@ -187,7 +175,7 @@ def side_by_game(rows: list[TeamGame], team: str) -> list[GameSide]:
 
 
 def _series_won(met: list[TeamGame]) -> Share:
-    wins: dict[str, int] = defaultdict(int)
+    wins: dict[int, int] = defaultdict(int)
     for r in met:
         wins[r.series] += 1 if r.won else -1
     return Share(count=sum(v > 0 for v in wins.values()), total=len(wins))
@@ -219,9 +207,9 @@ def head_to_head(rows: list[TeamGame], team: str, opponent: str) -> HeadToHead |
 
 
 def empty_pools(
-    conn: Connection, window: str, opponent: str, comfort: dict[str, list[str]]
+    store: Store, window: str, opponent: str, comfort: dict[str, list[str]]
 ) -> list[EmptyPool]:
-    mine = player_rows_by(conn, window, "team").get(opponent, [])
+    mine = player_rows_by(store, window, "team").get(opponent, [])
     out = []
     for p in comfort_left(comfort, set()):
         if p.left > THIN_POOL:
@@ -241,21 +229,18 @@ def empty_pools(
     return out
 
 
-# `slugs`: the two teams' GRID IDs -> their slugs, `team` first; `comfort`: the opponent's current
-# players -> their comfort champions, top to support
 def build(
-    conn: Connection, window: str, slugs: dict[str, str], comfort: dict[str, list[str]]
+    store: Store, window: str, team: str, opponent: str, comfort: dict[str, list[str]]
 ) -> MatchupOut:
-    team, opponent = slugs
-    rows = team_games(conn, window)
+    rows = team_games(store, window)
     met = any(r.team == team and r.opponent == opponent for r in rows)
     return MatchupOut(
-        strength=strength(conn, window, slugs),
-        win=win_estimate(conn, window, slugs),
+        strength=strength(store, window, team, opponent),
+        win=win_estimate(store, window, team, opponent),
         team_bans=bans_against(rows, team, opponent) if met else [],
         opponent_bans=bans_against(rows, opponent, team) if met else [],
         head_to_head=head_to_head(rows, team, opponent),
         bans_on_player=bans_on_player(rows, team, opponent, comfort),
         side_by_game=side_by_game(rows, opponent),
-        empty_pools=empty_pools(conn, window, opponent, comfort),
+        empty_pools=empty_pools(store, window, opponent, comfort),
     )

@@ -50,13 +50,11 @@ type TeamTopProps = {
   game: Game
   side: Side
   team: { name: string; tag: string }
-  /** chance to win a game now, in percent */
   win?: number
   tested?: boolean
   turn?: Turn
 }
 
-/** One team over its seats: its name, its chance and its bans. */
 export function TeamTop({ game, side, team, win, tested, turn }: TeamTopProps) {
   const slug = game[side]
   const red = side === 'red'

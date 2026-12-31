@@ -3,9 +3,8 @@ from typing import Annotated
 from fastapi import APIRouter, Path, Query
 
 from lol_draft.api.deps import (
-    Answers,
     Applicable,
-    Counters,
+    Data,
     DetailFilters,
     HistoryCutFilter,
     HistoryFilters,
@@ -23,11 +22,10 @@ from lol_draft.api.responses import problem
 from lol_draft.core.errors import NotFound
 from lol_draft.core.evidence import HISTORY_NOTE
 from lol_draft.core.part import WHOLE, Part
-from lol_draft.dao.answers import AnswerDao, AnswerKey
 from lol_draft.schemas.champions import ChampionsOut
 from lol_draft.schemas.draft_habits import HabitsOut
 from lol_draft.schemas.economy import EconomyOut
-from lol_draft.schemas.enums import ErrorCode, Feature, MapKind, MapPhase
+from lol_draft.schemas.enums import ErrorCode, MapKind, MapPhase
 from lol_draft.schemas.flags import FlagsOut
 from lol_draft.schemas.history import HistoryOut
 from lol_draft.schemas.items import ItemsOut
@@ -47,6 +45,20 @@ from lol_draft.services import items as items_service
 from lol_draft.services import lines as lines_service
 from lol_draft.services import players as players_service
 from lol_draft.services import sheet as sheet_service
+from lol_draft.services.answers import (
+    CHAMPIONS,
+    ECONOMY,
+    HABITS,
+    HISTORY,
+    ITEMS,
+    MAPS,
+    MATCHUP,
+    OBJECTIVES,
+    PLAYERS,
+    Question,
+    Topic,
+)
+from lol_draft.services.live import Dataset
 
 ERRORS = problem(
     404,
@@ -70,31 +82,26 @@ ERRORS = problem(
 )
 
 
-# a stored answer with what it counted; the one place a team route reads an answer. `cut` is the
-# game number or side of players, draft habits, objectives and economy, or a map layer's phase
 def served[T: Windowed](
-    answers: AnswerDao,
-    feature: Feature,
-    model: type[T],
+    data: Dataset,
+    topic: Topic[T],
     f: Filters | Matchup,
     cut: Part | MapPhase | None = WHOLE,
 ) -> T:
     part, phase = (cut, None) if isinstance(cut, Part) else (WHOLE, cut)
-    # the matchup is the only answer stored per opponent
-    opponent = f.opponent if feature == Feature.matchup else None
-    key = AnswerKey.of(f.team, f.window, opponent=opponent, part=part, phase=phase)
-    return model.model_validate(answers.read(feature, key)).model_copy(
-        update={"window": f.named, "games": f.games}
-    )
-
-
-# the team's flags, composed from its stored whole-window answers
-def flags_of(answers: AnswerDao, f: Filters | Matchup) -> FlagsOut:
-    key = AnswerKey.of(f.team, f.window)
-    found = flags_service.from_answers(lambda feature: answers.find(feature, key))
-    if found is None:
-        raise NotFound(ErrorCode.no_games_in_window, team=f.team, window=f.window)
+    opponent = f.opponent if topic is MATCHUP else None
+    found = data.answers.read(topic, Question(f.team, f.window, opponent, part, phase))
     return found.model_copy(update={"window": f.named, "games": f.games})
+
+
+def flags_of(data: Dataset, f: Filters | Matchup) -> FlagsOut:
+    q = Question(f.team, f.window)
+    return flags_service.build(
+        data.answers.read(HABITS, q),
+        data.answers.find(ECONOMY, q),
+        data.answers.find(OBJECTIVES, q),
+        data.answers.read(PLAYERS, q),
+    ).model_copy(update={"window": f.named, "games": f.games})
 
 
 def router() -> APIRouter:
@@ -117,10 +124,10 @@ def router() -> APIRouter:
     def players(
         f: TeamFilters,
         part: PartFilter,
-        answers: Answers,
+        data: Data,
         cuts: RowCutFilter,
     ) -> PlayersOut:
-        out = served(answers, Feature.players, PlayersOut, f, part)
+        out = served(data, PLAYERS, f, part)
         return players_service.cut(out, cuts.player, cuts.role, cuts.champion)
 
     @r.get(
@@ -134,8 +141,8 @@ def router() -> APIRouter:
         "answer is over those games only. The bans against one opponent are in `/matchup`.",
         response_description="The draft habits.",
     )
-    def habits(f: TeamFilters, part: PartFilter, answers: Answers) -> HabitsOut:
-        return served(answers, Feature.habits, HabitsOut, f, part)
+    def habits(f: TeamFilters, part: PartFilter, data: Data) -> HabitsOut:
+        return served(data, HABITS, f, part)
 
     @r.get(
         "/flags",
@@ -150,8 +157,8 @@ def router() -> APIRouter:
         "Records that did not hold up are in the other answers, never here.",
         response_description="The flags, in the fixed order of `kind`.",
     )
-    def flags(f: TeamFilters, answers: Answers) -> FlagsOut:
-        return flags_of(answers, f)
+    def flags(f: TeamFilters, data: Data) -> FlagsOut:
+        return flags_of(data, f)
 
     @r.get(
         "/objectives",
@@ -164,8 +171,8 @@ def router() -> APIRouter:
         "side the team's rows count only its games on that side; the leagues stay whole.",
         response_description="The objectives.",
     )
-    def objectives(f: DetailFilters, part: SidePartFilter, answers: Answers) -> ObjectivesOut:
-        return served(answers, Feature.objectives, ObjectivesOut, f, part)
+    def objectives(f: DetailFilters, part: SidePartFilter, data: Data) -> ObjectivesOut:
+        return served(data, OBJECTIVES, f, part)
 
     @r.get(
         "/economy",
@@ -183,10 +190,10 @@ def router() -> APIRouter:
     def economy(
         f: DetailFilters,
         part: SidePartFilter,
-        answers: Answers,
+        data: Data,
         cuts: RoleCutFilter,
     ) -> EconomyOut:
-        out = served(answers, Feature.economy, EconomyOut, f, part)
+        out = served(data, ECONOMY, f, part)
         return economy_service.cut(out, cuts.player, cuts.role)
 
     @r.get(
@@ -204,7 +211,7 @@ def router() -> APIRouter:
     def maps(
         kind: Annotated[MapKind, Path(description="wards, kills or deaths.")],
         f: DetailFilters,
-        answers: Answers,
+        data: Data,
         phase: Annotated[
             MapPhase | None,
             Query(
@@ -213,7 +220,7 @@ def router() -> APIRouter:
             ),
         ] = None,
     ) -> MapOut:
-        return served(answers, Feature(f"maps_{kind}"), MapOut, f, phase)
+        return served(data, MAPS[kind], f, phase)
 
     _build_routes(r)
     _record_routes(r)
@@ -232,8 +239,8 @@ def _build_routes(r: APIRouter) -> None:
         f"(`detail_games`). {HISTORY_NOTE} `player`, `role` and `champion` keep only those rows.",
         response_description="The champions, most games first.",
     )
-    def team_champions(f: TeamFilters, answers: Answers, cuts: RowCutFilter) -> ChampionsOut:
-        out = served(answers, Feature.champions, ChampionsOut, f)
+    def team_champions(f: TeamFilters, data: Data, cuts: RowCutFilter) -> ChampionsOut:
+        out = served(data, CHAMPIONS, f)
         return champions_service.cut(out, cuts.player, cuts.role, cuts.champion)
 
     @r.get(
@@ -247,8 +254,8 @@ def _build_routes(r: APIRouter) -> None:
         "only those rows.",
         response_description="The items per role and player.",
     )
-    def items(f: DetailFilters, answers: Answers, cuts: RoleCutFilter) -> ItemsOut:
-        out = served(answers, Feature.items, ItemsOut, f)
+    def items(f: DetailFilters, data: Data, cuts: RoleCutFilter) -> ItemsOut:
+        out = served(data, ITEMS, f)
         return items_service.cut(out, cuts.player, cuts.role)
 
 
@@ -267,8 +274,8 @@ def _pair_routes(r: APIRouter) -> None:
         "The opponent's first picks are `first_picks` of its /habits.",
         response_description="The matchup.",
     )
-    def matchup(f: MatchupFilters, answers: Answers) -> MatchupOut:
-        return served(answers, Feature.matchup, MatchupOut, f)
+    def matchup(f: MatchupFilters, data: Data) -> MatchupOut:
+        return served(data, MATCHUP, f)
 
     @r.get(
         "/lines",
@@ -282,11 +289,11 @@ def _pair_routes(r: APIRouter) -> None:
         "bans, never a forecast; the accuracy row `protect` is record_only.",
         response_description="The two ban lists with their replacements.",
     )
-    def lines(
-        f: MatchupFilters, answers: Answers, counters: Counters, gone: Gone = None
-    ) -> LinesOut:
-        pair = served(answers, Feature.matchup, MatchupOut, f)
-        return lines_service.build_lines(counters, pair, f.team, f.opponent, frozenset(gone or []))
+    def lines(f: MatchupFilters, data: Data, gone: Gone = None) -> LinesOut:
+        pair = served(data, MATCHUP, f)
+        return lines_service.build_lines(
+            data.counters, pair, f.team, f.opponent, frozenset(gone or [])
+        )
 
     @r.get(
         "/sheet",
@@ -298,13 +305,13 @@ def _pair_routes(r: APIRouter) -> None:
         "counted anew; the other answers carry the rest.",
         response_description="The draft sheet.",
     )
-    def sheet(f: MatchupFilters, answers: Answers) -> SheetOut:
-        pair = served(answers, Feature.matchup, MatchupOut, f)
+    def sheet(f: MatchupFilters, data: Data) -> SheetOut:
+        pair = served(data, MATCHUP, f)
         return sheet_service.compose(
-            served(answers, Feature.players, PlayersOut, f),
-            served(answers, Feature.habits, HabitsOut, f),
+            served(data, PLAYERS, f),
+            served(data, HABITS, f),
             pair,
-            flags_of(answers, f),
+            flags_of(data, f),
         ).model_copy(update={"window": pair.window, "games": pair.games})
 
 
@@ -326,8 +333,8 @@ def _record_routes(r: APIRouter) -> None:
         f"{HISTORY_NOTE}",
         response_description="The series, newest first.",
     )
-    def history(f: HistoryFilters, found: HistoryCutFilter, answers: Answers) -> HistoryOut:
-        out = served(answers, Feature.history, HistoryOut, f)
+    def history(f: HistoryFilters, found: HistoryCutFilter, data: Data) -> HistoryOut:
+        out = served(data, HISTORY, f)
         return history_service.cut(out, history_service.Cut(*found))
 
     @r.get(
@@ -344,7 +351,7 @@ def _record_routes(r: APIRouter) -> None:
     def replay(
         team: Team,
         policy: Policy,
-        answers: Answers,
+        data: Data,
         series: Annotated[
             str,
             Path(
@@ -355,6 +362,7 @@ def _record_routes(r: APIRouter) -> None:
         ],
     ) -> ReplayOut:
         policy.team(team)
-        return ReplayOut.model_validate(
-            answers.read(Feature.replay, AnswerKey.for_series(team, series))
-        )
+        found = data.replays.find(team, series)
+        if found is None:
+            raise NotFound(ErrorCode.no_games_in_window, team=team, series=series)
+        return found

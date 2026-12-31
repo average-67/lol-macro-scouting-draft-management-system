@@ -1,6 +1,5 @@
 import { type Outfit, outfit, type Style } from '@/lib/app/hats'
 
-/** By Data Dragon name: what each champion is known by. */
 const CHAMPION: Record<string, Style> = {
   Aatrox: ['horns', 'greatsword', '#a3262b', '#e0563f'],
   Ahri: ['ears', 'orb', '#c23a54', '#f3e6ea', '#e6d3dc'],
@@ -177,10 +176,8 @@ const CHAMPION: Record<string, Style> = {
   Zyra: ['flowers', 'flower', '#4f8f4a', '#d9434e', '#c43f4a'],
 }
 
-// champions newer than the list
 const ANY: Style = ['helmet', 'sword', '#5a7a9a', '#d8a63a']
 
-/** Read from the name of an item, the first that fits. */
 const ITEM: [RegExp, Style][] = [
   [/Deathcap|Circlet|Hat/, ['wizard', 'staff', '#7a4fd0', '#f0c24b']],
   [

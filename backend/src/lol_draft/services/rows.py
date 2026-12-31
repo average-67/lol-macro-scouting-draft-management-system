@@ -1,31 +1,31 @@
-# Every team feature rereads the same window during export, so each read is kept.
-# shortcut: kept per (connection, window) until `clear()`; fine for one export run, revisit if the
-# services ever answer live requests
-
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
-from functools import cache
 from typing import TYPE_CHECKING, Any
 
 from lol_draft.core.windows import ALL
-from lol_draft.dao.build_reads.units import player_rows, window_games
-from lol_draft.dao.run_cache import per_run
+from lol_draft.dao.reads.drafts import draft_steps
+from lol_draft.dao.reads.games import games, window_games
+from lol_draft.dao.reads.seats import player_rows
+from lol_draft.dao.store import kept
 
 if TYPE_CHECKING:
     from datetime import datetime
 
-    from sqlalchemy import Connection
+    from lol_draft.dao.store import Store
 
 
-# a cross-conference event puts two conferences in one cell: never a team's home league
+type Row = dict[str, Any]
+type Step = tuple[int, str, str, str | None, str | None]
+
+
 def latest_home(rows: list[dict[str, Any]]) -> dict[str, Any]:
     home = [r for r in rows if "Cross-Conference" not in (r["league"] or "")]
     return (home or rows)[-1]
 
 
-@dataclass
+@dataclass(slots=True)
 class TeamGame:
-    game: str
+    game: int
     team: str
     opponent: str
     event: str
@@ -34,25 +34,22 @@ class TeamGame:
     red: bool
     won: bool
     first_pick: bool
-    after_loss: bool  # lost the previous game of the series
-    after_win: bool  # won the previous game of the series
-    locked: set[str]  # picked in an earlier game of the series
-    series: str
-    taken: dict[str, int] = field(default_factory=dict)  # champion -> seq, either team
-    own: dict[tuple[str, int], set[str]] = field(default_factory=dict)  # (kind, phase) -> champions
-    role_seq: dict[str, int] = field(default_factory=dict)  # role -> this team's pick seq
-    picks: dict[str, str] = field(default_factory=dict)  # role -> champion
-    order: dict[str, list[str | None]] = field(default_factory=dict)  # kind -> own actions in order
-    player_of: dict[str, str] = field(default_factory=dict)  # own picked champion -> player
-    steps: list[tuple[int, str, str, str | None, str | None]] = field(
-        default_factory=list
-    )  # the whole draft in order: (seq, kind, team, champion, role), both teams
-    day: str = ""  # the game's start date, YYYY-MM-DD
-    at: datetime | None = None  # the game's start
+    after_loss: bool
+    after_win: bool
+    locked: frozenset[str]
+    series: int
+    taken: dict[str, int] = field(default_factory=dict)
+    own: dict[tuple[str, int], set[str]] = field(default_factory=dict)
+    role_seq: dict[str, int] = field(default_factory=dict)
+    picks: dict[str, str] = field(default_factory=dict)
+    order: dict[str, list[str | None]] = field(default_factory=dict)
+    player_of: dict[str, str] = field(default_factory=dict)
+    steps: list[Step] = field(default_factory=list)
+    day: str = ""
+    at: datetime | None = None
     patch: str | None = None
     kept: dict[str, set[str]] = field(default_factory=dict, init=False, repr=False, compare=False)
 
-    # the champions of one kind ("pick" or "ban") the team took, in any phase; read, not changed
     def named(self, kind: str) -> set[str]:
         if kind not in self.kept:
             self.kept[kind] = {c for (k, _), cs in self.own.items() if k == kind for c in cs}
@@ -62,8 +59,6 @@ class TeamGame:
         return any(champion in cs for cs in self.own.values())
 
 
-# The league beside a team's figure: the games the team did not play, both sides. Its opponents'
-# rows go too: a lead or a first turret of theirs is the team's own turned round.
 def league_rows[T: (TeamGame, dict[str, Any])](rows: list[T], team: str) -> list[T]:
     def sides(r: T) -> tuple[str, str]:
         return (r.team, r.opponent) if isinstance(r, TeamGame) else (r["blue"], r["red"])
@@ -71,22 +66,53 @@ def league_rows[T: (TeamGame, dict[str, Any])](rows: list[T], team: str) -> list
     return [r for r in rows if team not in sides(r)]
 
 
-@per_run
-@cache
-def team_games(conn: Connection, window: str) -> list[TeamGame]:
-    rows, actions, played = window_games(conn, window)
-    winners = {(r["series"], r["game_number"]): r["winner"] for r in rows}
-    by_game: dict[str, list[Any]] = defaultdict(list)
-    for r in actions:
-        by_game[r["game"]].append(r)
-    names: dict[tuple[str, str], dict[str, str]] = defaultdict(dict)
-    for game, team, champion, name in played:
-        names[game, team][champion] = name
-    picked: dict[str, set[str]] = defaultdict(set)  # series -> champions picked so far
+def _shown_draft(actions: list[Row]) -> tuple[list[Step], dict[str, int]]:
+    taken: dict[str, int] = {}
+    for a in actions:
+        if a["champion"] is not None:
+            taken.setdefault(a["champion"], a["seq"])
+    return [(a["seq"], a["kind"], a["team"], a["champion"], a["role"]) for a in actions], taken
+
+
+def _add_own_draft(tg: TeamGame, actions: list[Row]) -> None:
+    for a in actions:
+        champion = a["champion"]
+        if a["team"] != tg.team:
+            continue
+        tg.order.setdefault(a["kind"], []).append(champion)
+        if champion is None:
+            continue
+        tg.own.setdefault((a["kind"], a["phase"]), set()).add(champion)
+        if a["kind"] == "pick" and a["role"]:
+            tg.role_seq[a["role"]] = a["seq"]
+            tg.picks[a["role"]] = champion
+
+
+def _players_of(store: Store) -> dict[tuple[int, str], dict[str, str]]:
+    names: dict[tuple[int, str], dict[str, str]] = defaultdict(dict)
+    for r in player_rows(store, ALL):
+        names[r["game"], r["team"]][r["champion"]] = r["name"]
+    return names
+
+
+@kept
+def team_games(store: Store, window: str) -> list[TeamGame]:
+    if window != ALL:
+        wanted = window_games(store, window)
+        return [tg for tg in team_games(store, ALL) if tg.game in wanted]
+    games_ = [g for g in games(store) if g["first_pick_team"] is not None]
+    winners = {(g["series"], g["game_number"]): g["winner"] for g in games_}
+    by_game: dict[int, list[Row]] = defaultdict(list)
+    for a in draft_steps(store):
+        by_game[a["game"]].append(a)
+    names = _players_of(store)
+    picked: dict[int, set[str]] = defaultdict(set)
     out = []
-    for g in rows:
-        actions = by_game.get(g["game"], [])
+    for g in games_:
+        actions = by_game.pop(g["game"], [])
+        steps, taken = _shown_draft(actions)
         before = winners.get((g["series"], g["game_number"] - 1))
+        locked = frozenset(picked[g["series"]])
         for team, other in ((g["blue"], g["red"]), (g["red"], g["blue"])):
             tg = TeamGame(
                 game=g["game"],
@@ -100,45 +126,32 @@ def team_games(conn: Connection, window: str) -> list[TeamGame]:
                 first_pick=team == g["first_pick_team"],
                 after_loss=before is not None and before != team,
                 after_win=before == team,
-                locked=set(picked[g["series"]]),
+                locked=locked,
                 series=g["series"],
+                taken=taken,
+                steps=steps,
                 player_of=names.get((g["game"], team), {}),
-                day=g["started_at"].date().isoformat() if g["started_at"] else "",
+                day=g["started_at"].date().isoformat(),
                 at=g["started_at"],
                 patch=g["patch"],
             )
-            tg.steps = [(r["seq"], r["kind"], r["team"], r["champion"], r["role"]) for r in actions]
-            for r in actions:
-                if r["champion"] is not None:
-                    tg.taken.setdefault(r["champion"], r["seq"])
-                if r["team"] == team:
-                    tg.order.setdefault(r["kind"], []).append(r["champion"])
-                    if r["champion"] is not None:
-                        tg.own.setdefault((r["kind"], r["phase"]), set()).add(r["champion"])
-                    if r["kind"] == "pick" and r["role"] and r["champion"] is not None:
-                        tg.role_seq[r["role"]] = r["seq"]
-                        tg.picks[r["role"]] = r["champion"]
+            _add_own_draft(tg, actions)
             out.append(tg)
-        picked[g["series"]] |= {r["champion"] for r in actions if r["kind"] == "pick"}
+        picked[g["series"]] |= {a["champion"] for a in actions if a["kind"] == "pick"}
     return out
 
 
-# the window's player rows by team and by league, in row order: a team's answers read only theirs
-@per_run
-@cache
-def player_rows_by(conn: Connection, window: str, column: str) -> dict[str, list[dict[str, Any]]]:
+@kept
+def player_rows_by(store: Store, window: str, column: str) -> dict[str, list[dict[str, Any]]]:
     out: dict[str, list[dict[str, Any]]] = defaultdict(list)
-    for r in player_rows(conn, window):
+    for r in player_rows(store, window):
         out[r[column]].append(r)
     return out
 
 
-# whether a player's first game came after their league's first event in the data (else earlier
-# games are simply missing)
-@per_run
-@cache
-def careers(conn: Connection) -> dict[str, tuple[int, bool]]:
-    rows = player_rows(conn, ALL)
+@kept
+def careers(store: Store) -> dict[str, tuple[int, bool]]:
+    rows = player_rows(store, ALL)
     opening: dict[str, str] = {}
     first: dict[str, dict[str, Any]] = {}
     games: Counter[str] = Counter()

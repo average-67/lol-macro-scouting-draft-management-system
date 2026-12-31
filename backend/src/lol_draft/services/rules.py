@@ -57,7 +57,7 @@ def series_state(s: SeriesIn) -> SeriesState:
             locked |= {a.champion for a in game.actions if a.kind == "pick" and a.champion}
             wins[game.winner or ""] += 1
             loser = next(t for t in s.teams if t != game.winner)
-            holder = loser  # games 2+: the previous game's loser holds First Selection
+            holder = loser
     current = s.games[-1] if s.games else None
     in_progress = current is not None and not is_complete(current)
     over = max(wins.values()) >= needed

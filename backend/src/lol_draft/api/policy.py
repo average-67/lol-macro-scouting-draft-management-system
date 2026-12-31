@@ -5,17 +5,17 @@ from lol_draft.core.errors import InvalidInput, NotFound
 from lol_draft.schemas.enums import ErrorCode, OpponentReason
 
 if TYPE_CHECKING:
-    from lol_draft.dao.catalog import Catalog
     from lol_draft.schemas.window import Window
+    from lol_draft.services.catalog import Catalog
 
 
 @dataclass(frozen=True)
 class Filters:
     team: str
     window: str
-    opponent: str | None = None
-    games: int = 0  # the team's games in the window
-    named: Window | None = None  # what the answer's `window` says
+    opponent: str | None
+    games: int
+    named: Window
 
 
 @dataclass(frozen=True)
@@ -23,8 +23,8 @@ class Matchup:
     team: str
     window: str
     opponent: str
-    games: int = 0
-    named: Window | None = None
+    games: int
+    named: Window
 
 
 class RequestPolicy:
@@ -36,16 +36,13 @@ class RequestPolicy:
             raise NotFound(ErrorCode.team_not_found, team=team)
         return team
 
-    # with no window: the latest season, or with `meta` (every team route) the meta window when
-    # the opponent has it too. An opponent the route cannot pair is a 422 that names the window and
-    # why: the team itself, or no games of the opponent in the window.
     def filters(
         self, team: str, window: str | None, opponent: str | None, *, meta: bool = False
     ) -> Filters:
         self.team(team)
         if opponent is not None:
             self._other(team, opponent)
-        keys = [w.key for w in self.catalog.windows(team)]
+        keys = list(self.catalog.windows(team))
         chosen = (
             self.catalog.canonical(team, window)
             if window
@@ -65,7 +62,6 @@ class RequestPolicy:
             )
         return Filters(team, chosen, opponent, games, self.catalog.window(team, chosen))
 
-    # an opponent the history cut may name: a known team other than `team`
     def pair(self, team: str, opponent: str) -> str:
         self._other(team, opponent)
         return opponent

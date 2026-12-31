@@ -1,6 +1,5 @@
 from lol_draft.schemas.evaluation import EvalBase, EvalRow, TestNote
 
-# the seven fields the VALORANT app's rows have by the same names
 SHARED = ["kind", "hit", "league", "gain", "gain_low", "gain_high", "evidence"]
 
 

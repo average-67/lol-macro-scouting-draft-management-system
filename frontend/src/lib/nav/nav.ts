@@ -133,7 +133,6 @@ export const NAV = [
     ],
   },
 ] as const
-// nothing to show for a team with results only
 const DETAIL_PAGES: readonly (PageName | 'start' | undefined)[] = [
   'items',
   'jungle',
@@ -143,7 +142,6 @@ const DETAIL_PAGES: readonly (PageName | 'start' | undefined)[] = [
 ]
 export const needsDetail = (to: string) => DETAIL_PAGES.includes(tabOf(to))
 
-/** The pages of a team, without those that need detail it does not have. */
 export const navOf = (detail: boolean) =>
   detail
     ? NAV
@@ -183,6 +181,5 @@ export const chooseTarget = (page?: PageName, search: Record<string, unknown> = 
   search: { ...search, ...(page ? { from: `/${page}` } : {}) } as PageSearch,
 })
 
-/** Another team on the same page: the opponent stays, the filters go. A match belongs to one team. */
 export const pickTarget = (team: string, page: PageName | undefined, { vs }: { vs?: string }) =>
   teamTarget(team, page === 'match' ? undefined : page, vs === team ? {} : { vs })

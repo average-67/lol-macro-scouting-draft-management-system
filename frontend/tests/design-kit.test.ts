@@ -19,7 +19,6 @@ const NO_SHARE = [
   'objectives/first-inhibitor.tsx',
 ]
 
-// one part for each job, all of them live on /design: a page takes them from there
 it('draws every table with Table', () => {
   expect(drawnIn(/<table[ >]/)).toEqual([])
 })

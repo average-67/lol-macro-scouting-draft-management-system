@@ -17,15 +17,12 @@ export type PageSearch = {
   area?: Area
   cell?: string
   chosen?: string
-  /** on Draft: the opponent takes its steps from our lists */
   auto?: true
   show?: string
   league?: string
   patch?: string
-  /** the past series to call */
   series?: string
   match?: string
-  /** on Match: what we called instead of what happened */
   tab?: 'calls'
   matchVs?: string
   matchPick?: string
