@@ -1,3 +1,4 @@
+import { PlayerFlag } from '@/components/shared/pictures/player-flag'
 import {
   Table,
   TableBody,
@@ -33,6 +34,7 @@ export function SeriesPools({ l, name }: { l: Ledger; name: (s: string) => strin
             {t.players.map((p) => (
               <TableRow key={p.player}>
                 <TableCell className="font-medium">
+                  <PlayerFlag handle={p.player} />
                   <PlayerName name={p.player} of={t.team} />
                 </TableCell>
                 {games.map((g) => (

@@ -55,7 +55,9 @@ export function Body({ players: p }: { players: PlayersOut }) {
                   value: unitCount(c.games.count),
                 })),
             },
-            image: pl.champions[0] && <ChampionIcon name={pl.champions[0].champion} size={72} />,
+            image: pl.champions[0] && (
+              <ChampionIcon name={pl.champions[0].champion} player={pl.name} size={72} />
+            ),
             note: capitalise(pl.role ?? 'player'),
           }))}
         />

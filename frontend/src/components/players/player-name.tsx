@@ -1,13 +1,11 @@
 import type { ReactNode } from 'react'
-import { PlayerFlag } from '@/components/shared/pictures/player-flag'
+import { HEAD_FLAG, PlayerFlag } from '@/components/shared/pictures/player-flag'
 
 type PlayerNameProps = { name: string; children?: ReactNode }
 
 export const PlayerName = ({ name, children = name }: PlayerNameProps) => (
-  <span className="flex flex-wrap items-center gap-x-3">
-    {children}
-    <span className="flex items-center text-section tracking-normal">
-      <PlayerFlag handle={name} />
-    </span>
+  <span className="flex items-center gap-x-3">
+    <PlayerFlag handle={name} className={HEAD_FLAG} />
+    <span className="min-w-0">{children}</span>
   </span>
 )

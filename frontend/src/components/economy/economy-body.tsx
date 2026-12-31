@@ -1,3 +1,4 @@
+import { Flagged, PlayerFlag } from '@/components/shared/pictures/player-flag'
 import { Coins, UserRound } from 'lucide-react'
 import type { EconomyOut, Share } from '@/api/generated'
 import { GapChart, type GapStep } from '@/components/shared/charts/gap-chart'
@@ -147,16 +148,18 @@ const RoleName = ({ name, role }: RoleNameProps) => (
 type Lineup = ReturnType<typeof useLineup>
 type Five = ReturnType<typeof useFive>
 
-const pictureOf = (champion?: string) =>
+const pictureOf = (champion?: string, player?: string) =>
   champion ? (
-    <ChampionIcon name={champion} size={40} className="rounded-full" />
+    <ChampionIcon name={champion} player={player} size={40} className="rounded-full" />
   ) : (
-    <span
-      aria-hidden
-      className="grid size-10 shrink-0 place-items-center rounded-full bg-track text-muted-foreground"
-    >
-      <UserRound className="size-5" />
-    </span>
+    <Flagged player={player} size={40}>
+      <span
+        aria-hidden
+        className="grid size-10 shrink-0 place-items-center rounded-full bg-track text-muted-foreground"
+      >
+        <UserRound className="size-5" />
+      </span>
+    </Flagged>
   )
 
 const traitOf = (five: Five, name: string | undefined, trait: string) =>
@@ -210,7 +213,7 @@ const laneGaps = (
           {
             key: r.role,
             link: laner && player(laner.name),
-            icon: pictureOf(mainOf(five, r.role)),
+            icon: pictureOf(mainOf(five, r.role), laner?.name),
             label: laner ? (
               <RoleName name={laner.name} role={r.role} />
             ) : (
@@ -234,7 +237,7 @@ const farmGaps = (players: EconomyOut['players'], to: Lineup['player'], five: Fi
       {
         key: p.role,
         link: to(p.name),
-        icon: pictureOf(mainOf(five, p.name)),
+        icon: pictureOf(mainOf(five, p.name), p.name),
         label: <RoleName name={p.name} role={p.role} />,
         value: own,
         league,
@@ -309,6 +312,7 @@ export function EconomyBody({ e }: { e: EconomyOut }) {
                 name: (
                   <>
                     <span className="font-medium">
+                      <PlayerFlag handle={p.name} />
                       <GoLink go={player(p.name)}>{p.name}</GoLink>
                     </span>{' '}
                     <span className="text-caption text-muted-foreground capitalize @md:block">

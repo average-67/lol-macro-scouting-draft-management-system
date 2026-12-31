@@ -1,3 +1,4 @@
+import { PlayerLabel } from '@/components/shared/pictures/player-flag'
 import type { MatchupOut, Option, Why } from '@/api/generated'
 import { FailedNote } from '@/components/errors/failed-note'
 import { LaneLeaders } from '@/components/shared/cards/lane-leaders'
@@ -88,7 +89,8 @@ export function ComfortPools({ m, opponent, slugs }: Pair) {
   const { player } = useLineup(slugs.opponent)
   const bans = m.bans_on_player.map((p) => ({
     key: p.player,
-    label: p.player,
+    label: <PlayerLabel name={p.player} />,
+    name: p.player,
     share: p.rate,
     link: player(p.player),
   }))

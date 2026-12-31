@@ -57,7 +57,7 @@ export function groupTakes(takes: Take[], within: number): TakeGroup[] {
 const BACK_AFTER = 300
 
 export function isDown(mark: Landmark, takes: Take[], sides: Record<StepWho, RiftSide>, t: number) {
-  if (!mark.id) return false
+  if (!mark.id || !mark.side) return false
   const against = takes.filter((x) => x.t <= t && sides[x.who] !== mark.side)
   if (mark.kind === 'inhibitor')
     return against.some((x) => x.kind === mark.kind && x.lane === mark.id && t - x.t < BACK_AFTER)

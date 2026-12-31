@@ -1,3 +1,4 @@
+import { PlayerLabel } from '@/components/shared/pictures/player-flag'
 import {
   type FirstThing,
   type HabitsOut,
@@ -164,7 +165,7 @@ export function Five({ team, cut }: TeamProps) {
                   />
                 }
                 above={role}
-                name={p.name}
+                name={<PlayerLabel name={p.name} />}
                 note={champion}
                 share={games}
                 className="min-h-61"
@@ -209,7 +210,7 @@ export function GoldAt15({ team, cut }: TeamProps) {
         key: p.name,
         label: p.name,
         icon: p.champions[0] && (
-          <ChampionIcon name={p.champions[0].champion} size={40} className="rounded-full" />
+          <ChampionIcon name={p.champions[0].champion} player={p.name} size={40} />
         ),
         value: t.value,
         league: 0,

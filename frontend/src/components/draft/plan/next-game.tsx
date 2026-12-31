@@ -1,3 +1,4 @@
+import { PlayerFlag } from '@/components/shared/pictures/player-flag'
 import { tipOn } from '@/lib/app/tips/tips'
 import { ROLES } from '@/lib/draft/series'
 import { useState } from 'react'
@@ -43,6 +44,7 @@ export function NextGame({ l, name }: NextGameProps) {
                   <li key={s.role} className="flex items-center gap-3 py-2 @max-md:flex-wrap">
                     <span className="w-22 shrink-0">
                       <span className="block font-medium break-words">
+                        <PlayerFlag handle={s.player} />
                         <PlayerName name={s.player} of={team} />
                       </span>
                       <span className="block text-caption text-muted-foreground">
