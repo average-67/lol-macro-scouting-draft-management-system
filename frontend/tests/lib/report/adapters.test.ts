@@ -38,3 +38,10 @@ it('leaves out a series that has not started', () => {
   const plan = planData(sheet, 'FlyQuest', { state } as never, { team: 'a', opponent: 'b' })
   expect(plan.series).toEqual([])
 })
+
+it('names the team on a call and keeps the key saved edits point at', () => {
+  const s = { ...sheet, first_bans: [{ champion: 'Olaf', rate: { count: 12, total: 20 } }] }
+  const call = (tag?: string) => planData(s, 'LYON', {}, { team: 'c9', tag }).calls[0]
+  expect(call('C9')).toMatchObject({ key: 'Their first banOlaf', label: 'C9 first ban' })
+  expect(call().label).toBe('c9 first ban')
+})

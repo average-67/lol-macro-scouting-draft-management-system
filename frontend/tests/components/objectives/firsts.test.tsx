@@ -25,4 +25,7 @@ it('under 8 games there is no comparison, and a comparable first comes before it
   render(<FirstHero f={turret!} />)
   expect(screen.getByText('Too few games to compare with the league.')).toBeTruthy()
   expect(document.body.textContent).toContain('league 38%')
+  expect(screen.getByText('Too few games')).toBeTruthy()
+  expect(screen.getByText('First turret')).toBeTruthy()
+  expect(screen.queryByText('They take it')).toBeNull()
 })

@@ -87,7 +87,7 @@ function Calls({ calls }: CallsProps) {
   const linked = useLinkedLook()
   return (
     <Tendencies
-      items={calls.map((e) => ({ ...linked(e), label: e.label ?? '', rate: e.share! }))}
+      items={calls.map((e) => ({ ...linked(e), k: e.key, label: e.label ?? '', rate: e.share! }))}
     />
   )
 }
@@ -112,8 +112,8 @@ function BansAndPicks({ rows }: BansAndPicksProps) {
     <ul className="mt-3 grid gap-4">
       <TileList>
         {rows.map((r) => (
-          <KeptTile key={r.title} k={`row:${r.title}`} label={r.title}>
-            <Ed k={`${r.title}:title`} text={r.title} as="h3" className="font-semibold" />
+          <KeptTile key={r.key} k={`row:${r.key}`} label={r.title}>
+            <Ed k={`${r.key}:title`} text={r.title} as="h3" className="font-semibold" />
             <EntryTiles entries={r.entries} />
           </KeptTile>
         ))}
@@ -164,8 +164,8 @@ export const BLOCKS: SheetBlock[] = [
       d.rows.flatMap((r) =>
         entryRows(r.entries).map((x) => ({
           ...x,
-          keys: [`row:${r.title}`, ...(x.keys ?? [])],
-          detail: [{ k: `${r.title}:title`, text: r.title }],
+          keys: [`row:${r.key}`, ...(x.keys ?? [])],
+          detail: [{ k: `${r.key}:title`, text: r.title }],
         })),
       ),
   },

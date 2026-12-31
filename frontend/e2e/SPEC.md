@@ -8,7 +8,7 @@ A smoke suite for the current screens: desktop 1440 px, dark theme, Cloud9 (`APP
 - `start.spec.ts`: Start (Side filter in the URL and the active filters; 390 px).
 - `draft.spec.ts`: Draft board (window filter from the default patch to all games).
 - `players.spec.ts`: Players (Side filter).
-- `jungle.spec.ts`: Jungle (where the jungler starts; the page has no filters panel).
+- `jungle.spec.ts`: Jungle (where the jungler starts).
 - `objectives.spec.ts`: Objectives (Side filter).
 - `maps.spec.ts`: Vision and fights (side and event buttons).
 - `champions.spec.ts`: Champions (picking a champion opens its card).

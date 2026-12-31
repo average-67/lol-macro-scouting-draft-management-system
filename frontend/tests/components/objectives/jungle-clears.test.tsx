@@ -38,3 +38,13 @@ it('puts the league of both sides beside the number of the team', () => {
     'league 63%\u00a0blue',
   )
 })
+
+it('names the season with too few known starts to say a half', () => {
+  const jungle = {
+    split: 'LCK - Split 3 2025',
+    team: { count: 3, total: 6 },
+    league: { blue: { count: 60, total: 162 }, red: { count: 3, total: 4 } },
+  }
+  render(<JungleBody o={{ jungle, first_clears: [] } as unknown as ObjectivesOut} />)
+  expect(screen.getByText('Season 2025')).toBeTruthy()
+})

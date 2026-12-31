@@ -1,15 +1,22 @@
-import { type Line, useChampions, useForecastRoute, useLines } from '@/api/generated'
+import {
+  type Line,
+  type Option,
+  useChampions,
+  useForecastRoute,
+  useLines,
+  WhyCode,
+} from '@/api/generated'
 import type { Call } from '@/components/shared/call-cards'
 import { Hero } from '@/components/shared/hero'
 import { Holds } from '@/components/shared/holds'
 import { ChampionName, PlayerName } from '@/components/shared/names'
 import { ShareIcon } from '@/components/shared/share'
 import { Skeleton } from '@/components/ui/skeleton'
-import { useAccuracyRow } from '@/hooks/use-accuracy'
 import { useTeamList } from '@/hooks/use-teams'
 import { planCalls } from '@/lib/draft/plan-calls'
 import { splashOf } from '@/lib/game/head-art'
 import { BANS_FIRST, teamTarget } from '@/lib/nav/nav'
+import { WindowKind } from '@/lib/nav/window'
 import { once } from '@/lib/query/query'
 import { ok } from '@/lib/query/api'
 import { isSmall, numberOf, shareText } from '@/lib/stats/shapes'
@@ -20,7 +27,20 @@ import { useUs } from './use-us'
 const NAMED = 3
 
 export const banLine = ({ champion, elsewhere }: Line) =>
-  `They ban ${champion}${elsewhere ? `, against others in ${shareText(elsewhere)}` : ''}`
+  `${champion} banned${elsewhere ? `, vs others ${shareText(elsewhere)}` : ''}`
+
+export function banWords({ why }: Pick<Option, 'why'>, against: string, by: string) {
+  const counted = why.find((w) => w.rate)
+  if (!counted) return undefined
+  const words: Partial<Record<WhyCode, string>> = {
+    [WhyCode.in_player_pool]: `${counted.subject} plays it`,
+    [WhyCode.team_bans_phase]: `${by} bans it`,
+    [WhyCode.team_banned_versus]: `${by} bans it against them`,
+    [WhyCode.banned_against_us]: `Teams ban it against ${against}`,
+    [WhyCode.league_priority]: 'The league bans it',
+  }
+  return words[counted.code]
+}
 
 type AnswerProps = { team: string; window: string; games: number }
 
@@ -51,7 +71,7 @@ export function useWaits(them: string, window: string) {
   const us = useUs(them) ?? ''
   const plan = usePlan(them, us, window)
   const champions = ok(useChampions(once).data)
-  const list = useAccuracyRow('ban_in_list')
+  const { name } = useTeamList()
   if (!plan) return undefined
   const { expect, ready, next } = plan
   if (expect.length === 0) return []
@@ -65,19 +85,20 @@ export function useWaits(them: string, window: string) {
         page: { ...teamTarget(them, 'matchup', { vs: us, window }), hash: BANS_FIRST },
         ...art(...expect.slice(0, NAMED)),
         title: expect.slice(0, NAMED).join(', '),
-        ...(list?.ours ? numberOf(list.ours, 'bans') : { value: '', sample: '' }),
+        value: '',
+        sample: '',
         test: <Holds kind="ban_in_list" />,
       },
     },
   ]
   if (ready)
     calls.push({
-      name: 'Have ready',
+      name: `Have ready for ${ready.line.in_pool_of}`,
       call: {
         id: 'ready',
         page: teamTarget(them, 'matchup', { vs: us, window, chosen: ready.line.champion }),
         ...art(ready.champion),
-        title: `${ready.champion} for ${ready.line.in_pool_of}`,
+        title: ready.champion,
         ...numberOf(ready.line.rate, 'games'),
         league: banLine(ready.line),
         test: <Holds kind="instead_in_list" />,
@@ -90,8 +111,9 @@ export function useWaits(them: string, window: string) {
         id: 'next',
         page: teamTarget(us, 'draft', { vs: them, window }),
         ...art(next.champion),
-        title: next.in_pool_of ? `${next.champion}, ${next.in_pool_of} plays it` : next.champion,
+        title: next.champion,
         ...numberOf(next.rate, 'games'),
+        league: banWords(next, name(them), name(us)),
         test: <Holds kind="ban_in_list" />,
       },
     })
@@ -108,6 +130,8 @@ function Plan({ them, us, window, games }: PlanProps) {
   const { expect, ban, ready } = plan
   const lead = ban?.champion ?? expect[0]
   if (!lead) return null
+  const counted = ban?.why.find((w) => w.rate)
+  const words = ban && banWords(ban, name(them), name(us))
   const icon = champions?.find((c) => c.name === lead)?.icon
   return (
     <Hero
@@ -115,6 +139,7 @@ function Plan({ them, us, window, games }: PlanProps) {
       title={`Draft plan vs ${name(them)}`}
       lead="From both teams' latest drafts."
       sub="Names to expect and names to have ready, not a promise: the badge opens its test on later games."
+      aside={window === WindowKind.all ? undefined : 'Latest drafts'}
       name={
         <>
           {ban && 'Ban '}
@@ -124,14 +149,25 @@ function Plan({ them, us, window, games }: PlanProps) {
       note={
         ban ? (
           <>
-            {ban.in_pool_of ? (
+            {counted?.code === WhyCode.in_player_pool ? (
               <>
-                <PlayerName name={ban.in_pool_of} /> plays it
+                <PlayerName name={counted.subject ?? undefined} /> plays it
               </>
             ) : (
-              'They may leave it open'
+              <>
+                {ban.in_pool_of && (
+                  <>
+                    <PlayerName name={ban.in_pool_of} /> plays it.{' '}
+                  </>
+                )}
+                {words}
+              </>
             )}
-            : <ShareIcon share={ban.rate} />
+            {words && (
+              <>
+                : <ShareIcon share={ban.rate} />
+              </>
+            )}
           </>
         ) : (
           'The name they ban most'

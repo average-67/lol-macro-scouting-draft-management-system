@@ -148,6 +148,8 @@ test('a saved two-page draft draws in its order, with its edits and without what
       players: [],
     } as never,
     'LYON',
+    {},
+    { team: 'cloud9-kia', tag: 'C9' },
   )
   render(
     <QueryClientProvider
@@ -167,8 +169,10 @@ test('a saved two-page draft draws in its order, with its edits and without what
   expect(titles.slice(0, 3)).toEqual(['Draft plan', 'Their calls', 'Bans and picks'])
   expect(titles).not.toContain('The lineup')
   expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual([
-    'They ban first',
-    'They banned against LYON',
+    'C9 ban first',
+    'C9 banned against LYON',
   ])
+  expect(screen.queryByText('C9 first ban')).toBeNull()
+  expect(screen.getByText('C9 first pick')).toBeDefined()
   expect(screen.getAllByText('12/20 games').length).toBeGreaterThan(0)
 })

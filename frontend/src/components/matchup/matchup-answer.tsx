@@ -2,10 +2,11 @@ import type { HabitsOut, MatchupOut } from '@/api/generated'
 import { TileArt, useSplash } from '@/components/shared/champion-icon'
 import { Hero, PictureTile } from '@/components/shared/hero'
 import { Holds } from '@/components/shared/holds'
+import { Tip } from '@/components/shared/hint'
 import { TeamName } from '@/components/shared/names'
-import { banLine, type usePlan } from '@/components/start/answer'
+import { banLine, banWords, type usePlan } from '@/components/start/answer'
 import { useLinks } from '@/hooks/use-links'
-import { usePageSearch } from '@/hooks/use-teams'
+import { usePageSearch, useTeamList } from '@/hooks/use-teams'
 import { teamTarget } from '@/lib/nav/nav'
 import { numberOf } from '@/lib/stats/shapes'
 import { pairCard } from '@/lib/stats/tip-cards'
@@ -39,7 +40,7 @@ export function strengthOf({ m, team, opponent, slugs }: StrengthProps) {
     return { name: better, line: `${better} has the edge on season record${but}.` }
   if (s.word === 'close') return { name: 'Close', line: `The two season records are close${but}.` }
   return {
-    name: 'No verdict',
+    name: s.reason === 'too_few_games' ? 'Too few games' : 'No verdict',
     line: `${s.reason ? capitalise(REASONS[s.reason]) : 'The season records give no answer'}${but}.`,
   }
 }
@@ -70,45 +71,52 @@ export function MatchupHero({ theirs, ...both }: MatchupHeroProps) {
       ground={useSplash(most?.champion)}
       stats={[
         ...records.flatMap(({ label, record }) =>
-          record ? [{ label, ...numberOf(record, 'games won') }] : [],
+          record ? [{ label: `${label} won`, ...numberOf(record, 'games won') }] : [],
         ),
-        ...(m.win
-          ? [
-              {
-                label: 'Chance a game',
-                value: `${m.win.chance}%`,
-                test: <Holds kind={m.win.kind ?? 'win_estimate'} />,
-                sample: team,
-                tip: pairCard(
-                  `Chance ${team} wins a game`,
-                  [
-                    {
-                      name: 'On blue',
-                      value: `${m.win.blue}%`,
-                      part: m.win.blue,
-                      look: 'bg-rift-blue',
-                    },
-                    {
-                      name: 'On red',
-                      value: `${m.win.red}%`,
-                      part: m.win.red,
-                      look: 'bg-rift-red',
-                    },
-                  ],
-                  {
-                    hint: `From ${unitCount(played(slugs.team))} of ${team} and ${unitCount(played(slugs.opponent))} of ${opponent}`,
-                  },
-                ),
-              },
-            ]
-          : []),
       ]}
       actions={[
-        { label: 'Try the draft', to: teamTarget(slugs.team, 'draft', pair) },
+        {
+          label: 'Try the draft',
+          to: teamTarget(slugs.opponent, 'draft', {
+            vs: slugs.team,
+            window: pair.window,
+            auto: true,
+          }),
+        },
         { label: 'Match report', to: teamTarget(slugs.team, 'report', pair) },
       ]}
     >
       {line}
+      {m.win && (
+        <>
+          {' '}
+          <Tip
+            tip={pairCard(
+              `Chance ${team} wins a game`,
+              [
+                {
+                  name: 'On blue',
+                  value: `${m.win.blue}%`,
+                  part: m.win.blue,
+                  look: 'bg-rift-blue',
+                },
+                { name: 'On red', value: `${m.win.red}%`, part: m.win.red, look: 'bg-rift-red' },
+              ],
+              {
+                hint: `From ${unitCount(played(slugs.team))} of ${team} and ${unitCount(played(slugs.opponent))} of ${opponent}`,
+              },
+            )}
+          >
+            <span
+              tabIndex={0}
+              className="rounded-xs focus-visible:outline-2 focus-visible:outline-ring"
+            >
+              Between them, our guess is about {m.win.chance}% a game for {team}.
+            </span>
+          </Tip>{' '}
+          <Holds kind={m.win.kind ?? 'win_estimate'} />
+        </>
+      )}
     </Hero>
   )
 }
@@ -116,16 +124,17 @@ export function MatchupHero({ theirs, ...both }: MatchupHeroProps) {
 type PlanTilesProps = { plan: NonNullable<ReturnType<typeof usePlan>>; slugs: Slugs }
 
 export function BanTile({ plan: { ban }, slugs }: PlanTilesProps) {
-  const theirs = useLinks(slugs.opponent)
+  const theirs = useLinks(slugs.team)
+  const { name } = useTeamList()
   if (!ban) return null
   return (
     <PictureTile
-      name="Ban this"
+      name={`${name(slugs.opponent)} should ban`}
       call={{
         page: theirs.champion(ban.champion),
         title: ban.champion,
         ...numberOf(ban.rate),
-        league: ban.in_pool_of ? `${ban.in_pool_of} plays it` : 'They may leave it open',
+        league: banWords(ban, name(slugs.team), name(slugs.opponent)),
         test: <Holds kind="ban_in_list" />,
         art: <TileArt name={ban.champion} />,
       }}
@@ -134,8 +143,9 @@ export function BanTile({ plan: { ban }, slugs }: PlanTilesProps) {
 }
 
 export function ReadyTile({ plan: { ready, next }, slugs }: PlanTilesProps) {
-  const ours = useLinks(slugs.team)
-  const theirs = useLinks(slugs.opponent)
+  const theirs = useLinks(slugs.team)
+  const ours = useLinks(slugs.opponent)
+  const { name } = useTeamList()
   if (ready)
     return (
       <PictureTile
@@ -153,12 +163,12 @@ export function ReadyTile({ plan: { ready, next }, slugs }: PlanTilesProps) {
   if (next)
     return (
       <PictureTile
-        name="Then ban"
+        name={`${name(slugs.opponent)} then bans`}
         call={{
           page: theirs.champion(next.champion),
           title: next.champion,
           ...numberOf(next.rate),
-          league: next.in_pool_of ? `${next.in_pool_of} plays it` : undefined,
+          league: banWords(next, name(slugs.team), name(slugs.opponent)),
           test: <Holds kind="ban_in_list" />,
           art: <TileArt name={next.champion} />,
         }}

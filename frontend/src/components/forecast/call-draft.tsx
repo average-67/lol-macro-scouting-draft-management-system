@@ -6,6 +6,7 @@ import { StageArt } from '@/components/draft/stage-art'
 import { ChampionIcon } from '@/components/shared/champion-icon'
 import { Holds } from '@/components/shared/holds'
 import { Note } from '@/components/shared/layout'
+import { Legend } from '@/components/shared/legend'
 import { ChampionName } from '@/components/shared/names'
 import { type Calls, useCalls } from '@/hooks/use-calls'
 import { useLinks } from '@/hooks/use-links'
@@ -34,22 +35,29 @@ const asks = (turn: DraftTurn, team: string) =>
 const took = (turn: DraftTurn, team: string) =>
   `${team} ${turn.step.kind === 'ban' ? 'banned' : 'picked'}${roleOf(turn)}`
 
-const OurFive = ({ turn }: { turn: DraftTurn }) => (
-  <p className="flex flex-wrap items-center justify-center gap-2 text-label text-muted-foreground">
-    Our five:
-    {turn.list.map((c) => (
-      <ChampionIcon
-        key={c}
-        name={c}
-        size={28}
-        className={cn('rounded-md', turn.taken.includes(c) && 'outline-2 outline-positive')}
-      />
-    ))}
-    <span>
-      {turn.taken[0]}: {stood(turn.call)}
-    </span>
-    <Holds kind={turn.step.kind === 'ban' ? 'ban_in_list' : 'pick_in_list'} />
-  </p>
+type OurFiveProps = { turn: DraftTurn; className?: string }
+
+const OurFive = ({ turn, className }: OurFiveProps) => (
+  <div className={cn('grid gap-2 text-label text-muted-foreground', className)}>
+    <p className="flex flex-wrap items-center gap-2">
+      Our five:
+      {turn.list.map((c) => (
+        <ChampionIcon
+          key={c}
+          name={c}
+          size={28}
+          className={cn('rounded-md', turn.taken.includes(c) && 'outline-2 outline-positive')}
+        />
+      ))}
+      <span>
+        {turn.taken[0]}: {stood(turn.call)}
+      </span>
+    </p>
+    <p className="flex items-center gap-2">
+      How often our calls are right
+      <Holds kind={turn.step.kind === 'ban' ? 'ban_in_list' : 'pick_in_list'} />
+    </p>
+  </div>
 )
 
 type CallDraftProps = {
@@ -110,7 +118,7 @@ export function CallDraft({ replay, series, matches, team, teams, vs }: CallDraf
               ]}
               why={why(turn)}
             >
-              <OurFive turn={turn} />
+              <OurFive turn={turn} className="justify-items-center *:justify-center" />
             </Outcome>
           ) : (
             <ChampionGrid
@@ -165,41 +173,49 @@ function Steps({ turns, calls, team, why }: StepsProps) {
       <p className="font-medium">
         Our five held {turns.filter(inList).length}/{turns.length} bans and picks of {team}.
       </p>
-      <ol className="grid gap-3">
-        {games.map((g) => (
-          <li key={g} className="grid gap-1.5 @xl:grid-cols-[4.5rem_1fr] @xl:items-center">
-            <span className="font-medium">Game {g}</span>
-            <span className="flex flex-wrap gap-1">
-              {turns
-                .filter((t) => t.game === g)
-                .map((t) => (
-                  <button
-                    key={t.id}
-                    type="button"
-                    aria-pressed={t.id === id}
-                    aria-label={`${t.step.kind === 'ban' ? 'Ban' : 'Pick'} ${t.taken[0]}, ${inList(t) ? 'in our five' : 'not in our five'}`}
-                    onClick={() => setId(t.id)}
-                    className="press grid justify-items-center gap-1.5 rounded-md p-1 hover:bg-foreground/10 focus-visible:outline-2 focus-visible:outline-ring aria-pressed:bg-accent-tint"
-                  >
-                    <ChampionIcon
-                      name={t.taken[0]}
-                      size={40}
-                      banned={t.step.kind === 'ban'}
-                      className="rounded-md"
-                    />
-                    <span
-                      aria-hidden
-                      className={cn(
-                        'h-1 w-full rounded-full',
-                        inList(t) ? 'bg-positive' : 'bg-foreground/25',
-                      )}
-                    />
-                  </button>
-                ))}
-            </span>
-          </li>
-        ))}
-      </ol>
+      <div>
+        <Legend
+          items={[
+            { name: 'In our five', look: 'bg-positive' },
+            { name: 'Not in our five', look: 'bg-foreground/25' },
+          ]}
+        />
+        <ol className="grid gap-3">
+          {games.map((g) => (
+            <li key={g} className="grid gap-1.5 @xl:grid-cols-[4.5rem_1fr] @xl:items-center">
+              <span className="font-medium">Game {g}</span>
+              <span className="flex flex-wrap gap-1">
+                {turns
+                  .filter((t) => t.game === g)
+                  .map((t) => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      aria-pressed={t.id === id}
+                      aria-label={`${t.step.kind === 'ban' ? 'Ban' : 'Pick'} ${t.taken[0]}, ${inList(t) ? 'in our five' : 'not in our five'}`}
+                      onClick={() => setId(t.id)}
+                      className="press grid justify-items-center gap-1.5 rounded-md p-1 hover:bg-foreground/10 focus-visible:outline-2 focus-visible:outline-ring aria-pressed:bg-accent-tint"
+                    >
+                      <ChampionIcon
+                        name={t.taken[0]}
+                        size={40}
+                        banned={t.step.kind === 'ban'}
+                        className="rounded-md"
+                      />
+                      <span
+                        aria-hidden
+                        className={cn(
+                          'h-1 w-full rounded-full',
+                          inList(t) ? 'bg-positive' : 'bg-foreground/25',
+                        )}
+                      />
+                    </button>
+                  ))}
+              </span>
+            </li>
+          ))}
+        </ol>
+      </div>
       <section
         aria-live="polite"
         className="stage relative isolate flex min-h-72 grow flex-wrap content-end items-end gap-x-6 gap-y-3 overflow-clip rounded-lg border border-border p-4 @3xl:p-6"
