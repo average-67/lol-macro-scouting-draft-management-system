@@ -47,7 +47,7 @@ def problem(
 
 GATES: dict[int | str, dict[str, Any]] = problem(
     401,
-    "LOL_DRAFT_PASSWORD is set and HTTP Basic is missing or wrong",
+    "APP_PASSWORD is set and HTTP Basic is missing or wrong",
     ErrorCode.unauthorized,
 ) | problem(
     429,

@@ -7290,7 +7290,7 @@
                 }
               }
             },
-            "description": "LOL_DRAFT_PASSWORD is set and HTTP Basic is missing or wrong"
+            "description": "APP_PASSWORD is set and HTTP Basic is missing or wrong"
           },
           "404": {
             "content": {
@@ -7372,7 +7372,7 @@
                 }
               }
             },
-            "description": "LOL_DRAFT_PASSWORD is set and HTTP Basic is missing or wrong"
+            "description": "APP_PASSWORD is set and HTTP Basic is missing or wrong"
           },
           "404": {
             "content": {
@@ -7496,7 +7496,7 @@
                 }
               }
             },
-            "description": "LOL_DRAFT_PASSWORD is set and HTTP Basic is missing or wrong"
+            "description": "APP_PASSWORD is set and HTTP Basic is missing or wrong"
           },
           "404": {
             "content": {
@@ -7631,7 +7631,7 @@
                 }
               }
             },
-            "description": "LOL_DRAFT_PASSWORD is set and HTTP Basic is missing or wrong"
+            "description": "APP_PASSWORD is set and HTTP Basic is missing or wrong"
           },
           "404": {
             "content": {
@@ -7729,7 +7729,7 @@
                 }
               }
             },
-            "description": "LOL_DRAFT_PASSWORD is set and HTTP Basic is missing or wrong"
+            "description": "APP_PASSWORD is set and HTTP Basic is missing or wrong"
           },
           "404": {
             "content": {
@@ -7870,7 +7870,7 @@
                 }
               }
             },
-            "description": "LOL_DRAFT_PASSWORD is set and HTTP Basic is missing or wrong"
+            "description": "APP_PASSWORD is set and HTTP Basic is missing or wrong"
           },
           "404": {
             "content": {
@@ -8001,7 +8001,7 @@
                 }
               }
             },
-            "description": "LOL_DRAFT_PASSWORD is set and HTTP Basic is missing or wrong"
+            "description": "APP_PASSWORD is set and HTTP Basic is missing or wrong"
           },
           "404": {
             "content": {
@@ -8083,7 +8083,7 @@
                 }
               }
             },
-            "description": "LOL_DRAFT_PASSWORD is set and HTTP Basic is missing or wrong"
+            "description": "APP_PASSWORD is set and HTTP Basic is missing or wrong"
           },
           "404": {
             "content": {
@@ -8161,7 +8161,7 @@
                 }
               }
             },
-            "description": "LOL_DRAFT_PASSWORD is set and HTTP Basic is missing or wrong"
+            "description": "APP_PASSWORD is set and HTTP Basic is missing or wrong"
           },
           "404": {
             "content": {
@@ -8243,7 +8243,7 @@
                 }
               }
             },
-            "description": "LOL_DRAFT_PASSWORD is set and HTTP Basic is missing or wrong"
+            "description": "APP_PASSWORD is set and HTTP Basic is missing or wrong"
           },
           "404": {
             "content": {
@@ -8416,7 +8416,7 @@
                 }
               }
             },
-            "description": "LOL_DRAFT_PASSWORD is set and HTTP Basic is missing or wrong"
+            "description": "APP_PASSWORD is set and HTTP Basic is missing or wrong"
           },
           "404": {
             "content": {
@@ -8655,7 +8655,7 @@
                 }
               }
             },
-            "description": "LOL_DRAFT_PASSWORD is set and HTTP Basic is missing or wrong"
+            "description": "APP_PASSWORD is set and HTTP Basic is missing or wrong"
           },
           "404": {
             "content": {
@@ -8839,7 +8839,7 @@
                 }
               }
             },
-            "description": "LOL_DRAFT_PASSWORD is set and HTTP Basic is missing or wrong"
+            "description": "APP_PASSWORD is set and HTTP Basic is missing or wrong"
           },
           "404": {
             "content": {
@@ -8985,7 +8985,7 @@
                 }
               }
             },
-            "description": "LOL_DRAFT_PASSWORD is set and HTTP Basic is missing or wrong"
+            "description": "APP_PASSWORD is set and HTTP Basic is missing or wrong"
           },
           "404": {
             "content": {
@@ -9191,7 +9191,7 @@
                 }
               }
             },
-            "description": "LOL_DRAFT_PASSWORD is set and HTTP Basic is missing or wrong"
+            "description": "APP_PASSWORD is set and HTTP Basic is missing or wrong"
           },
           "404": {
             "content": {
@@ -9379,7 +9379,7 @@
                 }
               }
             },
-            "description": "LOL_DRAFT_PASSWORD is set and HTTP Basic is missing or wrong"
+            "description": "APP_PASSWORD is set and HTTP Basic is missing or wrong"
           },
           "404": {
             "content": {
@@ -9722,7 +9722,7 @@
                 }
               }
             },
-            "description": "LOL_DRAFT_PASSWORD is set and HTTP Basic is missing or wrong"
+            "description": "APP_PASSWORD is set and HTTP Basic is missing or wrong"
           },
           "404": {
             "content": {
@@ -9943,7 +9943,7 @@
                 }
               }
             },
-            "description": "LOL_DRAFT_PASSWORD is set and HTTP Basic is missing or wrong"
+            "description": "APP_PASSWORD is set and HTTP Basic is missing or wrong"
           },
           "404": {
             "content": {
@@ -10171,7 +10171,7 @@
                 }
               }
             },
-            "description": "LOL_DRAFT_PASSWORD is set and HTTP Basic is missing or wrong"
+            "description": "APP_PASSWORD is set and HTTP Basic is missing or wrong"
           },
           "404": {
             "content": {
@@ -10383,7 +10383,7 @@
                 }
               }
             },
-            "description": "LOL_DRAFT_PASSWORD is set and HTTP Basic is missing or wrong"
+            "description": "APP_PASSWORD is set and HTTP Basic is missing or wrong"
           },
           "404": {
             "content": {
@@ -10573,7 +10573,7 @@
                 }
               }
             },
-            "description": "LOL_DRAFT_PASSWORD is set and HTTP Basic is missing or wrong"
+            "description": "APP_PASSWORD is set and HTTP Basic is missing or wrong"
           },
           "404": {
             "content": {
@@ -10772,7 +10772,7 @@
                 }
               }
             },
-            "description": "LOL_DRAFT_PASSWORD is set and HTTP Basic is missing or wrong"
+            "description": "APP_PASSWORD is set and HTTP Basic is missing or wrong"
           },
           "404": {
             "content": {
@@ -10974,7 +10974,7 @@
                 }
               }
             },
-            "description": "LOL_DRAFT_PASSWORD is set and HTTP Basic is missing or wrong"
+            "description": "APP_PASSWORD is set and HTTP Basic is missing or wrong"
           },
           "404": {
             "content": {
@@ -11255,7 +11255,7 @@
                 }
               }
             },
-            "description": "LOL_DRAFT_PASSWORD is set and HTTP Basic is missing or wrong"
+            "description": "APP_PASSWORD is set and HTTP Basic is missing or wrong"
           },
           "404": {
             "content": {
@@ -11432,7 +11432,7 @@
                 }
               }
             },
-            "description": "LOL_DRAFT_PASSWORD is set and HTTP Basic is missing or wrong"
+            "description": "APP_PASSWORD is set and HTTP Basic is missing or wrong"
           },
           "404": {
             "content": {
@@ -11631,7 +11631,7 @@
                 }
               }
             },
-            "description": "LOL_DRAFT_PASSWORD is set and HTTP Basic is missing or wrong"
+            "description": "APP_PASSWORD is set and HTTP Basic is missing or wrong"
           },
           "404": {
             "content": {

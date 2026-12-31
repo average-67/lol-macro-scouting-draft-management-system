@@ -7,7 +7,7 @@ x-python: &python
     dockerfile: backend/Dockerfile
   environment: &settings
     DATABASE_URL: postgresql://lookout@postgres/lookout-db
-    LOL_DRAFT_LOGOS_URL: https://assets-web.up.railway.app/logos/lol
+    LOGOS_URL: https://assets-web.up.railway.app/logos/lol
 
 services:
   postgres:
@@ -64,7 +64,7 @@ services:
     profiles: [load]
     environment:
       DATABASE_URL: postgresql://lookout@postgres/lookout-db
-      LOL_DRAFT_KEY: ${LOL_DRAFT_KEY:-}
+      GRID_KEY: ${GRID_KEY:-}
     depends_on:
       postgres:
         condition: service_healthy

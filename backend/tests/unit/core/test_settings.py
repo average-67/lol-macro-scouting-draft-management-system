@@ -16,11 +16,11 @@ def test_the_database_address_comes_from_the_environment_and_has_a_local_default
 
 
 def test_settings_read_the_prefixed_variables(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("LOL_DRAFT_PASSWORD", "pw")
-    monkeypatch.setenv("LOL_DRAFT_CLIENT_IP_HEADER", "X-Real-IP")
-    monkeypatch.setenv("LOL_DRAFT_CORS_ORIGINS", "https://a.example, https://b.example")
-    monkeypatch.setenv("LOL_DRAFT_RATE_LIMIT", "7")
-    monkeypatch.setenv("LOL_DRAFT_LOGOS_URL", "https://logos.example")
+    monkeypatch.setenv("APP_PASSWORD", "pw")
+    monkeypatch.setenv("CLIENT_IP_HEADER", "X-Real-IP")
+    monkeypatch.setenv("CORS_ORIGINS", "https://a.example, https://b.example")
+    monkeypatch.setenv("RATE_LIMIT", "7")
+    monkeypatch.setenv("LOGOS_URL", "https://logos.example")
     s = settings.Settings.from_env()
     assert (s.password, s.cors_origins, s.rate_limit, s.logos_url) == (
         "pw",
@@ -29,5 +29,5 @@ def test_settings_read_the_prefixed_variables(monkeypatch: pytest.MonkeyPatch) -
         "https://logos.example",
     )
     assert s.client_ip_header == "x-real-ip"
-    monkeypatch.delenv("LOL_DRAFT_CLIENT_IP_HEADER")
+    monkeypatch.delenv("CLIENT_IP_HEADER")
     assert settings.Settings.from_env().client_ip_header is None
