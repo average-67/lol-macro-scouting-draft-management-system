@@ -6,7 +6,7 @@ import { Landmarks } from '@/components/map/rift-marks'
 import { Glyph } from '@/components/shared/pictures/glyph'
 import type { GlyphName } from '@/lib/game/glyphs'
 import { TONE } from '@/lib/game/tones'
-import { PITS, type RiftSide, STRUCTURES } from '@/lib/map/rift'
+import { CAMPS, PITS, type RiftSide, STRUCTURES } from '@/lib/map/rift'
 import { cn } from '@/lib/utils'
 import { DRAGON_TONE, isDown, sidesOf, TAKE_MARK } from './game-facts'
 
@@ -23,6 +23,11 @@ const pit = (kind: 'dragon' | 'baron') => PITS.find((p) => p.kind === kind)!
 function turret(side: RiftSide, id: string) {
   return STRUCTURES.find((m) => m.kind === 'turret' && m.side === side && m.id === id)
 }
+
+const scuttleNear = ({ u, v }: Spot) =>
+  CAMPS.filter((c) => c.kind === 'scuttle').reduce((a, b) =>
+    Math.hypot(a.u - u, a.v - v) <= Math.hypot(b.u - u, b.v - v) ? a : b,
+  )
 
 function flashes(one: OneGameOut, tracks: Track[], t: number): Flash[] {
   const sides = sidesOf(one)
@@ -60,10 +65,11 @@ function flashes(one: OneGameOut, tracks: Track[], t: number): Flash[] {
   })
   one.minor.forEach((x, i) => {
     if (!fresh(x)) return
+    const taker = standing(x.who, x.name, x.t)
     const where =
       x.kind === MinorKind.plate
         ? turret(lost(x.who), `${x.lane}${x.tier}`)
-        : standing(x.who, x.name, x.t)
+        : taker && scuttleNear(taker)
     if (where)
       out.push({
         ...where,

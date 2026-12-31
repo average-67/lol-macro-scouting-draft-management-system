@@ -1,10 +1,13 @@
+import { Play } from 'lucide-react'
 import { Status } from '@/components/page-head/page-head'
 import { GoLink } from '@/components/shared/layout/go'
 import { Bento, Tile } from '@/components/shared/layout/bento'
 import { Block, Note, Seg } from '@/components/shared/layout/block'
 import { EmptyState } from '@/components/shared/layout/section'
+import { Button } from '@/components/ui/button'
 import { useLinks } from '@/hooks/address/use-links'
 import { useMatchPage } from '@/hooks/address/use-match-page'
+import { stillMotion } from '@/lib/app/motion/motion'
 import type { Go } from '@/lib/nav/go'
 import { ok } from '@/lib/query/api'
 import { OurCalls } from './calls'
@@ -30,6 +33,9 @@ const NoReplay = ({ to }: { to?: Go }) => (
     {to && <GoLink go={to}>Open the newest match with one</GoLink>}
   </Block>
 )
+
+const toReplay = () =>
+  document.getElementById('replay')?.scrollIntoView({ behavior: stillMotion() ? 'auto' : 'smooth' })
 
 export function MatchBody() {
   const { team, match, q, s, game, show, tab, open } = useMatchPage()
@@ -59,8 +65,14 @@ export function MatchBody() {
         </Tile>
       </Bento>
       {game && (
-        <div className="my-(--g)">
+        <div className="my-(--g) flex flex-wrap items-center gap-2">
           <Seg label="Show" value={tab} options={TABS} onChange={open} />
+          {game.detail && tab === 'match' && (
+            <Button className="flex h-8 items-center gap-1.5 px-3 text-label" onClick={toReplay}>
+              <Play aria-hidden className="size-4" />
+              Watch the replay
+            </Button>
+          )}
         </div>
       )}
       {game && tab === 'calls' && <OurCalls s={s} game={game} team={team} />}
@@ -84,7 +96,9 @@ export function MatchBody() {
                   sub={sub}
                   aside={ofGame && tileOf(game).name}
                 >
-                  <Body s={s} game={game} team={team} />
+                  <div id={id === 'map' ? 'replay' : undefined} className="scroll-mt-48">
+                    <Body s={s} game={game} team={team} />
+                  </div>
                 </Block>
               </Tile>
             )

@@ -108,11 +108,7 @@ function sideOf({ one, who, slug, t, tag }: SideProps): TeamSide {
     return {
       key: `${who}${seat.name}`,
       name: seat.name,
-      picture: (
-        <Face look={cn(EDGE[side], 'size-10!')}>
-          <ChampionIcon name={seat.champion} size={40} />
-        </Face>
-      ),
+      picture: <ChampionIcon name={seat.champion} player={seat.name} size={40} />,
       score: `${now.kills}/${now.deaths}/${now.assists}`,
       dead: now.back !== undefined,
       back: now.back,
