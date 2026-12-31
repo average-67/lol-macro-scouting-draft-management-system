@@ -90,6 +90,7 @@
 .rp-setupname { display: flex; flex: 1; flex-wrap: wrap; min-width: 0; align-items: center; gap: 0 1.5mm; font-weight: 600; }
 .rp-meters { display: grid; grid-template-columns: repeat(auto-fit, minmax(24mm, 1fr)); gap: 3mm; margin-top: 2mm; }
 .rp-meter { display: flex; flex-direction: column; gap: 1mm; min-width: 0; font-size: 9pt; line-height: 1.3; }
+.rp-meter .whitespace-nowrap { white-space: normal; }
 .rp-bar { display: block; height: 1.6mm; border-radius: 1mm; background: var(--track); }
 .rp-bar i { display: block; height: 100%; border-radius: 1mm; background: var(--chart-1); }
 @container (max-width: 75mm) {
