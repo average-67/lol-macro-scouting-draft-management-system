@@ -1,6 +1,6 @@
-import { Skull, X } from 'lucide-react'
 import { MinorKind, type OneGameOut, type StepWho, TakeKind } from '@/api/generated'
 import { TEXT } from '@/components/draft/room/sides'
+import { KillMarks } from '@/components/map/kill-marks'
 import { at, type Place, placeAt, type Track } from '@/components/map/replay'
 import { Landmarks } from '@/components/map/rift-marks'
 import { Glyph } from '@/components/shared/pictures/glyph'
@@ -84,7 +84,7 @@ type GroundProps = {
 
 export function Ground({ one, tracks, t, on }: GroundProps) {
   const sides = sidesOf(one)
-  const kills = on('kills') ? one.fights.filter((k) => k.t <= t) : []
+  const kills = on('kills') ? one.fights.map((k) => ({ ...k, look: TEXT[sides[k.who]] })) : []
   const wards = on('wards') ? one.wards.filter((w) => w.t <= t && t - w.t < WARD_SHOWN) : []
   return (
     <>
@@ -99,43 +99,7 @@ export function Ground({ one, tracks, t, on }: GroundProps) {
           <Glyph name="ward" className="size-4" />
         </span>
       ))}
-      <svg
-        viewBox="0 0 1 1"
-        preserveAspectRatio="none"
-        className="pointer-events-none absolute inset-0 size-full"
-      >
-        {kills.map(
-          (k) =>
-            k.origin &&
-            t - k.t < FLASH && (
-              <line
-                key={`${k.t}${k.victim}`}
-                x1={k.origin.u}
-                y1={k.origin.v}
-                x2={k.u}
-                y2={k.v}
-                stroke="currentColor"
-                strokeWidth={2}
-                vectorEffect="non-scaling-stroke"
-                className={TEXT[sides[k.who]]}
-              />
-            ),
-        )}
-      </svg>
-      {kills.map((k) => (
-        <span
-          key={`${k.t}${k.victim}`}
-          aria-hidden
-          className={cn('absolute -translate-1/2', TEXT[sides[k.who]])}
-          style={at(k)}
-        >
-          {t - k.t < FLASH ? (
-            <X strokeWidth={4} className="size-5 motion-safe:animate-pulse" />
-          ) : (
-            <Skull className="size-4 opacity-45" />
-          )}
-        </span>
-      ))}
+      <KillMarks kills={kills} t={t} flash={FLASH} />
       {on('objectives') &&
         flashes(one, tracks, t).map((f) => (
           <span
