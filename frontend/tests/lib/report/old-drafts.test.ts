@@ -36,8 +36,8 @@ test('the paper colour loads from and saves to report-sheet-theme', async () => 
     return (await import('@/lib/report/sheet-theme')).useSheetTheme
   }
   const store = await load(JSON.stringify('dark'))
-  expect(store.getState().theme).toBe('dark')
+  expect(store.getState().picked).toBe('dark')
   store.getState().set('light')
   expect(localStorage.getItem('report-sheet-theme')).toBe(JSON.stringify('light'))
-  expect((await load('not json')).getState().theme).toBe('light')
+  expect((await load('not json')).getState().picked).toBeUndefined()
 })
