@@ -1,3 +1,4 @@
+import { tipOn } from '@/lib/app/tips'
 import {
   closestCenter,
   type CollisionDetection,
@@ -17,7 +18,6 @@ import {
   type CSSProperties,
   createContext,
   isValidElement,
-  type PointerEvent,
   type ReactElement,
   type ReactNode,
   useContext,
@@ -86,14 +86,6 @@ const glide = (change: () => void) => {
     .finished.finally(() => delete root.dataset.glide)
 }
 
-const light = (e: PointerEvent) => {
-  const tile = (e.target as Element).closest<HTMLElement>('.tile')
-  if (!tile) return
-  const { left, top } = tile.getBoundingClientRect()
-  tile.style.setProperty('--mx', `${e.clientX - left}px`)
-  tile.style.setProperty('--my', `${e.clientY - top}px`)
-}
-
 type BentoProps = {
   page: string
   className?: string
@@ -124,7 +116,6 @@ export function Bento({ page, className, children }: BentoProps) {
       <DndContext sensors={sensors} collisionDetection={over} onDragEnd={drop}>
         <SortableContext items={order} strategy={nothing}>
           <div
-            onPointerMove={light}
             className={cn(
               'bento mt-(--g) grid grid-flow-dense grid-cols-[minmax(0,1fr)] gap-(--g) md:grid-cols-2 xl:grid-cols-12',
               className,
@@ -196,7 +187,7 @@ export function TileTools({ title }: { title: string }) {
       <button
         type="button"
         aria-label={`${tools.wide ? 'Smaller' : 'Whole row'}: ${title}`}
-        data-tip={tools.wide ? 'Smaller' : 'Whole row'}
+        {...tipOn(tools.wide ? 'Smaller' : 'Whole row')}
         onClick={tools.onTurn}
         className={cn(TOOL, 'max-md:hidden')}
       >
@@ -206,7 +197,7 @@ export function TileTools({ title }: { title: string }) {
         type="button"
         {...tools.grip}
         aria-label={`Move: ${title}`}
-        data-tip="Drag to move"
+        {...tipOn('Drag to move')}
         className={cn(TOOL, 'cursor-grab touch-none active:cursor-grabbing')}
       >
         <GripVertical aria-hidden className="size-4" />

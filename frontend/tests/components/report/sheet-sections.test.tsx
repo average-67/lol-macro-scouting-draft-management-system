@@ -80,7 +80,7 @@ const extra = {
   },
 }
 const sheet = { first_bans: [], first_picks: [], team_bans: [], players: [] } as never
-const data = planData(sheet, 'T1', true, extra as never, { team: 'c9', opponent: 't1' })
+const data = planData(sheet, 'T1', extra as never, { team: 'c9', opponent: 't1' })
 const rowsOf = (id: string) => BLOCKS.find((b) => b.id === id)!.rows(data)
 
 test('new blocks give rows with x of n', () => {
@@ -127,7 +127,6 @@ test('a saved two-page draft draws in its order, with its edits and without what
       players: [],
     } as never,
     'LYON',
-    true,
   )
   render(
     <QueryClientProvider

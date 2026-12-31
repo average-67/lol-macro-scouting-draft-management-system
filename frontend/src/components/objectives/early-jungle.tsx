@@ -11,7 +11,8 @@ import { usePageSearch, useRouteTeam } from '@/hooks/use-teams'
 import { useLinks } from '@/hooks/use-links'
 import { ok } from '@/lib/query/api'
 import { isSmall, live, percentText, wholePercent, pct } from '@/lib/stats/shapes'
-import { againstLine, gamesLine, tip } from '@/lib/stats/tip'
+import { tipOn } from '@/lib/app/tips'
+import { shareCard } from '@/lib/stats/tip-cards'
 import { capitalise } from '@/lib/text/format'
 import { unitCount } from '@/lib/text/units'
 import { cn } from '@/lib/utils'
@@ -42,11 +43,7 @@ export function LaneKillsBlock({ early }: EarlyProps) {
               <li
                 key={lane}
                 tabIndex={0}
-                data-tip={tip(
-                  `${capitalise(lane)} lane`,
-                  gamesLine(team, KILLS),
-                  againstLine(team, league, 'the league', KILLS),
-                )}
+                {...tipOn(shareCard(`${capitalise(lane)} lane`, team, { unit: KILLS, league }))}
                 className="absolute grid -translate-1/2 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-ring"
                 style={at(SPOT[lane])}
               >

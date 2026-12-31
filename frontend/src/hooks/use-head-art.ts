@@ -4,7 +4,7 @@ import type { HeadPicture } from '@/lib/app/head-picture'
 import { COLLAGE, picturesOf, sliceOf } from '@/lib/game/head-art'
 import { USES } from '@/lib/nav/nav'
 import { ok } from '@/lib/query/api'
-import { gamesLine, tip } from '@/lib/stats/tip'
+import { shareCard } from '@/lib/stats/tip-cards'
 import { useHeadPick } from './use-head-pick'
 import { useScouting, useTab, useTeamList } from './use-teams'
 
@@ -50,10 +50,8 @@ export function useHeadArt(): HeadPicture | undefined {
   const slices = most.flatMap(({ champion, won, who }) => {
     const icon = names.find((c) => c.name === champion)?.icon
     if (!icon || !won.total) return []
-    const line = `${who ? `${who}: won` : 'Won:'} ${gamesLine(won)}`
-    return [
-      { id: byPlayer && who ? who : champion, image: sliceOf(icon), tip: tip(champion, line) },
-    ]
+    const tip = shareCard(champion, won, { sub: who ? `${who}, games won` : 'Games won' })
+    return [{ id: byPlayer && who ? who : champion, image: sliceOf(icon), tip }]
   })
   if (!slices.length) return PLAIN
   return {

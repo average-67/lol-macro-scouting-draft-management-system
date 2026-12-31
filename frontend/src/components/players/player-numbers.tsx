@@ -2,7 +2,7 @@ import { type NumberKey, type Player } from '@/api/generated'
 import { GapList, type GapItem } from '@/components/shared/gap-list'
 import { Block } from '@/components/shared/layout'
 import { GREY_UNDER } from '@/lib/stats/shapes'
-import { fewNote, gapLine, tip } from '@/lib/stats/tip'
+import { valueCard } from '@/lib/stats/tip-cards'
 import { unitCount } from '@/lib/text/units'
 
 const one = (v: number) => v.toFixed(1)
@@ -33,11 +33,12 @@ const rows = (p: Player): GapItem[] =>
       leagueText: text(league),
       games: unitCount(games),
       small: games < GREY_UNDER,
-      tip: tip(
-        `${label}: ${text(value)}`,
-        gapLine(value, league, text),
-        `From ${unitCount(games)}${fewNote(games)}`,
-      ),
+      tip: valueCard(label, value, {
+        text,
+        league,
+        count: unitCount(games),
+        few: games < GREY_UNDER,
+      }),
     }
   })
 

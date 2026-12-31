@@ -3,8 +3,8 @@ import { Block } from '@/components/shared/layout'
 import { Legend } from '@/components/shared/legend'
 import { Stack } from '@/components/shared/stack'
 import { MISS, missReasons } from '@/lib/forecast/miss'
-import { fraction, percentText, shareText } from '@/lib/stats/shapes'
-import { tip } from '@/lib/stats/tip'
+import { fraction, percentText } from '@/lib/stats/shapes'
+import { shareCard } from '@/lib/stats/tip-cards'
 
 const HIT = 'hit'
 const NAME = { [HIT]: 'In our five names', ...MISS } as const
@@ -43,6 +43,11 @@ export function WhereWeMiss({ steps }: Pick<AccuracyOut, 'steps'>) {
           const mine = steps.filter((x) => x.kind === g.kind && x.phase === g.phase)
           const hit = mine.find((x) => x.miss === null)
           if (!hit) return null
+          const unit = g.name.toLowerCase()
+          const ends = ENDS.flatMap((end) => {
+            const x = mine.find((y) => endOf(y) === end)
+            return x ? [{ end, share: x.steps }] : []
+          })
           return (
             <li
               key={g.name}
@@ -51,20 +56,13 @@ export function WhereWeMiss({ steps }: Pick<AccuracyOut, 'steps'>) {
               <span className="font-medium">{g.name}</span>
               <Stack
                 total={hit.steps.total}
-                parts={ENDS.flatMap((end) => {
-                  const x = mine.find((y) => endOf(y) === end)
-                  if (!x) return []
-                  const text = percentText(x.steps)
-                  return [
-                    {
-                      key: end,
-                      count: x.steps.count,
-                      fill: FILL[end],
-                      text,
-                      tip: tip(NAME[end], shareText(x.steps, g.name.toLowerCase())),
-                    },
-                  ]
-                })}
+                parts={ends.map(({ end, share }) => ({
+                  key: end,
+                  count: share.count,
+                  fill: FILL[end],
+                  text: percentText(share),
+                  tip: shareCard(NAME[end], share, { unit }),
+                }))}
               />
               <span className="sm:text-right">
                 <strong data-count={fraction(hit.steps)}>{percentText(hit.steps)}</strong>{' '}

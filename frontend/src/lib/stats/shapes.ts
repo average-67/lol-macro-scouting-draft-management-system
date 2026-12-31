@@ -47,3 +47,14 @@ export const numberOf = (s: Share, unit: string = APP.unit) => ({
   sample: xOfN(s, unit),
   ...(isSmall(s) && { few: true }),
 })
+
+export const sumShares = (parts: Share[]): Share =>
+  parts.reduce((a, p) => ({ count: a.count + p.count, total: a.total + p.total }), {
+    count: 0,
+    total: 0,
+  })
+
+export const leagueOf = (league?: Share | number | null) => {
+  if (typeof league === 'number') return league
+  return solid(league) ? pct(league) : undefined
+}

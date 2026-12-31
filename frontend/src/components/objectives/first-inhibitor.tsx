@@ -3,9 +3,9 @@ import { withLeague } from '@/components/shared/league'
 import { Note } from '@/components/shared/layout'
 import { Legend } from '@/components/shared/legend'
 import { Stat, Stats } from '@/components/shared/stat'
-import { GREY_UNDER } from '@/lib/stats/shapes'
-import { gamesLine, tip } from '@/lib/stats/tip'
-import { capitalise, clock, clockLine, EVENT } from '@/lib/text/format'
+import { tipOn } from '@/lib/app/tips'
+import { shareRow } from '@/lib/stats/tip-cards'
+import { capitalise, clock } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
 
 const BARS = [
@@ -22,7 +22,6 @@ type FactProps = {
 }
 
 function Fact({ name, fill, share, seconds, league }: FactProps) {
-  const small = share.count < GREY_UNDER
   return (
     <Stat
       label={name}
@@ -36,14 +35,6 @@ function Fact({ name, fill, share, seconds, league }: FactProps) {
           </>
         )
       }
-      tip={tip(
-        name,
-        gamesLine(share),
-        seconds !== null && `Usually at ${clock(seconds)}`,
-        small
-          ? league !== null && `The league: ${clock(league)}`
-          : clockLine(seconds, league, EVENT),
-      )}
     />
   )
 }
@@ -79,11 +70,13 @@ export function FirstInhibitor({ first }: { first: Inhibitor }) {
           {lanes.map((l) => (
             <li
               key={l.lane}
-              data-tip={tip(
-                `${capitalise(l.lane)} lane`,
-                `They take it here: ${gamesLine(l.took)}`,
-                `They lose it here: ${gamesLine(l.lost)}`,
-              )}
+              {...tipOn({
+                title: `${capitalise(l.lane)} lane`,
+                rows: [
+                  shareRow(BARS[0]!.name, l.took, { look: BARS[0]!.look }),
+                  shareRow(BARS[1]!.name, l.lost, { look: BARS[1]!.look }),
+                ],
+              })}
               tabIndex={0}
               className="grid grid-cols-[3rem_minmax(0,1fr)] items-center gap-x-3 rounded-md bg-raised p-3 focus-visible:outline-2 focus-visible:outline-ring"
             >

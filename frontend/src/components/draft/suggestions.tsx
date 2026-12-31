@@ -38,7 +38,7 @@ export function Suggestions(props: SuggestionsProps) {
                 icon={champions.find((c) => c.name === x.champion)?.icon}
                 chosen={x.champion === chosen}
                 data-rec={i === 0 ? 'top' : ''}
-                data-tip={whyTip(x)}
+                tip={whyTip(x)}
                 onClick={() => (x.champion === chosen ? onLock : onChoose)(x.champion)}
                 note={
                   <span className="text-caption leading-4 text-muted-foreground tabular-nums">

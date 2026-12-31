@@ -1,150 +1,244 @@
-import { useState } from 'react'
+import type { Turret } from '@/api/generated'
 import { FearlessStrip } from '@/components/draft/draft-calls'
-import { PLATE, RiftMap } from '@/components/map/rift-marks'
+import { HeatLayer } from '@/components/map/heat-layer'
+import { HeatLegend } from '@/components/map/heat-legend'
+import { RiftMap } from '@/components/map/rift-marks'
+import { TurretMap } from '@/components/objectives/turret-map'
 import { Bento, Tile } from '@/components/shared/bento'
 import { ChampionIcon, Spells } from '@/components/shared/champion-icon'
+import { ChampionPicture } from '@/components/shared/champion-picture'
 import { HeatCell } from '@/components/shared/heat-cell'
-import { ItemRow } from '@/components/shared/item-icon'
-import { Part, Seg } from '@/components/shared/layout'
-import { Table, TableBody, TableCell, TableRow } from '@/components/ui/table'
-import { gamesLine, tip } from '@/lib/stats/tip'
-import { percentText } from '@/lib/stats/shapes'
-import { cn } from '@/lib/utils'
-import { picture, ROWS } from './sample'
-import { Spec, useSample } from './spec'
+import { ItemIcon, ItemRow } from '@/components/shared/item-icon'
+import { Part } from '@/components/shared/layout'
+import { LevelTimes } from '@/components/shared/level-times'
+import { shareCard } from '@/lib/stats/tip-cards'
+import { Table } from '@/components/ui/table'
+import { ROWS } from './sample'
+import { Spec, useSample, useSampleState } from './spec'
 
 const ITEMS = [
   { item: 'Trinity Force', icon: 3078, share: [21, 48] },
   { item: "Rabadon's Deathcap", icon: 3089, share: [14, 48] },
   { item: 'Infinity Edge', icon: 3031, share: [9, 48] },
 ] as const
-const PLACES = [
-  { name: 'Dragon', x: 66, y: 70, share: [31, 48] },
-  { name: 'Baron', x: 34, y: 30, share: [18, 48] },
-  { name: 'Mid', x: 50, y: 50, share: [9, 48] },
+const SPOTS = [
+  { u: 0.66, v: 0.7, w: 1 },
+  { u: 0.7, v: 0.66, w: 0.8 },
+  { u: 0.34, v: 0.3, w: 0.6 },
+  { u: 0.5, v: 0.5, w: 0.35 },
+]
+const TURRETS = [
+  ['top1', 31, 12],
+  ['mid1', 27, 18],
+  ['bot1', 36, 9],
+  ['top2', 22, 8],
+  ['mid2', 19, 11],
+  ['bot2', 24, 6],
+  ['top3', 12, 5],
+  ['mid3', 14, 7],
+  ['bot3', 5, 3],
 ] as const
 
-export function GameKit() {
-  const of = useSample()
-  const [place, setPlace] = useState<string>(PLACES[0].name)
+const LEVELS = [
+  { level: 6, league: 372, players: [355, 390] },
+  { level: 11, league: 800, players: [790, 845] },
+  { level: 16, league: 1390, players: [1335, 1440] },
+] as const
+
+function Heat() {
+  const few = useSampleState() === 'few'
   return (
-    <Bento page="design-game">
-      <Tile id="heat" span={7}>
-        <Spec
-          mark="sword"
-          title="Where is it high?"
-          part="HeatCell"
-          use="A table to scan by colour."
-        >
-          <Table label="Example by game">
-            <TableBody>
-              {ROWS.slice(0, 4).map((r) => (
-                <TableRow key={r.name}>
-                  <TableCell>
-                    <span className="flex items-center gap-2">
-                      {picture(r.name, 28)}
-                      {r.name}
-                    </span>
-                  </TableCell>
-                  {[1, 0.7, 0.4, 0.2].map((part) => {
-                    const share = of([Math.round(r.own[0] * part), r.own[1]])
-                    return (
-                      <TableCell key={part}>
-                        <HeatCell share={share} depth={part} tip={tip(r.name, gamesLine(share))} />
-                      </TableCell>
-                    )
-                  })}
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </Spec>
-      </Tile>
-      <Tile id="map" span={5} tall>
-        <Spec
-          mark="ward"
-          title="Where on the map?"
-          part="RiftMap"
-          use="Places first, numbers on top. A list beside it lights the same place."
-        >
-          <Seg
-            label="Place"
-            value={place}
-            onChange={setPlace}
-            options={PLACES.map((p) => [p.name, p.name] as const)}
-          />
-          <RiftMap skip={(m) => m.kind === 'baron' || m.kind === 'dragon'} className="mt-3">
-            {PLACES.map((p) => {
-              const share = of(p.share)
-              return (
-                <button
-                  key={p.name}
-                  type="button"
-                  aria-pressed={p.name === place}
-                  data-tip={tip(p.name, gamesLine(share))}
-                  onClick={() => setPlace(p.name)}
-                  className="absolute grid size-11 -translate-1/2 place-items-center rounded-full bg-brand/40 ring-foreground hover:bg-brand/70 focus-visible:ring-2 aria-pressed:ring-2"
-                  style={{ left: `${p.x}%`, top: `${p.y}%` }}
-                >
-                  <span className={cn(PLATE, 'font-semibold text-foreground tabular-nums')}>
-                    {percentText(share)}
-                  </span>
-                </button>
-              )
-            })}
-          </RiftMap>
-        </Spec>
-      </Tile>
-      <Tile id="champions" span={7}>
-        <Spec
-          mark="crown"
-          title="Champions and items"
-          part="ChampionIcon, Spells, ItemRow"
-          use="Always with the name, or the name when you point at it."
-        >
-          <div className="grid gap-5">
-            <ul className="flex flex-wrap gap-4 text-caption text-muted-foreground">
-              <li className="grid justify-items-center gap-1">
-                <ChampionIcon name="Ahri" size={56} />
-                open
-              </li>
-              <li className="grid justify-items-center gap-1">
-                <ChampionIcon name="Ahri" size={56} banned />
-                banned
-              </li>
-              <li className="grid justify-items-center gap-1">
-                <ChampionIcon name="Ahri" size={56} quiet />
-                locked
-              </li>
-            </ul>
-            <Spells name="Ahri" size={36} />
-            <ItemRow
-              label="Example items"
-              what="Built first."
-              items={ITEMS.map((i) => ({ item: i.item, icon: i.icon, rate: of(i.share) }))}
-            />
-          </div>
-        </Spec>
-      </Tile>
-      <Tile id="series" span={12}>
-        <Spec
-          mark="sword"
-          title="What changes from game to game?"
-          part="FearlessStrip"
-          use="Five games of a series, one row for each champion."
-        >
-          <Part title="Taken when open">
-            <FearlessStrip
-              rows={ROWS.slice(0, 4).map((r) => ({
-                champion: r.name,
-                league: [30, 30, 28, 20, 10].map((n) => of([Math.round(n / 3), n])),
-                total: r.own[0],
-                team: [48, 40, 24, 12, 6].map((n) => of([Math.round((n * r.own[0]) / 48), n])),
-              }))}
-            />
-          </Part>
-        </Spec>
-      </Tile>
-    </Bento>
+    <Spec
+      mark="ward"
+      title="Where are they, everywhere?"
+      part="HeatLayer, HeatLegend"
+      use="Many small counts. Bigger and deeper is more."
+      needs
+    >
+      <HeatLegend most={few ? '3 games' : '12 games'} />
+      <RiftMap skip={(m) => m.kind === 'baron' || m.kind === 'dragon'}>
+        <HeatLayer points={SPOTS} max={1} radius={0.09} />
+      </RiftMap>
+    </Spec>
   )
 }
+
+function Turrets() {
+  const of = useSample()
+  const turrets: Turret[] = TURRETS.map(([turret, took, lost], i) => ({
+    turret,
+    took: of([took, 48]),
+    lost: of([lost, 48]),
+    league: { count: 190, total: 420 },
+    clock_s: 800 + i * 95,
+    league_clock_s: 830 + i * 95,
+    lost_clock_s: 900 + i * 95,
+  }))
+  return (
+    <Spec
+      mark="sword"
+      title="Where on the map?"
+      part="RiftMap, TurretMap"
+      use="Places first, numbers on top, seen from the team's own base."
+      needs
+    >
+      <TurretMap turrets={turrets} />
+    </Spec>
+  )
+}
+
+function Champions() {
+  const of = useSample()
+  return (
+    <Spec
+      mark="crown"
+      title="Champions and items"
+      part="ChampionIcon, ChampionPicture, Spells, ItemIcon, ItemRow"
+      use="Always with the name, or the name when you point at it."
+    >
+      <div className="grid gap-5">
+        <ul className="flex flex-wrap gap-4 text-caption text-muted-foreground">
+          <li className="grid justify-items-center gap-1">
+            <ChampionIcon name="Ahri" size={56} />
+            open
+          </li>
+          <li className="grid justify-items-center gap-1">
+            <ChampionIcon name="Ahri" size={56} banned />
+            banned
+          </li>
+          <li className="grid justify-items-center gap-1">
+            <ChampionIcon name="Ahri" size={56} quiet />
+            locked
+          </li>
+          <li className="grid justify-items-center gap-1">
+            <ChampionPicture name="Jinx" of="cloud9" size={56} />
+            opens
+          </li>
+        </ul>
+        <Spells name="Ahri" size={36} />
+        <span className="flex gap-2">
+          {ITEMS.map((i) => (
+            <ItemIcon key={i.item} item={i.item} icon={i.icon} />
+          ))}
+        </span>
+        <ItemRow
+          label="Example items"
+          what="Built first."
+          pickable
+          items={ITEMS.map((i) => ({ item: i.item, icon: i.icon, rate: of(i.share) }))}
+        />
+      </div>
+    </Spec>
+  )
+}
+
+function Series() {
+  const of = useSample()
+  return (
+    <Spec
+      mark="sword"
+      title="What changes from game to game?"
+      part="FearlessStrip"
+      use="Five games of a series, one row for each champion."
+    >
+      <Part title="Taken when open">
+        <FearlessStrip
+          of="cloud9"
+          rows={ROWS.slice(0, 4).map((r) => ({
+            champion: r.name,
+            league: [30, 30, 28, 20, 10].map((n) => of([Math.round(n / 3), n])),
+            total: r.own[0],
+            team: [48, 40, 24, 12, 6].map((n) => of([Math.round((n * r.own[0]) / 48), n])),
+          }))}
+        />
+      </Part>
+    </Spec>
+  )
+}
+
+function Levels() {
+  const of = useSample()
+  return (
+    <Spec
+      mark="level"
+      title="Who levels early?"
+      part="LevelTimes"
+      use="Clocks, not shares. The league is the line in the middle, faster hangs to its left."
+      needs
+    >
+      <LevelTimes
+        label="Example level times"
+        rows={['First player', 'Second player'].map((name, i) => ({
+          key: name,
+          name: <span className="font-medium">{name}</span>,
+          levels: LEVELS.map(({ level, league, players }) => ({
+            level,
+            clock_s: players[i]!,
+            league_clock_s: league,
+            games: of([40, 48]),
+          })),
+        }))}
+      />
+    </Spec>
+  )
+}
+
+function Pairs() {
+  const of = useSample()
+  const rows = ROWS.slice(0, 5)
+  return (
+    <Spec
+      mark="support"
+      title="How often together?"
+      part="HeatCell"
+      use="Small counts to scan by colour, one for each pair. An empty tile is zero."
+    >
+      <Table label="Example by pair">
+        <tbody>
+          {rows.map((r, i) => (
+            <tr key={r.name}>
+              <th scope="row" className="text-left font-medium">
+                {r.name}
+              </th>
+              {rows.map((c, j) => {
+                const share = of([(i * 3 + j * 5) % 8, 24])
+                return (
+                  <td key={c.name}>
+                    <HeatCell
+                      share={share}
+                      tip={shareCard(`${c.name} with ${r.name}`, share)}
+                      depth={share.count / 8}
+                    />
+                  </td>
+                )
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </Table>
+    </Spec>
+  )
+}
+
+export const GameKit = () => (
+  <Bento page="design-game">
+    <Tile id="heat" span={4}>
+      <Heat />
+    </Tile>
+    <Tile id="map" span={4}>
+      <Turrets />
+    </Tile>
+    <Tile id="champions" span={4}>
+      <Champions />
+    </Tile>
+    <Tile id="series" span={12}>
+      <Series />
+    </Tile>
+    <Tile id="pairs" span={12}>
+      <Pairs />
+    </Tile>
+    <Tile id="levels" span={12}>
+      <Levels />
+    </Tile>
+  </Bento>
+)

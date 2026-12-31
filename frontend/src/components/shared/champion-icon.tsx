@@ -4,6 +4,7 @@ import { X } from 'lucide-react'
 import { useChampions } from '@/api/generated'
 import { CDN } from '@/lib/game/ddragon'
 import { splashOf, tileOf } from '@/lib/game/head-art'
+import { tipOn } from '@/lib/app/tips'
 import { cn } from '@/lib/utils'
 
 export const DDRAGON = `${CDN}/img/champion`
@@ -14,16 +15,19 @@ export function ChampionIcon({
   size = 24,
   banned,
   quiet,
+  bare,
   className,
 }: {
   name: string
   size?: number
   banned?: boolean
   quiet?: boolean
+  bare?: boolean
   className?: string
 }) {
   const { data } = useChampions(once)
   const icon = data?.status === 200 ? data.data.find((c) => c.name === name)?.icon : undefined
+  const state = quiet ? 'Locked' : banned ? 'Banned' : undefined
   return (
     <span
       className={cn(
@@ -31,10 +35,7 @@ export function ChampionIcon({
         className,
       )}
       style={{ width: size, height: size }}
-      ref={(el) => {
-        if (el && !el.parentElement?.closest('[data-tip]'))
-          el.dataset.tip = banned ? `${name} banned` : quiet ? `${name}, locked` : name
-      }}
+      {...tipOn(bare ? undefined : { title: name, sub: state, quiet: !state })}
     >
       {icon && (
         <img
@@ -101,6 +102,8 @@ export const TileArt = ({ name }: { name: string }) => (
 
 type Spell = { name: string; image: { full: string } }
 
+const PASSIVE = 'Passive'
+
 function useSpells(name: string) {
   const id = useIconId(name)
   return useQuery({
@@ -121,7 +124,10 @@ function useSpells(name: string) {
 type SpellsProps = { name: string; size?: number; ultimate?: boolean }
 
 export function Spells({ name, size = 28, ultimate }: SpellsProps) {
-  const spells = useSpells(name)?.map((s, i) => ({ ...s, key: ['Passive', 'Q', 'W', 'E', 'R'][i] }))
+  const spells = useSpells(name)?.map((s, i) => ({
+    ...s,
+    key: [PASSIVE, 'Q', 'W', 'E', 'R'][i]!,
+  }))
   return (
     <span className="flex gap-1">
       {(ultimate ? spells?.slice(-1) : spells)?.map((s) => (
@@ -129,7 +135,7 @@ export function Spells({ name, size = 28, ultimate }: SpellsProps) {
           key={s.src}
           src={s.src}
           alt={s.name}
-          data-tip={`${s.key}: ${s.name}`}
+          {...tipOn({ title: s.name, [s.key === PASSIVE ? 'sub' : 'keys']: s.key, quiet: true })}
           width={size}
           height={size}
           className="rounded-sm"

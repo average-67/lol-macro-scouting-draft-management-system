@@ -9,9 +9,10 @@ import { Holds } from '@/components/shared/holds'
 import { Bento, Tile } from '@/components/shared/bento'
 import { Block } from '@/components/shared/layout'
 import { LevelTimes } from '@/components/shared/level-times'
-import { sampleLine } from '@/lib/stats/count'
-import { countText, GREY_UNDER, numberOf, percent, solid } from '@/lib/stats/shapes'
-import { fewNote, gapLine, tip } from '@/lib/stats/tip'
+import { GREY_UNDER, isSmall, numberOf, percent, solid } from '@/lib/stats/shapes'
+import type { TipCard } from '@/lib/stats/tip'
+import { valueCard } from '@/lib/stats/tip-cards'
+import { rankRow } from '@/lib/stats/tip-rows'
 import { capitalise, sampleText } from '@/lib/text/format'
 import { ChampionIcon } from '@/components/shared/champion-icon'
 import { mainOf, useFive } from '@/hooks/use-five'
@@ -70,7 +71,11 @@ function GoldHero({ e }: { e: EconomyOut }) {
                 value: two(plates.plates_per_game),
                 test: <Holds kind={plates.kind ?? 'outer_plates'} />,
                 league: `league ${plates.league_plates_per_game == null ? '—' : two(plates.league_plates_per_game)}`,
-                tip: `Turret plates before 14:00, all three lanes, ${sampleText(plates.games)}`,
+                tip: {
+                  title: 'Turret plates a game',
+                  sub: 'Before 14:00, all three lanes',
+                  count: sampleText(plates.games),
+                },
               },
             ]
           : []),
@@ -81,7 +86,11 @@ function GoldHero({ e }: { e: EconomyOut }) {
                 value: two(wards.buys_per_min),
                 test: <Holds kind={wards.kind ?? 'control_wards'} />,
                 league: `league ${wards.league_buys_per_min == null ? '—' : two(wards.league_buys_per_min)}`,
-                tip: `Control wards bought, ${sampleText(wards.games)}`,
+                tip: {
+                  title: 'Control wards a minute',
+                  sub: 'Control wards bought',
+                  count: sampleText(wards.games),
+                },
               },
             ]
           : []),
@@ -92,27 +101,37 @@ function GoldHero({ e }: { e: EconomyOut }) {
   )
 }
 
-const goldSteps = (ladder: EconomyOut['ladder']): GapStep[] =>
-  ladder.flatMap((l) => {
-    if (l.gold_diff === null || l.league_gold_diff === null) return []
-    const own = Math.round(l.gold_diff)
-    const league = Math.round(l.league_gold_diff)
-    const gap = own - league
-    return [
-      {
-        key: String(l.minute),
-        label: `${l.minute} min`,
-        gap,
-        text: gapInThousands(gap),
-        few: l.games.count < GREY_UNDER,
-        tip: tip(
-          `${l.minute} min: ${signedText(own)} gold`,
-          gapLine(own, league, countText),
-          sampleLine(l.games, l.games.count),
-        ),
-      },
-    ]
+function goldSteps(ladder: EconomyOut['ladder']): GapStep[] {
+  const known = ladder.flatMap((l) =>
+    l.gold_diff === null || l.league_gold_diff === null
+      ? []
+      : [
+          {
+            ...l,
+            own: Math.round(l.gold_diff),
+            league: Math.round(l.league_gold_diff),
+          },
+        ],
+  )
+  return known.map((l) => {
+    const gap = l.own - l.league
+    const few = l.games.count < GREY_UNDER
+    return {
+      key: String(l.minute),
+      label: `${l.minute} min`,
+      gap,
+      text: gapInThousands(gap),
+      few,
+      tip: valueCard('Gold lead', l.own, {
+        text: signedText,
+        league: l.league || null,
+        sub: `${l.minute} min`,
+        count: sampleText(l.games),
+        few,
+      }),
+    }
   })
+}
 
 type RoleNameProps = { name: string; role: string }
 
@@ -140,6 +159,44 @@ const pictureOf = (champion?: string) =>
     </span>
   )
 
+const traitOf = (five: Five, name: string | undefined, trait: string) =>
+  five?.find((p) => p.name === name)?.traits?.find((t) => t.trait === trait)
+
+function laneCard(r: EconomyOut['roles'][number], name: string | undefined, five: Five): TipCard {
+  const rows = [10, 20].flatMap((minute) => {
+    const t = traitOf(five, name, `gold_diff_${minute}`)
+    return t ? [{ name: `At ${minute}:00`, value: signedText(t.value) }] : []
+  })
+  const same = traitOf(five, name, 'gold_diff_15')?.played.count === r.games
+  return {
+    title: name ?? capitalise(r.role),
+    value: signedText(r.gold_diff_15!),
+    count: unitCount(r.games),
+    few: r.games < GREY_UNDER,
+    ...(same && rows.length && { sub: 'Gold lead at 15:00 on the lane opponent', rows }),
+  }
+}
+
+function farmCard(p: EconomyOut['players'][number], five: Five): TipCard {
+  const t = traitOf(five, p.name, 'cs_per_min_15')
+  const card = {
+    title: p.name,
+    count: unitCount(p.games),
+    few: p.games < GREY_UNDER,
+  }
+  if (t?.played.total !== p.games) return card
+  return valueCard(p.name, p.cs_per_min_15!, {
+    count: sampleText(t.played),
+    few: isSmall(t.played),
+    text: perMinute,
+    league: p.league_cs_per_min_15,
+    sub: 'Creeps per minute, first 15 minutes',
+    rows: [rankRow(t)],
+  })
+}
+
+const perMinute = (v: number) => v.toFixed(1)
+
 const laneGaps = (
   { roles, players }: EconomyOut,
   player: Lineup['player'],
@@ -164,11 +221,7 @@ const laneGaps = (
             text: signedText(r.gold_diff_15),
             games: unitCount(r.games),
             small: r.games < GREY_UNDER,
-            tip: tip(
-              laner ? `${laner.name}, ${r.role}` : capitalise(r.role),
-              `${signedText(r.gold_diff_15)} gold on the lane opponent at 15:00`,
-              `Mean of ${unitCount(r.games)}${fewNote(r.games)}`,
-            ),
+            tip: laneCard(r, laner?.name, five),
           },
         ]
   })
@@ -177,7 +230,6 @@ const farmGaps = (players: EconomyOut['players'], to: Lineup['player'], five: Fi
   players.flatMap((p) => {
     const { cs_per_min_15: own, league_cs_per_min_15: league } = p
     if (own === null || league === null) return []
-    const cs = (v: number) => v.toFixed(1)
     return [
       {
         key: p.role,
@@ -186,15 +238,11 @@ const farmGaps = (players: EconomyOut['players'], to: Lineup['player'], five: Fi
         label: <RoleName name={p.name} role={p.role} />,
         value: own,
         league,
-        text: cs(own),
-        leagueText: cs(league),
+        text: perMinute(own),
+        leagueText: perMinute(league),
         games: unitCount(p.games),
         small: p.games < GREY_UNDER,
-        tip: tip(
-          `${p.name}: ${cs(own)} creeps per minute, first 15 minutes`,
-          gapLine(own, league, cs),
-          `Mean of ${unitCount(p.games)}${fewNote(p.games)}`,
-        ),
+        tip: farmCard(p, five),
       },
     ]
   })

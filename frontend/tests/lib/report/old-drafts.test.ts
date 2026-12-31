@@ -1,6 +1,5 @@
 import { expect, test, vi } from 'vitest'
 import oldDrafts from '../../fixtures/old-report-draft.json'
-import { NOT_IN_DATA } from '@/lib/nav/carry'
 import { draftKey, loadDraft, loadTemplates, withoutBadges } from '@/lib/report/report-store'
 
 const { 'report-templates:lol': templates, 'report-sheet-theme': _, ...drafts } = oldDrafts
@@ -23,10 +22,8 @@ test('every old saved draft and template loads as one list with all its content'
   )
 })
 
-test('the saved keys stay as they were, with none for an opponent not in the data', () => {
-  expect(draftKey('lol', 'cloud9-kia', NOT_IN_DATA)).toBe(
-    'report-draft:lol:cloud9-kia:none:default',
-  )
+test('the saved keys stay as they were', () => {
+  expect(draftKey('lol', 'cloud9-kia', 'lyon')).toBe('report-draft:lol:cloud9-kia:lyon:default')
   expect(draftKey('lol', 'cloud9-kia', 'lyon', 'lcs-split-3-2026')).toBe(
     'report-draft:lol:cloud9-kia:lyon:lcs-split-3-2026',
   )

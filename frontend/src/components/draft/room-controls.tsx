@@ -1,6 +1,7 @@
 import { Bot, RotateCcw, Undo2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import type { Series } from '@/hooks/use-series'
+import { tipOn } from '@/lib/app/tips'
 import { type Sides, SeriesSetup } from './series-setup'
 
 export const RoomControls = ({ s, sides }: { s: Series; sides: Sides }) => (
@@ -10,7 +11,9 @@ export const RoomControls = ({ s, sides }: { s: Series; sides: Sides }) => (
         variant="outline"
         size="touch"
         aria-pressed={!!sides.auto}
-        data-tip={`${sides.name(sides.them)} takes the first name of our list at each of its steps`}
+        {...tipOn(
+          `${sides.name(sides.them)} takes the first name of our list at each of its steps`,
+        )}
         onClick={() => sides.onAuto?.(!sides.auto)}
         className="gap-2 aria-pressed:border-brand aria-pressed:bg-accent-tint"
       >
@@ -23,7 +26,7 @@ export const RoomControls = ({ s, sides }: { s: Series; sides: Sides }) => (
       variant="outline"
       size="touch"
       aria-label="Undo"
-      data-tip="Undo the last step"
+      {...tipOn('Undo the last step')}
       disabled={!s.started}
       onClick={sides.auto ? s.undoOurs : s.undo}
     >
@@ -33,7 +36,7 @@ export const RoomControls = ({ s, sides }: { s: Series; sides: Sides }) => (
       variant="outline"
       size="touch"
       aria-label="Start over"
-      data-tip="Start the series over"
+      {...tipOn('Start the series over')}
       disabled={!s.started}
       onClick={s.reset}
     >

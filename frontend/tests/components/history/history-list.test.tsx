@@ -45,6 +45,9 @@ vi.mock('@/components/filters/select', () => ({
 vi.mock('@/components/history/match-row', () => ({
   MatchRow: ({ go }: MatchRowProps) => go.filter(Boolean).join(' game '),
 }))
+vi.mock('@/components/history/meeting-card', () => ({
+  MeetingCard: ({ go }: MatchRowProps) => `card of ${go.filter(Boolean).join(' game ')}`,
+}))
 
 import { HistoryList } from '@/components/history/history-list'
 
@@ -71,6 +74,11 @@ it('keeps the filters in the address, and opens a match on the game with the cha
   expect(rows()).toEqual(['b game 2', 'c game 2'])
   fireEvent.click(screen.getByRole('button', { name: 'Clear all' }))
   expect(Object.values(url.getState()).some(Boolean)).toBe(false)
+})
+
+it('draws the meetings of two teams as cards', () => {
+  render(<HistoryList team="a" window="cup" opponent="c" title="Past meetings" />)
+  expect(rows()).toEqual(['card of c'])
 })
 
 it('says that two teams have not met instead of blaming a filter', () => {

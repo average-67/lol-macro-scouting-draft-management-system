@@ -17,7 +17,6 @@ vi.mock('@/lib/app/kept', () => ({
   keptHere: (name: string) => (name === 'opponent list' ? state.cameBack : undefined),
 }))
 vi.mock('@/lib/nav/carry', () => ({
-  NOT_IN_DATA: 'none',
   rememberMyTeam: state.remember,
   useMyTeam: () => state.mine,
 }))
@@ -107,6 +106,13 @@ describe('NeedOpponent', () => {
     expect(link.getAttribute('href')).toBe('/teams/$team/report?vs=g2')
     fireEvent.click(link)
     expect(state.remember).toHaveBeenCalledWith('g2')
+  })
+
+  it('shows the list to someone who once said their opponent is not in the data', () => {
+    state.mine = 'none'
+    render(<NeedOpponent />)
+    expect(state.navigate).not.toHaveBeenCalled()
+    expect(screen.getAllByRole('link')).toHaveLength(2)
   })
 
   it('keeps to its own page when another link was clicked just before', () => {

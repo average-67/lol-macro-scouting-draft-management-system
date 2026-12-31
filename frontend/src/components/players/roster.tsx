@@ -3,7 +3,7 @@ import { Block } from '@/components/shared/layout'
 import { Row, Rows } from '@/components/shared/row'
 import { Share } from '@/components/shared/share'
 import { isSmall } from '@/lib/stats/shapes'
-import { gamesLine, tip } from '@/lib/stats/tip'
+import { shareCard } from '@/lib/stats/tip-cards'
 import { shortDate } from '@/lib/text/history-text'
 import { cn } from '@/lib/utils'
 
@@ -33,11 +33,9 @@ export function Roster({ stays }: RosterProps) {
               </>
             }
             value={<Share share={s.games} unit="games" compact percent />}
-            tip={tip(
-              s.name,
-              `${shortDate(s.first)} to ${shortDate(s.last)}`,
-              `Played: ${gamesLine(s.games)}`,
-            )}
+            tip={shareCard(s.name, s.games, {
+              sub: `${shortDate(s.first)} to ${shortDate(s.last)}`,
+            })}
           >
             <span aria-hidden className="relative block h-bar rounded-full bg-track">
               <span

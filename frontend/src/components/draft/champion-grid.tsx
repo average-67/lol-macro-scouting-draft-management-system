@@ -2,6 +2,7 @@ import { Search } from 'lucide-react'
 import { type KeyboardEvent, type ReactNode, useMemo, useRef, useState } from 'react'
 import type { ChampionEntry, Role } from '@/api/generated'
 import { Glyph } from '@/components/shared/glyph'
+import { tipOn } from '@/lib/app/tips'
 import { ROLES, SEATS } from '@/lib/draft/series'
 import { cn } from '@/lib/utils'
 import { ChampionTile } from './champion-tile'
@@ -18,7 +19,7 @@ const Lanes = ({ lane, onLane }: LanesProps) => (
         type="button"
         aria-label={ROLES[role]}
         aria-pressed={lane === role}
-        data-tip={lane === role ? 'Show every role' : ROLES[role]}
+        {...tipOn(lane === role ? 'Show every role' : ROLES[role])}
         onClick={() => onLane(lane === role ? '' : role)}
         className={cn(
           'tap grid size-9 place-items-center rounded-md border-b-2 pointer-coarse:size-10 @lg:size-10 focus-visible:outline-2 focus-visible:outline-ring',

@@ -1,11 +1,18 @@
-import type { ObjectivesOut } from '@/api/generated'
+import type { Compared, ObjectivesOut, Share } from '@/api/generated'
 import { withLeague } from '@/components/shared/league'
 import { Block } from '@/components/shared/layout'
 import { Stat, Stats } from '@/components/shared/stat'
-import { live, percentText, shareText } from '@/lib/stats/shapes'
-import { gamesLine, tip } from '@/lib/stats/tip'
+import { tipOn } from '@/lib/app/tips'
+import { live, percentText } from '@/lib/stats/shapes'
+import { shareCard, shareRow } from '@/lib/stats/tip-cards'
 import { clock } from '@/lib/text/format'
 import { inThousands, unitCount } from '@/lib/text/units'
+
+const bigCard = (title: string, { team, league }: Compared, won: Share) =>
+  shareCard(title, team, { league, rows: live(won) ? [shareRow('Then won', won)] : [] })
+
+const leagueText = (value: number | null, text: (v: number) => string) =>
+  value === null ? undefined : { value: text(value) }
 
 type BigOnesProps = { o: ObjectivesOut }
 
@@ -30,7 +37,7 @@ export function BigOnes({ o }: BigOnesProps) {
               {live(blood.won) && `Then won ${percentText(blood.won)}`}
             </>
           }
-          hint={live(blood.won) ? `Then won: ${gamesLine(blood.won)}` : undefined}
+          tip={bigCard('First kill of the game', blood.took, blood.won)}
         />
         <Stat
           mark="dragon"
@@ -38,7 +45,7 @@ export function BigOnes({ o }: BigOnesProps) {
           share={soul.reached.team}
           league={soul.reached.league}
           note={live(soul.won) && `Then won ${percentText(soul.won)}`}
-          hint={live(soul.won) ? `Then won: ${gamesLine(soul.won)}` : undefined}
+          tip={bigCard('Dragon soul', soul.reached, soul.won)}
         />
         <Stat
           mark="baron"
@@ -49,15 +56,23 @@ export function BigOnes({ o }: BigOnesProps) {
             barons.buildings_per_baron !== null && (
               <span
                 tabIndex={0}
-                data-tip={tip(
-                  'After a Baron',
-                  `${barons.buildings_per_baron} turrets and inhibitors within 3 minutes`,
-                  barons.gold_per_baron !== null &&
-                    `${inThousands(barons.gold_per_baron)} gold while the buff lasted`,
-                  barons.league_gold_per_baron !== null &&
-                    `The league: ${inThousands(barons.league_gold_per_baron)} gold`,
-                  `Mean of ${unitCount(barons.barons, 'Barons')}`,
-                )}
+                {...tipOn({
+                  title: 'After a Baron',
+                  count: unitCount(barons.barons, 'Barons'),
+                  rows: [
+                    {
+                      name: 'Turrets and inhibitors in 3 minutes',
+                      value: barons.buildings_per_baron.toFixed(1),
+                      league: leagueText(barons.league_buildings_per_baron, (v) => v.toFixed(1)),
+                    },
+                    {
+                      name: 'Gold while the buff lasted',
+                      value:
+                        barons.gold_per_baron === null ? '—' : inThousands(barons.gold_per_baron),
+                      league: leagueText(barons.league_gold_per_baron, inThousands),
+                    },
+                  ],
+                })}
                 className="rounded-xs focus-visible:outline-2 focus-visible:outline-ring"
               >
                 {barons.buildings_per_baron.toFixed(1)} buildings each{' '}
@@ -73,11 +88,10 @@ export function BigOnes({ o }: BigOnesProps) {
           share={late.team}
           league={late.league}
           unit="moments"
-          tip={tip(
-            'Together after 20:00',
-            `${shareText(late.team, 'moments')}`,
-            `The league: ${shareText(late.league, 'moments')}`,
-          )}
+          tip={shareCard('Together after 20:00', late.team, {
+            unit: 'moments',
+            league: late.league,
+          })}
         />
       </Stats>
     </Block>

@@ -4,8 +4,9 @@ import { PLATE, RiftMap } from '@/components/map/rift-marks'
 import { Glyph } from '@/components/shared/glyph'
 import { type Landmark, STRUCTURES } from '@/lib/map/rift'
 import { isSmall, percentText } from '@/lib/stats/shapes'
-import { againstLine, gamesLine, tip } from '@/lib/stats/tip'
-import { clock, clockLine } from '@/lib/text/format'
+import { shareCard } from '@/lib/stats/tip-cards'
+import { clockRow } from '@/lib/stats/tip-rows'
+import { tipOn } from '@/lib/app/tips'
 import { cn } from '@/lib/utils'
 import { TURRET } from './objective-data'
 
@@ -13,20 +14,15 @@ const LOW = 0.88
 
 const own = (m: Landmark) => m.kind === 'turret' && !!m.id
 
-const turretTip = (t: Turret, took: boolean) =>
-  took
-    ? tip(
-        `They take: ${TURRET(t.turret)}`,
-        gamesLine(t.took),
-        againstLine(t.took, t.league),
-        t.clock_s !== null && `Usually at ${clock(t.clock_s)}`,
-        clockLine(t.clock_s, t.league_clock_s),
-      )
-    : tip(
-        `They lose: ${TURRET(t.turret)}`,
-        gamesLine(t.lost),
-        t.lost_clock_s !== null && `Usually at ${clock(t.lost_clock_s)}`,
-      )
+function turretCard(t: Turret, took: boolean) {
+  const seconds = took ? t.clock_s : t.lost_clock_s
+  return shareCard(TURRET(t.turret), took ? t.took : t.lost, {
+    sub: took ? 'Games they took it' : 'Games they lost it',
+    league: took ? t.league : undefined,
+    look: took ? 'bg-chart-1' : 'bg-chart-2',
+    rows: seconds === null ? [] : [clockRow('Usually at', seconds, t.league_clock_s)],
+  })
+}
 
 type TurretMapProps = { turrets: Turret[] }
 
@@ -42,9 +38,10 @@ export function TurretMap({ turrets }: TurretMapProps) {
           return (
             <li
               key={`${m.side}${m.id}`}
-              data-tip={turretTip(t, took)}
+              {...tipOn(turretCard(t, took))}
+              tabIndex={0}
               className={cn(
-                'absolute flex items-center',
+                'absolute flex items-center rounded-sm focus-visible:outline-2 focus-visible:outline-ring',
                 m.v > LOW
                   ? '-translate-x-2 -translate-y-1/2'
                   : '-translate-x-1/2 -translate-y-2 flex-col',

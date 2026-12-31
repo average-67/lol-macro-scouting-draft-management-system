@@ -20,7 +20,8 @@ import {
 import { useLinks } from '@/hooks/use-links'
 import { isSmall, live, numberOf, pct, percentText, shareText } from '@/lib/stats/shapes'
 import { cn } from '@/lib/utils'
-import { gamesLine, tip } from '@/lib/stats/tip'
+import { tipOn } from '@/lib/app/tips'
+import { shareCard, shareRow } from '@/lib/stats/tip-cards'
 import { capitalise } from '@/lib/text/format'
 import { knownFor } from './known-for'
 import { PlayerName } from './player-name'
@@ -62,15 +63,7 @@ function Pool({ player, list, elsewhere }: PoolProps) {
       </TableHeader>
       <TableBody>
         {rows.map((c) => (
-          <TableRow
-            key={c.champion}
-            data-tip={tip(
-              `${player} on ${c.champion}`,
-              `Picked: ${gamesLine(c.games)}`,
-              `Won: ${gamesLine(c.won)}`,
-              live(c.open_picked) && `Picked when open: ${gamesLine(c.open_picked)}`,
-            )}
-          >
+          <TableRow key={c.champion}>
             <TableCell>
               <span className="flex items-center gap-2 font-medium">
                 <ChampionIcon name={c.champion} size={32} />
@@ -83,6 +76,7 @@ function Pool({ player, list, elsewhere }: PoolProps) {
                 <TableCell key={label}>
                   {live(share) ? (
                     <span
+                      {...tipOn(shareCard(label, share))}
                       className={cn(
                         'inline-block w-24 text-left',
                         isSmall(share) && 'text-muted-foreground',
@@ -121,7 +115,10 @@ export function PlayerHero({ p, main }: PlayerProps & { main?: PoolChampion }) {
               {
                 label: 'When open',
                 ...numberOf(main.open_picked),
-                tip: `How often ${p.name} took ${main.champion} when neither team had banned or picked it`,
+                tip: {
+                  title: 'Picked when open',
+                  foot: ['Open: neither team had banned or picked it.'],
+                },
               },
             ]
           : []),
@@ -143,10 +140,11 @@ export function PlayerHero({ p, main }: PlayerProps & { main?: PoolChampion }) {
                 <span
                   key={c.champion}
                   className="flex"
-                  data-tip={tip(
-                    c.champion,
-                    `Picked: ${gamesLine(c.games)}`,
-                    `Won: ${gamesLine(c.won)}`,
+                  {...tipOn(
+                    shareCard(c.champion, c.games, {
+                      sub: 'Picked',
+                      rows: [shareRow('Won', c.won)],
+                    }),
                   )}
                 >
                   <GoPicture
@@ -200,7 +198,7 @@ export function AlsoPlays({ c }: { c: PoolChampion }) {
             {withCounts(`Picked ${shareText(c.games)}`)}
             {live(c.open_picked) && (
               <span className="ml-2 whitespace-nowrap">
-                <span data-tip="Picked when open: not banned and not taken by the other team">
+                <span {...tipOn('Picked when open: neither team had banned or picked it')}>
                   <Sword aria-hidden className="mr-1 inline size-3.5 align-[-2px]" />
                   <span className="sr-only">when open </span>
                 </span>

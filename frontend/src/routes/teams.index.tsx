@@ -18,7 +18,7 @@ function Teams() {
   const all = useTeamList().options
   const linkOf = (team: string) => pickTarget(team, backPage(from), { vs })
   return (
-    <div className="mx-auto max-w-[1300px] lg:-mb-8">
+    <div className="mx-auto max-w-[1300px] lg:-mb-8" data-tip-theme="neutral">
       <PageHead
         title="Choose the team to scout"
         sub="Every page then shows how it plays: drafts, objectives, players and its habits, each number with the games behind it."

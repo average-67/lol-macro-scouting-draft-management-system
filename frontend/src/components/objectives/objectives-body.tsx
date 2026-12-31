@@ -11,9 +11,8 @@ import { TimeDots, type TimeRow } from '@/components/shared/time-dots'
 import { useAccuracyRow } from '@/hooks/use-accuracy'
 import { useTeamName } from '@/hooks/use-teams'
 import { isSmall, xOfN } from '@/lib/stats/shapes'
-import { sampleLine } from '@/lib/stats/count'
-import { gamesLine, gapLine, tip } from '@/lib/stats/tip'
-import { clock, clockLine, sampleText } from '@/lib/text/format'
+import { firstCard } from '@/lib/stats/tip-rows'
+import { clock, sampleText } from '@/lib/text/format'
 import {
   dragonsAGame,
   type EarlyMark,
@@ -53,11 +52,12 @@ const earlyRow = (m: EarlyMark): TimeRow => ({
     { key: 'team', seconds: m.seconds },
   ],
   few: isSmall(m.sample),
-  tip: tip(
-    `${m.label} at ${clock(m.seconds)}`,
-    clockLine(m.seconds, m.league),
-    `They took it first: ${gamesLine(m.sample)}`,
-  ),
+  tip: firstCard(m.label, {
+    took: m.sample,
+    league: m.all,
+    clock_s: null,
+    league_clock_s: null,
+  }),
 })
 
 function macroGap(l: MacroLine): GapItem[] {
@@ -74,7 +74,7 @@ function macroGap(l: MacroLine): GapItem[] {
       leagueText: l.league === null ? undefined : l.fmt(l.league),
       games: sampleText(l.games),
       small: isSmall(l.games),
-      tip: tip(`${l.name}: ${own}`, gapLine(l.team, l.league, l.fmt), sampleLine(l.games)),
+      tip: { title: l.name, count: sampleText(l.games), few: isSmall(l.games) },
     },
   ]
 }
@@ -124,7 +124,6 @@ export function Body({ o }: { o: ObjectivesOut }) {
               label="Median time of each first objective"
               format={clock}
               few="games"
-              joined
               marks={[
                 { key: 'team', name: team, look: 'bg-bar' },
                 { key: 'league', name: 'League', look: 'bg-muted-foreground' },
@@ -142,12 +141,13 @@ export function Body({ o }: { o: ObjectivesOut }) {
           sub="Out of the games where one fell. The line is the league for their mix of sides."
         >
           <Stats label="Other first objectives">
-            {rest.map(({ name, mark, side }) => (
+            {rest.map(({ name, mark, side, clock_s, league_clock_s }) => (
               <Stat
                 key={name}
                 label={`First ${name}`}
                 share={side.took}
                 league={side.league ? 100 * side.league.share : undefined}
+                tip={firstCard(`First ${name}`, { ...side, clock_s, league_clock_s })}
                 mark={mark}
               />
             ))}

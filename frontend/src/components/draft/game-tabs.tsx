@@ -1,7 +1,26 @@
+import { ChampionIcon } from '@/components/shared/champion-icon'
 import type { Series } from '@/hooks/use-series'
+import { tipOn } from '@/lib/app/tips'
 import { poolColumns } from '@/lib/draft/series'
-import { tip } from '@/lib/stats/tip'
+import type { TipCard } from '@/lib/stats/tip'
 import { cn } from '@/lib/utils'
+
+const tabTip = (c: ReturnType<typeof poolColumns>[number], total: number): TipCard => ({
+  title: `Game ${c.n}`,
+  sub: c.ready ? undefined : `Opens after game ${c.n - 1}`,
+  count: c.ready ? `${c.open}/${total} champions open` : undefined,
+  strips: c.going.length
+    ? [
+        {
+          name: `Locked ${c.going.length}`,
+          icons: c.going.map((name) => ({
+            name,
+            icon: <ChampionIcon name={name} size={24} bare />,
+          })),
+        },
+      ]
+    : undefined,
+})
 
 type GameTabsProps = { s: Series; total: number; name: (slug: string) => string }
 
@@ -16,11 +35,7 @@ export function GameTabs({ s, total, name }: GameTabsProps) {
           aria-selected={s.shown === c.n - 1}
           disabled={!c.reached}
           onClick={() => s.view(c.n - 1)}
-          data-tip={tip(
-            `Game ${c.n}`,
-            c.ready ? `${c.open}/${total} champions open` : `Opens after game ${c.n - 1}`,
-            c.going.length > 0 && `Locked: ${c.going.join(', ')}`,
-          )}
+          {...tipOn(tabTip(c, total))}
           className={cn(
             'min-h-11 rounded-md border px-3 text-left leading-4 text-label',
             s.shown === c.n - 1 ? 'border-brand bg-accent-tint' : 'border-border',

@@ -11,6 +11,7 @@ import { splashOf } from '@/lib/game/head-art'
 import { teamTarget } from '@/lib/nav/nav'
 import { ok } from '@/lib/query/api'
 import { isSmall, xOfN } from '@/lib/stats/shapes'
+import { sampleOf } from '@/lib/stats/tip-cards'
 import {
   fieldOf,
   flagGap,
@@ -42,6 +43,7 @@ const teamCall = (f: Flag, icons: string[], page: CallPage): Call => {
     value: flagValue(f),
     few: f.value === null && isSmall(f),
     league: league && `league ${league.text}`,
+    leagueCount: sampleOf(f.league, 'games'),
     versus: league?.versus,
     sample: xOfN(f),
     test: <Holds kind={f.kind} />,
@@ -72,6 +74,7 @@ const playerCall = (
     ),
     value: flagValue(flag),
     league: role && `league ${role.text}`,
+    leagueCount: sampleOf(flag.league, 'games'),
     versus: role?.versus,
     place: trait && rankPos(trait),
     sample: xOfN(flag),

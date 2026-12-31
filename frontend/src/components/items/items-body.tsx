@@ -3,7 +3,7 @@ import { useLineup } from '@/hooks/use-lineup'
 import { Holds } from '@/components/shared/holds'
 import { ItemRow, PickItem } from '@/components/shared/item-icon'
 import { Hint } from '@/components/shared/hint'
-import { gamesLine, tip } from '@/lib/stats/tip'
+import { shareCard } from '@/lib/stats/tip-cards'
 import { capitalise, clock, nth } from '@/lib/text/format'
 import { Status } from '@/components/page-head/page-head'
 import { BarList } from '@/components/shared/bars'
@@ -84,11 +84,7 @@ function PlayerBuild({ p, unbuilt }: PlayerBuildProps) {
                 </span>
               ),
               share: t.rate,
-              tip: tip(
-                t.items.map((i) => i.item).join(', then '),
-                gamesLine(t.rate),
-                `${p.name}'s first two items`,
-              ),
+              tip: shareCard(t.items.map((i) => i.item).join(' and '), t.rate),
             }))}
           />
         </section>
@@ -105,11 +101,10 @@ function PlayerBuild({ p, unbuilt }: PlayerBuildProps) {
                     icon: <PickItem item={x.item} icon={x.icon} size={40} unbuilt={unbuilt} />,
                     name: clock(x.clock_s),
                     share: x.rate,
-                    tip: tip(
-                      x.item,
-                      gamesLine(x.rate),
-                      `${p.name}'s ${nth(place)} finished item, usually at ${clock(x.clock_s)}`,
-                    ),
+                    tip: shareCard(x.item, x.rate, {
+                      sub: `${capitalise(nth(place))} finished item`,
+                      rows: [{ name: 'Usually at', value: clock(x.clock_s) }],
+                    }),
                   }))}
                 />
               </section>

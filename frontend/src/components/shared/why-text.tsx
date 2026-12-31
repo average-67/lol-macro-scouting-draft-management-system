@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react'
 import type { Option, Why, WhyCode } from '@/api/generated'
-import { gamesLine, tip } from '@/lib/stats/tip'
+import { isSmall, percentText, type Share, xOfN } from '@/lib/stats/shapes'
+import type { TipCard, TipRow } from '@/lib/stats/tip'
+import { shareRow } from '@/lib/stats/tip-cards'
 import { LeagueNumber } from './league'
 import { ChampionName, PlayerName } from './names'
 import { Share as ShareText } from './share'
@@ -75,5 +77,31 @@ export const WhyText = ({ w, teams, end }: WhyTextProps) => (
   </>
 )
 
-export const whyTip = (o: Pick<Option, 'champion' | 'why'>) =>
-  tip(o.champion, ...o.why.map((w) => `${reason(w)}${w.rate ? ` ${gamesLine(w.rate)}` : ''}`))
+function whyName(w: Why) {
+  const by = BY_LEAGUE[w.code]
+  if (!by) return String(reason(w, w.subject ?? undefined, ''))
+  if (w.code === 'league_picks_role') return `${by} in this role`
+  return `${by} in ${w.phase ? `phase ${w.phase}` : 'any phase'}`
+}
+
+const numbersOf = (rate: Share) => ({ value: percentText(rate), count: xOfN(rate) })
+
+function whyRow(w: Why): TipRow {
+  if (!w.rate) return { name: whyName(w) }
+  if (!isLeague(w)) return shareRow(whyName(w), w.rate)
+  return { name: whyName(w), league: numbersOf(w.rate) }
+}
+
+type Reasons = Pick<Option, 'champion' | 'why'>
+
+export function whyTip({ champion, why: [first, ...rest] }: Reasons): TipCard {
+  const card = { title: champion, sub: first && whyName(first), rows: rest.map(whyRow) }
+  if (!first?.rate) return card
+  const own = numbersOf(first.rate)
+  return isLeague(first) ? { ...card, league: own } : { ...card, ...own, few: isSmall(first.rate) }
+}
+
+export const moreWhy = ({ champion, why }: Reasons, printed: Why[]): TipCard => ({
+  ...whyTip({ champion, why: why.filter((w) => !printed.includes(w)) }),
+  parts: printed.map(whyRow),
+})

@@ -4,7 +4,8 @@ import { Glyph } from '@/components/shared/glyph'
 import { Legend } from '@/components/shared/legend'
 import { TONE } from '@/lib/game/tones'
 import type { GlyphName } from '@/lib/game/glyphs'
-import { tip } from '@/lib/stats/tip'
+import { tipOn } from '@/lib/app/tips'
+import { tipText } from '@/lib/stats/tip'
 import { clock } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
 import {
@@ -103,18 +104,19 @@ function Gold({ one, names }: GoldLineProps) {
         <span className="absolute inset-x-0 h-px bg-chart-5" style={{ top: `${zero}%` }} />
         {one.gold.map(({ minute, gold_lead }) => {
           const whose = gold_lead < 0 ? names.opponent : names.team
-          const said = tip(
-            `${minute}:00`,
-            gold_lead === 0 ? 'Even gold' : `${whose} ${goldText(Math.abs(gold_lead))} gold`,
-          )
+          const said = {
+            title: `${minute}:00`,
+            sub: gold_lead === 0 ? 'Even gold' : `Gold lead of ${whose}`,
+            value: gold_lead === 0 ? undefined : goldText(Math.abs(gold_lead)),
+          }
           const ticked = minute % TICK === 0
           return (
             <span
               key={minute}
-              data-tip={said}
+              {...tipOn(said)}
               role={ticked ? 'img' : undefined}
               tabIndex={ticked ? 0 : undefined}
-              aria-label={ticked ? said.replace('\n', ': ') : undefined}
+              aria-label={ticked ? tipText(said).replaceAll('\n', ', ') : undefined}
               className="group absolute inset-y-0 -translate-x-1/2 rounded-xs focus-visible:outline-2 focus-visible:outline-ring"
               style={{ left: `${x(minute)}%`, width: `${x(1)}%` }}
             >
@@ -135,14 +137,14 @@ type TakenProps = { group: TakeGroup; edge: number; one: OneGameOut; names: Name
 function Taken({ group: { who, from, to, takes }, edge, one, names }: TakenProps) {
   const last = takes.at(-1)!
   const mark = TAKE_MARK[last.kind]
-  const said = tip(names[who], ...timedNames(takes))
+  const said = { title: names[who], rows: timedNames(takes).map((name) => ({ name })) }
   const short = last.dragon ? takeName(last).replace(' dragon', '') : last.lane
   return (
     <span
       role="img"
       tabIndex={0}
-      data-tip={said}
-      aria-label={said.replaceAll('\n', ', ')}
+      {...tipOn(said)}
+      aria-label={tipText(said).replaceAll('\n', ', ')}
       data-tone={last.dragon ? DRAGON_TONE[last.dragon] : TONE[mark]}
       className={cn(
         'absolute flex h-5 -translate-x-1/2 items-center gap-1 rounded-xs border px-0.5 text-caption focus-visible:outline-2 focus-visible:outline-ring',

@@ -1,5 +1,6 @@
 import { type HistorySeries, useHistory } from '@/api/generated'
 import { FailedNote } from '@/components/errors/failed-note'
+import { ChampionIcon } from '@/components/shared/champion-icon'
 import { DateText } from '@/components/shared/date-text'
 import { GoLink, GoSign } from '@/components/shared/go'
 import { Glyph } from '@/components/shared/glyph'
@@ -11,9 +12,10 @@ import { usePageSearch, useRouteTeam, useTeamList } from '@/hooks/use-teams'
 import type { GlyphName } from '@/lib/game/glyphs'
 import { TONE } from '@/lib/game/tones'
 import { ok } from '@/lib/query/api'
-import { tip } from '@/lib/stats/tip'
+import { tipOn } from '@/lib/app/tips'
 import { capitalise } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
+import { earlyRows } from './early-rows'
 import { FIRST } from './objective-data'
 
 const GAMES = 5
@@ -61,10 +63,20 @@ function Game({ g }: GameProps) {
   const { name, options } = useTeamList()
   return (
     <li
-      data-tip={tip(
-        `Game ${g.game_number} against ${name(g.opponent)}, ${g.won ? 'won' : 'lost'}`,
-        ...g.early.map((e) => `First ${FIRST[e.first]}: ${e.happened ? 'theirs' : 'not theirs'}`),
-      )}
+      {...tipOn({
+        title: name(g.opponent),
+        sub: `Game ${g.game_number}, ${g.won ? 'won' : 'lost'}`,
+        rows: earlyRows(g.early),
+        strips: [
+          {
+            name: 'Their picks',
+            icons: g.picks.map((c) => ({
+              name: c,
+              icon: <ChampionIcon name={c} bare />,
+            })),
+          },
+        ],
+      })}
       className="row-live relative grid grid-rows-[auto_auto_1fr_auto] justify-items-center gap-3 rounded-md bg-raised px-1 py-3"
     >
       <TeamBadge
