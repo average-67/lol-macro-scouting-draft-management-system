@@ -17,9 +17,9 @@ export function fearlessSentence(rows: BucketRow[]) {
       .sort((a, b) => rankOf(b.team[g]) - rankOf(a.team[g]))[0]
     if (!top) return []
     const { count, total } = top.team[g]
-    return [`${top.champion} in game ${g + 1} (${count}/${total} games where it was open)`]
+    return [`${top.champion} in game ${g + 1}, ${count}/${total} games where it was open`]
   })
-  return said.length ? `Their most picked or banned champion: ${said.join(', ')}.` : ''
+  return said.length ? `Their most picked or banned champion: ${said.join('. ')}.` : ''
 }
 
 const GAMES = [1, 2, 3, 4, 5]
