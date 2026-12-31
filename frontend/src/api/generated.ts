@@ -1689,6 +1689,8 @@ export const HistoryHow = {
  * One series of the team in the window, its games in play order.
  */
 export interface HistorySeries {
+  /** Games at most in the series; null when not known. */
+  best_of: number | null;
   /** Date of the series' first game in the window, YYYY-MM-DD. */
   date: string;
   /** The event the series belongs to. */
@@ -1703,6 +1705,8 @@ export interface HistorySeries {
   replay: boolean;
   /** count = games the team won; total = its games of this series in the window (whatever a cut from `games`). */
   score: Share;
+  /** The part of the event, like Playoffs; null when not known. */
+  stage: string | null;
   /** True when the team won more games than it lost. */
   won: boolean;
 }

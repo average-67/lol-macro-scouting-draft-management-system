@@ -69,6 +69,10 @@ class HistorySeries(Out):
     )
     date: str = Field(description="Date of the series' first game in the window, YYYY-MM-DD.")
     event: str = Field(description="The event the series belongs to.")
+    stage: str | None = Field(
+        description="The part of the event, like Playoffs; null when not known."
+    )
+    best_of: int | None = Field(description="Games at most in the series; null when not known.")
     opponent: str = Field(description="The opponent's team slug.")
     score: Share = Field(
         description="count = games the team won; total = its games of this series in the window "

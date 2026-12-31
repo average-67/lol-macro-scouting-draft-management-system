@@ -2571,6 +2571,18 @@
       "HistorySeries": {
         "description": "One series of the team in the window, its games in play order.",
         "properties": {
+          "best_of": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Games at most in the series; null when not known.",
+            "title": "Best Of"
+          },
           "date": {
             "description": "Date of the series' first game in the window, YYYY-MM-DD.",
             "title": "Date",
@@ -2608,6 +2620,18 @@
             "$ref": "#/components/schemas/Share",
             "description": "count = games the team won; total = its games of this series in the window (whatever a cut from `games`)."
           },
+          "stage": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The part of the event, like Playoffs; null when not known.",
+            "title": "Stage"
+          },
           "won": {
             "description": "True when the team won more games than it lost.",
             "title": "Won",
@@ -2618,6 +2642,8 @@
           "key",
           "date",
           "event",
+          "stage",
+          "best_of",
           "opponent",
           "score",
           "won",

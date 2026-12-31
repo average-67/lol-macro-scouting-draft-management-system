@@ -149,6 +149,8 @@ class World:
                 "winner": sides[winner].team,
                 "first_pick_team": sides[first_pick].team,
                 "minutes": minutes,
+                "stage": "Playoffs",
+                "best_of": 3,
                 "detail": detail,
             }
         )

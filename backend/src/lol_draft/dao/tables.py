@@ -21,6 +21,8 @@ games = Table(
     Column("winner", String),
     Column("first_pick_team", String),
     Column("minutes", Double),
+    Column("stage", String),
+    Column("best_of", Integer),
     Column("detail", Boolean),
 )
 

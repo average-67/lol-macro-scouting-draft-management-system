@@ -27,6 +27,8 @@ select
   end winner,
   f.slug first_pick_team,
   g.duration_seconds / 60.0::double precision minutes,
+  initcap(replace(m.stage, '_', ' ')) stage,
+  m.best_of::int,
   g.has_timeline detail
 from
   games g

@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING
 from lol_draft.core.draft import ROLES
 from lol_draft.core.evidence import Share
 from lol_draft.core.windows import ALL
-from lol_draft.dao.reads.games import tracked_teams
+from lol_draft.dao.reads.games import games_by_id, tracked_teams
 from lol_draft.dao.reads.objectives import jungle_first_clears
 from lol_draft.dao.reads.seats import detail_team_rows
 from lol_draft.dao.store import kept
@@ -104,6 +104,7 @@ def build(
     keys = series_keys(store)
     rows = team_games(store, window)
     theirs = {(r.game, r.team): r for r in rows}
+    known = games_by_id(store)
     by_series: dict[int, list[TeamGame]] = defaultdict(list)
     for r in rows:
         if r.team == team:
@@ -115,11 +116,14 @@ def build(
         if series not in keys:
             continue
         won = sum(r.won for r in played)
+        game = known[played[0].game]
         matches.append(
             HistorySeries(
                 key=keys[series],
                 date=played[0].day,
                 event=played[0].event,
+                stage=game["stage"],
+                best_of=game["best_of"],
                 opponent=played[0].opponent,
                 score=Share(count=won, total=len(played)),
                 won=2 * won > len(played),

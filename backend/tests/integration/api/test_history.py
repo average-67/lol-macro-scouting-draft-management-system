@@ -35,6 +35,7 @@ def test_the_history_lists_series_newest_first_with_both_drafts(client: TestClie
     )
     first = body["matches"][0]
     assert first["key"] == "2026-03-12-alpha-esports-beta"
+    assert (first["stage"], first["best_of"]) == ("Playoffs", 3)
     assert (first["opponent"], first["event"], first["date"]) == (
         B,
         "LEC - Spring 2026",
