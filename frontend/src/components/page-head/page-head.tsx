@@ -102,8 +102,8 @@ export function PageHead({ answer, detail, children, filters, title, sub, scrim 
             )}
           </div>
         </Card>
-        <LyingSnow size="big" corner="left" />
-        <LyingSnow size="small" corner="right" />
+        <LyingSnow place="head-left" size="big" corner="left" />
+        <LyingSnow place="head-right" size="big" corner="right" />
       </div>
       {filters && <PageFilters keys={filters} answer={answer} actions={children} />}
       {children && !filters && (
