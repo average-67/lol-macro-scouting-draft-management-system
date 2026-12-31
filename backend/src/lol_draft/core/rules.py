@@ -2,6 +2,13 @@ from lol_draft.core.numbers.evidence import Evidence
 from lol_draft.schemas.enums import AccuracyKind, CheckKey, TraitKey
 
 SERVED = {
+    CheckKey.ban_in_list: Evidence.repeats,
+    CheckKey.ban_names_gone: Evidence.repeats,
+    CheckKey.pick_in_list: Evidence.repeats,
+    CheckKey.pick_first: Evidence.repeats,
+    CheckKey.next_game_in_list: Evidence.repeats,
+    CheckKey.instead_in_list: Evidence.repeats,
+    CheckKey.team_bans: Evidence.history,
     CheckKey.macro_cs15: Evidence.repeats,
     CheckKey.macro_gd15: Evidence.repeats,
     CheckKey.macro_dragon_share: Evidence.repeats,
@@ -32,7 +39,6 @@ SERVED = {
     CheckKey.ban_flags: Evidence.repeats,
     CheckKey.pick_reply: Evidence.repeats,
     CheckKey.ban_shield: Evidence.repeats,
-    CheckKey.champion_habits: Evidence.history,
     CheckKey.player_pools: Evidence.repeats,
     CheckKey.head_to_head: Evidence.history,
     CheckKey.first_item_clock: Evidence.history,
@@ -57,6 +63,8 @@ ACCURACY_OF = {
 }
 
 RECORDS = {
+    CheckKey.proven_bans,
+    CheckKey.team_bans,
     CheckKey.macro_outer_plates,
     CheckKey.win_draft,
     CheckKey.head_to_head,
@@ -71,12 +79,6 @@ RECORDS = {
 }
 
 CHECKS = {CheckKey.match_history}
-
-DRAFT_LISTS = {
-    CheckKey.draft_lists: Evidence.repeats,
-    CheckKey.next_game: Evidence.repeats,
-    CheckKey.instead: Evidence.repeats,
-}
 
 TEAM_LIST = Evidence.repeats
 

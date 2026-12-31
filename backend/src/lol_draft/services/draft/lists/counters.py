@@ -13,7 +13,6 @@ if TYPE_CHECKING:
 
 type Row = dict[str, Any]
 
-HOME = "home"
 BUCKETS = ("b0", "b1", "b2", "b3")
 
 
@@ -96,9 +95,6 @@ class _Loaded:
         self.versus.setdefault(pair, (r["games"], Counter()))[1][r["phase"], r["champion"]] = r["k"]
 
     def add_draft_tally(self, r: Row) -> None:
-        if r["kind"] == HOME:
-            self.faded.home[r["key"]] = r["champion"]
-            return
         at = (r["kind"], r["key"], r["slot"])
         tally = self.faded.held.setdefault(at, Tally((LONG, LONG)))
         if r["champion"]:

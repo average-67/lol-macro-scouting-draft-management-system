@@ -9,6 +9,7 @@ from lol_draft.services.game.economy import trend_of
 
 if TYPE_CHECKING:
     from lol_draft.schemas.champions.draft_habits import HabitsOut
+    from lol_draft.schemas.checks.accuracy import AccuracyRow
     from lol_draft.schemas.game.economy import EconomyOut
     from lol_draft.schemas.game.objectives import ObjectivesOut
     from lol_draft.schemas.players import PlayersOut
@@ -97,5 +98,9 @@ def build(
     players: PlayersOut,
     losses: list[bool],
 ) -> FlagsOut:
-    measures = measure_lines(habits, economy, objectives, players, losses)
-    return FlagsOut(flags=[f for f in measures if f.kind in HELD])
+    return FlagsOut(flags=measure_lines(habits, economy, objectives, players, losses))
+
+
+def only_tested(found: FlagsOut, rows: list[AccuracyRow]) -> FlagsOut:
+    held = {r.kind for r in rows if r.better} if rows else HELD
+    return FlagsOut(flags=[f for f in found.flags if f.kind in held])

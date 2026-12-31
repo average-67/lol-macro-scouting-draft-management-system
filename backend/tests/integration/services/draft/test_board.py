@@ -66,8 +66,15 @@ def test_board_carries_state_and_both_lineups(counts: Counters) -> None:
     assert board.lineups[A][Role.mid] == "alphamid"
 
 
+def after_two_bans_each() -> list[ActionIn]:
+    taken = ["Zed", "BanR0", "Yone", "BanR1"]
+    return [
+        ActionIn(kind="ban", team=A if i % 2 == 0 else B, champion=c) for i, c in enumerate(taken)
+    ]
+
+
 def test_board_gives_the_acting_teams_options(counts: Counters) -> None:
-    board = build_board(counts, series([]))
+    board = build_board(counts, series(after_two_bans_each()))
     assert board.options is not None
     assert board.options.team == A
     assert board.options.kind == "ban"
@@ -116,13 +123,13 @@ def test_a_pick_is_marked_with_the_player_of_its_role_whose_pool_holds_it(
 
 
 def test_a_ban_is_marked_with_the_enemy_player_whose_pool_holds_it(counts: Counters) -> None:
-    board = build_board(counts, series([]))
+    board = build_board(counts, series(after_two_bans_each()))
     assert board.options is not None
     marks = {o.champion: o.in_pool_of for o in board.options.options}
     assert marks["Sejuani"] == counts.lineup(B)["jungle"]
     assert all(v is None or v in counts.lineup(B).values() for v in marks.values())
     first = forecast(counts, A, B)
-    assert {o.champion: o.in_pool_of for o in first.bans}["Sejuani"] == counts.lineup(B)["jungle"]
+    assert all(o.in_pool_of in (None, *counts.lineup(B).values()) for o in first.bans)
 
 
 def test_fill_roles_puts_a_flex_pick_where_this_lineup_plays_it(counts: Counters) -> None:

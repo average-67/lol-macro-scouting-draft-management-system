@@ -5,8 +5,8 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
 from lol_draft.dao.store import Store, connect
+from lol_draft.evaluate.draft.aimed import Aimed
 from lol_draft.evaluate.draft.ban_impact import BanImpact
-from lol_draft.evaluate.draft.first_bans import FirstBans
 from lol_draft.evaluate.draft.protect import Protect
 from lol_draft.evaluate.draft.steps import DraftLists
 from lol_draft.evaluate.forecast.meetings import LastGames, Meetings
@@ -15,8 +15,8 @@ from lol_draft.evaluate.forecast.win_draft import WinDraft
 from lol_draft.evaluate.forecast.win_estimate import WinEstimate
 from lol_draft.evaluate.habits.flags import Flags
 from lol_draft.evaluate.habits.fresh import Fresh
+from lol_draft.evaluate.habits.proven import Proven
 from lol_draft.evaluate.habits.records import Records
-from lol_draft.evaluate.habits.repeat import RepeatRow, Repeats, served_tests
 from lol_draft.evaluate.habits.shrink import Shrink
 from lol_draft.evaluate.habits.walk import TeamNumbers
 from lol_draft.evaluate.map.lanes import Lanes
@@ -24,14 +24,13 @@ from lol_draft.evaluate.map.maps import Maps
 from lol_draft.evaluate.map.sides import AfterLossFirstPick, SideByGame
 from lol_draft.evaluate.players.pools import PlayerPools
 from lol_draft.evaluate.players.traits import Players
-from lol_draft.schemas.enums import CheckKey
 
 if TYPE_CHECKING:
     from lol_draft.evaluate.base.study import Study
     from lol_draft.evaluate.draft.score import Report
     from lol_draft.schemas.checks.evaluation import Evaluation, TestNote
 
-DRAFT, REPEATS = DraftLists(), Repeats()
+DRAFT = DraftLists()
 TESTS: tuple[Study[list[TestNote]], ...] = (
     WinEstimate(),
     WinDraft(),
@@ -47,13 +46,14 @@ TESTS: tuple[Study[list[TestNote]], ...] = (
     Protect(),
     Flags(),
     Players(),
-    FirstBans(),
+    Aimed(),
+    Proven(),
     PlayerPools(),
     Meetings(),
     LastGames(),
     Records(),
 )
-STUDIES: dict[str, Study[Any]] = {s.name: s for s in (DRAFT, REPEATS, *TESTS)}
+STUDIES: dict[str, Study[Any]] = {s.name: s for s in (DRAFT, *TESTS)}
 log = logging.getLogger("lol_draft")
 
 
@@ -61,7 +61,6 @@ log = logging.getLogger("lol_draft")
 class Suite:
     evaluation: Evaluation
     report: Report
-    repeats: list[RepeatRow]
 
 
 def _one(url: str, name: str) -> object:
@@ -82,10 +81,8 @@ def run(url: str, workers: int = 1) -> Suite:
             found[running[done]] = done.result()
             log.info("evaluate %s done after %.0f s", running[done], time.monotonic() - started)
     evaluation, report = found[DRAFT.name]
-    repeats = found[REPEATS.name]
     tests = [
-        *(t for t in evaluation.tests if t.key != CheckKey.lane_flag),
-        *served_tests(repeats),
+        *evaluation.tests,
         *(note for study in TESTS for note in found[study.name]),
     ]
-    return Suite(evaluation.model_copy(update={"tests": tests}), report, repeats)
+    return Suite(evaluation.model_copy(update={"tests": tests}), report)

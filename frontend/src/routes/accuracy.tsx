@@ -5,6 +5,7 @@ import { PageHead, Status } from '@/components/page-head/page-head'
 import { shown, tabOfKind, TABS, usedAs } from '@/components/accuracy/accuracy-data'
 import { GamesTested, HowWeCheck, Scoreboard } from '@/components/accuracy/accuracy-method'
 import { CheckCard, HistoryCard, TabGroup } from '@/components/accuracy/accuracy-sections'
+import { Block } from '@/components/shared/layout/block'
 import { WhereWeMiss } from '@/components/accuracy/where-we-miss'
 import { useAccuracyTable } from '@/hooks/data/use-accuracy'
 
@@ -29,6 +30,18 @@ function Body({ r }: { r: AccuracyOut }) {
   useEffect(() => {
     document.getElementById(location.hash.slice(1))?.scrollIntoView()
   }, [])
+  if (r.rows.length === 0)
+    return (
+      <div className="mt-(--g)">
+        <Block
+          mark="level"
+          title="No tests for this database yet"
+          lead="Run the evaluation on it, then reload this page."
+        >
+          <code>uv run lol-draft evaluate</code>
+        </Block>
+      </div>
+    )
   return (
     <div className="mt-(--g) grid gap-(--g) [&_section]:[content-visibility:visible]">
       <HowWeCheck />

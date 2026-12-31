@@ -92,13 +92,11 @@ export const AccuracyKind = {
   side_by_game: 'side_by_game',
   last_games: 'last_games',
   team_bans: 'team_bans',
-  opponent_bans: 'opponent_bans',
   match_history: 'match_history',
   lane_flag: 'lane_flag',
   ban_impact: 'ban_impact',
   proven_bans: 'proven_bans',
   player_pools: 'player_pools',
-  champion_habits: 'champion_habits',
   head_to_head: 'head_to_head',
   first_item_clock: 'first_item_clock',
   first_item_by_12: 'first_item_by_12',
@@ -3053,7 +3051,7 @@ export const getAccuracyUrl = () => {
 /**
  * Decision: how far to trust each call, and which numbers are only a record.
  *
- * One row per call the app makes (`kind`): how often it came true on games its rule never saw (`ours`, count of total), how often a plain guess did on the same tries (`guess`), `better` and `result` (`holds_up`: the call is a flag, `record_only`: shown as what happened, `too_few_games`) and `use` (call, history or check). A flag in /api/teams/{team}/flags has the `kind` of its row. The method is in docs/evaluation.md.
+ * One row per call the app makes (`kind`): how often it came true on games its rule never saw (`ours`, count of total), how often a plain guess did on the same tries (`guess`), `better` and `result` (`holds_up`: the call is a flag, `record_only`: shown as what happened, `too_few_games`) and `use` (call, history or check). Rows are empty until an evaluation is stored for this database. A flag in /api/teams/{team}/flags has the `kind` of its row. The method is in docs/evaluation.md.
  * @summary Show how often each call the app makes came true
  */
 export const accuracy = async ( options?: RequestInit): Promise<accuracyResponse> => {
@@ -3110,7 +3108,7 @@ export type AccuracyQueryError = ErrorOut
 /**
  * Decision: how far to trust each call, and which numbers are only a record.
  *
- * One row per call the app makes (`kind`): how often it came true on games its rule never saw (`ours`, count of total), how often a plain guess did on the same tries (`guess`), `better` and `result` (`holds_up`: the call is a flag, `record_only`: shown as what happened, `too_few_games`) and `use` (call, history or check). A flag in /api/teams/{team}/flags has the `kind` of its row. The method is in docs/evaluation.md.
+ * One row per call the app makes (`kind`): how often it came true on games its rule never saw (`ours`, count of total), how often a plain guess did on the same tries (`guess`), `better` and `result` (`holds_up`: the call is a flag, `record_only`: shown as what happened, `too_few_games`) and `use` (call, history or check). Rows are empty until an evaluation is stored for this database. A flag in /api/teams/{team}/flags has the `kind` of its row. The method is in docs/evaluation.md.
  * @summary Show how often each call the app makes came true
  */
 export function useAccuracy<TData = Awaited<ReturnType<typeof accuracy>>, TError = ErrorOut>(
@@ -3126,7 +3124,7 @@ export function useAccuracy<TData = Awaited<ReturnType<typeof accuracy>>, TError
 /**
  * Decision: how far to trust each call, and which numbers are only a record.
  *
- * One row per call the app makes (`kind`): how often it came true on games its rule never saw (`ours`, count of total), how often a plain guess did on the same tries (`guess`), `better` and `result` (`holds_up`: the call is a flag, `record_only`: shown as what happened, `too_few_games`) and `use` (call, history or check). A flag in /api/teams/{team}/flags has the `kind` of its row. The method is in docs/evaluation.md.
+ * One row per call the app makes (`kind`): how often it came true on games its rule never saw (`ours`, count of total), how often a plain guess did on the same tries (`guess`), `better` and `result` (`holds_up`: the call is a flag, `record_only`: shown as what happened, `too_few_games`) and `use` (call, history or check). Rows are empty until an evaluation is stored for this database. A flag in /api/teams/{team}/flags has the `kind` of its row. The method is in docs/evaluation.md.
  * @summary Show how often each call the app makes came true
  */
 export function useAccuracy<TData = Awaited<ReturnType<typeof accuracy>>, TError = ErrorOut>(
@@ -3142,7 +3140,7 @@ export function useAccuracy<TData = Awaited<ReturnType<typeof accuracy>>, TError
 /**
  * Decision: how far to trust each call, and which numbers are only a record.
  *
- * One row per call the app makes (`kind`): how often it came true on games its rule never saw (`ours`, count of total), how often a plain guess did on the same tries (`guess`), `better` and `result` (`holds_up`: the call is a flag, `record_only`: shown as what happened, `too_few_games`) and `use` (call, history or check). A flag in /api/teams/{team}/flags has the `kind` of its row. The method is in docs/evaluation.md.
+ * One row per call the app makes (`kind`): how often it came true on games its rule never saw (`ours`, count of total), how often a plain guess did on the same tries (`guess`), `better` and `result` (`holds_up`: the call is a flag, `record_only`: shown as what happened, `too_few_games`) and `use` (call, history or check). Rows are empty until an evaluation is stored for this database. A flag in /api/teams/{team}/flags has the `kind` of its row. The method is in docs/evaluation.md.
  * @summary Show how often each call the app makes came true
  */
 export function useAccuracy<TData = Awaited<ReturnType<typeof accuracy>>, TError = ErrorOut>(
@@ -3152,7 +3150,7 @@ export function useAccuracy<TData = Awaited<ReturnType<typeof accuracy>>, TError
 /**
  * Decision: how far to trust each call, and which numbers are only a record.
  *
- * One row per call the app makes (`kind`): how often it came true on games its rule never saw (`ours`, count of total), how often a plain guess did on the same tries (`guess`), `better` and `result` (`holds_up`: the call is a flag, `record_only`: shown as what happened, `too_few_games`) and `use` (call, history or check). A flag in /api/teams/{team}/flags has the `kind` of its row. The method is in docs/evaluation.md.
+ * One row per call the app makes (`kind`): how often it came true on games its rule never saw (`ours`, count of total), how often a plain guess did on the same tries (`guess`), `better` and `result` (`holds_up`: the call is a flag, `record_only`: shown as what happened, `too_few_games`) and `use` (call, history or check). Rows are empty until an evaluation is stored for this database. A flag in /api/teams/{team}/flags has the `kind` of its row. The method is in docs/evaluation.md.
  * @summary Show how often each call the app makes came true
  */
 export function useAccuracy<TData = Awaited<ReturnType<typeof accuracy>>, TError = ErrorOut>(

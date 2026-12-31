@@ -1,5 +1,4 @@
 from collections import defaultdict
-from datetime import UTC, datetime
 from itertools import groupby
 from typing import TYPE_CHECKING
 
@@ -7,7 +6,6 @@ from lol_draft.core.draft.pools import ORDER
 from lol_draft.core.numbers.tally import Tallies, Tally
 from lol_draft.dao.reads.drafts import seen
 from lol_draft.evaluate.base.study import Study
-from lol_draft.evaluate.draft.lane_flag import LaneCuts, lane_gold
 from lol_draft.evaluate.draft.lists import score_game
 from lol_draft.evaluate.draft.played import Past, Played
 from lol_draft.evaluate.draft.score import Report, Score
@@ -18,13 +16,13 @@ from lol_draft.services.draft.lists.counts import Counts, games_in_order
 from lol_draft.services.draft.lists.scoring import Drafter
 
 if TYPE_CHECKING:
-    from lol_draft.dao.store import Store
+    from datetime import datetime
 
-CHOSEN_FROM = datetime(2025, 7, 1, tzinfo=UTC)
+    from lol_draft.dao.store import Store
 
 
 def evaluate(
-    store: Store, start: datetime = CHOSEN_FROM, report: Report | None = None
+    store: Store, start: datetime | None = None, report: Report | None = None
 ) -> Evaluation:
     t = seen(store)
     counts = Counts()
@@ -35,11 +33,9 @@ def evaluate(
     bans: dict[tuple[int, str], set[str]] = defaultdict(set)
     last: dict[str, tuple[int, dict[str, str]]] = {}
     before: dict[int, tuple[tuple[str, str | None], ...]] = {}
-    lanes = lane_gold(t.players)
-    lane_cuts = LaneCuts(t.players)
     score = Score()
     ordered = games_in_order(t)
-    for day, tied in groupby(ordered, key=lambda pair: _day(game_of[pair[0][0]["game"]])):
+    for _, tied in groupby(ordered, key=lambda pair: _day(game_of[pair[0][0]["game"]])):
         batch = list(tied)
         season = game_of[batch[0][0][0]["game"]]["season"]
         playing = {a["team"]: a["team"] for draft, *_ in batch for a in draft}
@@ -51,7 +47,11 @@ def evaluate(
             game = game_of[draft[0]["game"]]
             series = game["series"]
             score.meta[game["game"]] = (series, game["patch"])
-            if game["season"] is not None and game["started_at"] >= start and _in_order(draft):
+            if (
+                game["season"] is not None
+                and (start is None or game["started_at"] >= start)
+                and _in_order(draft)
+            ):
                 played = Played(
                     draft,
                     {key: handles.get(player, player) for key, player in lineup.items()},
@@ -61,8 +61,6 @@ def evaluate(
                     game["season"],
                     _previous(counts, handles, last, series),
                     {handles.get(p, p): tuple(counts.player.get(p, ())) for p in lineup.values()},
-                    lanes.get(game["game"], {}),
-                    lane_cuts.before(day),
                     game["game_number"],
                     before.get(series, ()),
                 )
@@ -86,7 +84,7 @@ def evaluate(
     return Evaluation(
         rows=score.rows(),
         by_step=score.by_step(),
-        tests=[*score.lanes.notes(), *score.replies.notes()],
+        tests=[*score.notes(), *score.replies.notes()],
         replay=score.replay,
     )
 
@@ -94,7 +92,7 @@ def evaluate(
 class Named(Tallies):
     def __init__(self, of: Tallies, ids: dict[str, str]) -> None:
         super().__init__()
-        self.held, self.home, self.ids = of.held, of.home, ids
+        self.held, self.ids = of.held, ids
 
     def of(self, kind: str, key: str = "", slot: int = 0) -> Tally:
         return super().of(kind, self.ids.get(key, key) if kind == "own" else key, slot)
@@ -129,7 +127,6 @@ def _previous(
 
 class DraftLists(Study[tuple[Evaluation, Report]]):
     name = "draft"
-    hackathon_only = True
 
     def run(self, store: Store) -> tuple[Evaluation, Report]:
         report = Report()

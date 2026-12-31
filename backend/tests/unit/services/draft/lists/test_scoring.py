@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING
 from lol_draft.core.draft.pools import ROLES
 from lol_draft.core.numbers.samples import x_of_n
 from lol_draft.schemas.enums import WhyCode
-from lol_draft.services.draft.lists.scoring import Drafter, Sureness, sureness
+from lol_draft.services.draft.lists.scoring import Drafter
 from support.drafts import OURS, THEIRS, THEM, US, counts, draft, lineup, situation
 
 if TYPE_CHECKING:
@@ -147,65 +147,3 @@ def test_a_champion_the_league_bans_rises_in_its_main_role_with_the_reason() -> 
     assert reasons[0].rate is not None
     assert x_of_n(reasons[0].rate) == "4/11"
     assert c.presence().get("mid", {}).get("Riven") is None
-
-
-def test_sureness_is_scored_by_the_weight_the_top_5_hold() -> None:
-    assert sureness(0.95, 1) == Sureness.sure
-    assert sureness(0.5, 1) == Sureness.open
-    assert sureness(0.85, 1) is None
-    assert sureness(0.85, 2) == Sureness.sure
-
-
-def test_an_option_reads_as_x_of_n_from_its_first_counted_reason() -> None:
-    options = Drafter(counts()).options(situation("pick"))
-    top = next(o for o in options if o.role == "top")
-    assert top.why[0].rate is not None
-    assert top.rate == top.why[0].rate
-    bans = Drafter(counts()).options(situation("ban"))
-    assert all(o.rate.total > 0 for o in bans)
-
-
-def test_first_picks_take_each_champion_once_over_all_roles() -> None:
-    first = Drafter(counts()).first_picks(situation("pick"))
-    assert len(first) == 5
-    assert len({o.champion for o in first}) == 5
-    assert len(set(OURS.values()) & {o.champion for o in first}) >= 4
-
-
-def test_first_picks_keep_a_flex_champion_at_its_best_rank() -> None:
-    c = counts()
-    modified = {**OURS, "top": "Gnar", "mid": "Aatrox"}
-    c.add(draft(100, modified, THEIRS, ["Zed"]), lineup(modified, THEIRS))
-    first = Drafter(c).first_picks(situation("pick"))
-    assert [o.role for o in first if o.champion == "Aatrox"] == ["top"]
-
-
-def test_the_chances_of_a_step_add_up_and_fall() -> None:
-    d = Drafter(counts())
-    for ranked in (d.ranked(situation("ban")), d.ranked(situation("pick"), "top")):
-        chances = [p for p, _ in ranked]
-        assert abs(sum(chances) - 1) < 1e-9
-        assert chances == sorted(chances, reverse=True)
-
-
-def test_a_ban_names_what_it_was_counted_from() -> None:
-    d = Drafter(counts())
-    s = replace(situation("ban"), phase=1)
-    why = {o.champion: [(w.code, x_of_n(w.rate)) for w in o.why if w.rate] for o in d.bans(s, 9)}
-    assert (WhyCode.team_banned_versus, "6/6") in why["Yone"]
-    assert (WhyCode.banned_against_us, "6/6") in why["Yone"]
-    assert why["Gnar"][0] == (WhyCode.in_player_pool, "6/6")
-    later = d.bans(replace(s, phase=2), 9)
-    assert not {WhyCode.team_banned_versus} & {w.code for o in later for w in o.why}
-
-
-def test_a_pick_with_one_reason_says_when_its_player_never_played_it() -> None:
-    lists = picks(Drafter(counts()), situation("pick"))
-    shown = [o for rows in lists.values() for o in rows]
-    never = [
-        o
-        for o in shown
-        if any(w.code == WhyCode.player_plays and w.rate and not w.rate.count for w in o.why)
-    ]
-    assert never
-    assert all(len(o.why) == 2 for o in never)

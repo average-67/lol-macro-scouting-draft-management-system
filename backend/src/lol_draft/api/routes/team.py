@@ -98,7 +98,7 @@ def served[T: Windowed](
 
 def flags_of(data: Dataset, f: Filters | Matchup) -> FlagsOut:
     q = Question(f.team, f.window)
-    return flags_service.build(
+    found = flags_service.build(
         data.answers.read(HABITS, q),
         data.answers.find(ECONOMY, q),
         data.answers.find(OBJECTIVES, q),
@@ -108,7 +108,10 @@ def flags_of(data: Dataset, f: Filters | Matchup) -> FlagsOut:
             for r in team_games(data.answers.store, f.window)
             if r.team == f.team and r.after_loss
         ],
-    ).model_copy(update={"window": f.named, "games": f.games})
+    )
+    return flags_service.only_tested(found, data.accuracy.rows).model_copy(
+        update={"window": f.named, "games": f.games}
+    )
 
 
 def router() -> APIRouter:

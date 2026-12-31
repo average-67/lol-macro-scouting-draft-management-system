@@ -2,24 +2,27 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
-from lol_draft.core.numbers.evidence import Share
+from lol_draft.core.numbers.evidence import Evidence, Share
 from lol_draft.core.numbers.samples import lift
 from lol_draft.core.windows import patch_version
 from lol_draft.evaluate.base.bootstrap import cluster_bootstrap, cluster_gain
 from lol_draft.evaluate.base.notes import evidence_of
-from lol_draft.evaluate.draft.lane_flag import LaneHits
 from lol_draft.evaluate.draft.replies import ReplyHits
-from lol_draft.schemas.checks.evaluation import EvalRow, ReplayRecord, StepHit
-from lol_draft.schemas.enums import CheckKey, EvalKind, MissReason, Scope
+from lol_draft.schemas.checks.evaluation import EvalRow, ReplayRecord, StepHit, TestNote
+from lol_draft.schemas.enums import CheckKey, EvalKind, MissReason, Scope, TestStatistic
 
 if TYPE_CHECKING:
     from lol_draft.core.draft.pools import Step
     from lol_draft.evaluate.draft.played import Played
 
-CHECKS = {
-    EvalKind.next_game_in_list: CheckKey.next_game,
-    EvalKind.instead_in_list: CheckKey.instead,
-}
+LISTED = (
+    EvalKind.ban_in_list,
+    EvalKind.ban_names_gone,
+    EvalKind.pick_in_list,
+    EvalKind.pick_first,
+    EvalKind.next_game_in_list,
+    EvalKind.instead_in_list,
+)
 
 type Key = tuple[int, EvalKind, int, Scope, int]
 
@@ -70,7 +73,6 @@ class Score:
         self.replay: list[ReplayRecord] = []
         self.ours: dict[Key, list[int]] = defaultdict(lambda: [0, 0])
         self.steps: dict[tuple[int, int], list[int]] = defaultdict(lambda: [0, 0])
-        self.lanes = LaneHits()
         self.replies = ReplyHits()
 
     def add(
@@ -151,7 +153,7 @@ class Score:
         ]
         return Report(spans, patches)
 
-    def _gains(self, base: Baseline) -> dict[Key, tuple[float, float] | None]:
+    def _cells(self, base: Baseline) -> dict[Key, dict[int, list[int]]]:
         cells: dict[Key, dict[int, list[int]]] = defaultdict(
             lambda: defaultdict(lambda: [0, 0, 0, 0])
         )
@@ -160,11 +162,24 @@ class Score:
                 cell = cells[key][self.meta.get(game, (game, None))[0]]
                 cell[offset] += hit
                 cell[offset + 1] += 1
+        return cells
+
+    def _gains(self, base: Baseline) -> dict[Key, tuple[float, float] | None]:
         return {
             key: cluster_gain([(c[0], c[1], c[2], c[3]) for c in by_series.values()])
-            for key, by_series in cells.items()
+            for key, by_series in self._cells(base).items()
             if key in base.hits
         }
+
+    def notes(self) -> list[TestNote]:
+        pooled: dict[EvalKind, dict[int, list[int]]] = defaultdict(
+            lambda: defaultdict(lambda: [0, 0, 0, 0])
+        )
+        for key, by_series in self._cells(self.league).items():
+            for series, cell in by_series.items():
+                held = pooled[key[1]][series]
+                held[:] = [a + b for a, b in zip(held, cell, strict=True)]
+        return [_note(CheckKey(kind.value), pooled.get(kind, {})) for kind in LISTED]
 
     def rows(self) -> list[EvalRow]:
         out = []
@@ -176,7 +191,7 @@ class Score:
             span, team_span = spans.get(key), team_spans.get(key)
             out.append(
                 EvalRow(
-                    key=CHECKS.get(kind, CheckKey.draft_lists),
+                    key=CheckKey(kind.value) if kind in LISTED else CheckKey.draft_lists,
                     kind=kind,
                     season=season,
                     phase=phase or None,
@@ -195,3 +210,21 @@ class Score:
                 )
             )
         return out
+
+
+def _note(key: CheckKey, by_series: dict[int, list[int]]) -> TestNote:
+    x, n, y, m = (sum(c[i] for c in by_series.values()) for i in range(4))
+    if not n or not m:
+        return TestNote(key=key, evidence=Evidence.untested)
+    span = cluster_gain([(c[0], c[1], c[2], c[3]) for c in by_series.values()])
+    return TestNote(
+        key=key,
+        evidence=evidence_of(span),
+        statistic=TestStatistic.share_gain,
+        value=round(x / n - y / m, 4),
+        low=None if span is None else round(span[0], 4),
+        high=None if span is None else round(span[1], 4),
+        hit=Share(count=x, total=n),
+        league=Share(count=y, total=m),
+        clusters=len(by_series),
+    )

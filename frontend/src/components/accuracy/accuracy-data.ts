@@ -25,7 +25,6 @@ const TAB_OF: Partial<Record<AccuracyKind, TabKey>> = {
   level_11: 'players',
   level_16: 'players',
   ultimates_per_game: 'players',
-  champion_habits: 'champions',
   first_item_clock: 'items',
   first_item_by_12: 'items',
   gd15: 'economy',

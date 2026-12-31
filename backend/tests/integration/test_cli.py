@@ -43,7 +43,7 @@ def _saved(url: str) -> Evaluation | None:
 
 
 def _suite(monkeypatch: pytest.MonkeyPatch, evaluation: Evaluation) -> None:
-    suite = suites.Suite(evaluation, Report(), [])
+    suite = suites.Suite(evaluation, Report())
     monkeypatch.setattr(suites, "run", lambda *_: suite)
 
 
@@ -63,14 +63,38 @@ def test_evaluate_writes_the_page_and_saves_what_the_app_serves(
     assert client_of(url).get("/api/accuracy").status_code == 200
 
 
-def test_evaluate_saves_nothing_the_app_could_not_serve(
+def test_only_a_strict_evaluate_fails_when_a_test_differs_from_what_is_served(
     save: Save, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     url = save(two_team_league())
     monkeypatch.setenv("DATABASE_URL", url)
-    _suite(monkeypatch, Evaluation(rows=[], by_step=[]))
+    found = Evaluation(rows=[], by_step=[])
+    _suite(monkeypatch, found)
+    args = ["evaluate", "--markdown", str(tmp_path / "evaluation.md")]
 
-    with pytest.raises(ValueError, match="has no test"):
-        main(["evaluate", "--markdown", str(tmp_path / "evaluation.md")])
+    assert main(args) == 0
+    assert main([*args, "--strict"]) == 1
 
-    assert _saved(url) is None
+    assert _saved(url) == found
+
+
+@pytest.mark.parametrize("stored", ["did not hold", "no test"])
+def test_the_api_works_when_the_evaluation_differs_from_what_is_served(
+    save: Save, stored: str
+) -> None:
+    world = two_team_league()
+    notes = served_evaluation().tests
+    if stored == "no test":
+        notes = notes[1:]
+    else:
+        notes = [n.model_copy(update={"evidence": Evidence.history}) for n in notes]
+    world.evaluation = Evaluation(rows=[], by_step=[], tests=notes)
+    client = client_of(save(world))
+
+    accuracy = client.get("/api/accuracy")
+    flags = client.get("/api/teams/alpha-esports/flags")
+
+    assert (accuracy.status_code, flags.status_code) == (200, 200)
+    rows = accuracy.json()["rows"]
+    assert not any(r["better"] for r in rows)
+    assert bool(rows) == (stored == "did not hold")

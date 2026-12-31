@@ -1,3 +1,4 @@
+from bisect import bisect_left
 from collections import defaultdict
 from itertools import groupby
 from typing import TYPE_CHECKING
@@ -9,15 +10,43 @@ from lol_draft.dao.reads.seats import detail_player_rows
 from lol_draft.evaluate.base.bootstrap import cluster_gain
 from lol_draft.evaluate.base.notes import evidence_of
 from lol_draft.evaluate.base.study import NoteStudy
-from lol_draft.evaluate.draft.lane_flag import LaneCuts, lane_gold
 from lol_draft.schemas.checks.evaluation import TestNote
 from lol_draft.schemas.enums import CheckKey, TestStatistic
+from lol_draft.services.draft.lists.counter_rows import LaneBook
+from lol_draft.services.draft.lists.counters import Counters
 from lol_draft.services.draft.lists.lanes import EDGE_GOLD, lane_edges
 
 if TYPE_CHECKING:
+    from datetime import datetime
+
     from lol_draft.dao.store import Store
 
 LEAST_LANES = 5
+
+
+def lane_gold(players: list[dict]) -> dict[int, dict[tuple[str, str], tuple[str, float]]]:
+    out: dict[int, dict[tuple[str, str], tuple[str, float]]] = defaultdict(dict)
+    for p in players:
+        if p["role"] and p["champion"] and p["gold_15"] is not None:
+            out[p["game"]][p["team"], p["role"]] = (p["champion"], p["gold_15"])
+    return out
+
+
+class LaneCuts:
+    def __init__(self, players: list[dict]) -> None:
+        self.players, self.at, self.book = players, 0, LaneBook()
+        self.kept: tuple[datetime, Counters] | None = None
+
+    def before(self, when: datetime) -> Counters:
+        if self.kept is None or self.kept[0] != when:
+            cut = bisect_left(self.players, when, key=lambda p: p["started_at"])
+            if self.kept is not None and cut == self.at:
+                self.kept = (when, self.kept[1])
+                return self.kept[1]
+            self.book.add(self.players[self.at : cut])
+            self.at = cut
+            self.kept = (when, Counters.from_rows(self.book.rows()))
+        return self.kept[1]
 
 
 class Leads:

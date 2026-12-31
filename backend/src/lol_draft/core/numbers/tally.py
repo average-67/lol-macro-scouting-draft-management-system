@@ -9,16 +9,11 @@ type TallyKey = tuple[str, str, int]
 
 LONG = 1e9
 HALF_LIVES: dict[str, tuple[float, float]] = {
-    "pick": (400, 60),
-    "ban": (400, 60),
     "own": (25, 5),
     "picks": (20, 8),
     "bans": (20, 8),
     "against": (20, 8),
     "side": (20, 4),
-    "turn": (0.5, 0.5),
-    "with": (LONG, LONG),
-    "foe": (LONG, LONG),
 }
 EVERY_LEAGUE = (80, 12)
 DAY = 86400
@@ -88,7 +83,6 @@ EMPTY = Tally((LONG, LONG))
 class Tallies:
     def __init__(self) -> None:
         self.held: dict[TallyKey, Tally] = {}
-        self.home: dict[str, str] = {}
         self.day = 0.0
 
     def of(self, kind: str, key: str = "", slot: int = 0) -> Tally:
@@ -105,7 +99,6 @@ class Tallies:
         self,
         draft: list[dict],
         players: Mapping[tuple[str, str], str],
-        league: str,
         locked: Iterable[str],
         roles: tuple[str, ...],
     ) -> None:
@@ -121,24 +114,18 @@ class Tallies:
                 game.pick(a, roles.index(a["role"]))
                 if player := players.get((a["team"], a["champion"])):
                     self._add("own", player, 0, [a["champion"]], game.shut)
-            if a["kind"] == "ban":
-                self._add("turn", a["team"], a["seq"], [a["champion"]] if a["champion"] else [], {})
             if a["champion"]:
-                self._add("step", "", a["seq"], [a["champion"]], game.shut)
                 game.shut[a["champion"]] = 1.0
-        self._leagues(game, league)
+        self._leagues(game)
         for team in (teams := list(dict.fromkeys(a["team"] for a in draft))):
-            self.home[team] = league
             for phase in (1, 2):
                 self._team(game, team, phase, [x for x in teams if x != team])
-            self._met(draft, team)
 
-    def _leagues(self, game: _Game, league: str) -> None:
-        for whose in ("", league) if league else ("",):
-            for role, shut in enumerate(game.role_shut):
-                self._add("pick", whose, role, game.in_role[role], shut)
-            for phase in (1, 2):
-                self._add("ban", whose, phase, game.bans["", phase], game.opened["", phase])
+    def _leagues(self, game: _Game) -> None:
+        for role, shut in enumerate(game.role_shut):
+            self._add("pick", "", role, game.in_role[role], shut)
+        for phase in (1, 2):
+            self._add("ban", "", phase, game.bans["", phase], game.opened["", phase])
 
     def _team(self, game: _Game, team: str, phase: int, others: list[str]) -> None:
         taken, shut = game.bans[team, phase], game.opened[team, phase]
@@ -148,14 +135,6 @@ class Tallies:
             self._add("side", team, game.side[team, phase], taken, shut)
         for other in others:
             self._add("against", other, phase, taken, shut)
-
-    def _met(self, draft: list[dict], team: str) -> None:
-        picks = [a for a in draft if a["kind"] == "pick" and a["champion"]]
-        mine = [a["champion"] for a in picks if a["team"] == team]
-        theirs = [a["champion"] for a in picks if a["team"] != team]
-        for name in mine:
-            self._add("with", name, 0, [x for x in mine if x != name], {})
-            self._add("foe", name, 0, theirs, {})
 
 
 @dataclass(slots=True)

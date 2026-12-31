@@ -12,7 +12,7 @@ export const GAMES = [
   {
     title: 'Plain counts',
     size: 'About 10,500 games',
-    text: 'Checked on every game the app shows: champions, bans, dragons, turrets, team records and earlier meetings.',
+    text: 'Checked on every game the app shows: draft lists, champions, bans, dragons, turrets, team records and earlier meetings.',
   },
   {
     title: 'Everything else',
@@ -21,7 +21,6 @@ export const GAMES = [
   },
 ]
 
-const SAME_RECORD = 'teams that win about as often'
 const RECENT_MIX =
   "the favourites of the league and of the team's last games in the roles still open"
 
@@ -179,21 +178,16 @@ const TESTS: Record<AccuracyKind, Test> = {
   },
   proven_bans: {
     name: "Bans on the opponent's proven champions",
-    right: 'Held when a team that bans them more than others kept doing so.',
+    right:
+      'Right when a team that banned them more, or less, than usual did so again, beside what others did against the same opponent.',
     on: 'games of one team',
-    guess: SAME_RECORD,
+    guess: 'what most such games showed before',
   },
   player_pools: {
     name: 'Which champion a player picks',
     right: 'Right when the pick was in the pool we show for the player.',
     on: 'picks',
     guess: "as many champions, the player's most played in the last 40 games",
-  },
-  champion_habits: {
-    name: 'First bans a team repeats',
-    right: 'Right when an early ban was one of the three champions they ban early most often.',
-    on: 'bans',
-    guess: 'the three champions all teams ban early most often',
   },
   head_to_head: {
     name: 'Past meetings',
@@ -227,12 +221,11 @@ const TESTS: Record<AccuracyKind, Test> = {
     guess: 'the lane most teams take first',
   },
   team_bans: {
-    name: 'Bans aimed at them',
-    right: 'Held when a champion often banned against a team was banned against it again.',
-  },
-  opponent_bans: {
-    name: 'Bans they aim at others',
-    right: 'Held when a champion a team often bans against one opponent was banned there again.',
+    name: 'Bans aimed at one opponent',
+    right:
+      'Right when a champion they often banned against this opponent this season was banned against it again.',
+    on: 'listed names',
+    guess: "the team's usual recent bans",
   },
   match_history: {
     name: 'Match history',

@@ -35,13 +35,11 @@
           "side_by_game",
           "last_games",
           "team_bans",
-          "opponent_bans",
           "match_history",
           "lane_flag",
           "ban_impact",
           "proven_bans",
           "player_pools",
-          "champion_habits",
           "head_to_head",
           "first_item_clock",
           "first_item_by_12",
@@ -6945,7 +6943,7 @@
   "paths": {
     "/api/accuracy": {
       "get": {
-        "description": "Decision: how far to trust each call, and which numbers are only a record.\n\nOne row per call the app makes (`kind`): how often it came true on games its rule never saw (`ours`, count of total), how often a plain guess did on the same tries (`guess`), `better` and `result` (`holds_up`: the call is a flag, `record_only`: shown as what happened, `too_few_games`) and `use` (call, history or check). A flag in /api/teams/{team}/flags has the `kind` of its row. The method is in docs/evaluation.md.",
+        "description": "Decision: how far to trust each call, and which numbers are only a record.\n\nOne row per call the app makes (`kind`): how often it came true on games its rule never saw (`ours`, count of total), how often a plain guess did on the same tries (`guess`), `better` and `result` (`holds_up`: the call is a flag, `record_only`: shown as what happened, `too_few_games`) and `use` (call, history or check). Rows are empty until an evaluation is stored for this database. A flag in /api/teams/{team}/flags has the `kind` of its row. The method is in docs/evaluation.md.",
         "operationId": "accuracy",
         "responses": {
           "200": {
@@ -6979,20 +6977,12 @@
           "404": {
             "content": {
               "application/json": {
-                "examples": {
-                  "not_found": {
-                    "value": {
-                      "code": "not_found",
-                      "params": {}
-                    }
-                  }
-                },
                 "schema": {
                   "$ref": "#/components/schemas/ErrorOut"
                 }
               }
             },
-            "description": "no evaluation was saved yet"
+            "description": "Not Found"
           },
           "422": {
             "content": {

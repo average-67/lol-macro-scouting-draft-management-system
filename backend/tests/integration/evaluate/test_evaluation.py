@@ -16,6 +16,7 @@ from lol_draft.evaluate.draft.steps import evaluate
 from lol_draft.evaluate.forecast.win_draft import WinDraft, _draft_gaps
 from lol_draft.evaluate.forecast.win_estimate import WinEstimate
 from lol_draft.evaluate.habits.shrink import Shrink, _season
+from lol_draft.evaluate.map.lanes import Lanes
 from lol_draft.evaluate.markdown import draft_lists, served
 from lol_draft.schemas.checks.evaluation import EvalRow, TestNote
 from lol_draft.schemas.enums import CheckKey, EvalKind, Scope, TestStatistic
@@ -288,7 +289,7 @@ def test_the_next_game_shortlist_is_scored_from_game_two_of_a_series(store: Open
     )
     result = evaluate(store(world), start=START + timedelta(days=10))
     row = next(r for r in result.rows if r.kind == EvalKind.next_game_in_list)
-    assert row.key == CheckKey.next_game
+    assert row.key == CheckKey.next_game_in_list
     assert (row.phase, row.shown) == (None, 10)
     assert row.hit.total == 10
     assert row.league is not None
@@ -302,7 +303,7 @@ def test_instead_is_scored_when_a_pool_champion_of_the_player_is_gone(store: Ope
     play(world, *_pair(["Camille", *A5[1:]]), late + timedelta(hours=1), series="late", number=2)
     result = evaluate(store(world), start=START + timedelta(days=10))
     row = next(r for r in result.rows if r.kind == EvalKind.instead_in_list)
-    assert row.key == CheckKey.instead
+    assert row.key == CheckKey.instead_in_list
     assert (row.phase, row.shown) == (None, 3)
     assert 0 < row.hit.total <= 10
     assert row.league is not None
@@ -320,11 +321,10 @@ def test_a_lane_flag_is_scored_against_who_led_the_lane_at_15(store: Open) -> No
     world = _days(World(), 12, *ahead)
     for day, sides in ((20, ahead), (21, behind)):
         play(world, *sides, START + timedelta(days=day))
-    result = evaluate(store(world), start=START + timedelta(days=20))
-    note = next(t for t in result.tests if t.key == CheckKey.lane_flag)
+    note = Lanes().note(store(world))
     led = note.hit
     assert led is not None
-    assert (led.count, led.total) == (1, 2)
+    assert (led.count, led.total) == (8, 9)
     assert note.evidence == Evidence.untested
 
 
@@ -503,7 +503,6 @@ def test_shrink_scores_both_teams_before_updating_game_history() -> None:
 
 def test_only_the_calls_with_learned_weights_or_a_timeline_skip_other_games() -> None:
     assert {name for name, study in evaluation.STUDIES.items() if study.hackathon_only} == {
-        "draft",
         "win_estimate",
         "win_draft",
         "shrink",

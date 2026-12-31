@@ -23,7 +23,7 @@ type Rows = dict[str, list[dict[str, Any]]]
 
 TEAM_DRAFT = ("team", "kind", "phase", "role", "champion", "k", "games")
 TALLY = ("kind", "key", "slot", "champion", "slow", "shut", "fast", "fast_shut", "games")
-OF_TEAMS = {"picks", "bans", "against", "side", "turn"}
+OF_TEAMS = {"picks", "bans", "against", "side"}
 MIN_COUNT = 2
 
 
@@ -139,11 +139,7 @@ def tally_rows(
         at = (kind, name, slot)
         if at not in kept or tally.at > kept[at].at:
             kept[at] = tally
-    rows: list[tuple] = [
-        ("home", team, 0, league, 0.0, 0.0, 0.0, 0.0, 0)
-        for team, league in tallies.home.items()
-        if team in teams
-    ]
+    rows: list[tuple] = []
     for at, tally in kept.items():
         rows.append((*at, "", round(tally.n, 3), 0.0, round(tally.fast_n, 3), 0.0, tally.total))
         rows += [

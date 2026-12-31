@@ -3,7 +3,7 @@ from typing import TYPE_CHECKING
 
 from lol_draft.core.numbers.evidence import Evidence, Share
 from lol_draft.evaluate.base.tries import Tries
-from lol_draft.evaluate.draft.first_bans import FirstBans
+from lol_draft.evaluate.draft.aimed import Aimed
 from lol_draft.evaluate.forecast.meetings import Meetings
 from lol_draft.evaluate.players.pools import score_pools
 from lol_draft.schemas.enums import CheckKey
@@ -33,17 +33,17 @@ def test_no_tries_are_untested() -> None:
     assert Tries().note(CheckKey.player_pools).evidence == Evidence.untested
 
 
-def test_first_bans_name_the_teams_own_and_not_the_leagues(store: Open) -> None:
+def test_bans_aimed_at_one_opponent_are_compared_with_the_usual_bans(store: Open) -> None:
     db = World()
-    for _ in range(20):
-        db.game(Side("a", A5, OWN_BANS), Side("b", B5, LEAGUE_BANS))
-        db.game(Side("c", C5, LEAGUE_BANS), Side("d", D5, LEAGUE_BANS))
-    note = FirstBans().note(store(db))
+    for day in range(4):
+        when = START + timedelta(days=2 * day)
+        db.game(Side("a", A5, OWN_BANS), Side("b", B5, LEAGUE_BANS), when=when)
+        db.game(Side("a", A5, LEAGUE_BANS), Side("c", C5, OWN_BANS), when=when + timedelta(1))
+    note = Aimed().note(store(db))
     assert note.hit is not None
     assert note.league is not None
-    assert note.hit.count == note.hit.total == 48 * 3
-    assert note.league.count == 36 * 3
-    assert note.evidence == Evidence.repeats
+    assert note.hit.total == note.league.total
+    assert note.hit.count == note.hit.total > note.league.count
 
 
 def test_a_pool_is_compared_with_as_many_of_the_most_played() -> None:

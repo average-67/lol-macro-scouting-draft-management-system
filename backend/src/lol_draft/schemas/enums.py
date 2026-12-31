@@ -241,9 +241,14 @@ class CheckKey(StrEnum):
     macro_wards_cleared = "macro_wards_cleared"
     macro_control_wards = "macro_control_wards"
     draft_lists = "draft_lists"
+    ban_in_list = "ban_in_list"
+    ban_names_gone = "ban_names_gone"
+    pick_in_list = "pick_in_list"
+    pick_first = "pick_first"
+    next_game_in_list = "next_game_in_list"
+    instead_in_list = "instead_in_list"
+    team_bans = "team_bans"
     draft_team_list = "draft_team_list"
-    next_game = "next_game"
-    instead = "instead"
     macro_outer_plates = "macro_outer_plates"
     lane_flag = "lane_flag"
     win_estimate = "win_estimate"
@@ -267,7 +272,6 @@ class CheckKey(StrEnum):
     pick_reply = "pick_reply"
     ban_shield = "ban_shield"
     player_pools = "player_pools"
-    champion_habits = "champion_habits"
     head_to_head = "head_to_head"
     first_item_clock = "first_item_clock"
     first_item_by_12 = "first_item_by_12"
@@ -315,8 +319,6 @@ class PoolSource(StrEnum):
 
 class Scope(StrEnum):
     all = "all"
-    sure = "sure"
-    open = "open"
 
 
 class AccuracyKind(StrEnum):
@@ -352,13 +354,11 @@ class AccuracyKind(StrEnum):
     side_by_game = "side_by_game"
     last_games = "last_games"
     team_bans = "team_bans"
-    opponent_bans = "opponent_bans"
     match_history = "match_history"
     lane_flag = "lane_flag"
     ban_impact = "ban_impact"
     proven_bans = "proven_bans"
     player_pools = "player_pools"
-    champion_habits = "champion_habits"
     head_to_head = "head_to_head"
     first_item_clock = "first_item_clock"
     first_item_by_12 = "first_item_by_12"

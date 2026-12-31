@@ -55,9 +55,7 @@ class EvalRow(EvalBase):
     )
     season: int = Field(description="Season (year) of the scored games.")
     phase: int | None = Field(description="Draft phase, 1 or 2; null when not by phase.")
-    lists: Scope | None = Field(
-        description="Every list, or only the sure or the open ones; null when not by list."
-    )
+    lists: Scope | None = Field(description="Every list; null when not by list.")
     shown: int | None = Field(
         description="Names shown per list in this test (5, or 1 for the first)."
     )
