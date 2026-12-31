@@ -1,4 +1,3 @@
-import { Sword } from 'lucide-react'
 import type { Player, PoolChampion, Share } from '@/api/generated'
 import { Dashes } from '@/components/shared/charts/bars'
 import { ChampionIcon, TileArt, useSplash } from '@/components/shared/pictures/champion-icon'
@@ -113,7 +112,7 @@ export function PlayerHero({ p, main }: PlayerProps & { main?: PoolChampion }) {
         ...(live(main.open_picked)
           ? [
               {
-                label: 'When open',
+                label: 'Picked when open',
                 ...numberOf(main.open_picked),
                 tip: {
                   title: 'Picked when open',
@@ -189,19 +188,9 @@ export function AlsoPlays({ c }: { c: PoolChampion }) {
         title: c.champion,
         ...won,
         word: 'won',
-        league: (
-          <>
-            {withCounts(`Picked ${shareText(c.games)}`)}
-            {live(c.open_picked) && (
-              <span className="ml-2 whitespace-nowrap">
-                <span {...tipOn('Picked when open: neither team had banned or picked it')}>
-                  <Sword aria-hidden className="mr-1 inline size-3.5 align-[-2px]" />
-                  <span className="sr-only">when open </span>
-                </span>
-                {withCounts(shareText(c.open_picked))}
-              </span>
-            )}
-          </>
+        league: withCounts(
+          `Picked ${shareText(c.games)}` +
+            (live(c.open_picked) ? `, ${shareText(c.open_picked)} when open` : ''),
         ),
         art: <TileArt name={c.champion} />,
       }}
@@ -235,8 +224,8 @@ export const TraitsBlock = ({ p }: PlayerProps) => (
   <Block
     mark="level"
     title={`${p.name} in the role`}
-    lead="Further right: higher in the role."
-    sub="The bar is the rank in the role, the line in the middle is the middle rank. The cup: the average of the role in their league."
+    lead="Right of the line: ahead of the lane opponent, or above the league."
+    sub="For a lead the line is even. For the rest it is the average of the role in their league, shown by the cup. #1 is the highest of the role. A longer bar is a larger gap, compared within one row of leads or among the numbers for the whole game."
   >
     <TraitList traits={p.traits ?? []} />
   </Block>

@@ -39,7 +39,7 @@ export function BanImpact({ champions, name, of, gone, onBan, waiting }: BanImpa
       ) : (
         <PairBars
           unit="games"
-          names={['Banned', 'Open']}
+          names={['Won when banned', 'Won when open']}
           items={rows.map(({ champion, impact }) => ({
             key: champion,
             label: champion,

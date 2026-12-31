@@ -1,8 +1,13 @@
 import { PlayerFlag } from '@/components/shared/pictures/player-flag'
-import type { AccuracyKind, Flag, Player } from '@/api/generated'
-import { useChampions, useFlags, usePlayers } from '@/api/generated'
+import {
+  type AccuracyKind,
+  type Flag,
+  type Player,
+  useChampions,
+  useFlags,
+  usePlayers,
+} from '@/api/generated'
 import { type Call, CallCards, type CallPage, pictured } from '@/components/shared/cards/call-cards'
-import { rankPos } from '@/components/players/trait-list'
 import { Holds } from '@/components/shared/cards/holds'
 import { Block, Note } from '@/components/shared/layout/block'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -79,7 +84,6 @@ const playerCall = (
     league: role && `league ${role.text}`,
     leagueCount: sampleOf(flag.league, 'games'),
     versus: role?.versus,
-    place: trait && rankPos(trait),
     sample: xOfN(flag),
     test: <Holds kind={flag.kind} />,
   }

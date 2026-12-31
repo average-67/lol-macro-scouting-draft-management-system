@@ -9,6 +9,7 @@ import { Holds } from '@/components/shared/cards/holds'
 import { usePlan } from '@/components/start/answer'
 import { Skeleton } from '@/components/ui/skeleton'
 import { BANS_FIRST } from '@/lib/nav/nav'
+import { WindowKind } from '@/lib/nav/window'
 import { ok } from '@/lib/query/api'
 import { LinesBlock } from './lines-block'
 import { BanTile, MatchupHero, ReadyTile, type Slugs } from './matchup-answer'
@@ -25,9 +26,10 @@ type BodyProps = {
 }
 
 export function MatchupBody({ m, team, opponent, slugs, window, gone }: BodyProps) {
+  const marked = gone.length ? gone : undefined
   const preview = useForecastRoute(
     slugs.team,
-    { opponent: slugs.opponent, gone: gone.length ? gone : undefined },
+    { opponent: slugs.opponent, gone: marked },
     undefined,
   )
   const pv = ok(preview.data)
@@ -37,13 +39,14 @@ export function MatchupBody({ m, team, opponent, slugs, window, gone }: BodyProp
     useLines(slugs.team, {
       opponent: slugs.opponent,
       window,
-      gone: gone.length ? gone : undefined,
+      gone: marked,
     }).data,
   )
-  const plan = usePlan(slugs.opponent, slugs.team, window, gone.length ? gone : undefined)
+  const plan = usePlan(slugs.team, slugs.opponent, window, marked)
   const beside = plan && [plan.ban, plan.ready ?? plan.next].filter(Boolean).length
   const met = !against || against.protect.length + against.target.length > 0
   const acting = { of: slugs.team, vs: slugs.opponent }
+  const latest = window === WindowKind.all ? undefined : 'Latest drafts'
   return (
     <Bento page="matchup">
       <Tile id="answer" span={beside === 0 ? 12 : 8} tall narrow="row">
@@ -69,6 +72,7 @@ export function MatchupBody({ m, team, opponent, slugs, window, gone }: BodyProp
           mark="ban"
           title={`Likely ${team} first bans`}
           test={<Holds kind="ban_in_list" />}
+          aside={latest}
           lead="Likeliest first, each with its reasons."
           sub="Bans at the first step, from their latest drafts, not the chosen window."
         >
@@ -86,6 +90,7 @@ export function MatchupBody({ m, team, opponent, slugs, window, gone }: BodyProp
           mark="crown"
           title={`Likely ${team} first picks`}
           test={<Holds kind="pick_first" />}
+          aside={latest}
           lead="Likeliest first, each with its reasons."
           sub="First picks over all five roles, from their latest drafts, not the chosen window."
         >
@@ -126,7 +131,7 @@ export function MatchupBody({ m, team, opponent, slugs, window, gone }: BodyProp
         <SideByGame m={m} opponent={opponent} />
       </Tile>
       <Tile id="pools" span={12}>
-        <ComfortPools m={m} team={team} opponent={opponent} slugs={slugs} />
+        <ComfortPools m={m} team={team} opponent={opponent} slugs={slugs} gone={!!marked} />
       </Tile>
       {m.head_to_head && (
         <Tile id="meetings" span={12}>

@@ -1,5 +1,5 @@
 import type { Trait, TraitKey } from '@/api/generated'
-import { GapBar } from '@/components/shared/charts/gap-list'
+import { GapBar, gapWidths } from '@/components/shared/charts/gap-list'
 import { Holds } from '@/components/shared/cards/holds'
 import { SubHead } from '@/components/shared/layout/block'
 import { withLeague } from '@/components/shared/pictures/league'
@@ -14,9 +14,9 @@ import { atEdge } from './known-for'
 type Look = { label: string; unit: string; digits: number; scale?: number; signed?: boolean }
 
 const LEADS = [
-  { of: 'cs', name: 'Creeps', digits: 1 },
-  { of: 'xp', name: 'Experience', digits: 0 },
-  { of: 'gold', name: 'Gold', digits: 0 },
+  { of: 'cs', name: 'Creeps', digits: 1, least: 5 },
+  { of: 'xp', name: 'Experience', digits: 0, least: 200 },
+  { of: 'gold', name: 'Gold', digits: 0, least: 200 },
 ] as const
 const MINUTES = [10, 15, 20] as const
 
@@ -36,15 +36,9 @@ const shown = (v: number, { unit, digits, scale = 1, signed }: Look) => {
   return `${text}${unit}`
 }
 
-export const rankPos = (t: Pick<Trait, 'rank' | 'ranked'>) => {
-  const field = fieldOf(t)
-  return field > 1 ? (100 * (field - t.rank)) / (field - 1) : 50
-}
+type StripProps = { t: Trait; look: Look; width: number; more: boolean; label?: string }
 
-type StripProps = { t: Trait; look: Look; label?: string }
-
-function Strip({ t, look, label }: StripProps) {
-  const pos = rankPos(t)
+function Strip({ t, look, width, more, label }: StripProps) {
   const text = (v: number) => shown(v, look)
   const card = { title: look.label, count: sampleText(t.played), few: isSmall(t.played) }
   return (
@@ -57,12 +51,8 @@ function Strip({ t, look, label }: StripProps) {
       )}
     >
       {label && <span className="font-medium">{label}</span>}
-      <span
-        role="img"
-        aria-label={`${look.label}: rank ${t.rank} of ${fieldOf(t)} in the role`}
-        className="mb-1.5 block py-1"
-      >
-        <GapBar width={Math.abs(pos - 50)} more={pos > 50} small={isSmall(t.played)} />
+      <span role="img" aria-label={look.label} className="mb-1.5 block py-1">
+        <GapBar width={width} more={more} small={isSmall(t.played)} />
       </span>
       <div className="flex flex-wrap items-baseline gap-x-2 tabular-nums">
         <span className="font-medium">{text(t.value)}</span>
@@ -97,20 +87,33 @@ function Leads({ traits }: { traits: Trait[] }) {
             </span>
           ))}
         </div>
-        {LEADS.map(({ of, name, digits }) => (
-          <div key={of} className={grid}>
-            <span className="font-medium @max-md:col-span-full">{name}</span>
-            {MINUTES.map((m) => {
-              const t = leadOf(traits, of, m)
-              const label = `${name} lead at ${m}:00`
-              return t ? (
-                <Strip key={m} t={t} look={{ label, unit: '', digits, signed: true }} />
-              ) : (
-                <span key={m}>—</span>
-              )
-            })}
-          </div>
-        ))}
+        {LEADS.map(({ of, name, digits, least }) => {
+          const row = MINUTES.map((m) => leadOf(traits, of, m))
+          const widths = gapWidths(
+            row.map((t) => ({ value: t?.value ?? 0, league: 0 })),
+            least,
+          )
+          return (
+            <div key={of} className={grid}>
+              <span className="font-medium @max-md:col-span-full">{name}</span>
+              {MINUTES.map((m, i) => {
+                const t = row[i]
+                const label = `${name} lead at ${m}:00`
+                return t ? (
+                  <Strip
+                    key={m}
+                    t={t}
+                    look={{ label, unit: '', digits, signed: true }}
+                    width={widths[i]}
+                    more={t.value >= 0}
+                  />
+                ) : (
+                  <span key={m}>—</span>
+                )
+              })}
+            </div>
+          )
+        })}
       </div>
     </section>
   )
@@ -121,14 +124,22 @@ export function TraitList({ traits }: { traits: Trait[] }) {
     const look = RATES[t.trait]
     return look ? [{ t, look }] : []
   })
+  const widths = gapWidths(rates.map(({ t }) => t))
   return (
     <div aria-label="Traits" className="grid gap-x-12 gap-y-6 @3xl:grid-cols-[3fr_2fr]">
       <Leads traits={traits} />
       <section aria-label="Over the game">
         <SubHead>Over the game</SubHead>
         <div className="grid grid-cols-2 gap-x-6 gap-y-7">
-          {rates.map(({ t, look }) => (
-            <Strip key={t.trait} t={t} look={look} label={look.label} />
+          {rates.map(({ t, look }, i) => (
+            <Strip
+              key={t.trait}
+              t={t}
+              look={look}
+              label={look.label}
+              width={widths[i]}
+              more={t.value >= t.league}
+            />
           ))}
         </div>
       </section>

@@ -21,7 +21,7 @@ const sheet = {
   ],
 } as unknown as SheetOut
 
-const data = planData(sheet, 'T1')
+const data = planData(sheet, 'T1', {}, { team: 'c9', tag: 'C9' })
 const known = Object.fromEntries(BLOCKS.map((b) => [b.id, { title: b.title, rows: b.rows(data) }]))
 const order = BLOCKS.map((b) => b.id)
 
@@ -33,8 +33,8 @@ test('registry ids are unique and each block gives rows', () => {
 test('csv carries x of n for every number', () => {
   const csv = sheetCsv(emptyDraft(), order, known)
   expect(csv.split('\r\n')[0]).toBe('Block,Item,Detail,Count,Total,Sample')
-  expect(csv).toContain('Main calls,Azir,Their first ban,12,20,12/20 games')
-  expect(csv).toContain('Bans and picks,Olaf,They banned against T1,6,10,6/10 games')
+  expect(csv).toContain('Main calls,Azir,C9 first ban,12,20,12/20 games')
+  expect(csv).toContain('Bans and picks,Olaf,C9 banned against T1,6,10,6/10 games')
 })
 
 test('hidden block, kept-off item, edited title and order are honoured', () => {

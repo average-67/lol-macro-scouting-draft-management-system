@@ -201,11 +201,11 @@ export const APP = {
         await map.getByRole('button', { name: /^Next/ }).press('Enter')
         await expect(time).not.toHaveAttribute('aria-valuenow', '0')
         const before = Number(await time.getAttribute('aria-valuenow'))
-        await map.getByRole('button', { name: /^Play/ }).press('Enter')
         await expect
           .poll(async () => Number(await time.getAttribute('aria-valuenow')))
           .toBeGreaterThan(before)
-        await map.getByRole('button', { name: /^Pause/ }).press('Enter')
+        await map.getByRole('button', { name: 'Pause', exact: true }).press('Enter')
+        await expect(map.getByRole('button', { name: 'Play', exact: true })).toBeVisible()
       },
     },
     {

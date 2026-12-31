@@ -24,8 +24,8 @@ export const RIFT_AREAS: MapArea[] = [
   { name: 'Top lane', u: 0.2, v: 0.2 },
   { name: 'Mid lane', u: 0.5, v: 0.5 },
   { name: 'Bot lane', u: 0.8, v: 0.8 },
-  { name: 'Blue base', u: 0.15, v: 0.85 },
-  { name: 'Red base', u: 0.85, v: 0.15 },
+  { name: 'Their base', u: 0.15, v: 0.85 },
+  { name: 'Enemy base', u: 0.85, v: 0.15 },
 ]
 
 export type Cell = {

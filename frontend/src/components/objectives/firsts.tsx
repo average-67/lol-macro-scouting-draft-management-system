@@ -67,11 +67,11 @@ export const FirstHero = ({ f }: FirstProps) => (
     title="Standout objective"
     lead="The first that is furthest from the league."
     sub="Games they took it first, out of the games where one fell. The league is for their mix of sides. The time is the median of those games."
-    name={`First ${f.name}`}
+    name={compared(f) ? `First ${f.name}` : 'Too few games'}
     art={<OnMap mark={f.mark} size="size-44" />}
     stats={[
       {
-        label: 'They take it',
+        label: compared(f) ? 'They take it' : `First ${f.name}`,
         ...numberOf(f.side.took),
         league: leagueOf(f),
         tip: takeTip(f),

@@ -29,7 +29,7 @@ export type PlanData = {
   opponent: string
   calls: Entry[]
   lineup: Entry[]
-  rows: { title: string; entries: Entry[] }[]
+  rows: { key: string; title: string; entries: Entry[] }[]
   series: Entry[]
   objectives: Entry[]
   economy: Entry[]
@@ -61,14 +61,28 @@ const cells = (rows: Counted, kind: string): Entry[] =>
       ...asShare(c.rate),
     }))
 
-function calls(s: SheetOut, aimed: Counted, opponent: string): Entry[] {
+function calls(s: SheetOut, aimed: Counted, opponent: string, who: string): Entry[] {
   const pool = s.players
     .flatMap((p) => p.champions.map((c) => ({ player: p.name, ...c })))
     .filter((c) => solid(c.games))
     .sort((a, b) => rankOf(b.games) - rankOf(a.games))[0]
-  const one = (label: string, champion: string, r: Share, banned?: boolean): Entry[] =>
+  const labels: Record<string, string> = {
+    'Their first ban': `${who} first ban`,
+    'Their first pick': `${who} first pick`,
+    [`Banned vs ${opponent}`]: `${who} banned against ${opponent}`,
+  }
+  const one = (key: string, champion: string, r: Share, banned?: boolean): Entry[] =>
     habit(r)
-      ? [{ key: label + champion, label, name: champion, champion, banned, ...asShare(r) }]
+      ? [
+          {
+            key: key + champion,
+            label: labels[key] ?? key,
+            name: champion,
+            champion,
+            banned,
+            ...asShare(r),
+          },
+        ]
       : []
   const ban = s.first_bans.find((c) => solid(c.rate))
   const pick = s.first_picks.find((c) => solid(c.rate))
@@ -187,17 +201,22 @@ export function planData(
   s: SheetOut,
   opponent: string,
   extra: Extra = {},
-  slugs: { team: string; opponent?: string } = { team: '' },
+  slugs: { team: string; opponent?: string; tag?: string } = { team: '' },
 ): PlanData {
   const aimed = s.team_bans.map((b) => ({ champion: b.subject, rate: b.rate }))
+  const who = slugs.tag || slugs.team
   const rows = [
-    { title: 'They ban first', entries: cells(s.first_bans, 'ban') },
-    { title: 'They pick first', entries: cells(s.first_picks, 'pick') },
-    { title: `They banned against ${opponent}`, entries: cells(aimed, 'aimed') },
+    { key: 'They ban first', title: `${who} ban first`, entries: cells(s.first_bans, 'ban') },
+    { key: 'They pick first', title: `${who} pick first`, entries: cells(s.first_picks, 'pick') },
+    {
+      key: `They banned against ${opponent}`,
+      title: `${who} banned against ${opponent}`,
+      entries: cells(aimed, 'aimed'),
+    },
   ].filter((r) => r.entries.length > 0)
   return {
     opponent,
-    calls: calls(s, aimed, opponent),
+    calls: calls(s, aimed, opponent, who),
     rows,
     series: slugs.opponent ? seriesEntries(extra.state, slugs.team, slugs.opponent) : [],
     objectives: objectiveEntries(extra.objectives),
