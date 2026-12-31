@@ -31,22 +31,57 @@ type PageHeadProps = {
   sub?: ReactNode
 }
 
+type TeamLineProps = { slug: string; path: string; still: boolean }
+
+function TeamLine({ slug, path, still }: TeamLineProps) {
+  const { team } = useScouting()
+  const tab = tabOf(path)
+  const uses = USES[tab ?? 'economy']
+  const vs = useCarriedSearch(slug, true).vs
+  const vsName = useTeamList().name
+  const links = useLinks()
+  return (
+    <p
+      className={cn(
+        !still && 'head-sub',
+        'mb-2.5 ml-1.5 font-label text-label font-medium text-muted-foreground [--hd:120ms]',
+      )}
+    >
+      <span className="-mx-1 rounded-sm bg-card/90 box-decoration-clone px-1 py-0.5">
+        <span className="text-brand">{'{'}</span>{' '}
+        <GoLink go={tab === 'start' ? undefined : links.team(slug)}>{team?.name ?? slug}</GoLink>
+        {team?.competition && `, ${team.competition}`}
+        {uses?.vs && vs && ' · vs '}
+        {uses?.vs && vs && <GoLink go={links.team(vs)}>{vsName(vs)}</GoLink>}{' '}
+        <span className="text-brand">{'}'}</span>
+      </span>
+    </p>
+  )
+}
+
+type SubLineProps = { sub?: ReactNode; detail?: number; games?: number }
+
+function SubLine({ sub, detail, games = 0 }: SubLineProps) {
+  if (!sub) return null
+  return (
+    <p className="head-sub mt-2.5 text-foreground/90">
+      <span className="-mx-1 rounded-sm bg-card/90 box-decoration-clone px-1 py-0.5">
+        {sub}
+        {!!detail && detail < games && <ScopeLines detail={detail} games={games} />}
+      </span>
+    </p>
+  )
+}
+
 export function PageHead({ answer, detail, children, filters, title, sub }: PageHeadProps) {
-  const { slug, team, window } = useScouting()
+  const { slug, window } = useScouting()
   const path: string = useMatch({ strict: false }).fullPath
   const tab = TABS.find((t) => t.to === path.replace(/(.)\/$/, '$1'))
   const [shownBefore] = useState(() => lastHeading() !== undefined)
   const [sameTeam] = useState(() => !!slug && lastTeam() === slug)
   useEffect(() => rememberTeam(slug), [slug])
-  const teamIn = sameTeam ? '' : 'head-sub '
-  const scouted = !!slug
   const start = !slug || tabOf(path) === 'start'
-  const name = team?.name ?? slug
   const heading = title ?? tab?.label ?? ''
-  const uses = USES[tabOf(path) ?? 'economy']
-  const vs = useCarriedSearch(slug, true).vs
-  const vsName = useTeamList().name
-  const links = useLinks()
   return (
     <>
       <div data-page-head className="relative">
@@ -61,38 +96,11 @@ export function PageHead({ answer, detail, children, filters, title, sub }: Page
           <HeadArt />
           <div className="pointer-events-none relative flex w-full flex-wrap items-center justify-between gap-x-8 gap-y-5 [&_:is(span,dl)]:pointer-events-auto">
             <div className="min-w-0 flex-[1_1_22rem] self-start">
-              {scouted && (
-                <p
-                  className={cn(
-                    teamIn,
-                    'mb-2.5 ml-1.5 font-label text-label font-medium text-muted-foreground [--hd:120ms]',
-                  )}
-                >
-                  <span className="-mx-1 rounded-sm bg-card/90 box-decoration-clone px-1 py-0.5">
-                    <span className="text-brand">{'{'}</span>{' '}
-                    <GoLink go={tabOf(path) === 'start' ? undefined : links.team(slug)}>
-                      {name}
-                    </GoLink>
-                    {team?.competition && `, ${team.competition}`}
-                    {uses?.vs && vs && ' · vs '}
-                    {uses?.vs && vs && <GoLink go={links.team(vs)}>{vsName(vs)}</GoLink>}{' '}
-                    <span className="text-brand">{'}'}</span>
-                  </span>
-                </p>
-              )}
+              {slug && <TeamLine slug={slug} path={path} still={sameTeam} />}
               <h1 className="text-page font-bold break-words">
                 <Heading key={heading} text={heading} />
               </h1>
-              {sub && (
-                <p className="head-sub mt-2.5 text-foreground/90">
-                  <span className="-mx-1 rounded-sm bg-card/90 box-decoration-clone px-1 py-0.5">
-                    {sub}
-                    {answer && !!detail && detail < answer.games && (
-                      <ScopeLines detail={detail} games={answer.games} />
-                    )}
-                  </span>
-                </p>
-              )}
+              <SubLine sub={sub} detail={detail} games={answer?.games} />
             </div>
             {slug && start && (
               <TeamKpis
