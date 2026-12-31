@@ -102,7 +102,15 @@ export function GameMap({ s, game, team }: MatchPartProps) {
     <MapPlayer
       key={`${one.key}${one.game_number}`}
       label="The map"
-      image={MAP_IMAGE}
+      floor={
+        <img
+          src={MAP_IMAGE}
+          alt=""
+          className="size-full opacity-60 saturate-50 [[data-theme=light]_&]:opacity-40"
+        />
+      }
+      speed={30}
+      step={5}
       length={one.length_s}
       start={one.fights[0]?.t}
       markName="kill"

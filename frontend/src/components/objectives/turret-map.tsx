@@ -1,5 +1,6 @@
 import type { Turret } from '@/api/generated'
-import { at, PLATE, RiftMap } from '@/components/map/rift-marks'
+import { at } from '@/components/map/replay'
+import { PLATE, RiftMap } from '@/components/map/rift-marks'
 import { Glyph } from '@/components/shared/glyph'
 import { type Landmark, STRUCTURES } from '@/lib/map/rift'
 import { isSmall, percentText } from '@/lib/stats/shapes'

@@ -3,6 +3,7 @@ import { MAP_IMAGE } from '@/components/shared/champion-icon'
 import { Glyph } from '@/components/shared/glyph'
 import { type Landmark, PITS, type RiftSide, STRUCTURES } from '@/lib/map/rift'
 import { cn } from '@/lib/utils'
+import { at } from './replay'
 
 const SIDES: Record<RiftSide, string> = { blue: 'text-rift-blue', red: 'text-rift-red' }
 const SIZE = {
@@ -14,10 +15,6 @@ const SIZE = {
 }
 const PIT_NAME = { dragon: 'Dragon', baron: 'Baron' }
 
-export const at = ({ u, v }: { u: number; v: number }) => ({
-  left: `${u * 100}%`,
-  top: `${v * 100}%`,
-})
 export const PLATE = 'rounded-xs bg-background/80 px-1 text-mark whitespace-nowrap'
 
 const BASE = 'absolute bg-background'

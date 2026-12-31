@@ -5,19 +5,18 @@ import { Slider } from '@/components/ui/slider'
 import { stillMotion } from '@/lib/app/motion'
 import { clock } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
-import { apart, type MapMark, placeAt, type Track } from './replay'
-import { at } from './rift-marks'
+import { apart, at, type MapMark, placeAt, type Track } from './replay'
 
 const TICK_MS = 150
 const STILL_MS = 900
-const FRESH = 60
 
 type MapPlayerProps = {
   label: string
-  image: string
+  floor: ReactNode
   length: number
   start?: number
-  speed?: number
+  speed: number
+  step: number
   tracks: Track[]
   marks: MapMark[]
   markName: string
@@ -26,7 +25,7 @@ type MapPlayerProps = {
 }
 
 export function MapPlayer(props: MapPlayerProps) {
-  const { label, image, length, start = 0, speed = 30, tracks, marks, markName } = props
+  const { label, floor, length, start = 0, speed, step, tracks, marks, markName } = props
   const [t, setT] = useState(start)
   const [on, setOn] = useState(false)
   const playing = on && t < length
@@ -58,11 +57,7 @@ export function MapPlayer(props: MapPlayerProps) {
           aria-label={`${label} at ${clock(t)}`}
           className="relative aspect-square w-full overflow-hidden rounded-md"
         >
-          <img
-            src={image}
-            alt=""
-            className="size-full opacity-60 saturate-50 [[data-theme=light]_&]:opacity-40"
-          />
+          {floor}
           {props.ground?.(t)}
           {marks
             .filter((m) => m.t <= t)
@@ -73,7 +68,7 @@ export function MapPlayer(props: MapPlayerProps) {
                 className={cn(
                   'absolute grid size-4 -translate-1/2 place-items-center rounded-full bg-background/80 @md:size-5',
                   m.look,
-                  t - m.t > FRESH && 'opacity-35',
+                  t - m.t > 2 * speed && 'opacity-35',
                 )}
                 style={at(m)}
               >
@@ -136,7 +131,7 @@ export function MapPlayer(props: MapPlayerProps) {
             label={`Time, ${clock(t)}`}
             min={0}
             max={length}
-            step={5}
+            step={step}
             value={[t]}
             onValueChange={([to]) => jump(to)}
             className="mx-2"

@@ -1,8 +1,6 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 
-vi.mock('@/components/map/rift-marks', () => ({ at: () => ({}) }))
-
 import { MapPlayer } from '@/components/map/map-player'
 import { placeAt } from '@/components/map/replay'
 
@@ -34,7 +32,9 @@ const player = () =>
   render(
     <MapPlayer
       label="The map"
-      image=""
+      floor={null}
+      speed={30}
+      step={5}
       length={60}
       tracks={[{ key: 'a', name: 'Ann', picture: null, look: '', steps, out: [] }]}
       marks={[{ key: 'k', t: 30, u: 0, v: 0, name: 'Ann killed Bob', look: '' }]}

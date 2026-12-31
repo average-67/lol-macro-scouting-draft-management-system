@@ -23,6 +23,11 @@ export function placeAt({ steps, out }: Pick<Track, 'steps' | 'out'>, t: number)
   return { u: a.u + (b.u - a.u) * part, v: a.v + (b.v - a.v) * part }
 }
 
+export const at = ({ u, v }: { u: number; v: number }) => ({
+  left: `${u * 100}%`,
+  top: `${v * 100}%`,
+})
+
 const RING = 0.02
 
 export function apart(i: number, all: number) {
