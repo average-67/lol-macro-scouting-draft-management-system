@@ -1,4 +1,5 @@
 import type { Role } from '@/api/generated'
+import { Landmarks } from '@/components/map/rift-marks'
 import { ChampionIcon, MAP_IMAGE } from '@/components/shared/pictures/champion-icon'
 import { tipOn } from '@/lib/app/tips/tips'
 import { type Game, ROLES, type Roles, seatsOf, type Side } from '@/lib/draft/series'
@@ -28,6 +29,7 @@ export function LaneMap({ game, gameNo, roles }: LaneMapProps) {
       className="relative aspect-square w-full max-w-[260px] overflow-hidden rounded-lg ring-1 ring-white/20"
     >
       <img src={MAP_IMAGE} alt="" className="absolute inset-0 size-full opacity-60" />
+      <Landmarks />
       {pins.map(({ side, role, champion, at }) => (
         <span
           key={side + role}

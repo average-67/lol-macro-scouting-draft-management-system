@@ -1,9 +1,10 @@
+import { Flagged } from '@/components/shared/pictures/player-flag'
 import { once } from '@/lib/query/query'
 import { useQuery } from '@tanstack/react-query'
 import { X } from 'lucide-react'
 import { useChampions } from '@/api/generated'
 import { CDN } from '@/lib/game/ddragon'
-import { splashOf, tileOf } from '@/lib/game/head-art'
+import { sliceOf, splashOf, tileOf } from '@/lib/game/head-art'
 import { tipOn } from '@/lib/app/tips/tips'
 import { cn } from '@/lib/utils'
 
@@ -12,6 +13,7 @@ export const MAP_IMAGE = `${CDN}/img/map/map11.png`
 
 export function ChampionIcon({
   name,
+  player,
   size = 24,
   banned,
   quiet,
@@ -19,6 +21,7 @@ export function ChampionIcon({
   className,
 }: {
   name: string
+  player?: string
   size?: number
   banned?: boolean
   quiet?: boolean
@@ -29,31 +32,37 @@ export function ChampionIcon({
   const icon = data?.status === 200 ? data.data.find((c) => c.name === name)?.icon : undefined
   const state = quiet ? 'Locked' : banned ? 'Banned' : undefined
   return (
-    <span
-      className={cn(
-        'relative inline-block shrink-0 overflow-hidden rounded-sm bg-secondary',
-        className,
-      )}
-      style={{ width: size, height: size }}
-      {...tipOn(bare ? undefined : { title: name, sub: state, quiet: !state })}
-    >
-      {icon && (
-        <img
-          src={`${DDRAGON}/${icon}.png`}
-          srcSet={size > 64 ? `${tileOf(icon)} 2x` : undefined}
-          alt={name}
-          className={cn('size-full', quiet ? 'opacity-45 grayscale' : banned && 'grayscale-[60%]')}
-        />
-      )}
-      {banned && !quiet && (
-        <span
-          aria-hidden
-          className="absolute right-0 bottom-0 grid size-[45%] min-h-2.5 min-w-2.5 place-items-center rounded-tl-sm bg-background text-negative"
-        >
-          <X strokeWidth={4} className="size-3/4" />
-        </span>
-      )}
-    </span>
+    <Flagged player={player} size={size}>
+      <span
+        className={cn(
+          'relative inline-block shrink-0 overflow-hidden rounded-sm bg-secondary',
+          player && 'rounded-full',
+          className,
+        )}
+        style={{ width: size, height: size }}
+        {...tipOn(bare ? undefined : { title: name, sub: state, quiet: !state })}
+      >
+        {icon && (
+          <img
+            src={`${DDRAGON}/${icon}.png`}
+            srcSet={size > 64 ? `${tileOf(icon)} 2x` : undefined}
+            alt={name}
+            className={cn(
+              'size-full',
+              quiet ? 'opacity-45 grayscale' : banned && 'grayscale-[60%]',
+            )}
+          />
+        )}
+        {banned && !quiet && (
+          <span
+            aria-hidden
+            className="absolute right-0 bottom-0 grid size-[45%] min-h-2.5 min-w-2.5 place-items-center rounded-tl-sm bg-background text-negative"
+          >
+            <X strokeWidth={4} className="size-3/4" />
+          </span>
+        )}
+      </span>
+    </Flagged>
   )
 }
 
@@ -70,13 +79,7 @@ export function useSplash(name?: string) {
 export function LoadingArt({ name, className }: { name: string; className?: string }) {
   const id = useIconId(name)
   if (!id) return null
-  return (
-    <img
-      src={`https://ddragon.leagueoflegends.com/cdn/img/champion/loading/${id}_0.jpg`}
-      alt=""
-      className={className}
-    />
-  )
+  return <img src={sliceOf(id)} alt="" className={className} />
 }
 
 export function WideArt({ name }: { name: string }) {

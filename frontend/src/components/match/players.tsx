@@ -1,3 +1,4 @@
+import { PlayerLabel } from '@/components/shared/pictures/player-flag'
 import { type OneGameOut, type Seat as Score, StepWho } from '@/api/generated'
 import { ShareBar } from '@/components/shared/charts/bars'
 import { WideArt } from '@/components/shared/pictures/champion-icon'
@@ -58,7 +59,7 @@ function Seat({ champion, player, role, of, who, one }: SeatProps) {
     <PhotoTile
       art={<WideArt name={champion} />}
       above={role}
-      name={player ?? champion}
+      name={player ? <PlayerLabel name={player} /> : champion}
       note={
         <>
           {player && (

@@ -10,6 +10,7 @@ const champions = [
   { name: 'Jinx', icon: 'Jinx', roles: ['bot'] },
   { name: 'Zed', icon: 'Zed', roles: ['mid'] },
 ]
+vi.mock('@/hooks/address/use-place', () => ({ useCountry: () => undefined }))
 vi.mock('@/api/generated', async (real) => ({
   ...(await real<object>()),
   useChampions: () => ({ data: { status: 200, data: champions } }),

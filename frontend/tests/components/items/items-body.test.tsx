@@ -33,7 +33,7 @@ vi.mock('@/components/shared/cards/hero', () => ({
 }))
 vi.mock('@/components/shared/cards/holds', () => ({ Holds: () => null }))
 vi.mock('@/components/items/first-item-strip', () => ({ FirstItemStrip: () => null }))
-vi.mock('@/components/shared/pictures/player-flag', () => ({ PlayerFlag: () => null }))
+vi.mock('@/hooks/address/use-place', () => ({ useCountry: () => undefined }))
 
 import { gapsOf } from '@/components/items/items-answer'
 import { ItemsBody } from '@/components/items/items-body'

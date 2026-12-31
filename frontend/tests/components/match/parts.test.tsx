@@ -5,6 +5,7 @@ import type { MatchPartProps } from '@/components/match/part'
 
 const theirs = vi.hoisted(() => ({ now: {} as Record<string, unknown> }))
 
+vi.mock('@/hooks/address/use-place', () => ({ useCountry: () => undefined }))
 vi.mock('@/components/shared/layout/names', () => {
   const text = ({ name, of }: { name?: string; of?: string }) => (
     <span data-of={of}>{name ?? '—'}</span>

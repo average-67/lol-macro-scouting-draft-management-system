@@ -1,7 +1,7 @@
 export type RiftSide = 'blue' | 'red'
 type Lane = 'top' | 'mid' | 'bot'
 export type Landmark = {
-  kind: 'turret' | 'inhibitor' | 'nexus' | 'dragon' | 'baron'
+  kind: 'turret' | 'inhibitor' | 'nexus' | 'dragon' | 'baron' | 'buff' | 'camp' | 'scuttle'
   u: number
   v: number
   side?: RiftSide
@@ -84,6 +84,29 @@ const LANES: readonly Lane[] = ['top', 'mid', 'bot']
 export const PITS: readonly Landmark[] = [
   { kind: 'dragon', ...riftUv([9866, 4414]) },
   { kind: 'baron', ...riftUv([5007, 10471]) },
+]
+
+const camp = (kind: Landmark['kind'], id: string, spot: Spot): Landmark => ({
+  kind,
+  id,
+  ...riftUv(spot),
+})
+
+export const CAMPS: readonly Landmark[] = [
+  camp('buff', 'Blue buff', [3821, 7901]),
+  camp('camp', 'Gromp', [2110, 8450]),
+  camp('camp', 'Wolves', [3780, 6443]),
+  camp('camp', 'Raptors', [6823, 5508]),
+  camp('buff', 'Red buff', [7765, 4019]),
+  camp('camp', 'Krugs', [8482, 2705]),
+  camp('buff', 'Blue buff', [11031, 6990]),
+  camp('camp', 'Gromp', [12671, 6306]),
+  camp('camp', 'Wolves', [11008, 8387]),
+  camp('camp', 'Raptors', [7986, 9471]),
+  camp('buff', 'Red buff', [7101, 10900]),
+  camp('camp', 'Krugs', [6317, 12146]),
+  camp('scuttle', 'Scuttle crab', [10500, 5170]),
+  camp('scuttle', 'Scuttle crab', [4400, 9600]),
 ]
 
 export const STRUCTURES: readonly Landmark[] = (['blue', 'red'] as const).flatMap((side) => {
