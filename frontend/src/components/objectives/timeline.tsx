@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import type { Turret } from '@/api/generated'
 import { Note, Seg } from '@/components/shared/layout/block'
 import { Against } from '@/components/shared/layout/row'
@@ -6,6 +5,7 @@ import { TimeDots } from '@/components/shared/charts/time-dots'
 import { isSmall } from '@/lib/stats/shapes'
 import { shareCard } from '@/lib/stats/tip-cards'
 import { capitalise, clock } from '@/lib/text/format'
+import { usePick } from '@/hooks/address/use-pick'
 import { TURRET } from './objective-data'
 
 const VIEWS = [
@@ -46,13 +46,19 @@ function row(t: Turret, view: View) {
 }
 
 export function Timeline({ turrets }: { turrets: Turret[] }) {
-  const [view, setView] = useState<View>('take')
+  const { pick, setPick } = usePick('show')
+  const view: View = pick === 'lose' ? 'lose' : 'take'
   if (turrets.every((t) => t.clock_s === null && t.lost_clock_s === null))
     return <Note>Too few games to place turrets in time.</Note>
   return (
     <div className="flex h-full flex-col [--label:6rem] [&>.fill]:grid [&>.fill]:grow [&>.fill>ul]:grid-rows-[1fr_1fr_1fr_auto] [&>.fill>ul]:gap-2">
       <div className="mb-4">
-        <Seg label="Turrets" value={view} options={VIEWS} onChange={setView} />
+        <Seg
+          label="Turrets"
+          value={view}
+          options={VIEWS}
+          onChange={(v) => void setPick(v === 'take' ? undefined : v)}
+        />
       </div>
       <TimeDots
         label="Median time each turret falls"
