@@ -2,7 +2,7 @@ import { useMemo, type ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 import { Landmarks } from './rift-marks'
 import { Legend, Mark } from '@/components/shared/charts/legend'
-import { HeatLayer, nearestPoint } from '@/components/map/heat/heat-layer'
+import { HeatLayer } from '@/components/map/heat/heat-layer'
 import { HeatLegend } from '@/components/map/heat/heat-legend'
 import { MapTip } from './map-tip'
 import { type MapArea, useMapZoom, ZoomFrame } from './map-zoom'
@@ -97,6 +97,24 @@ function cellCard(p: MapProps, hot: Cell): TipCard {
   const other = p.other && beside
   const [team, league] = p.otherLabel === 'They' ? [other, here] : [here, other]
   return { title: `${capitalise(p.noun)} a game`, ...team, league }
+}
+
+function nearestPoint<T extends { u: number; v: number }>(
+  pts: T[],
+  u: number,
+  v: number,
+  within: number,
+): T | undefined {
+  let best: T | undefined
+  let bd = within * within
+  for (const p of pts) {
+    const d = (p.u - u) ** 2 + (p.v - v) ** 2
+    if (d <= bd) {
+      bd = d
+      best = p
+    }
+  }
+  return best
 }
 
 export function MapPanel(p: MapProps) {

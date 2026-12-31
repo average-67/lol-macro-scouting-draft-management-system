@@ -61,6 +61,39 @@ function useAnswered(asked: Asked, waiting: boolean) {
   }
 }
 
+type NoMapProps = ReturnType<typeof useAnswered> & {
+  m: MapOut
+  widen: { label: string; run: () => void }[]
+  onWhole: () => void
+}
+
+function NoMap({ m, info, when, widen, onWhole }: NoMapProps) {
+  if (m.no_data)
+    return (
+      <EmptyState
+        what="No ward map for this window"
+        why={`All ${m.no_data_games} of their games in ${windowLabel(m.window)} are from January to June 2026, when ward placements were undercounted in the source data, so no map is drawn. Choose a window that reaches past June 2026.`}
+        remove={widen}
+      />
+    )
+  if (m.team.rows.length > 0) return null
+  if (when)
+    return (
+      <EmptyState
+        what={`No ${info.noun} of theirs in ${when.label.toLowerCase()} in ${unitCount(m.team_games)}`}
+        why={`No map cell holds one of their ${info.noun} in ${when.label.toLowerCase()} (${when.span}) in ${windowLabel(m.window)}.`}
+        remove={[{ label: 'Show the whole game', run: onWhole }]}
+      />
+    )
+  return (
+    <EmptyState
+      what={`No ${info.noun} of theirs on the map in ${unitCount(m.team_games)}`}
+      why={`No map cell holds one of their ${info.noun} in ${windowLabel(m.window)}. Use a wider window, such as a season or All games.`}
+      remove={widen}
+    />
+  )
+}
+
 function Maps() {
   const { team } = Route.useParams()
   const {
@@ -96,25 +129,13 @@ function Maps() {
         <Controls kind={kind} mode={mode} set={set} />
       </PageHead>
       <Status pending={q.isPending} res={q.data} />
-      {m?.no_data && (
-        <EmptyState
-          what="No ward map for this window"
-          why={`All ${m.no_data_games} of their games in ${windowLabel(m.window)} are from January to June 2026, when ward placements were undercounted in the source data, so no map is drawn. Choose a window that reaches past June 2026.`}
-          remove={widen}
-        />
-      )}
-      {m && !m.no_data && m.team.rows.length === 0 && when && (
-        <EmptyState
-          what={`No ${info.noun} of theirs in ${when.label.toLowerCase()} in ${unitCount(m.team_games)}`}
-          why={`No map cell holds one of their ${info.noun} in ${when.label.toLowerCase()} (${when.span}) in ${windowLabel(m.window)}.`}
-          remove={[{ label: 'Show the whole game', run: () => set({ phase: undefined }) }]}
-        />
-      )}
-      {m && !m.no_data && m.team.rows.length === 0 && !when && (
-        <EmptyState
-          what={`No ${info.noun} of theirs on the map in ${unitCount(m.team_games)}`}
-          why={`No map cell holds one of their ${info.noun} in ${windowLabel(m.window)}. Use a wider window, such as a season or All games.`}
-          remove={widen}
+      {m && (
+        <NoMap
+          m={m}
+          info={info}
+          when={when}
+          widen={widen}
+          onWhole={() => set({ phase: undefined })}
         />
       )}
       {m && !m.no_data && m.team.rows.length > 0 && (

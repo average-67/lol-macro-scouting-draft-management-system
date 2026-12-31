@@ -118,14 +118,19 @@ function sideOf({ one, who, slug, t, tag }: SideProps): TeamSide {
           <span className="w-9 shrink-0 text-caption text-muted-foreground tabular-nums">
             Lv {now.level}
           </span>
-          {now.items.map((x, i) => (
-            <span
-              key={`${x.icon}${x.t}`}
-              className={cn('flex rounded-sm', i === now.items.length - 1 && 'ring-1 ring-gold')}
-            >
-              <ItemIcon item={x.item} icon={x.icon} size={20} />
-            </span>
-          ))}
+          <span className="-mx-px flex h-full min-w-0 flex-1 items-center justify-end gap-0.5 overflow-hidden px-px">
+            {now.items.map((x, i) => (
+              <span
+                key={`${x.icon}${x.t}`}
+                className={cn(
+                  'flex rounded-sm',
+                  i === now.items.length - 1 && 'mr-auto ring-1 ring-gold',
+                )}
+              >
+                <ItemIcon item={x.item} icon={x.icon} size={20} />
+              </span>
+            ))}
+          </span>
         </>
       ),
     }

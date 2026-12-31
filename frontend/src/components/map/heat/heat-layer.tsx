@@ -5,24 +5,6 @@ import { HEAT_RAMP } from './heat-legend'
 
 export type HeatPoint = { u: number; v: number; w: number }
 
-export function nearestPoint<T extends { u: number; v: number }>(
-  pts: T[],
-  u: number,
-  v: number,
-  within: number,
-): T | undefined {
-  let best: T | undefined
-  let bd = within * within
-  for (const p of pts) {
-    const d = (p.u - u) ** 2 + (p.v - v) ** 2
-    if (d <= bd) {
-      bd = d
-      best = p
-    }
-  }
-  return best
-}
-
 function resolve(canvas: HTMLCanvasElement, css: string): [number, number, number] {
   canvas.style.transition = 'none'
   canvas.style.color = css
@@ -55,23 +37,11 @@ const smooth = (a: number, b: number, x: number) => {
 const SCALE = 0.5
 const LEVELS = 3
 
-function paint(
-  canvas: HTMLCanvasElement,
-  pts: HeatPoint[],
-  max: number,
-  radius: number,
-  ramp: string[],
-  contours: boolean,
-  opacity: number,
-  detail: number,
-) {
-  const box = canvas.parentElement!
-  const W = Math.max(1, Math.round(box.clientWidth * SCALE * detail))
-  const H = Math.max(1, Math.round(box.clientHeight * SCALE * detail))
-  canvas.width = W
-  canvas.height = H
-  const ctx = canvas.getContext('2d')
-  if (!ctx) return
+type Heat = { acc: Float32Array; W: number; H: number }
+
+type Gather = { max: number; radius: number; W: number; H: number }
+
+function gather(pts: HeatPoint[], { max, radius, W, H }: Gather): Heat {
   const acc = new Float32Array(W * H)
   const r = radius * W
   for (const p of pts) {
@@ -85,9 +55,13 @@ function paint(
         if (d < 1) acc[y * W + x] += a * (1 - d) * (1 - d)
       }
   }
-  const colours = lut(canvas, ramp)
-  const line = resolve(canvas, 'var(--foreground)')
-  const img = ctx.createImageData(W, H)
+  return { acc, W, H }
+}
+
+type Tint = { colours: Uint8ClampedArray; line: number[]; contours: boolean; opacity: number }
+
+function tint(data: Uint8ClampedArray, { acc, W, H }: Heat, look: Tint) {
+  const { colours, line, contours, opacity } = look
   const level = (i: number) => Math.floor(Math.min(1, acc[i]) ** 0.6 * LEVELS)
   for (let y = 0; y < H; y++)
     for (let x = 0; x < W; x++) {
@@ -109,15 +83,51 @@ function paint(
         alpha = Math.min(1, alpha + 0.04)
       }
       const o = i * 4
-      img.data[o] = R
-      img.data[o + 1] = G
-      img.data[o + 2] = B
-      img.data[o + 3] = alpha * 255
+      data[o] = R
+      data[o + 1] = G
+      data[o + 2] = B
+      data[o + 3] = alpha * 255
     }
+}
+
+type Paint = {
+  max: number
+  radius: number
+  ramp: string[]
+  contours: boolean
+  opacity: number
+  detail: number
+}
+
+function paint(canvas: HTMLCanvasElement, pts: HeatPoint[], options: Paint) {
+  const { max, radius, ramp, contours, opacity, detail } = options
+  const box = canvas.parentElement!
+  const W = Math.max(1, Math.round(box.clientWidth * SCALE * detail))
+  const H = Math.max(1, Math.round(box.clientHeight * SCALE * detail))
+  canvas.width = W
+  canvas.height = H
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return
+  const heat = gather(pts, { max, radius, W, H })
+  const colours = lut(canvas, ramp)
+  const line = resolve(canvas, 'var(--foreground)')
+  const img = ctx.createImageData(W, H)
+  tint(img.data, heat, { colours, line, contours, opacity })
   ctx.putImageData(img, 0, 0)
   const value = (u: number, v: number) =>
-    Math.min(1, acc[Math.floor(v * H) * W + Math.floor(u * W)]) ** 0.6
+    Math.min(1, heat.acc[Math.floor(v * H) * W + Math.floor(u * W)]) ** 0.6
   heatDots(canvas, { value, colours }, detail)
+}
+
+type HeatLayerProps = {
+  points: HeatPoint[]
+  max: number
+  radius?: number
+  ramp?: string[]
+  contours?: boolean
+  opacity?: number
+  detail?: number
+  className?: string
 }
 
 export function HeatLayer({
@@ -129,16 +139,7 @@ export function HeatLayer({
   opacity = 0.85,
   detail = 1,
   className,
-}: {
-  points: HeatPoint[]
-  max: number
-  radius?: number
-  ramp?: string[]
-  contours?: boolean
-  opacity?: number
-  detail?: number
-  className?: string
-}) {
+}: HeatLayerProps) {
   const ref = useRef<HTMLCanvasElement>(null)
   const draw = useRef<() => void>(() => {})
   const shown = useRef<HeatPoint[] | null>(null)
@@ -147,16 +148,14 @@ export function HeatLayer({
     draw.current = () =>
       ref.current &&
       ref.current.parentElement &&
-      paint(
-        ref.current,
-        points,
-        Math.max(max, 1e-9),
+      paint(ref.current, points, {
+        max: Math.max(max, 1e-9),
         radius,
-        ramp,
+        ramp: rampKey.split('|'),
         contours,
         opacity,
-        Math.min(3, detail),
-      )
+        detail: Math.min(3, detail),
+      })
     draw.current()
     const fresh = shown.current !== points
     shown.current = points
