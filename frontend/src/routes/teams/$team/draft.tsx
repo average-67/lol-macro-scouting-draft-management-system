@@ -62,7 +62,7 @@ function DraftSeries({ sides, habits, window = 'all' }: DraftSeriesProps) {
   const q = useHabits(them, { window })
   return (
     <>
-      <PageHead answer={habits} sub={`Draft the series against ${name(them)}, game by game.`} />
+      <h1 className="sr-only">Draft against {name(them)}</h1>
       <DraftRoom s={s} sides={sides} />
       <DraftMore
         s={s}

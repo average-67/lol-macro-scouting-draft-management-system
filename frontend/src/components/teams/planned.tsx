@@ -10,11 +10,10 @@ import { TeamBadge } from './team-badge'
 
 const SHOWN = 4
 
-type PlannedProps = { of?: string; linkOf: (slug: string) => Go }
+type PlannedProps = { of: string; linkOf: (slug: string) => Go }
 
 export function Planned({ of, linkOf }: PlannedProps) {
-  const all = ok(usePlanned().data) ?? []
-  const list = of ? all.filter((m) => m.teams.some((t) => t.slug === of)) : all
+  const list = (ok(usePlanned().data) ?? []).filter((m) => m.teams.some((t) => t.slug === of))
   const { rows, toggle } = useTop('planned', list, SHOWN)
   if (list.length === 0) return null
   return (
@@ -36,7 +35,7 @@ export function Planned({ of, linkOf }: PlannedProps) {
 
 function Match({ m, of, linkOf }: PlannedProps & { m: PlannedMatch }) {
   const { options } = useTeamList()
-  const teams = of ? m.teams.toSorted((a) => (a.slug === of ? 1 : -1)) : m.teams
+  const teams = m.teams.toSorted((a) => (a.slug === of ? 1 : -1))
   return (
     <Card className="grid h-full content-start gap-2 p-4">
       <p className="text-caption text-muted-foreground">
