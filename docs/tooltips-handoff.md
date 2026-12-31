@@ -14,7 +14,7 @@ Every tooltip of Lookout was rebuilt on the branch `refactoor-tooltips`: picture
 - Wave 4, review in the running app: done, in four rounds, by agents that wrote none of this. They looked at the facts of every card, at the pages as a coach, as a designer and as the next developer, at the code, at other teams and other states of the pages, at mouse, finger, keyboard and the words for a screen reader, and at the fixes themselves. What they found is fixed or stands under "Known problems".
 - The owner asked for the pull request into `main` on 2026-12-31. Both apps go in together, because they share the files.
 - `main` is merged in up to #176. Type-check, lint, format check, unit tests and build pass.
-- Browser tests (`npm run e2e`), run once at the end on the finished build: 29 of 44 pass, 15 fail. The same 15 fail on `main` with the same data, so none is new; see "Known problems". After the last wishes the tests of the pages they changed (`teams`, `matchup`, `report`, the first one of `draft`) ran again on the new build, and all of them pass.
+- Browser tests (`npm run e2e`), run once at the end on the finished build: 29 of 44 pass, 15 fail. The same 15 fail on `main` with the same data, so none is new; see "Known problems". After the last wishes the tests of the pages they changed (`teams`, `matchup`, `report`, `start`) ran again on the new build: 13 of 15 pass, and the two that fail are among the 15.
 
 The branch starts from `main`. Before the work, on a clean checkout, the type-check, lint, format check, tests and build all passed, so there is no old failure to leave alone.
 
@@ -169,7 +169,7 @@ Rows of the table below that changed their type after the owner's OK:
 - Touch was checked with the touch mode of Chrome, not on a real phone, and the words for screen readers in the page, not with a real screen reader.
 - Which half of a cell with two numbers answers the pointer was checked in a browser only. The unit tests run in jsdom, which has no layout.
 - In a very low window (640 by 400) a card can cover the thing that has the focus, where no side of it has room: the button of a champion on Draft. Escape closes it.
-- Fifteen browser tests fail here and on `main`. Nine are the check "a percent needs its sample" (`e2e/smoke.ts`): it finds 27 percents, on `main` 39, and none that `main` did not have. Five tests, three of `e2e/draft.spec.ts` and one each of `e2e/accuracy.spec.ts` and `e2e/forecast.spec.ts`, wait for a count written as "1 of 20"; the pages write "1/20" now. One test of `e2e/champions.spec.ts` looks for a picture with a name in the button of a champion, and there is none. What these tests check after that point is not covered.
+- Fifteen browser tests fail here and on `main`. Nine are the check "a percent needs its sample" (`e2e/smoke.ts`): in the full run it found 27 percents, on `main` 39, and none that `main` did not have. Five tests, three of `e2e/draft.spec.ts` and one each of `e2e/accuracy.spec.ts` and `e2e/forecast.spec.ts`, wait for a count written as "1 of 20"; the pages write "1/20" now. One test of `e2e/champions.spec.ts` looks for a picture with a name in the button of a champion, and there is none. What these tests check after that point is not covered.
 - `components/shared/lane-leaders.tsx` has no sample on `/design`: it asks the API for its list by itself.
 - No page draws `components/start/champion-share.tsx`, here or on `main`, and `components/shared/heat-cell.tsx` is drawn by the sibling app only. Both have the new tooltips all the same.
 
