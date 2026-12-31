@@ -91,6 +91,6 @@ it('names a game only with 8 or more games where the champion was open', () => {
     team: [rate(9, 12), rate(5, 10), rate(2, 4), rate(0, 0), rate(0, 0)],
   } as unknown as BucketRow
   expect(fearlessSentence([row])).toBe(
-    'Their most picked or banned champion: Azir in game 1 (9/12 games where it was open).',
+    'Their most picked or banned champion: Azir in game 1, 9/12 games where it was open.',
   )
 })

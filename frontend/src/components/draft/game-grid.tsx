@@ -1,14 +1,15 @@
 import type { ReactElement } from 'react'
 import type { Option, Share } from '@/api/generated'
-import { ChampionPicture } from '@/components/shared/champion-picture'
-import { WideArt } from '@/components/shared/champion-icon'
+import { GoPicture } from '@/components/shared/go'
+import { ChampionIcon, WideArt } from '@/components/shared/champion-icon'
 import { PhotoTile } from '@/components/shared/photo-tile'
 import { withCounts } from '@/components/shared/share'
 import { useLinks } from '@/hooks/use-links'
 import { Legend } from '@/components/shared/legend'
 import { greyClass } from '@/lib/stats/count'
 import { percentText, solid } from '@/lib/stats/shapes'
-import { gamesLine, tip } from '@/lib/stats/tip'
+import { tipOn } from '@/lib/app/tips'
+import { shareCard } from '@/lib/stats/tip-cards'
 import { cn } from '@/lib/utils'
 
 export type Entry = { champion: string; share: Share; fresh?: boolean }
@@ -41,25 +42,29 @@ export function markFresh(cells: Entry[][]): Entry[][] {
 type IconsProps = { list: Entry[]; banned?: boolean; of?: string }
 
 function Icons({ list, banned, of }: IconsProps) {
+  const links = useLinks(of)
   return (
     <ul className="grid max-w-60 grid-cols-5 gap-1.5">
       {list.map((e) => (
         <li
           key={e.champion}
-          data-tip={tip(
-            e.champion,
-            gamesLine(e.share),
-            e.fresh && 'New in this game of the series',
+          {...tipOn(
+            shareCard(e.champion, e.share, {
+              sub: banned ? 'Banned' : 'Picked',
+              hint: e.fresh ? 'New in this game of the series' : undefined,
+            }),
           )}
           className={cn('grid justify-items-center gap-0.5 rounded-sm', greyClass(e.share))}
         >
-          <ChampionPicture
-            of={of}
-            name={e.champion}
-            size={30}
-            banned={banned}
-            className={cn('rounded-md', e.fresh && 'outline-2 outline-gold')}
-          />
+          <GoPicture go={links.champion(e.champion)} label={e.champion}>
+            <ChampionIcon
+              name={e.champion}
+              size={30}
+              banned={banned}
+              bare
+              className={cn('rounded-md', e.fresh && 'outline-2 outline-gold')}
+            />
+          </GoPicture>
           <span className="text-caption tabular-nums">{percentText(e.share)}</span>
         </li>
       ))}
@@ -109,7 +114,7 @@ function GameCard({ title, note, of, rows }: GameCardProps) {
       {first ? (
         <PhotoTile
           go={links.champion(first.champion)}
-          tip={tip(first.champion, gamesLine(first.share))}
+          tip={shareCard(first.champion, first.share)}
           art={<WideArt name={first.champion} />}
           above={
             <>

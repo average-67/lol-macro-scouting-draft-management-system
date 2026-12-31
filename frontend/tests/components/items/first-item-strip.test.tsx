@@ -27,6 +27,7 @@ const zven = {
   first_item_games: rate,
   first_item_by_12: rate,
   league_first_item_by_12: rate,
+  first_items: [],
 } as unknown as PlayerItems
 
 it('both rows of a player open Players', () => {

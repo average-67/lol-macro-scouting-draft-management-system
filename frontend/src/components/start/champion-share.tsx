@@ -2,7 +2,7 @@ import type { HistoryHow, Share } from '@/api/generated'
 import { ICON_SIZE, type IconShare } from '@/components/shared/icon-shares'
 import { ChampionIcon } from '@/components/shared/champion-icon'
 import type { Go } from '@/lib/nav/go'
-import { againstLine, gamesLine, tip } from '@/lib/stats/tip'
+import { shareCard } from '@/lib/stats/tip-cards'
 
 const VERB: Record<Exclude<HistoryHow, 'first_clear'>, string> = {
   picked: 'Picked',
@@ -32,5 +32,5 @@ export const championShare = ({
   share,
   league,
   link,
-  tip: tip(champion, `${VERB[how]}: ${gamesLine(share)}`, againstLine(share, league)),
+  tip: shareCard(champion, share, { sub: VERB[how], league }),
 })

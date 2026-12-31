@@ -28,10 +28,8 @@ describe('championShare', () => {
     )
     expect(screen.getByText('12/20')).toBeTruthy()
     const [ahri, jax] = screen.getAllByRole('listitem')
-    expect(ahri.dataset.tip).toBe(
-      'Ahri\nPicked: 60% (12/20 games)\n50 points more than the league (10%, 1,000 games)',
-    )
-    expect(jax.dataset.tip).toBe('Jax\nBanned against them: 40% (2/5 games), fewer than 8')
+    expect(ahri.dataset.tip).toBe('Ahri\nPicked\n60%, 12/20 games\nLeague: 10%, 1,000 games')
+    expect(jax.dataset.tip).toBe('Jax\nBanned against them\n40%, 2/5 games\nFewer than 8 games')
     expect(jax.className).toContain('text-muted-foreground')
   })
 })

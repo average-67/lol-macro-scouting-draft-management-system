@@ -3,7 +3,7 @@ import { useLineup } from '@/hooks/use-lineup'
 import { Holds } from '@/components/shared/holds'
 import { ItemRow, PickItem } from '@/components/shared/item-icon'
 import { Hint } from '@/components/shared/hint'
-import { gamesLine, tip } from '@/lib/stats/tip'
+import { shareCard } from '@/lib/stats/tip-cards'
 import { Status } from '@/components/page-head/page-head'
 import { BarList } from '@/components/shared/bars'
 import { Bento, Tile } from '@/components/shared/bento'
@@ -81,11 +81,7 @@ function PlayerBuild({ p, unbuilt }: PlayerBuildProps) {
                 </span>
               ),
               share: t.rate,
-              tip: tip(
-                t.items.map((i) => i.item).join(', then '),
-                gamesLine(t.rate),
-                `${p.name}'s first two items`,
-              ),
+              tip: shareCard(t.items.map((i) => i.item).join(' and '), t.rate),
             }))}
           />
         </section>

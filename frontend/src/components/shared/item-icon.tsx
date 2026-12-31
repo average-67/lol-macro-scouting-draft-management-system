@@ -1,5 +1,6 @@
 import type { ItemCount } from '@/api/generated'
-import { gamesLine, tip } from '@/lib/stats/tip'
+import { tipOn } from '@/lib/app/tips'
+import { shareCard } from '@/lib/stats/tip-cards'
 import { cn } from '@/lib/utils'
 import { useLinks } from '@/hooks/use-links'
 import { usePick } from '@/hooks/use-pick'
@@ -12,7 +13,7 @@ type ItemIconProps = { item: string; icon: number; size?: number; quiet?: boolea
 export function ItemIcon({ item, icon, size = 32, quiet }: ItemIconProps) {
   return (
     <img
-      data-tip={quiet ? undefined : item}
+      {...tipOn(quiet ? undefined : { title: item, quiet: true })}
       src={itemImage(icon)}
       alt={item}
       width={size}
@@ -44,7 +45,6 @@ export function PickItem({ item, icon, size, unbuilt }: PickItemProps) {
   )
 }
 
-/** `what`: what the counts mean, the last line of each tooltip. */
 type ItemRowProps = {
   label: string
   items: ItemCount[]
@@ -67,7 +67,7 @@ export function ItemRow({ label, items, what, pickable, unbuilt }: ItemRowProps)
         ),
         share: i.rate,
         link: pickable ? undefined : links.item(i.item),
-        tip: tip(i.item, gamesLine(i.rate), what),
+        tip: shareCard(i.item, i.rate, { sub: what }),
       }))}
     />
   )

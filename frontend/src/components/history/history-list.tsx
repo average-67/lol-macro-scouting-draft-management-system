@@ -122,7 +122,11 @@ export function HistoryList({
       <ul className="grid gap-1.5 @lg:grid-cols-2 @[54rem]:grid-cols-3">
         {rows.map((s) => (
           <li key={s.key}>
-            <Card s={s} go={links.match(s.key, oneGame ? s.games[0]?.game_number : undefined)} />
+            <Card
+              s={s}
+              go={links.match(s.key, oneGame ? s.games[0]?.game_number : undefined)}
+              team={team}
+            />
           </li>
         ))}
       </ul>

@@ -76,7 +76,7 @@ function Start() {
               <HeldCalls team={team} window={h.window.key} cut={!!(side || game)} />
             </Tile>
             <Tile id="champions" span={8}>
-              <Champions h={h} team={team} />
+              <Champions h={h} team={team} cut={cut} />
             </Tile>
             <Tile id="repeats" span={4}>
               <RepeatsList h={h} />

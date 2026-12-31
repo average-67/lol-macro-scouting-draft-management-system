@@ -1,5 +1,6 @@
 import type { Role } from '@/api/generated'
 import { ChampionIcon, MAP_IMAGE } from '@/components/shared/champion-icon'
+import { tipOn } from '@/lib/app/tips'
 import { type Game, ROLES, type Roles, seatsOf, type Side } from '@/lib/draft/series'
 import { cn } from '@/lib/utils'
 import { RING } from './sides'
@@ -32,7 +33,10 @@ export function LaneMap({ game, gameNo, roles }: LaneMapProps) {
       {pins.map(({ side, role, champion, at }) => (
         <span
           key={side + role}
-          data-tip={`${champion}, ${ROLES[role].toLowerCase()}`}
+          {...tipOn({
+            title: champion,
+            sub: `${ROLES[role]}, ${side} side`,
+          })}
           className={cn(
             'absolute size-8 -translate-1/2 overflow-hidden rounded-full border-2 shadow-2',
             RING[side],

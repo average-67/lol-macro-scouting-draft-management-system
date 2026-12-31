@@ -8,7 +8,9 @@ import { ChampionIcon } from './champion-icon'
 import { Share as ShareText } from './share'
 import { Holds } from './holds'
 import { Seg } from './layout'
+import { tipOn } from '@/lib/app/tips'
 import { capitalise } from '@/lib/text/format'
+import { xOfN } from '@/lib/stats/shapes'
 import { signedText, unitCount } from '@/lib/text/units'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useCarriedSearch } from '@/hooks/use-carried-search'
@@ -84,7 +86,14 @@ function Leaders({ champion, role: start }: { champion: string; role?: Role | nu
                 <GoLink go={links.champion(l.champion)}>{l.champion}</GoLink>
               </span>
               <span className="font-medium">{signedText(l.edge_gold)}</span>
-              <span className="xn" data-tip="Meetings where the asked champion was behind at 15:00">
+              <span
+                className="xn"
+                {...tipOn(
+                  l.met.total > 0
+                    ? `${champion} was behind at 15:00 in ${xOfN(l.met, 'games')}`
+                    : undefined,
+                )}
+              >
                 {l.met.total > 0 ? (
                   <ShareText share={l.met} unit="games" percent compact />
                 ) : (

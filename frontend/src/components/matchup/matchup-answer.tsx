@@ -8,7 +8,7 @@ import { useLinks } from '@/hooks/use-links'
 import { usePageSearch } from '@/hooks/use-teams'
 import { teamTarget } from '@/lib/nav/nav'
 import { numberOf } from '@/lib/stats/shapes'
-import { tip } from '@/lib/stats/tip'
+import { pairCard } from '@/lib/stats/tip-cards'
 import { capitalise } from '@/lib/text/format'
 import { unitCount } from '@/lib/text/units'
 
@@ -79,9 +79,25 @@ export function MatchupHero({ theirs, ...both }: MatchupHeroProps) {
                 value: `${m.win.chance}%`,
                 test: <Holds kind={m.win.kind ?? 'win_estimate'} />,
                 sample: team,
-                tip: tip(
-                  `Chance that ${team} wins one game: ${m.win.blue}% on blue, ${m.win.red}% on red`,
-                  `From ${unitCount(played(slugs.team))} of ${team} and ${unitCount(played(slugs.opponent))} of ${opponent}`,
+                tip: pairCard(
+                  `Chance ${team} wins a game`,
+                  [
+                    {
+                      name: 'On blue',
+                      value: `${m.win.blue}%`,
+                      part: m.win.blue,
+                      look: 'bg-rift-blue',
+                    },
+                    {
+                      name: 'On red',
+                      value: `${m.win.red}%`,
+                      part: m.win.red,
+                      look: 'bg-rift-red',
+                    },
+                  ],
+                  {
+                    hint: `From ${unitCount(played(slugs.team))} of ${team} and ${unitCount(played(slugs.opponent))} of ${opponent}`,
+                  },
                 ),
               },
             ]

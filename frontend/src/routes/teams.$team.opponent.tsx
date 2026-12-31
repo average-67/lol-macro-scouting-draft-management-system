@@ -30,7 +30,7 @@ function ChooseOpponent() {
     .filter((t) => t.slug !== team)
     .map((t) => ({
       ...t,
-      sub: met.get(t.slug) ? `${unitCount(met.get(t.slug)!)} against ${name(team)}` : t.sub,
+      met: met.get(t.slug) ? `${unitCount(met.get(t.slug)!)} against ${name(team)}` : undefined,
       off: answer && !met.has(t.slug) ? 'No games in this window' : undefined,
     }))
     .sort((a, b) => (met.get(b.slug) ?? -1) - (met.get(a.slug) ?? -1))

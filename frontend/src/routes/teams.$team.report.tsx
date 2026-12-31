@@ -5,8 +5,8 @@ import { ReportActions, useReportMeta } from '@/components/report/report'
 import { Sheet } from '@/components/report/sheet'
 import { SheetThemePicker } from '@/components/report/sheet-theme'
 import { NeedOpponent } from '@/components/teams/need-opponent'
-import { NotInData, useVersus } from '@/components/teams/team-picker'
 import { useOpponentOff } from '@/hooks/page-scope'
+import { useTeamList } from '@/hooks/use-teams'
 import { pageSearch, PAGE_KEYS } from '@/lib/nav/page-search'
 import { windowLabel } from '@/lib/nav/window'
 
@@ -19,16 +19,13 @@ function Brief() {
   const off = useOpponentOff('all')
   const { team } = Route.useParams()
   const { window, vs: opponent } = Route.useSearch()
-  const { missing, title } = useVersus()
+  const { name } = useTeamList()
   const filters = useFilterValues(team)
   const fd = filters.data?.status === 200 ? filters.data.data : undefined
-  // shortcut: /sheet needs an opponent; with the coach's team not in the data a team they met stands in and every part aimed at it is left out. Upgrade: an optional opponent on /sheet.
-  const stand = missing ? fd?.opponents?.[0]?.value : undefined
-  const against = opponent ?? stand
   const q = useSheet(
     team,
-    { opponent: against ?? '', window: window ?? 'all' },
-    { query: { enabled: !!against } },
+    { opponent: opponent ?? '', window: window ?? 'all' },
+    { query: { enabled: !!opponent } },
   )
   const s = q.data?.status === 200 ? q.data.data : undefined
   const named = useReportMeta(team, opponent, window, fd)
@@ -36,12 +33,12 @@ function Brief() {
   return (
     <>
       <PageHead
-        title={title}
+        title={opponent ? `${name(team)} vs ${name(opponent)}` : undefined}
         answer={s}
-        filters={against ? ['window'] : undefined}
+        filters={opponent ? ['window'] : undefined}
         sub="Everything for the match on one sheet: edit it, print it, take it to the room."
       >
-        {against && (
+        {opponent && (
           <>
             <ReportActions ready={!!s} />
             <span className="no-print">
@@ -50,16 +47,9 @@ function Brief() {
           </>
         )}
       </PageHead>
-      {missing && <NotInData what="this report leaves out what they aim at you." />}
-      {!against && !missing && (
-        <NeedOpponent
-          off={off}
-          verified={!!off}
-          missing="If the opponent is not in the list, the report still works and leaves out what they aim at you."
-        />
-      )}
-      {against && <Status pending={q.isPending} res={q.data} />}
-      {s && against && <Sheet s={s} meta={meta} team={team} opponent={opponent} window={window} />}
+      {!opponent && <NeedOpponent off={off} verified={!!off} />}
+      {opponent && <Status pending={q.isPending} res={q.data} />}
+      {s && opponent && <Sheet s={s} meta={meta} team={team} opponent={opponent} window={window} />}
     </>
   )
 }

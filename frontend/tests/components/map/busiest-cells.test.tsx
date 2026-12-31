@@ -2,7 +2,7 @@ import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, expect, it } from 'vitest'
 import { BusiestCells } from '@/components/map/vision-areas'
 
-const cell = (id: number) => ({ id, u: 0.5, v: 0.5, count: 4, perGame: 0.4 })
+const cell = (id: number) => ({ id, u: 0.5, v: 0.5, count: 4, perGame: 0.4, games: 10 })
 const show = (pinned: number | null) =>
   render(
     <BusiestCells

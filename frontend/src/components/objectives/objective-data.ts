@@ -1,5 +1,5 @@
 import type { GlyphName } from '@/lib/game/glyphs'
-import type { AccuracyKind, ObjectivesOut, Share } from '@/api/generated'
+import type { AccuracyKind, FirstSide, ObjectivesOut, Share } from '@/api/generated'
 
 export const FIRST = {
   tower: 'turret',
@@ -52,6 +52,7 @@ export type EarlyMark = {
   seconds: number
   sample: Share
   league: number | null
+  all: FirstSide['league']
 }
 
 /** First turret, herald, dragon and grubs with the league's median beside; each needs 2 takes for a clock. */
@@ -73,6 +74,7 @@ export const earlyMarks = (o: ObjectivesOut): EarlyMark[] =>
             seconds: m.clock_s,
             sample: m.took,
             league: m.league_clock_s,
+            all: m.league,
           },
         ],
   )

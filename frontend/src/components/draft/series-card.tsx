@@ -7,12 +7,25 @@ import { ChampionName, PlayerName, TeamName } from '@/components/shared/names'
 import { Share } from '@/components/shared/share'
 import { Table } from '@/components/ui/table'
 import { shareText, xOfN } from '@/lib/stats/shapes'
-import { gamesLine, tip } from '@/lib/stats/tip'
+import { tipOn } from '@/lib/app/tips'
+import type { TipCard } from '@/lib/stats/tip'
+import { shareRow } from '@/lib/stats/tip-cards'
 import { signedText } from '@/lib/text/units'
 import { ROLES, seriesLine } from '@/lib/draft/series'
 import { GameCards, optionEntries } from './game-grid'
 
 type LanesProps = { lanes: NonNullable<Board['lanes']> }
+
+function laneTip(ln: NonNullable<Board['lanes']>[number]): TipCard {
+  return {
+    title: `${ROLES[ln.role]} lane`,
+    sub: Object.values(ln.champions).join(' against '),
+    rows: [
+      { name: 'Gold at 15:00, expected', value: signedText(ln.edge_gold) },
+      shareRow('Ahead when they met', ln.met),
+    ],
+  }
+}
 
 export const Lanes = ({ lanes }: LanesProps) => (
   <Block
@@ -24,14 +37,7 @@ export const Lanes = ({ lanes }: LanesProps) => (
     <Table label="Lanes table">
       <tbody>
         {lanes.map((ln) => (
-          <tr
-            key={ln.role}
-            data-tip={tip(
-              `${ROLES[ln.role]}: ${Object.values(ln.champions).join(' against ')}`,
-              `${signedText(ln.edge_gold)} gold at 15:00, expected`,
-              `Ahead when they met: ${gamesLine(ln.met)}`,
-            )}
-          >
+          <tr key={ln.role} {...tipOn(laneTip(ln))}>
             <td className="w-24">{ROLES[ln.role]}</td>
             <td>
               <span className="flex items-center gap-2">
