@@ -35,9 +35,11 @@ const asks = (turn: DraftTurn, team: string) =>
 const took = (turn: DraftTurn, team: string) =>
   `${team} ${turn.step.kind === 'ban' ? 'banned' : 'picked'}${roleOf(turn)}`
 
-const OurFive = ({ turn }: { turn: DraftTurn }) => (
-  <div className="grid justify-items-center gap-2 text-label text-muted-foreground">
-    <p className="flex flex-wrap items-center justify-center gap-2">
+type OurFiveProps = { turn: DraftTurn; className?: string }
+
+const OurFive = ({ turn, className }: OurFiveProps) => (
+  <div className={cn('grid gap-2 text-label text-muted-foreground', className)}>
+    <p className="flex flex-wrap items-center gap-2">
       Our five:
       {turn.list.map((c) => (
         <ChampionIcon
@@ -116,7 +118,7 @@ export function CallDraft({ replay, series, matches, team, teams, vs }: CallDraf
               ]}
               why={why(turn)}
             >
-              <OurFive turn={turn} />
+              <OurFive turn={turn} className="justify-items-center *:justify-center" />
             </Outcome>
           ) : (
             <ChampionGrid
