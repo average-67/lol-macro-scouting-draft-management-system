@@ -112,7 +112,8 @@ Every button answers the press at once: it shrinks to 97% while held (a full-wid
 
 ## Hover and chosen
 
-- Every control answers the pointer the same way: on hover its border turns `brand` and it fills with `accent-tint`; text goes to `foreground`. Chips, toggles, toolbar buttons, the test tiles, the opponent picker, nav items (the icon tile's border turns `brand`) and the team card (a `brand` ring) all follow it.
+- Every control answers the pointer the same way: on hover its border turns `brand` and it fills with `accent-tint`; text goes to `foreground`. Chips, toggles, toolbar buttons, the test tiles, nav items (the icon tile's border turns `brand`) and the two teams of the sidebar (a `brand` ring, the name in `accent-text`) all follow it.
+- A team on the team list and a row of Last matches answer alike: the name turns `accent-text`, the border `line-strong`, and the card rises 2 px.
 - Chosen reads the same, held: `brand` border and `accent-tint` fill. The one primary action on a page (Print) is the solid `primary` button.
 - A tile one picks from (`.press`: champions, players) uses the same two states.
 - A segment (`Seg`) is a track with the chosen part raised in `secondary`; its corners follow the track's (8 px outside, 6 px inside).
@@ -131,7 +132,8 @@ A coach sees what opens something before pointing at it. Each kind of thing has 
 | A picture with no name beside it | a thin frame, 1 px away from it | `GoPicture` |
 | A card or a tile that opens a page | a chevron after its title | `GoLink whole` with `GoSign` |
 | A row, column or tile of a graph that opens a page | its name has the line, the whole row is the link | `link` on the item |
-| A button, a switch, a filter, a row or a tile one chooses from | a box: a border or a fill | `Button`, `Seg`, `.press` |
+| A button, a switch, a filter, a row or a tile one chooses from, a team on the team list too | a box: a border or a fill | `Button`, `Seg`, `.press`, `TeamList` |
+| A team in the sidebar, a click chooses another one | a cross at its right end: on hover, on focus, always on a touch screen | `SideTeam` |
 | A table row or a match that opens a page | a chevron at its right end | `MatchRow`, `GoSign` |
 | A word with a short note | no sign of its own yet | `Hint` |
 | A card with a note on how to read it | the note opens from the title | `Block` |
@@ -176,7 +178,7 @@ A coach sees what opens something before pointing at it. Each kind of thing has 
 - One number format: the percent first and the count behind it in the muted small style of `Share` (`47% (146/310 kills)`; in a tile `ShareStack` puts the count under it). On screen the count moves to the tooltip; the printed report keeps it. Under 8 cases the percent stays, faded, and nothing counted yet reads `0%`. "x of n" stays only in full sentences and places such as "rank 2 of 20".
 - No bare totals: a page says how often, or how many a game, never how many in the whole season.
 - A row that reacts to the pointer says more about its number or can be clicked; otherwise it does not react.
-- The sidebar holds one match card with the opponent, which opens the chooser. Its groups are Highlighted, Team, On the map and Next opponent. Nav items are one line; only the current item gets its icon tile.
+- The sidebar holds two cards that look the same (`SideTeam`): the scouted team and the next opponent. Each opens the list of teams. Its groups are Highlighted, Team, On the map and Next opponent. Nav items are one line; only the current item gets its icon tile.
 
 ## Motion
 
