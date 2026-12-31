@@ -10,7 +10,16 @@ import { Stat, Stats } from '@/components/shared/cards/stat'
 import { usePageSearch, useRouteTeam } from '@/hooks/data/use-teams'
 import { useLinks } from '@/hooks/address/use-links'
 import { ok } from '@/lib/query/api'
-import { isSmall, live, percentText, wholePercent, pct } from '@/lib/stats/shapes'
+import {
+  isSmall,
+  live,
+  pct,
+  percent,
+  percentText,
+  type Share,
+  shareText,
+  wholePercent,
+} from '@/lib/stats/shapes'
 import { tipOn } from '@/lib/app/tips/tips'
 import { shareCard } from '@/lib/stats/tip-cards'
 import { capitalise } from '@/lib/text/format'
@@ -24,6 +33,10 @@ const SPOT: Record<Lane, { u: number; v: number }> = {
 }
 const LEAST = 0.5
 const KILLS = 'early kills'
+const SELDOM = 5
+
+const seldom = (s: { team: Share; league: Share }) =>
+  live(s.team) && percent(s.team) <= SELDOM && percent(s.league) <= SELDOM
 
 type EarlyProps = { early: EarlyJungle }
 
@@ -109,28 +122,39 @@ export function JunglerPlaces() {
   )
 }
 
-export const EarlyStats = ({ early }: EarlyProps) => (
-  <Block
-    mark="camp"
-    title="What else happens before 14:00?"
-    lead="Past the line: more often than the league."
-    sub="Invade: a player in the enemy jungle before the camps come. Lane swap: two or more players top from 1:40 to 3:00. History, not a forecast."
-  >
-    <Stats label="Early game">
-      <Stat
-        mark="grubs"
-        label="Scuttle crabs"
-        share={early.scuttles.team}
-        league={early.scuttles.league}
-        unit="crabs"
-      />
-      <Stat mark="sword" label="Invades" share={early.invaded.team} league={early.invaded.league} />
-      <Stat
-        mark="top"
-        label="Lane swaps"
-        share={early.lane_swapped.team}
-        league={early.lane_swapped.league}
-      />
-    </Stats>
-  </Block>
-)
+export function EarlyStats({ early }: EarlyProps) {
+  const plays = [
+    { mark: 'sword', label: 'Invades', of: early.invaded },
+    { mark: 'top', label: 'Lane swaps', of: early.lane_swapped },
+  ] as const
+  const rare = plays.filter((p) => seldom(p.of))
+  return (
+    <Block
+      mark="camp"
+      title="What else happens before 14:00?"
+      lead="Past the line: more often than the league."
+      sub="Invade: a player in the enemy jungle before the camps come. Lane swap: two or more players top from 1:40 to 3:00. History, not a forecast."
+    >
+      <Stats label="Early game">
+        <Stat
+          mark="grubs"
+          label="Scuttle crabs"
+          share={early.scuttles.team}
+          league={early.scuttles.league}
+          unit="crabs"
+        />
+        {plays
+          .filter((p) => !seldom(p.of))
+          .map(({ mark, label, of }) => (
+            <Stat key={label} mark={mark} label={label} share={of.team} league={of.league} />
+          ))}
+      </Stats>
+      {rare.length > 0 && (
+        <p className="mt-3 text-label text-muted-foreground">
+          Rare for them and for the league:{' '}
+          {rare.map(({ label, of }) => `${label.toLowerCase()} ${shareText(of.team)}`).join(', ')}.
+        </p>
+      )}
+    </Block>
+  )
+}

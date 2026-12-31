@@ -65,3 +65,18 @@ it('says that the team did not play a picked champion and presses no tile', () =
   expect(screen.queryByRole('button', { pressed: true })).toBeNull()
   state.pick = undefined
 })
+
+it('leaves out champions under 3% of games and counts them, unless one is chosen', () => {
+  show(row('Rumble', 'top', 9), row('Sion', 'top', 2), row('Swain', 'top', 1))
+  const top = within(screen.getByRole('region', { name: 'top' }))
+  expect(top.getAllByRole('button').map((b) => b.textContent)).toEqual([
+    'Rumble13%9/69',
+    'Sion3%2/69',
+  ])
+  expect(top.getByText('1 more, each under 3%').dataset.tip).toBe('Swain')
+  cleanup()
+  state.pick = 'Swain'
+  show(row('Rumble', 'top', 9), row('Swain', 'top', 1))
+  expect(screen.getByRole('button', { pressed: true }).textContent).toContain('Swain')
+  state.pick = undefined
+})

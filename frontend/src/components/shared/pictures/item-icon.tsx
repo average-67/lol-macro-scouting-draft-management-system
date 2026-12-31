@@ -1,6 +1,7 @@
 import type { ItemCount } from '@/api/generated'
 import { tipOn } from '@/lib/app/tips/tips'
 import { shareCard } from '@/lib/stats/tip-cards'
+import { isRare } from '@/lib/stats/shapes'
 import { cn } from '@/lib/utils'
 import { useLinks } from '@/hooks/address/use-links'
 import { usePick } from '@/hooks/address/use-pick'
@@ -53,10 +54,12 @@ type ItemRowProps = {
 
 export function ItemRow({ label, items, what, pickable, unbuilt }: ItemRowProps) {
   const links = useLinks()
+  const { pick } = usePick('item')
+  const shown = items.filter((i) => !isRare(i.rate) || (pickable && i.item === pick))
   return (
     <IconShares
       label={label}
-      items={items.map((i) => ({
+      items={shown.map((i) => ({
         key: i.item,
         icon: pickable ? (
           <PickItem item={i.item} icon={i.icon} size={ICON_SIZE} unbuilt={unbuilt} />

@@ -10,9 +10,10 @@ import { useTop } from '@/components/shared/layout/use-top'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useArrival } from '@/hooks/screen/use-arrival'
 import { usePick } from '@/hooks/address/use-pick'
+import { tipOn } from '@/lib/app/tips/tips'
 import { useTeamList } from '@/hooks/data/use-teams'
 import { FLEX_GAMES, flexPicks } from '@/lib/draft/flex'
-import { countText, type Share, xOfN } from '@/lib/stats/shapes'
+import { countText, isRare, RARE_UNDER, type Share, xOfN } from '@/lib/stats/shapes'
 import type { TipCard } from '@/lib/stats/tip'
 import { partsCard, shareCard } from '@/lib/stats/tip-cards'
 import { capitalise } from '@/lib/text/format'
@@ -48,8 +49,10 @@ function pickTip(champion: string, picked: Share, roles?: TeamChampion[]): TipCa
 }
 
 function RolePool({ role, list, flex, open, onPick }: RolePoolProps) {
-  const top = useTop(role, list, SHOWN)
+  const usual = list.filter((x) => !isRare(x.picked))
+  const top = useTop(role, usual.length ? usual : list, SHOWN)
   const chosen = list.find((x) => x.champion === open)
+  const rare = usual.length ? list.filter((x) => isRare(x.picked) && x !== chosen) : []
   const rows = chosen && !top.rows.includes(chosen) ? [...top.rows, chosen] : top.rows
   return (
     <section aria-label={role} className="min-w-0">
@@ -81,6 +84,15 @@ function RolePool({ role, list, flex, open, onPick }: RolePoolProps) {
           }
         })}
       />
+      {rare.length > 0 && (
+        <p
+          {...tipOn(rare.map((x) => x.champion).join(', '))}
+          tabIndex={0}
+          className="mt-2 w-fit rounded-sm text-label text-faint focus-visible:outline-2 focus-visible:outline-ring"
+        >
+          {rare.length} more, each under {RARE_UNDER}%
+        </p>
+      )}
     </section>
   )
 }
