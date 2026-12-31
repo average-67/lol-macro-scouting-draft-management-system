@@ -84,7 +84,9 @@ export function Options({ options, pending, res, teams }: OptionsProps) {
   )
 }
 
-export function ComfortPools({ m, opponent, slugs }: Pair) {
+type ComfortPoolsProps = Pair & { gone?: boolean }
+
+export function ComfortPools({ m, opponent, slugs, gone }: ComfortPoolsProps) {
   const { player } = useLineup(slugs.opponent)
   const bans = m.bans_on_player.map((p) => ({
     key: p.player,
@@ -100,6 +102,7 @@ export function ComfortPools({ m, opponent, slugs }: Pair) {
       lead="Lit: still open. Players with one champion left or none come first."
       sub="A player's pool is their recent champions, weighted. Then how often a ban hit the pool in the games between them: a record, not a forecast. Champions marked as gone still count here."
       few="games"
+      aside={gone ? 'Gone champions too' : undefined}
     >
       {m.empty_pools.length === 0 ? (
         <Note>No player is down to one comfort champion or none.</Note>
