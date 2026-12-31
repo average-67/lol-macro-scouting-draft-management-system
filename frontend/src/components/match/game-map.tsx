@@ -137,7 +137,7 @@ function sideOf({ one, who, slug, t, tag }: SideProps): TeamSide {
   }
   return {
     title: (
-      <span className="grid w-full gap-0.5">
+      <span className="grid w-full grid-cols-1 gap-0.5">
         <span className="flex items-baseline justify-between gap-2">
           <span className={cn('flex min-w-0 items-center gap-1.5', TEXT[side])}>
             <TeamBadge slug={slug} tag={tag(slug)} className="size-5" />
@@ -147,7 +147,7 @@ function sideOf({ one, who, slug, t, tag }: SideProps): TeamSide {
           </span>
           {lead > 0 && <span className="text-tone-gold tabular-nums">{goldText(lead)}</span>}
         </span>
-        <span className="flex gap-3 font-normal tabular-nums">
+        <span className="flex flex-wrap gap-x-2 font-normal tabular-nums">
           {[
             ['Kills', 'sword', one.fights.filter((k) => k.t <= t && k.who === who).length] as const,
             ...TALLY.map(([label, mark, kinds]) => {
