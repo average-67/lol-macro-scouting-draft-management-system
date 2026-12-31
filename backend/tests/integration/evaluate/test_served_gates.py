@@ -2,10 +2,10 @@ from collections import Counter
 from datetime import timedelta
 from typing import TYPE_CHECKING
 
-from lol_draft.core.evidence import Evidence
-from lol_draft.evaluate.maps_wards import departure, maps_wards_test, pearson
-from lol_draft.evaluate.side_after_win import after_win_red_test
-from lol_draft.evaluate.strength import strength_test
+from lol_draft.core.numbers.evidence import Evidence
+from lol_draft.evaluate.forecast.strength import Strength
+from lol_draft.evaluate.map.maps_wards import MapsWards, departure, pearson
+from lol_draft.evaluate.map.side_after_win import AfterWinRed
 from lol_draft.schemas.enums import CheckKey
 from support.world import START, Side, World
 
@@ -26,21 +26,21 @@ def _strength_db(*, favourite_wins: bool) -> World:
 
 
 def test_strength_test_scores_the_clear_edge_against_the_blue_side(store: Open) -> None:
-    held = strength_test(store(_strength_db(favourite_wins=True)))
+    held = Strength().note(store(_strength_db(favourite_wins=True)))
     assert held.key == CheckKey.win_gate
     assert held.evidence == Evidence.repeats
     assert held.hit is not None
     assert held.league is not None
     assert (held.hit.count, held.hit.total) == (10, 10)
     assert (held.league.count, held.league.total) == (2, 10)
-    lost = strength_test(store(_strength_db(favourite_wins=False)))
+    lost = Strength().note(store(_strength_db(favourite_wins=False)))
     assert lost.evidence == Evidence.history
 
 
 def test_strength_test_with_too_few_games_is_untested(store: Open) -> None:
     db = World()
     db.game(Side("a", A5), Side("b", B5))
-    assert strength_test(store(db)).evidence == Evidence.untested
+    assert Strength().note(store(db)).evidence == Evidence.untested
 
 
 def test_a_game_that_started_at_the_same_time_does_not_name_the_favourite(store: Open) -> None:
@@ -49,7 +49,7 @@ def test_a_game_that_started_at_the_same_time_does_not_name_the_favourite(store:
         db.game(Side("a", A5), Side("b", B5), when=START + timedelta(days=i))
     for _ in range(8):
         db.game(Side("a", A5), Side("b", B5), when=START + timedelta(days=9))
-    assert strength_test(store(db)).evidence == Evidence.untested
+    assert Strength().note(store(db)).evidence == Evidence.untested
 
 
 def _sides_db(*, own_red_after_win: bool) -> World:
@@ -74,7 +74,7 @@ def _sides_db(*, own_red_after_win: bool) -> World:
 
 
 def test_after_win_red_test_beats_the_league_rate_when_the_team_repeats(store: Open) -> None:
-    note = after_win_red_test(store(_sides_db(own_red_after_win=True)))
+    note = AfterWinRed().note(store(_sides_db(own_red_after_win=True)))
     assert note.key == CheckKey.after_win_red
     assert note.evidence == Evidence.repeats
     assert note.season == 2026
@@ -88,7 +88,7 @@ def test_after_win_red_test_beats_the_league_rate_when_the_team_repeats(store: O
 def test_after_win_red_test_needs_two_seasons(store: Open) -> None:
     db = World()
     db.game(Side("a", A5), Side("b", B5))
-    assert after_win_red_test(store(db)).evidence == Evidence.untested
+    assert AfterWinRed().note(store(db)).evidence == Evidence.untested
 
 
 def _ward(x: float, y: float) -> tuple[float, float, int]:
@@ -111,7 +111,7 @@ def _wards_db() -> World:
 
 
 def test_maps_wards_test_reads_the_repeat_of_the_departure(store: Open) -> None:
-    note = maps_wards_test(store(_wards_db()))
+    note = MapsWards().note(store(_wards_db()))
     assert note.key == CheckKey.maps_wards
     assert note.season == 2026
     assert (note.pairs, note.teams) == (6, 6)
@@ -134,7 +134,7 @@ def test_wards_placed_after_the_next_event_began_are_no_history_for_it(store: Op
                 event=event,
                 when=when,
             )
-    assert maps_wards_test(store(db)).pairs is None
+    assert MapsWards().note(store(db)).pairs is None
 
 
 def test_pearson_and_departure_follow_their_definitions() -> None:

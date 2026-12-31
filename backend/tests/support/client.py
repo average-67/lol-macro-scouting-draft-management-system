@@ -9,7 +9,7 @@ from lol_draft.core.settings import Settings
 if TYPE_CHECKING:
     from fastapi import FastAPI
 
-    from lol_draft.services.live import LiveData
+    from lol_draft.services.live.dataset import LiveData
 
 
 def client_of(url: str, **changes: Any) -> TestClient:

@@ -2,7 +2,7 @@ from datetime import datetime
 
 from pydantic import Field
 
-from lol_draft.core.evidence import Share
+from lol_draft.core.numbers.evidence import Share
 from lol_draft.schemas.base import Out
 from lol_draft.schemas.enums import HealthStatus, MarkerKind, Role, WindowKind
 from lol_draft.schemas.window import Windowed

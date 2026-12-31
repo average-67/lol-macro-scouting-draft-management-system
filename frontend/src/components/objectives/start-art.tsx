@@ -1,5 +1,5 @@
 import type { Share } from '@/api/generated'
-import { MAP_IMAGE } from '@/components/shared/champion-icon'
+import { MAP_IMAGE } from '@/components/shared/pictures/champion-icon'
 import { pct } from '@/lib/stats/shapes'
 
 export const StartArt = ({ top }: { top: Share }) => (

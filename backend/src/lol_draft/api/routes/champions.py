@@ -4,10 +4,10 @@ from fastapi import APIRouter, Path, Query
 
 from lol_draft.api.deps import Data
 from lol_draft.api.responses import problem
-from lol_draft.schemas.counters import LaneCounters
+from lol_draft.schemas.champions.presence import ChampionPresenceOut
+from lol_draft.schemas.draft.counters import LaneCounters
 from lol_draft.schemas.enums import ErrorCode, Role
-from lol_draft.schemas.presence import ChampionPresenceOut
-from lol_draft.services.draft.lanes import champion_lanes
+from lol_draft.services.draft.lists.lanes import champion_lanes
 
 
 def router() -> APIRouter:

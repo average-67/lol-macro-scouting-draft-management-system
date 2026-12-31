@@ -5,7 +5,7 @@ import pytest
 from lol_draft.api.deps import part
 from lol_draft.api.responses import GATES, TOO_LARGE, problem
 from lol_draft.core.errors import ApiError
-from lol_draft.core.part import Part
+from lol_draft.core.numbers.part import Part
 from lol_draft.core.settings import CONTRACT
 from lol_draft.schemas.enums import ErrorCode, Side
 

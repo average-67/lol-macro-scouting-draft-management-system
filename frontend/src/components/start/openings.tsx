@@ -1,9 +1,9 @@
 import type { HabitsOut } from '@/api/generated'
-import { useAccuracyRow } from '@/hooks/use-accuracy'
+import { useAccuracyRow } from '@/hooks/data/use-accuracy'
 import { shareRow } from '@/lib/stats/tip-cards'
-import { BarList } from '../shared/bars'
-import { Block, Note, Part } from '../shared/layout'
-import type { TestedCall } from '../shared/holds-up'
+import { BarList } from '@/components/shared/charts/bars'
+import { Block, Note, Part } from '@/components/shared/layout/block'
+import type { TestedCall } from '@/components/shared/cards/holds-up'
 
 const START = (s: HabitsOut['starts'][number]) =>
   `${s.side === 'blue' ? 'Blue' : 'Red'}, ${s.first_pick ? 'first pick' : 'second pick'}`

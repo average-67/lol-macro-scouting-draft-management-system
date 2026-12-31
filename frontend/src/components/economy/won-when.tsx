@@ -1,6 +1,6 @@
 import type { WonShare, WonWhen as When } from '@/api/generated'
-import { Block } from '@/components/shared/layout'
-import { Stat, Stats } from '@/components/shared/stat'
+import { Block } from '@/components/shared/layout/block'
+import { Stat, Stats } from '@/components/shared/cards/stat'
 
 const LABEL: Record<When, string> = {
   ahead_15: 'Ahead at 15:00',

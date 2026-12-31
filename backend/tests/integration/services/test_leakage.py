@@ -3,7 +3,7 @@ from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING
 
 from lol_draft.dao.reads.games import tracked_teams
-from lol_draft.services.draft.counter_rows import draft_rows
+from lol_draft.services.draft.lists.counter_rows import draft_rows
 from support.lec import play
 from support.world import Side, World
 

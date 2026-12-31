@@ -1,13 +1,13 @@
 from typing import TYPE_CHECKING
 
-from lol_draft.core.samples import x_of_n
-from lol_draft.evaluate.draft_score import Report
-from lol_draft.evaluate.repeat import MIN_SHOWN
+from lol_draft.core.numbers.samples import x_of_n
+from lol_draft.evaluate.draft.score import Report
+from lol_draft.evaluate.habits.repeat import MIN_SHOWN
 
 if TYPE_CHECKING:
     from lol_draft.evaluate.evaluation import Suite
-    from lol_draft.evaluate.repeat import RepeatRow
-    from lol_draft.schemas.evaluation import EvalRow, TestNote
+    from lol_draft.evaluate.habits.repeat import RepeatRow
+    from lol_draft.schemas.checks.evaluation import EvalRow, TestNote
 
 HEADER = (
     "# Evaluation\n\n"

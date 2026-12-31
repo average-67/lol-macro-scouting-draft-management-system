@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { ChampionIcon, LoadingArt, TileArt } from '@/components/shared/champion-icon'
+import { ChampionIcon, LoadingArt, TileArt } from '@/components/shared/pictures/champion-icon'
 import { itemImage } from '@/lib/game/ddragon'
 import type { GlyphName } from '@/lib/game/glyphs'
 import { splashOf } from '@/lib/game/head-art'

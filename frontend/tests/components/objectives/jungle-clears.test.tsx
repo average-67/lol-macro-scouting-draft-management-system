@@ -3,14 +3,14 @@ import { afterEach, expect, it, vi } from 'vitest'
 import type { ObjectivesOut } from '@/api/generated'
 import { JungleBody } from '@/components/objectives/jungle-body'
 
-vi.mock('@/hooks/use-links', async () => (await import('../../helpers/links-mock')).links)
+vi.mock('@/hooks/address/use-links', async () => (await import('../../helpers/links-mock')).links)
 vi.mock('@tanstack/react-router', async () => (await import('../../helpers/links-mock')).router)
-vi.mock('@/components/objectives/early-jungle', () => ({
+vi.mock('@/components/objectives/early/early-jungle', () => ({
   EarlyStats: () => null,
   JunglerPlaces: () => null,
   LaneKillsBlock: () => null,
 }))
-vi.mock('@/components/shared/champion-icon', () => ({
+vi.mock('@/components/shared/pictures/champion-icon', () => ({
   MAP_IMAGE: '',
   ChampionIcon: () => null,
   TileArt: () => null,

@@ -3,10 +3,10 @@ from fastapi import APIRouter
 from lol_draft.api.deps import Applicable, Data, Policy
 from lol_draft.api.params import Gone, Opponent, Team
 from lol_draft.api.responses import TOO_LARGE, problem
-from lol_draft.schemas.board import Board, Forecast
+from lol_draft.schemas.draft.board import Board, Forecast
+from lol_draft.schemas.draft.ledger import Ledger
+from lol_draft.schemas.draft.rules import BoardIn, LedgerIn
 from lol_draft.schemas.enums import ErrorCode
-from lol_draft.schemas.ledger import Ledger
-from lol_draft.schemas.rules import BoardIn, LedgerIn
 from lol_draft.services.draft.board import build_board, forecast
 from lol_draft.services.draft.ledger import build_ledger
 

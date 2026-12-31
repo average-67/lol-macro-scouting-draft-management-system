@@ -2,7 +2,7 @@ from typing import TYPE_CHECKING
 
 from sqlalchemy import select
 
-from lol_draft.core.rating import with_fives
+from lol_draft.core.numbers.rating import with_fives
 from lol_draft.dao import tables as t
 from lol_draft.dao.reads.games import games
 from lol_draft.dao.store import kept

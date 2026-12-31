@@ -9,8 +9,8 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
     from datetime import datetime
 
-    from grid_loader.read.feed import Farm, GameFeed
-    from grid_loader.read.map_view import Point
+    from grid_loader.read.feed.events import Farm, GameFeed
+    from grid_loader.read.feed.map_view import Point
     from grid_loader.read.models import Player
 
 type Counts = dict[str, Counter[str]]

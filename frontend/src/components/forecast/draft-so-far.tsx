@@ -1,5 +1,5 @@
 import type { HistoryStep } from '@/api/generated'
-import { ChampionIcon } from '@/components/shared/champion-icon'
+import { ChampionIcon } from '@/components/shared/pictures/champion-icon'
 import { cn } from '@/lib/utils'
 
 type SlotsProps = { steps: HistoryStep[]; kind: 'ban' | 'pick'; open: boolean }

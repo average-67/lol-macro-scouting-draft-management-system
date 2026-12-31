@@ -3,7 +3,7 @@ from typing import TYPE_CHECKING, NamedTuple
 from sqlalchemy import select
 
 from lol_draft.dao import tables as t
-from lol_draft.schemas.evaluation import Evaluation
+from lol_draft.schemas.checks.evaluation import Evaluation
 
 if TYPE_CHECKING:
     from sqlalchemy import Engine

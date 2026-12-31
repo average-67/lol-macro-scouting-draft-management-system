@@ -10,10 +10,10 @@ vi.mock('@tanstack/react-router', () => ({
     </a>
   ),
 }))
-vi.mock('@/hooks/use-teams', () => ({
+vi.mock('@/hooks/data/use-teams', () => ({
   useTeamList: () => ({ name: (slug: string) => slug.toUpperCase(), options: [] }),
 }))
-vi.mock('@/components/shared/champion-icon', () => ({
+vi.mock('@/components/shared/pictures/champion-icon', () => ({
   ChampionIcon: () => null,
   WideArt: ({ name }: { name: string }) => <img src={name} alt="" />,
 }))

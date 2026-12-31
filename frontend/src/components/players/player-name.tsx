@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { PlayerFlag } from '@/components/shared/player-flag'
+import { PlayerFlag } from '@/components/shared/pictures/player-flag'
 
 type PlayerNameProps = { name: string; children?: ReactNode }
 

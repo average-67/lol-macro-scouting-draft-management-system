@@ -1,4 +1,4 @@
-from lol_draft.core.draft import RECENCY, bucket_counts
+from lol_draft.core.draft.pools import RECENCY, bucket_counts
 
 
 def _slow(history: list[str]) -> dict[str, list[int]]:

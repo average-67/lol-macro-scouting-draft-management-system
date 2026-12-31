@@ -1,7 +1,7 @@
 import { useLocation } from '@tanstack/react-router'
 import { PageHead } from '@/components/page-head/page-head'
-import { EmptyState } from '@/components/shared/section'
-import { usePageSearch, useTeamList } from '@/hooks/use-teams'
+import { EmptyState } from '@/components/shared/layout/section'
+import { usePageSearch, useTeamList } from '@/hooks/data/use-teams'
 import { APP } from '@/lib/game/app'
 import { TABS, tabOf, teamTarget } from '@/lib/nav/nav'
 

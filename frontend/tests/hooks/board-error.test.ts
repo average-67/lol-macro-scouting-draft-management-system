@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { boardError } from '@/hooks/use-series'
+import { boardError } from '@/hooks/data/use-series'
 
 describe('boardError', () => {
   it('is empty before an answer and after a 200', () => {

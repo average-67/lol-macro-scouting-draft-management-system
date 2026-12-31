@@ -5,13 +5,13 @@ from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import text
 
-from lol_draft.core.draft import ROLES
+from lol_draft.core.draft.pools import ROLES
 from lol_draft.core.maps import IMAGE_X, IMAGE_Y
 from lol_draft.core.rules import SERVED
 from lol_draft.core.windows import slug
 from lol_draft.dao import tables as t
 from lol_draft.dao.store import connect
-from lol_draft.schemas.evaluation import Evaluation, TestNote
+from lol_draft.schemas.checks.evaluation import Evaluation, TestNote
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence

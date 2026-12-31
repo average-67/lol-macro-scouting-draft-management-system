@@ -5,7 +5,7 @@ from collections import defaultdict
 from functools import cached_property
 from typing import TYPE_CHECKING, Any, NamedTuple
 
-from grid_loader.read import map_view
+from grid_loader.read.feed import map_view
 from grid_loader.read.items import CONTROL_WARD
 from grid_loader.rows.tables import (
     BuffRow,
@@ -22,9 +22,9 @@ from grid_loader.rows.tables import (
 if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator, Sequence
 
-    from grid_loader.read.feed import GameFeed, Kill, Sample, Taken
+    from grid_loader.read.feed.events import GameFeed, Kill, Sample, Taken
+    from grid_loader.read.feed.map_view import Frame, Point
     from grid_loader.read.items import Catalog
-    from grid_loader.read.map_view import Frame, Point
     from grid_loader.read.models import Game
     from grid_loader.rows.numbers import Ids
     from grid_loader.rows.tables import Rows

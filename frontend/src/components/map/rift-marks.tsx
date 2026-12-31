@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
-import { MAP_IMAGE } from '@/components/shared/champion-icon'
-import { Glyph } from '@/components/shared/glyph'
+import { MAP_IMAGE } from '@/components/shared/pictures/champion-icon'
+import { Glyph } from '@/components/shared/pictures/glyph'
 import { type Landmark, PITS, type RiftSide, STRUCTURES } from '@/lib/map/rift'
 import { cn } from '@/lib/utils'
 import { at } from './replay'

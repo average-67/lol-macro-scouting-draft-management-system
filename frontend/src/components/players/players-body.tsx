@@ -7,16 +7,16 @@ import {
   PoolBlock,
   TraitsBlock,
 } from '@/components/players/player-card'
-import { Bento, Tile } from '@/components/shared/bento'
-import { ChampionIcon } from '@/components/shared/champion-icon'
-import { PickTiles } from '@/components/shared/pick-tiles'
-import { EmptyState } from '@/components/shared/section'
+import { Bento, Tile } from '@/components/shared/layout/bento'
+import { ChampionIcon } from '@/components/shared/pictures/champion-icon'
+import { PickTiles } from '@/components/shared/cards/pick-tiles'
+import { EmptyState } from '@/components/shared/layout/section'
 import { AssistGrid } from '@/components/players/assist-grid'
 import { NumbersBlock } from '@/components/players/player-numbers'
 import { Roster } from '@/components/players/roster'
-import { useArrival } from '@/hooks/use-arrival'
-import { usePick } from '@/hooks/use-pick'
-import { useTeamName } from '@/hooks/use-teams'
+import { useArrival } from '@/hooks/screen/use-arrival'
+import { usePick } from '@/hooks/address/use-pick'
+import { useTeamName } from '@/hooks/data/use-teams'
 import { xOfN } from '@/lib/stats/shapes'
 import { unitCount } from '@/lib/text/units'
 

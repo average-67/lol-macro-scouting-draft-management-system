@@ -34,13 +34,13 @@ vi.mock('@/api/generated', async (original) => ({
   usePlayers: () => answer({ players: [] }),
   useChampions: () => answer([]),
 }))
-vi.mock('@/hooks/use-accuracy', () => ({
+vi.mock('@/hooks/data/use-accuracy', () => ({
   useAccuracyTable: () => ({
     q: { isPending: false },
     data: { rows: flags.map(({ kind }) => ({ kind, result: 'holds_up' })) },
   }),
 }))
-vi.mock('@/components/shared/holds', () => ({ Holds: () => null }))
+vi.mock('@/components/shared/cards/holds', () => ({ Holds: () => null }))
 
 type LinkProps = { to: string; search: object; hash?: string; 'aria-label'?: string }
 

@@ -11,7 +11,7 @@ exclude:
   - name: PyClassHasNoInitInspection
   - name: PyPropertyDefinitionInspection
     paths:
-      - backend/src/lol_draft/evaluate/walk.py
+      - backend/src/lol_draft/evaluate/base/walk.py
   - name: PyProtectedMemberInspection
     paths:
       - backend/tests

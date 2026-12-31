@@ -1,6 +1,6 @@
 from typing import Any
 
-from lol_draft.api.body import MAX_BODY_BYTES
+from lol_draft.api.middleware.body import MAX_BODY_BYTES
 from lol_draft.schemas.enums import ErrorCode
 from lol_draft.schemas.errors import ErrorOut
 

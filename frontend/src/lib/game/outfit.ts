@@ -1,4 +1,4 @@
-import { type Outfit, outfit, type Style } from '@/lib/app/hats'
+import { type Outfit, outfit, type Style } from '@/lib/app/winter/hats'
 
 const CHAMPION: Record<string, Style> = {
   Aatrox: ['horns', 'greatsword', '#a3262b', '#e0563f'],

@@ -1,6 +1,6 @@
 from typing import TYPE_CHECKING
 
-from lol_draft.services import rows
+from lol_draft.services.matches import rows
 from support.world import Side, World
 
 if TYPE_CHECKING:

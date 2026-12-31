@@ -7,7 +7,7 @@ from sqlalchemy import update
 
 from lol_draft.dao import tables as t
 from lol_draft.dao.store import connect
-from lol_draft.services import live
+from lol_draft.services.live import dataset as live
 from support.client import client_of, live_of
 from support.world import two_team_league
 

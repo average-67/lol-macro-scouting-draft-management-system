@@ -1,4 +1,4 @@
-import type { Picture } from '@/components/shared/call-cards'
+import type { Picture } from '@/components/shared/cards/call-cards'
 import { sliceOf } from '@/lib/game/head-art'
 
 export const stripes = (icons: string[]): Picture => {

@@ -1,6 +1,6 @@
 import { type NumberKey, type Player } from '@/api/generated'
-import { GapList, type GapItem } from '@/components/shared/gap-list'
-import { Block } from '@/components/shared/layout'
+import { GapList, type GapItem } from '@/components/shared/charts/gap-list'
+import { Block } from '@/components/shared/layout/block'
 import { GREY_UNDER } from '@/lib/stats/shapes'
 import { valueCard } from '@/lib/stats/tip-cards'
 import { unitCount } from '@/lib/text/units'

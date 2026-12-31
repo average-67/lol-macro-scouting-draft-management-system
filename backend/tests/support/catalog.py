@@ -2,7 +2,7 @@ from typing import TYPE_CHECKING
 
 from lol_draft.schemas.catalog import Filters, WindowEntry
 from lol_draft.schemas.enums import WindowKind
-from lol_draft.services.catalog import Catalog
+from lol_draft.services.live.catalog import Catalog
 
 if TYPE_CHECKING:
     from collections.abc import Mapping

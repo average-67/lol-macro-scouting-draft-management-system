@@ -1,6 +1,6 @@
 from collections import Counter
 
-from lol_draft.services.draft.counters import Counters
+from lol_draft.services.draft.lists.counters import Counters
 
 
 def test_from_rows_groups_rows_by_key_and_keeps_missing_keys_out() -> None:

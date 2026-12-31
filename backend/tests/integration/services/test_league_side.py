@@ -1,10 +1,11 @@
 from typing import TYPE_CHECKING
 
-from lol_draft.core.evidence import Share
-from lol_draft.core.part import WHOLE, Part
+from lol_draft.core.numbers.evidence import Share
+from lol_draft.core.numbers.part import WHOLE, Part
 from lol_draft.schemas.enums import FirstThing, Trend
 from lol_draft.schemas.enums import Side as Side_
-from lol_draft.services import draft_habits, economy, jungle, objectives
+from lol_draft.services.champions import draft_habits
+from lol_draft.services.game import economy, jungle, objectives
 from support.world import Side, World
 
 if TYPE_CHECKING:

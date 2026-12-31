@@ -7,12 +7,12 @@ from unittest.mock import patch
 
 import numpy as np  # ty: ignore[import-not-found]
 
-from lol_draft.core import draft_weights
+from lol_draft.core.draft import weights as draft_weights
 from lol_draft.core.settings import Settings
 from lol_draft.dao.reads.drafts import seen
 from lol_draft.dao.store import Store, connect
-from lol_draft.evaluate import draft_walk
-from lol_draft.evaluate.draft_lists import seats_of, steps_of
+from lol_draft.evaluate.draft import steps as draft_walk
+from lol_draft.evaluate.draft.lists import seats_of, steps_of
 from lol_draft.services.draft.inputs import BAN_INPUTS, PICK_INPUTS
 
 START = datetime(2025, 2, 1, tzinfo=UTC)

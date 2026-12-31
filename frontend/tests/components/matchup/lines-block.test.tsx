@@ -21,17 +21,17 @@ vi.mock('@/api/generated', async (orig) => ({
   }),
 }))
 
-vi.mock('@/components/shared/holds', () => ({
+vi.mock('@/components/shared/cards/holds', () => ({
   Holds: ({ kind }: { kind: string }) => <span>{kind}</span>,
 }))
-vi.mock('@/hooks/use-teams', async () => ({
+vi.mock('@/hooks/data/use-teams', async () => ({
   ...(await import('../../helpers/links-mock')).teams,
   usePageSearch: () => ({}),
 }))
-vi.mock('@/hooks/use-lineup', async () => (await import('../../helpers/lineup-mock')).everyone)
-vi.mock('@/hooks/use-links', async () => (await import('../../helpers/links-mock')).links)
+vi.mock('@/hooks/data/use-lineup', async () => (await import('../../helpers/lineup-mock')).everyone)
+vi.mock('@/hooks/address/use-links', async () => (await import('../../helpers/links-mock')).links)
 vi.mock('@tanstack/react-router', async () => (await import('../../helpers/links-mock')).router)
-vi.mock('@/components/shared/champion-icon', () => ({
+vi.mock('@/components/shared/pictures/champion-icon', () => ({
   ChampionIcon: ({ name }: { name: string }) => <i>{name}</i>,
 }))
 

@@ -7,7 +7,7 @@ from lol_draft.core.maps import GRIDS, IMAGE_X, IMAGE_Y
 from lol_draft.dao.reads.spots import cell_index
 from lol_draft.dao.store import connect
 from lol_draft.schemas.enums import MapKind
-from lol_draft.schemas.maps import Frame, MapLayer
+from lol_draft.schemas.game.maps import Frame, MapLayer
 
 if TYPE_CHECKING:
     from collections.abc import Iterator

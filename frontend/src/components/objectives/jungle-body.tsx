@@ -1,16 +1,20 @@
 import type { FirstClear, Jungle, ObjectivesOut } from '@/api/generated'
-import { Bento, Tile } from '@/components/shared/bento'
-import { TileArt, WideArt } from '@/components/shared/champion-icon'
-import { Hero, PictureTile } from '@/components/shared/hero'
-import { Block, Note } from '@/components/shared/layout'
-import { PhotoTile } from '@/components/shared/photo-tile'
-import { useTop } from '@/components/shared/use-top'
-import { FILL } from '@/components/draft/sides'
-import { useLinks } from '@/hooks/use-links'
+import { Bento, Tile } from '@/components/shared/layout/bento'
+import { TileArt, WideArt } from '@/components/shared/pictures/champion-icon'
+import { Hero, PictureTile } from '@/components/shared/cards/hero'
+import { Block, Note } from '@/components/shared/layout/block'
+import { PhotoTile } from '@/components/shared/cards/photo-tile'
+import { useTop } from '@/components/shared/layout/use-top'
+import { FILL } from '@/components/draft/room/sides'
+import { useLinks } from '@/hooks/address/use-links'
 import { GREY_UNDER, numberOf, percentOf, percentText, solid, xOfN } from '@/lib/stats/shapes'
 import { capitalise, clock } from '@/lib/text/format'
 import { unitCount } from '@/lib/text/units'
-import { EarlyStats, JunglerPlaces, LaneKillsBlock } from './early-jungle'
+import {
+  EarlyStats,
+  JunglerPlaces,
+  LaneKillsBlock,
+} from '@/components/objectives/early/early-jungle'
 import { StartArt } from './start-art'
 
 const EVEN = 10

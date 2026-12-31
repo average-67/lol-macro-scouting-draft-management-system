@@ -6,7 +6,7 @@
 - **You can practise against it.** In the draft room, the opponent can draft itself from our forecast while you draft against it.
 - **You can try to beat it.** Take a past series, call each ban and pick before you see it, and compare your score with ours.
 
-On games it had not seen, the real ban was among our five names in 59% of steps (2,618/4,429). The league's five most banned champions got 41% (1,811/4,429).
+On games it had not seen, the real ban was among our five names in 59% of steps (2,621/4,429). The league's five most banned champions got 41% (1,811/4,429).
 
 ![Beat the forecast: your call, our call and what the team took](docs/img/2026-12-31-lookout-forecast.png)
 
@@ -31,7 +31,7 @@ The last step is a one-page match report to print or share.
 
 A small loader asks GRID every night what changed and writes it into PostgreSQL. A FastAPI service counts, a React app shows. One rule keeps the numbers honest: a table holds what GRID sends, once, and everything we count is a view or a function over it.
 
-[docs/architecture.md](docs/architecture.md) has the services, the database and how to add a number to a page.
+[docs/architecture.md](docs/architecture.md) shows the whole picture, and [docs/](docs/README.md) has one document each for the database, the API, the pages, the forecasts and the hosting.
 
 | Folder | What it is |
 | -- | -- |
@@ -39,25 +39,21 @@ A small loader asks GRID every night what changed and writes it into PostgreSQL.
 | [backend/](backend/README.md) | the API: Python, FastAPI |
 | [grid_loader/](grid_loader/README.md) | the nightly load from GRID |
 | [database/](database/README.md) | tables, views, checks, migrations |
-| [e2e/](e2e) | browser tests of the running app |
+| [e2e/](e2e/README.md) | browser tests of the running app |
+| [scripts/](scripts/README.md) | fill or copy the database |
 
 ## Run it
 
-You need Docker with Compose, and a copy of the hackathon's [GRID starter data](https://github.com/cloud9esports/stl-hackathon-2026-grid-starter) next to this folder.
+You need Docker with Compose, [uv](https://docs.astral.sh/uv/), and a copy of the hackathon's [GRID starter data](https://github.com/cloud9esports/stl-hackathon-2026-grid-starter) next to this folder.
 
 ```sh
-docker compose up          # http://localhost:8100, API docs at http://localhost:8100/api/docs
+docker compose up          # the database, the API and the pages
+scripts/load-data.sh       # in a second terminal: fills the empty database, once, in about five minutes
 ```
 
-The database starts empty. With [uv](https://docs.astral.sh/uv/) installed, fill it once from the starter data, in about four minutes:
+Then open http://localhost:8100. The data shows within five minutes after the load. The API describes itself at http://localhost:8100/api/docs.
 
-```sh
-export DATABASE_URL=postgresql://lookout@127.0.0.1:5433/lookout-db
-uv run grid-loader load
-uv run lol-draft evaluate
-```
-
-A change in `backend/src` or `frontend/src` shows at once. Settings and deployment are in [docs/deploy.md](docs/deploy.md).
+A folder `../grid-open-access` with saved [GRID Open Access](docs/data-pipeline.md#grid-open-access) answers is loaded too, if you have one. A change in `backend/src` or `frontend/src` shows at once. Settings, other ways to fill the database and the cloud are in [docs/infrastructure.md](docs/infrastructure.md).
 
 ## Check it
 
@@ -73,12 +69,16 @@ npm --prefix e2e ci && npm --prefix e2e test   # a browser against the running a
 | Read | For |
 | -- | -- |
 | [AI_SHOWCASE.md](AI_SHOWCASE.md) | how AI agents and JetBrains tools built this |
-| [docs/architecture.md](docs/architecture.md) | the services, the database, the API |
-| [docs/features.md](docs/features.md) | what the app answers, and how well each answer held up |
-| [docs/evaluation.md](docs/evaluation.md) | test results (generated) |
-| [docs/decisions.md](docs/decisions.md) | why it is built this way |
+| [docs/architecture.md](docs/architecture.md) | the parts, and the path of one match from GRID to a coach |
+| [docs/data-pipeline.md](docs/data-pipeline.md) | how matches get into the database, and GRID's terms |
+| [docs/database.md](docs/database.md) | what is stored, what is counted, and how it is checked |
+| [docs/api.md](docs/api.md) | how a question is answered |
+| [docs/frontend.md](docs/frontend.md) | how the pages are built |
+| [docs/forecasts.md](docs/forecasts.md) | how a call is made and tested |
+| [docs/infrastructure.md](docs/infrastructure.md) | running it, settings, Railway, CI |
+| [docs/features.md](docs/features.md) | which questions the app answers, and where |
 | [docs/design.md](docs/design.md) | colours, type, layout, motion, wording |
-| [docs/deploy.md](docs/deploy.md) | running it, settings, Railway, GRID Open Access |
+| [docs/evaluation.md](docs/evaluation.md) | test results (generated) |
 | [docs/jetbrains.md](docs/jetbrains.md) | the log of tool sessions |
 
 ## Problems and ideas
@@ -89,7 +89,7 @@ Open a [GitHub issue](https://github.com/average-67/lookout/issues/new). Players
 
 The MIT licence covers our code only.
 
-- **Match data:** GRID's starter data for this hackathon and [GRID Open Access](docs/deploy.md#grid-open-access), an extra source of results and drafts. Neither is ever in this repository; the app shows results and statistics built from them. Official Riot Esports Data powered by GRID.
+- **Match data:** GRID's starter data for this hackathon and [GRID Open Access](docs/data-pipeline.md#grid-open-access), an extra source of results and drafts. Neither is ever in this repository; the app shows results and statistics built from them. Official Riot Esports Data powered by GRID.
 - **Champion images, the map and the item list:** Riot's Data Dragon.
 - **Team and player facts:** Liquipedia, Logopedia and Leaguepedia, CC BY-SA 3.0 (`grid_loader/src/grid_loader/data/`).
 - **Team names and logos:** trademarks of their owners, shown only to identify teams. No team gave us a licence. Logos are not in git, a team whose terms ask for permission first gets a badge instead, and a team that asks gets its logo removed.

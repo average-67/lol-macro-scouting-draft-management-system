@@ -1,9 +1,9 @@
 import type { MatchupOut, Share } from '@/api/generated'
-import { Block } from '@/components/shared/layout'
-import { Legend } from '@/components/shared/legend'
-import { Counts, NAME_CELL, type Pair } from '@/components/shared/pair-counts'
+import { Block } from '@/components/shared/layout/block'
+import { Legend } from '@/components/shared/charts/legend'
+import { Counts, NAME_CELL, type Pair } from '@/components/shared/charts/pair-counts'
 import { Table } from '@/components/ui/table'
-import { tipOn } from '@/lib/app/tips'
+import { tipOn } from '@/lib/app/tips/tips'
 import { cellCard, type HalfTips, shareCard } from '@/lib/stats/tip-cards'
 import { cn } from '@/lib/utils'
 

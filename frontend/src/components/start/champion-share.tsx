@@ -1,6 +1,6 @@
 import type { HistoryHow, Share } from '@/api/generated'
-import { ICON_SIZE, type IconShare } from '@/components/shared/icon-shares'
-import { ChampionIcon } from '@/components/shared/champion-icon'
+import { ICON_SIZE, type IconShare } from '@/components/shared/charts/icon-shares'
+import { ChampionIcon } from '@/components/shared/pictures/champion-icon'
 import type { Go } from '@/lib/nav/go'
 import { shareCard } from '@/lib/stats/tip-cards'
 

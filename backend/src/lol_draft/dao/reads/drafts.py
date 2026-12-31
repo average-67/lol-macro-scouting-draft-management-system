@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING
 
 from sqlalchemy import select
 
-from lol_draft.core.draft import ROLES
+from lol_draft.core.draft.pools import ROLES
 from lol_draft.core.windows import ALL
 from lol_draft.dao import tables as t
 from lol_draft.dao.reads.games import games

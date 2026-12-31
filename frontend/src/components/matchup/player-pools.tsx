@@ -1,10 +1,10 @@
 import type { EmptyPool } from '@/api/generated'
-import { ChampionPicture } from '@/components/shared/champion-picture'
-import { PlayerName } from '@/components/shared/names'
-import { tipOn } from '@/lib/app/tips'
+import { ChampionPicture } from '@/components/shared/pictures/champion-picture'
+import { PlayerName } from '@/components/shared/layout/names'
+import { tipOn } from '@/lib/app/tips/tips'
 import type { TipCard } from '@/lib/stats/tip'
 import { shareRow } from '@/lib/stats/tip-cards'
-import { ChampionIcon } from '@/components/shared/champion-icon'
+import { ChampionIcon } from '@/components/shared/pictures/champion-icon'
 import { cn } from '@/lib/utils'
 
 function openSet(p: Pick<EmptyPool, 'champions'>) {

@@ -10,7 +10,7 @@ const state = vi.hoisted(() => ({
 }))
 
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => state.navigate }))
-vi.mock('@/hooks/use-teams', () => ({
+vi.mock('@/hooks/data/use-teams', () => ({
   useRouteTeam: () => 'cloud9-kia',
   usePageSearch: () => state.search,
 }))

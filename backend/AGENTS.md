@@ -1,6 +1,6 @@
 # AGENTS.md (backend)
 
-The API: FastAPI over the PostgreSQL database in [database/](../database). How the parts fit together is in [docs/architecture.md](../docs/architecture.md), the settings are in [docs/deploy.md](../docs/deploy.md).
+The API: FastAPI over the PostgreSQL database in [database/](../database). How it works is in [docs/api.md](../docs/api.md), the settings are in [docs/infrastructure.md](../docs/infrastructure.md#settings).
 
 ## Structure
 
@@ -9,12 +9,12 @@ The API: FastAPI over the PostgreSQL database in [database/](../database). How t
 | Folder | Holds |
 | -- | -- |
 | `cli.py` | the commands `serve`, `evaluate`, `openapi` |
-| `api/` | `app.py` (`create_app`), `routes/` (one module per area), password and rate limit (`guard.py`), error answers, the cache of answers |
-| `evaluate/` | one module per test; `evaluation.py` runs them, `markdown.py` writes `docs/evaluation.md`, `walk.py` says which games are history for which |
-| `services/` | one module per page: `build(store, team, window, ...)`. `live.py` holds the data of the current load, `answers.py` the list of questions, `draft/` the draft lists, `windows/` the choices of the filters |
+| `api/` | `app.py` (`create_app`), `routes/` (one module per area), `middleware/` (password and rate limit, error answers, the cache of answers), `policy.py` (which filters make sense) |
+| [`evaluate/`](src/lol_draft/evaluate/README.md) | one class per test, a `Study`, in a folder per subject; `evaluation.py` runs them, `markdown.py` writes `docs/evaluation.md`, `base/walk.py` says which games are history for which |
+| [`services/`](src/lol_draft/services/README.md) | what each page shows: `build(store, team, window, ...)`, in a folder per subject. `live/dataset.py` holds the data of the current load, `live/answers.py` the list of questions |
 | `dao/` | all SQL: `tables.py` (the views of schema `api`), `store.py` (a reader that keeps what it read), `reads/` |
-| `schemas/` | the Pydantic models of the answers; every code is in `enums.py` |
-| `core/` | rules and arithmetic without a database: the draft order, windows, shares, ratings |
+| `schemas/` | the Pydantic models of the answers, in the same subjects as `services/`; every code is in `enums.py` |
+| `core/` | rules and arithmetic without a database: `draft/`, `numbers/` (shares, ratings), windows, settings |
 | `data/` | which teams have a logo, and the last saved accuracy |
 
 ## Rules

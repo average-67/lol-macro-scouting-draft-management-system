@@ -1,9 +1,9 @@
 import type { ChampionCount } from '@/api/generated'
-import { BarList } from '@/components/shared/bars'
-import { ChampionIcon } from '@/components/shared/champion-icon'
-import { Note, Part } from '@/components/shared/layout'
-import { TeamName } from '@/components/shared/names'
-import { useLinks } from '@/hooks/use-links'
+import { BarList } from '@/components/shared/charts/bars'
+import { ChampionIcon } from '@/components/shared/pictures/champion-icon'
+import { Note, Part } from '@/components/shared/layout/block'
+import { TeamName } from '@/components/shared/layout/names'
+import { useLinks } from '@/hooks/address/use-links'
 
 type CountsProps = {
   rows: ChampionCount[]

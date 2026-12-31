@@ -3,15 +3,15 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from lol_draft.core.evidence import Share
+from lol_draft.core.numbers.evidence import Share
+from lol_draft.schemas.draft.rules import ActionIn, BoardIn, GameIn
 from lol_draft.schemas.enums import Role
-from lol_draft.schemas.rules import ActionIn, BoardIn, GameIn
 from lol_draft.services.draft.board import build_board, fill_roles, forecast
 from support.lec import counters_of, play
 from support.world import Side, World
 
 if TYPE_CHECKING:
-    from lol_draft.services.draft.counters import Counters
+    from lol_draft.services.draft.lists.counters import Counters
     from support.world import Open
 
 A5 = ["Aatrox", "Vi", "Ahri", "Jinx", "Nami"]

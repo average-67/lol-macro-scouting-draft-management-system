@@ -6,7 +6,7 @@ from lol_draft.schemas.enums import ErrorCode, OpponentReason
 
 if TYPE_CHECKING:
     from lol_draft.schemas.window import Window
-    from lol_draft.services.catalog import Catalog
+    from lol_draft.services.live.catalog import Catalog
 
 
 @dataclass(frozen=True)

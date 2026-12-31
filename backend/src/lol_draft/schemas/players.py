@@ -1,6 +1,6 @@
 from pydantic import Field
 
-from lol_draft.core.evidence import Share
+from lol_draft.core.numbers.evidence import Share
 from lol_draft.schemas.base import Out
 from lol_draft.schemas.common import LevelClock
 from lol_draft.schemas.enums import AccuracyKind, NumberKey, PoolSource, Role, TraitKey

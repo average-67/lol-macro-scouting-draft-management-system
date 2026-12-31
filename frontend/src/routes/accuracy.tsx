@@ -6,7 +6,7 @@ import { shown, tabOfKind, TABS } from '@/components/accuracy/accuracy-data'
 import { GamesTested, HowWeCheck, Scoreboard } from '@/components/accuracy/accuracy-method'
 import { RecordCard, TabGroup } from '@/components/accuracy/accuracy-sections'
 import { WhereWeMiss } from '@/components/accuracy/where-we-miss'
-import { useAccuracyTable } from '@/hooks/use-accuracy'
+import { useAccuracyTable } from '@/hooks/data/use-accuracy'
 
 export const Route = createFileRoute('/accuracy')({ component: Accuracy })
 

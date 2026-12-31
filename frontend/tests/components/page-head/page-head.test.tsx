@@ -40,7 +40,7 @@ vi.mock('@tanstack/react-router', () => ({
   useMatches: () => [],
   useNavigate: () => vi.fn(),
 }))
-vi.mock('@/hooks/use-teams', () => ({
+vi.mock('@/hooks/data/use-teams', () => ({
   useScouting: () => ({
     slug: state.slug,
     search: state.search,

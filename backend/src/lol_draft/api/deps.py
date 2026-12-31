@@ -21,10 +21,10 @@ from lol_draft.api.params import (  # noqa: TC001 - FastAPI reads these annotati
 )
 from lol_draft.api.policy import Filters, Matchup, RequestPolicy
 from lol_draft.core.errors import InvalidInput
-from lol_draft.core.part import Part
+from lol_draft.core.numbers.part import Part
 from lol_draft.core.windows import ALL
 from lol_draft.schemas.enums import ErrorCode, GameResult, HistoryHow, Role, Side
-from lol_draft.services.live import Dataset
+from lol_draft.services.live.dataset import Dataset
 
 if TYPE_CHECKING:
     from fastapi.dependencies.models import Dependant

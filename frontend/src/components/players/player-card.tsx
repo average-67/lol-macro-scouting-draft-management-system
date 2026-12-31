@@ -1,14 +1,14 @@
 import { Sword } from 'lucide-react'
 import type { Player, PoolChampion, Share } from '@/api/generated'
-import { Dashes } from '@/components/shared/bars'
-import { ChampionIcon, TileArt, useSplash } from '@/components/shared/champion-icon'
-import { GoPicture } from '@/components/shared/go'
-import { Hero, type HeroStat, PictureTile } from '@/components/shared/hero'
-import { Hint } from '@/components/shared/hint'
-import { LaneLeaders } from '@/components/shared/lane-leaders'
-import { Block } from '@/components/shared/layout'
-import { ChampionName } from '@/components/shared/names'
-import { withCounts } from '@/components/shared/share'
+import { Dashes } from '@/components/shared/charts/bars'
+import { ChampionIcon, TileArt, useSplash } from '@/components/shared/pictures/champion-icon'
+import { GoPicture } from '@/components/shared/layout/go'
+import { Hero, type HeroStat, PictureTile } from '@/components/shared/cards/hero'
+import { Hint } from '@/components/shared/tips/hint'
+import { LaneLeaders } from '@/components/shared/cards/lane-leaders'
+import { Block } from '@/components/shared/layout/block'
+import { ChampionName } from '@/components/shared/layout/names'
+import { withCounts } from '@/components/shared/charts/share'
 import {
   Table,
   TableBody,
@@ -17,10 +17,10 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { useLinks } from '@/hooks/use-links'
+import { useLinks } from '@/hooks/address/use-links'
 import { isSmall, live, numberOf, pct, percentText, shareText } from '@/lib/stats/shapes'
 import { cn } from '@/lib/utils'
-import { tipOn } from '@/lib/app/tips'
+import { tipOn } from '@/lib/app/tips/tips'
 import { shareCard, shareRow } from '@/lib/stats/tip-cards'
 import { capitalise } from '@/lib/text/format'
 import { knownFor } from './known-for'

@@ -1,115 +1,75 @@
 # Features
 
-What the API serves, what it dropped and what it never built. Numbers are held out: a rule is set on earlier games (2025) and scored on later ones (2026), on GRID's starter games only. "Interval" is a 95% range from resampling whole series. Evidence codes: `repeats` (a held-out test passed), `history` (counted from the record, never a forecast), `estimated` (inferred, not read). `/api/accuracy` words them as `holds_up` (`repeats`) and `record_only` (`history`, `estimated`: the win chance is an estimate, not a flag, so it is listed as a record although its Brier gain is above 0). The test key names its row in `/api/accuracy` (the answers carry no marker; a call that held up is a flag in `/api/teams/{team}/flags`); "-" means none. Every number here is in [evaluation.md](evaluation.md) (written by `lol-draft evaluate`) or comes from the code; a feature with no number says so.
+The questions of a coach that Lookout answers, where to find each answer, and what stands behind it.
 
-**In-game detail.** A feature built from the event feed (objectives, vision, wards, gold, creep score, jungle start, player traits, items, ultimates, levels, the maps, the early goals of the history) counts only the GRID games, in its numerator, its denominator and its "x of n games". Open Access games are result-only (result, minutes, draft, net worth), so they stay in the results, draft, picks and bans, history and rating features and sit in no detail total. A window with no detail game answers 404 `no_round_detail`; the evaluation scores a detail test on games with detail only.
+- **Call**: it held up on games it had not seen, so a coach may plan on it.
+- **Estimate**: worked out and not read from the data, and shown as such.
+- **Record**: a count of what happened, beside the league where there is one. No promise about the next match.
 
-**Items, ultimates and levels.** Their tests (`first_item_clock`, `first_item_by_12`, `level_6`, `level_11`, `level_16`, `ultimates_per_game`) need the games with detail (171 pairs of a player's events, 94 players). They are in [evaluation.md](evaluation.md), and each has its row in `/api/accuracy`.
+The name in brackets is the row of the test in [evaluation.md](evaluation.md) or on the Accuracy page. How the tests work is in [forecasts.md](forecasts.md). Paths are short for `/api/teams/{team}/…`, unless they start with `/api`.
 
-## Served
+## Before the draft
 
-| Endpoint, field | Coach question | Evidence | Held-out number | Test key |
-| -- | -- | -- | -- | -- |
-| `/draft/board`, `/forecast` | Which bans and picks to list? | repeats | 2026, five names, weights learned on the starter games of 2025: bans 2618/4429 against 1811/4429 for the league list, picks 3590/4430 against 3271/4430; first name of the first three bans 811/2658 (before the team's own order was counted: 666), first name of a pick 1646/4430 against 1166/4430; per phase: [evaluation.md](evaluation.md) | `draft_lists` |
-| `/players` pools | Which champions can this player play? | history | a decayed count of the player's games (as of the data cut); research, 2026: recall 1990/3944 picks vs 1928/3944 for a plain most-played list, +1.6 points [-0.2, +3.4]; precision +0.8 [-0.4, +2.2]; not recomputed by `evaluate` | - |
-| `/draft/fearless` `next_game` | Which 10 champions per player are still likely for the next game? | repeats | 2026: 2004/2410 picks in the role's 10 vs 1750/2410 for the player's most-played open champions, +10.5 points; assumes next game's lineup is the previous game's | `next_game` |
-| `/draft/fearless` `comfort_left[].instead` | If a pool champion is banned or locked, what do they pick instead? | repeats | 2026: 2309/3731 picks in the 3 shown vs 2145/3731 for the league's 3 most picked open champions in the role, +4.4 points | `instead` |
-| `/draft/fearless` `comfort_left[].left`, `coverage` | How many open comfort picks does each player have? | history | a plain count of open pool champions; no test, no league number | - |
-| `/champions/{champion}/lane-counters` `stronger` | Which champion is stronger in lane at 15:00 than this one? | repeats | 2026: the flagged champion (250+ gold expected) led its lane at 15:00 in 140/211 meetings (66%; 95% range over series 59%-73%); a coin is 50%; walk-forward, lane model refit before every scored game | `lane_flag` |
-| `/champions/presence` `champions` | Which champions does a league pick and ban on a patch? | history | plain counts: `picked` and `banned` games per champion, `games` once; league-wide, no team; reads the sources of `LOL_DRAFT_SOURCES`; no test, no forecast | - |
-| `/matchup` `win`, `/draft/board` `win` | What is each team's chance before and during the draft? | estimated | 2026, 393 games, walk-forward: Brier 0.2233 vs 0.2486 for the side-only chance (gain +0.0253 [+0.0115, +0.0390] over series); favourites won 262/393, the side that wins more 216/393; scale and draft weight fitted on starter games only; the draft term (gap in the picks' shrunk champion win rates, weight 0.82) moves the board's chance with each pick, with no clear gain on so few games: +0.0007 Brier [-0.0010, +0.0023] (0.2226 against 0.2233, 172 series); `/matchup` stays before the draft; calibration bands are in the test | `win_estimate`, `win_draft` |
-| `/matchup` `strength` | How do the two records compare? | repeats for `edge`, history for `close` | walk-forward over 2026, the edge favourite won 113/155 games vs 79/155 for the blue side, +21.9 points [+12.5, +30.9] (69 series); `close` is a coin (research 89/156 vs 92/156) | `win_gate` |
-| `/matchup` `head_to_head` (record, sides, picks) | What happened when they met? | history | no number: a record, not a forecast | - |
-| `/matchup` `team_bans`, `opponent_bans` | Which bans did each aim at the other? | history | a plain count (x/n games against this opponent) beside the same team's bans against its other opponents (`elsewhere`); no test | - |
-| `/matchup` `side_by_game`, `empty_pools` | Which side and pick order does the opponent take per game, and whose pool can a ban empty? | history, repeats (pools) | pools: as `/players` pools | - |
-| `/habits` `champions`, `record`, `first_bans`, `first_picks` | Which champions to ban and which picks to expect? | history | a record, not a forecast; research, 2026: the team's top-3 first bans name its first ban in 271/755 games vs 287/755 for the league's top-3 (-2.1 points [-6.5, +2.1]), top-6 430/755 vs 418/755 (+1.6 [-3.3, +6.6]); first picks lose to the league's list, top-3 136/755 vs 175/755 (-5.2 [-8.6, -1.7]), top-6 246/755 vs 298/755 (-6.9 [-10.7, -2.8]) | - |
-| `/sheet` | What to keep on the desk? | as the answers it puts together | no number of its own: the source of the frontend planner (players, first bans and picks, matchup bans, flags), nothing counted anew | - |
-| `/habits` `after_win` `red` | Does a team that won game 1 keep taking red the next game? | repeats (`red` only) | 2026: the team's red rate in games after a win, shrunk 20 games to the league's, scores Brier +0.0272 [+0.0137, +0.0422] better than the league rate (205 team-games, 123 series); `red` after a loss does not repeat | `after_win_red` |
-| `/habits` `starts`, `after_loss`, `after_win.first_pick` | Which side and pick order does it choose? | history | no repeat claimed; research: starts red rate +0.0038 Brier [-0.0043, +0.0127], after loss red -0.0034 [-0.0106, +0.0036], after win first pick -0.0037 [-0.0108, +0.0034], none passes | - |
-| `/habits` `champions[].ban_impact` | Does banning a player's champion lower their win rate? | history | per champion, the team's wins when it was in the lineup's pool and banned against them, beside when it was open (x/n each); league line: won 4556/8724 chances when banned against (52.2%), 25538/49367 when open (51.7%), +0.5 points [-0.3, +1.3] over series, so no drop is shown; the champion's counts are not a forecast | `ban_impact` |
-| `/habits` `fearless.champions` | How do its top champions go across games 1-5 of a series? | history | a plain count per game number; research, 2026: the raw per-game-number rate as a forecast loses to the champion's overall rate (Brier -0.0512 [-0.0583, -0.0441]; shrunk to k=50 it gains only +0.0007) | - |
-| `/habits` `fearless.proven_bans` | How much of its ban budget goes on the opponent's proven champions? | history | a plain count (bans on champions in the opponent lineup's decayed pool, x/n bans, against the league's); no repeat shown: later half of each team's games, adjusted for earlier win share, +0.36 points [-1.30, +2.08] (1,664 team-games, 38/44 teams flagged, 368 series) | `proven_bans` |
-| `/economy` `gd15` | Are they ahead at 15:00? | repeats | later half of each team's games, adjusted for earlier win share: +415 gold [+128, +711] (458 team-games, 10/44 teams flagged, 165 series) | `macro_gd15` |
-| `/economy` `players` | Whose creep score stands out? | repeats when 0.5+ off the league, else history | the marker follows the ungated line (the gated flag cannot be tested: 1/327 players, 13 later player-games): later half, adjusted for earlier win share, +0.10 CS at 15:00 [+0.08, +0.12] (7,107 player-games, 227/327 players flagged, 459 series; `cs_15_line` in [evaluation.md](evaluation.md)) | `macro_cs15` |
-| `/economy` `outer_plates` | Do they take outer-turret plates early? | history | per game before 14:00, later half of each team's games against the league, adjusted for earlier win share: +0.06 plates [-0.01, +0.14] (1,664 team-games, 38/44 teams flagged, 368 series); the interval holds 0, so no forecast claim; it repeats only as a follower of win share (`history`, as in [evaluation.md](evaluation.md)) | `macro_outer_plates` |
-| `/objectives` `dragon_share` | Who takes the dragons? | history | across events, net of the result, event-forward: gain -0.00006 [-0.0008, +0.0007] (813 team-games, 198 series, 37 teams); it holds only within one period, so no forecast claim | `macro_dragon_share` |
-| `/objectives` `control_wards` | Do they buy Control Wards? | history | purchases per minute (item events, x/n games); later half, net of earlier win share: gain -0.0038 [-0.0194, +0.0116] (1,664 team-games, 38/44 teams); the ward-map spots stay an inventory estimate | `macro_control_wards` |
-| `/objectives` `vision`, `wards_cleared` | Do they out-vision the league? | history for vision, repeats for wards cleared | later half, adjusted for earlier win share: vision +0.06 score per minute [-0.00, +0.13], wards cleared +0.06 per minute [+0.04, +0.08] (1,664 team-games, 38/44 teams flagged) | `macro_vision`, `macro_wards_cleared` |
-| `/objectives` `first_takes`, `first_turret`, `turrets` | Who gets first herald, grubs, dragon, first turret? | history | no repeat claimed; the repeat table in [evaluation.md](evaluation.md) (`first_turret`, `first_herald`, `first_dragon`, `first_grubs`) tests each: first dragon +1.73 points [-1.10, +4.63], first grubs -0.06 [-2.65, +2.46], no repeat shown | - |
-| `/objectives` `jungle` start side | Which half does the jungler start on? | history | +1.94 points [-0.50, +4.40] | - |
-| `/maps/kills`, `/maps/deaths` | Where do they win and lose fights? | history | counts per cell; research: the departure from the league map repeats only barely (mean r 0.035 [+0.008, +0.062] kills, 0.029 [+0.000, +0.057] deaths; 2025 replication r 0.009 and 0.010), a blended team map gains 0.021 and 0.016 nats per spot | - |
-| `/maps/wards` | Where do they ward? | history | an inventory estimate (the data has no ward events); the departure of a team's map from the league's across consecutive events repeats a little: 2026 mean r 0.131 [+0.015, +0.250] over 44 team-transitions, 18 teams | `maps_wards` |
-| `/accuracy` rows `ban_in_list`, `pick_in_list`, `win_gate`, ... | How often did the lists and the win gate hold? | repeats where the gain's interval is above 0 | per row, `gain` with `gain_low`, `gain_high` over the league list and `team_gain` over the team's own last 15 games: 2026 lists beat it by +4.8 to +23.8 points, every interval above 0 (phase-1 bans +11.9 [+9.7, +13.9], phase-1 picks +11.2 [+9.7, +12.9]) | `win_gate`, `draft_lists`, `draft_team_list` |
-| `/habits` `first_bans` and the `/accuracy` row `ban_line` | Which champions does it ban in 3 games in 10, and does it ban them again? | history | tested on ban lines with share 0.3 or more over 8+ games, scored on the next event against the league's ban rate (`ban_flags` in [evaluation.md](evaluation.md)); shown as a record because it failed on the main leagues | `ban_flags` |
-| `/teams/{team}/lines` `protect`, `target` | Which champions do the two teams ban against each other? | history | plain counts over their meetings; the tested rule is another one, opponents' game 1 bans on the top 3 picks of a team's last 30 games (`protect` in [evaluation.md](evaluation.md)), and it failed on the main leagues | `protect` |
-| `/players` `traits` | Where does each lineup player stand in his role? | repeats | Spearman beyond win share, event to event: vision per minute 0.66 [0.53, 0.74] (171 pairs), wards cleared 0.59, damage share 0.46, cs per minute at 15 0.39, cs/xp/gold differences vs the lane opponent at 10, 15, 20 0.25 to 0.41; Benjamini-Hochberg across the 13; `gd15` stays team context | `trait_*` |
-| `/champions` `champions` | How does this team play each champion? | history | plain counts per champion and role: games, wins, side, first pick, game of the series, players, items, partners; the games add up to `/habits` `champions[].picked`; no test, too few games on one champion | - |
-| `/champions` `ultimates_per_game` | How often do they use its ultimate? | history | a mean over the games with detail. For a player, over all their champions, the number repeats: uses above the champion's other players, event to event, Spearman 0.30 [0.15, 0.44] (168 pairs, 93 players); one champion of a team is too few games to test | `ultimates_per_game` |
-| `/items` `first_item_clock` | When does each player finish a first item? | repeats | Spearman beyond win share, event to event, in the role: 0.43 [0.27, 0.56] (171 pairs, 94 players) | `first_item_clock` |
-| `/items` `first_item_by_12` | How often is it done by 12:00? | repeats, weakly | 0.17 [0.02, 0.31] (171 pairs) | `first_item_by_12` |
-| `/items` `first_items`, `first_two`, `boots`, `runes` | What do they build? | history | plain counts; `runes` are the three small runes that leave an item, seen in x/n games, a lower bound; no test | - |
-| `/players` and `/economy` `players[].levels` | When do they reach level 6, 11 and 16? | repeats | level 6: 0.23 [0.08, 0.39], level 11: 0.37 [0.16, 0.52] (171 pairs), level 16: 0.38 [0.17, 0.53] (118 pairs) | `level_6`, `level_11`, `level_16` |
-| `/objectives` `first_inhibitor` | When and where does the first inhibitor fall? | history | x/n games they took it, median clocks, lanes; no test | - |
-| `/players` `before` | What did a mover play before? | history | his champions with other teams, x/n games; no forecast | - |
-| `/draft/fearless` `plan` | What is the plan card for the next game? | forecast lists repeats (`draft_lists`), goals and pressure history, cover repeats (`instead`) | Bo5 view over the tested ban and pick lists with locked picks taken out; early goals herald, grubs, dragon as x/n of the last 10 games; the pressure point (fewest open comfort picks, from game 3); stress rows: cover for the likeliest open pick with `instead` | `draft_lists`, `instead` |
-| `/maps/wards`, `/maps/kills`, `/maps/deaths` | Finer spots | as before | ward map cell size 10, kill and death spots cell size 5 | `maps_wards` |
-| `/accuracy` row `fresh_picks` | Do series bring fresh picks later? | history | players with 20+ games: fresh picks in game 3 and later 618/3352 picks vs game 1 437/4554 (214 players); descriptive | `fresh_picks` |
-| `/teams/{team}/history` | What did this team play, and what happened when two teams met? | history | no number: a record, not a forecast; `?opponent=` is the head-to-head, and its `record` equals `/matchup` `head_to_head.games` | - |
-| `/teams/{team}/replay/{series}` | Would the board have named what this team took, step by step? | repeats | the draft lists' test: every step is the evaluation's own walk-forward step, and the replay's scored steps sum to `by_step` and to the `draft_lists` rows (`tests/integration/evaluate/test_replay.py`) | `draft_lists` |
-| `/teams/{team}/matches/{series}/{game_number}` | What happened in one game, minute by minute? | history | one game: score of the ten players, gold lead by minute, objectives with their times, kills, and where the players were every 15 seconds on a grid of 20 by 20; games without a timeline give the score only | - |
-| `/planned` | Who plays next? | history | the matches GRID has announced; no result, no forecast | - |
-| `/objectives` `first_blood`, `dragon_soul`, `barons`, `late_grouping` | What do the big moments bring? | history | x/n games beside the league, and the games won after each; buildings taken in the three minutes of a Baron; no test | - |
-| `/objectives` `early_jungle` | What does the jungler do before 14:00? | history | kills by lane, scuttle crabs, invades and lane swaps, x/n beside the league; no test | - |
-| `/maps/jungler` | Where is the jungler? | history | one place every 15 seconds outside the base, drawn from the team's own base; no test | - |
-| `/economy` `won_when` | When do they win? | history | games won when ahead or behind at 15:00, and by the length of the game; no test | - |
-| `/players` `numbers`, `assists`, `roster` | What are a player's numbers, who helps whom, and who played when? | history | means over x games beside the role in the league; kills with an assist, x/n kills; first and last game of everyone; no test | - |
-| `/items` `players[].later` | What are the second to fourth items, and when? | history | x/n games with the usual clock; no test | - |
-
-## Removed
-
-| Feature | When | Why | Numbers | Test |
-| -- | -- | -- | -- | -- |
-| `/matchup` `bans_aimed`, `/habits` `target_bans` | 2026-12-14 | Duplicate: `/matchup` `team_bans` and `opponent_bans` own the bans between two teams; the bans every opponent aimed at a team are `champions[].banned_against` of its `/habits`. | - | - |
-| `/matchup` `preview.their_first_picks` | 2026-12-14 | Duplicate: the opponent's first picks are `first_picks` of its own `/habits`. | - | - |
-| `/matchup` `mirror_bans` | 2026-12-14 | Duplicate: `team_bans` and `opponent_bans` list the same bans per team. | - | - |
-| `/matchup` `head_to_head.by_game_number` | 2026-12-14 | No coach question: two or three games a cell; `side_by_game` stays for the opponent. | - | - |
-| `/habits` `slots`, `phases` | 2026-12-14 | Duplicate for ban phase 1 and the first pick (`first_bans`, `first_picks`); no coach question for the other slots. | - | - |
-| `/habits` `pick_order`, `blind`, `blind_champions`, `ban_phase1` | 2026-12-14 | No coach question. | - | - |
-| Head-to-head `word` | 2026-12-14 | It is the rating again: earlier meetings add nothing beyond rating and side. The record stays. | - | research archive, not recomputed |
-| Jungle first scuttle (`follow_up`) | 2026-12-14 | Does not repeat for a team or a jungler. | - | research archive, not recomputed |
-| Jungle first lane visit | 2026-12-14 | Not served. The first test counted the end of the jungle clear, and with the boxes fixed nothing repeats. | - | research archive, not recomputed |
-| Turret plates by lane (`plates`, `plates_lost`) | 2026-12-14 | Null in every framing; the 2026 feeds name plates on every tier. The outer-turret plates before 14:00 are served as one history line, `/economy` `outer_plates`. | - | research archive, not recomputed |
-| `/habits` `champions[]` `lift`, `shrunk`, `picked_against`, `played_by`, `roles`; the shrunk order | 2026-12-20 | No coach question: the pick count against the league's count says it; the list is most games first. | - | - |
-| `/players` `career`, `kept`, `stale`, `tags`, `pool` | 2026-12-20 | No coach question the lineup, `rookie` and `before` do not answer. | - | - |
-| `/objectives` `firsts`, `blue_wins`, `late_game`, `competition`, `season` | 2026-12-20 | League facts, not about this team; the late-game style was a description only. | - | - |
-| `/economy` `gold` (gold curve), `closes_when_ahead` | 2026-12-20 | `gd15` says who is ahead at 15:00; the checkpoint ladder (M9) replaces the curve. | - | - |
-| `/draft/fearless` `streak_ended` | 2026-12-20 | A count of dropped two-game ban streaks; no test showed it matters. | - | - |
-| `/draft/board` `lane_edge` reason, `Option.sure` | 2026-12-20 | Lane gold is in `lanes` and the lane counters; "sure" was a claim about the list. | - | - |
-| `last-5`, `last-10`, `last-20` windows (and `/matchup` in them) | 2026-12-20 | Export cost: 7 to 8 minutes per window. It adds little over the season and patch windows: last-5/10/20 lost to the event window on every habit (-1.9 to -1.0 points), and short windows lost to long ones in the 2026 sweeps. | - | - |
-
-## Not built
-
-Research notes of 2026-12-14 (held out on 2026 events, parameters set on 2025):
-
-| Idea | Why not | Numbers | Test |
+| Question | Page | Endpoint | Behind it |
 | -- | -- | -- | -- |
-| Recent change marker (last 2 or 3 series against the event to date) | The event-to-date rate is enough: 2025 tuning put no weight on recent games for side after a loss, gd15 or dragon share; first-ban champions with the last 3 series blended in gain +0.0024 Brier [+0.0002, +0.0047] and fail the multiple-test correction, last 2 series +0.0013 [-0.0006, +0.0031] | 142 series | research archive, not recomputed |
-| Pair reuse (a team's mid-jungle and bot-duo pairs) | A team repeats its own mid-jungle pair in 51/845 games; the league's most common pairs name the played pair more often than the team's own: mid-jungle top-5 51/845 vs 63/845 (-1.4 points [-3.5, +0.7]), top-10 84/845 vs 117/845 (-3.9 [-6.6, -1.4]); bot duo top-5 194/845 vs 239/845 (-5.3 [-8.6, -2.1]), top-10 262/845 vs 332/845 (-8.3 [-11.8, -4.8]). Do not build | 198 series | research archive, not recomputed |
-| Team Fearless shift (a team's games 3-5 against game 1 beyond the league's) | Does not repeat: mean r 0.036 [-0.081, +0.166] over 17 team-transitions, 9 teams; a median of 3 to 3.5 games 3-5 per team-event. Skip | 9 teams | research archive, not recomputed |
-| Head-to-head (`head_to_head`, `team_bans`, `opponent_bans`) as a forecast | Too few meetings to test: in 2026 the median pair met in 3 games (2 series), 100 pairs, 9 with 10+ games; all data: median 8 games (3 series), 197 pairs. Served as a plain record | - | research archive, not recomputed |
-| League-wide Fearless shift by game number (a champion's games 3-5 minus game 1 presence) | Not built: it repeats league-wide (mean r 0.167 [+0.040, +0.312], 5 event pairs, 339 champion-pairs; 2025 r 0.280 over 7) but 5 held-out event pairs are too few units for a claim, and the shift needs a new answer field and a new test; a history line at most | 5 event pairs | research archive, not recomputed |
+| What should we do about this opponent? | Start | `forecast`, `lines`, `flags` | calls only |
+| Which champions will they ban and pick at each step? | Draft | `POST /api/draft/board`, `forecast` | call (Draft lists) |
+| Which champions are still likely in the next game of a Fearless series? | Draft | `POST /api/draft/fearless` | call (`next_game_in_list`) |
+| If we ban this pick, what do they play instead? | Draft, Head to head | `POST /api/draft/fearless`, `lines` | call (`instead_in_list`) |
+| How many comfort picks does each player have left? | Draft | `POST /api/draft/fearless` | record |
+| Who is likelier to win? | Head to head, Draft | `matchup`, `POST /api/draft/board` | estimate (`win_estimate`) |
+| Which team has the clearly better record? | Head to head | `matchup` | call (`win_gate`) |
+| Do they take red again after a win? | Start | `habits`, `flags` | call (`after_win_red`) |
+| What happened when we met, and which bans did each side aim at the other? | Head to head | `matchup`, `history` | record |
 
-Earlier ideas:
+## The players and their champions
 
-| Idea | Why not | Numbers | Test |
+| Question | Page | Endpoint | Behind it |
 | -- | -- | -- | -- |
-| Comfort-left predictor | Worse than rating alone. | - | research archive, not recomputed |
-| Ban impact per champion as a forecast | The league line now shows a small drop (-0.7 points [-1.0, -0.4]), too small to forecast one champion. Served as the league line plus a history count per champion (`champions[].ban_impact`). | the `ban_impact` test: -0.7 points [-1.0, -0.4] | `ban_impact` |
-| Jungle paths (first visit, first gank lane) | Nothing repeats in any unit once the camp boxes are fixed. | - | research archive, not recomputed |
+| Who plays, and which champions? | Players | `players` | record |
+| What stands out in a player: vision, damage, creep score, lane? | Players | `players` | call (`trait_…`) |
+| When do they reach level 6, 11 and 16? | Economy | `economy` | call (`level_…`) |
+| How does the team play one champion? | Champions | `champions` | record |
+| Which champion is stronger in lane at 15:00? | Champions | `/api/champions/{champion}/lane-counters` | call (`lane_flag`) |
+| What does a league pick and ban on a patch? | Champions | `/api/champions/presence` | record |
+| When is the first item done? | Items | `items` | call (`first_item_clock`) |
+| What do they build? | Items | `items` | record |
 
-Smaller ones:
+## The game on the map
 
-- Series replay for games before July 2025: the settings were chosen on 2025 H2, so earlier games are not scored.
-- One recency-weighting setting (C7, plain or decay20): it would double the stored habits answers; not built. Tested 2026-12-17 (weights tuned on 2025, scored on 2026, 95% bootstrap over series, Benjamini-Hochberg over the habits): exponential decay beat the best served window with the interval above 0 on 1 of 4 habits (phase-1 bans in the list, +1.4 points [+0.1, +2.8], 2562 bans in 199 series, p 0.037) and none survives the correction; phase-2 bans -0.2 [-1.9, +1.6], role pick in the list -0.6 [-1.2, -0.0], role pick top 1 -0.4 [-1.2, +0.4]; last-5/10/20 lost to the event window on every habit (-1.9 to -1.0 points). The event window already holds the recency that matters.
-- Player pool as a forecast (`Player` marker `repeats`): tested 2026-12-17 on all events (1449 games, 608 series; rolling by event, at least 3 earlier games, last-20 top champion): 1287/13243 = 9.7% against 1282/13243 = 9.7% for the most-played-ever champion (gain +0.000 [-0.004, +0.005]); the league's top champion for the role beat it, 1518/13242 = 11.5% (pool minus role -0.017 [-0.023, -0.012]). The marker stays `history`.
-- Checkpoint forecasts for players: not built; trait lines and gd15 are context only.
+| Question | Page | Endpoint | Behind it |
+| -- | -- | -- | -- |
+| Are they ahead at 15:00? | Economy | `economy` | call (`macro_gd15`) |
+| Which lane has the better creep score? | Economy | `economy` | call (`macro_cs15`) |
+| When do they win: ahead, behind, early, late? | Economy | `economy` | record |
+| Do they clear more wards than the league? | Objectives | `objectives` | call (`macro_wards_cleared`) |
+| Who gets the first herald, grubs, dragon, turret and inhibitor? | Objectives | `objectives` | record |
+| What do dragons, soul and Baron bring? | Objectives | `objectives` | record |
+| Where does the jungler start, and what follows? | Jungle | `objectives` | record |
+| Where do they ward? | Vision and fights | `maps/wards` | estimate (`maps_wards`): read from the inventory, as the data has no ward events |
+| Where do they kill and die, and where is the jungler? | Vision and fights | `maps/kills`, `maps/deaths`, `maps/jungler` | record |
+
+## Past matches and paper
+
+| Question | Page | Endpoint | Behind it |
+| -- | -- | -- | -- |
+| What happened in that game? | the page of a match | `history`, `matches/{series}/{game_number}` | record |
+| Would our list have named what they took? | Beat the forecast, the page of a match | `replay/{series}` | call (Draft lists) |
+| What do I take to the desk? | Match report | `sheet` | as the answers on it |
+| Who plays next? | the list of teams | `/api/planned` | record |
+| How far can I trust all this? | Accuracy | `/api/accuracy` | every test |
+
+## In every answer
+
+- **Filters**: season, event and patches; side and game of the series where they make sense. See [api.md](api.md#which-games-count).
+- **The league beside the team**, counted over games the team did not play.
+- **Its sample**: "60% (12/20 games)".
+
+## Tried, and left out
+
+- **Recent form as a call of its own.** The last 5, 10 or 20 games predicted worse than the event they belong to.
+- **Pairs of champions** (middle and jungle, or the bottom lane). The league's most common pairs named the played pair more often than the team's own.
+- **How a team changes from game 1 to game 5.** Too few series to say anything.
+- **The first lane a jungler visits.** Nothing repeats.
+
+What was tested and shown as a record only is in [forecasts.md](forecasts.md#what-did-not-hold-up).

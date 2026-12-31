@@ -6,7 +6,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from lol_draft.core.game import NAME, PORT
-from lol_draft.core.samples import x_of_n
+from lol_draft.core.numbers.samples import x_of_n
 from lol_draft.core.settings import CONTRACT, EVALUATION_MD, SOURCE, Settings
 
 log = logging.getLogger("lol_draft")
@@ -48,7 +48,7 @@ def run_evaluate(args: argparse.Namespace) -> int:
     from lol_draft.dao.store import connect
     from lol_draft.evaluate.evaluation import run
     from lol_draft.evaluate.markdown import to_markdown
-    from lol_draft.services import accuracy
+    from lol_draft.services.live import accuracy
 
     started = time.perf_counter()
     url = Settings.from_env().database_url

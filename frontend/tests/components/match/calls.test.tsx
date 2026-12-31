@@ -34,17 +34,17 @@ vi.mock('@/api/generated', async (load) => ({
     }
   },
 }))
-vi.mock('@/components/shared/names', () => ({
+vi.mock('@/components/shared/layout/names', () => ({
   ChampionName: ({ name }: { name: string }): ReactNode => name,
   PlayerName: ({ name }: { name: string }): ReactNode => name,
   TeamName: ({ slug }: { slug: string }): ReactNode => slug,
 }))
-vi.mock('@/components/shared/champion-icon', () => ({ ChampionIcon: () => null }))
-vi.mock('@/components/shared/holds', () => ({
+vi.mock('@/components/shared/pictures/champion-icon', () => ({ ChampionIcon: () => null }))
+vi.mock('@/components/shared/cards/holds', () => ({
   Holds: ({ kind, label }: { kind: string; label: string }) => <i>{`${label}: ${kind}`}</i>,
 }))
-vi.mock('@/hooks/use-links', () => ({ useLinks: () => ({ champion: () => undefined }) }))
-vi.mock('@/hooks/use-teams', () => ({
+vi.mock('@/hooks/address/use-links', () => ({ useLinks: () => ({ champion: () => undefined }) }))
+vi.mock('@/hooks/data/use-teams', () => ({
   useTeamList: () => ({ name: (s: string) => s, options: [{ slug: 'lyon' }] }),
 }))
 

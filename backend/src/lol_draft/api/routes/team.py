@@ -20,33 +20,28 @@ from lol_draft.api.params import Gone, SeriesKey, Team
 from lol_draft.api.policy import Filters, Matchup
 from lol_draft.api.responses import problem
 from lol_draft.core.errors import NotFound
-from lol_draft.core.evidence import HISTORY_NOTE
-from lol_draft.core.part import WHOLE, Part
-from lol_draft.schemas.champions import ChampionsOut
-from lol_draft.schemas.draft_habits import HabitsOut
-from lol_draft.schemas.economy import EconomyOut
+from lol_draft.core.numbers.evidence import HISTORY_NOTE
+from lol_draft.core.numbers.part import WHOLE, Part
+from lol_draft.schemas.champions.champions import ChampionsOut
+from lol_draft.schemas.champions.draft_habits import HabitsOut
+from lol_draft.schemas.champions.items import ItemsOut
 from lol_draft.schemas.enums import ErrorCode, MapKind, MapPhase
-from lol_draft.schemas.flags import FlagsOut
-from lol_draft.schemas.history import HistoryOut
-from lol_draft.schemas.items import ItemsOut
+from lol_draft.schemas.game.economy import EconomyOut
+from lol_draft.schemas.game.maps import MapOut
+from lol_draft.schemas.game.objectives import ObjectivesOut
 from lol_draft.schemas.lines import LinesOut
-from lol_draft.schemas.maps import MapOut
-from lol_draft.schemas.matchup import MatchupOut
-from lol_draft.schemas.objectives import ObjectivesOut
-from lol_draft.schemas.one_game import OneGameOut
+from lol_draft.schemas.matches.history import HistoryOut
+from lol_draft.schemas.matches.one_game import OneGameOut
+from lol_draft.schemas.matches.replay import ReplayOut
+from lol_draft.schemas.matchup.flags import FlagsOut
+from lol_draft.schemas.matchup.matchup import MatchupOut
+from lol_draft.schemas.matchup.sheet import SheetOut
 from lol_draft.schemas.players import PlayersOut
-from lol_draft.schemas.replay import ReplayOut
-from lol_draft.schemas.sheet import SheetOut
 from lol_draft.schemas.window import Windowed
-from lol_draft.services import champions as champions_service
-from lol_draft.services import economy as economy_service
-from lol_draft.services import flags as flags_service
-from lol_draft.services import history as history_service
-from lol_draft.services import items as items_service
-from lol_draft.services import lines as lines_service
-from lol_draft.services import players as players_service
-from lol_draft.services import sheet as sheet_service
-from lol_draft.services.answers import (
+from lol_draft.services.champions import champions as champions_service
+from lol_draft.services.champions import items as items_service
+from lol_draft.services.game import economy as economy_service
+from lol_draft.services.live.answers import (
     CHAMPIONS,
     ECONOMY,
     HABITS,
@@ -59,7 +54,12 @@ from lol_draft.services.answers import (
     Question,
     Topic,
 )
-from lol_draft.services.live import Dataset
+from lol_draft.services.live.dataset import Dataset
+from lol_draft.services.matches import history as history_service
+from lol_draft.services.matchup import flags as flags_service
+from lol_draft.services.matchup import lines as lines_service
+from lol_draft.services.matchup import sheet as sheet_service
+from lol_draft.services.players import players as players_service
 
 ERRORS = problem(
     404,

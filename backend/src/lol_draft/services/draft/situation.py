@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from lol_draft.core.draft import Kind
+    from lol_draft.core.draft.pools import Kind
 
 
 @dataclass(frozen=True, slots=True)

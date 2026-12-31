@@ -3,24 +3,24 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from lol_draft.core.draft import ORDER
-from lol_draft.core.evidence import Evidence, Share
-from lol_draft.core.rating import READY
-from lol_draft.evaluate.ban_impact import ban_impact_test
-from lol_draft.evaluate.draft_lists import score_game
-from lol_draft.evaluate.draft_score import Report, Score
-from lol_draft.evaluate.draft_walk import evaluate
+from lol_draft.core.draft.pools import ORDER
+from lol_draft.core.numbers.evidence import Evidence, Share
+from lol_draft.core.numbers.rating import READY
+from lol_draft.evaluate.draft.ban_impact import BanImpact
+from lol_draft.evaluate.draft.lists import score_game
+from lol_draft.evaluate.draft.plain_lists import league_list, team_list
+from lol_draft.evaluate.draft.played import Played
+from lol_draft.evaluate.draft.score import Report, Score
+from lol_draft.evaluate.draft.steps import evaluate
+from lol_draft.evaluate.forecast.win_draft import WinDraft, _draft_gaps
+from lol_draft.evaluate.forecast.win_estimate import WinEstimate
+from lol_draft.evaluate.habits.shrink import Shrink, _season
 from lol_draft.evaluate.markdown import draft_lists, served
-from lol_draft.evaluate.plain_lists import league_list, team_list
-from lol_draft.evaluate.played import Played
-from lol_draft.evaluate.shrink import _season, shrink_test
-from lol_draft.evaluate.win_draft import _draft_gaps, win_draft_test
-from lol_draft.evaluate.win_estimate import win_estimate_test
+from lol_draft.schemas.checks.evaluation import EvalRow, TestNote
 from lol_draft.schemas.enums import CheckKey, EvalKind, Scope, TestStatistic
-from lol_draft.schemas.evaluation import EvalRow, TestNote
-from lol_draft.services.draft.counts import Counts
-from lol_draft.services.draft.scoring import Drafter
-from lol_draft.services.rows import TeamGame
+from lol_draft.services.draft.lists.counts import Counts
+from lol_draft.services.draft.lists.scoring import Drafter
+from lol_draft.services.matches.rows import TeamGame
 from support.drafts import US, counts
 from support.lec import play
 from support.world import Side, World
@@ -349,7 +349,7 @@ def test_the_win_estimate_is_called_walk_forward_and_binned(store: Open) -> None
         blue, red = ("a", "b") if i % 2 else ("b", "a")
         winner = "blue" if i % 2 else "red"
         db.game(Side(blue, list("ABCDE")), Side(red, list("FGHIJ")), winner=winner)
-    note = win_estimate_test(store(db))
+    note = WinEstimate().note(store(db))
     assert note.key == CheckKey.win_estimate
     assert note.hit is not None
     assert note.hit.total == 40 - READY
@@ -367,7 +367,7 @@ def test_win_estimate_is_untested_when_called_games_have_no_season(store: Open) 
         db.game(Side("a", list("ABCDE")), Side("b", list("FGHIJ")))
         db.games[-1]["season"] = None
 
-    note = win_estimate_test(store(db))
+    note = WinEstimate().note(store(db))
 
     assert (note.key, note.evidence) == (CheckKey.win_estimate, Evidence.untested)
 
@@ -411,7 +411,7 @@ def test_the_draft_term_is_untested_with_one_season_to_score_and_none_to_fit(sto
     db = World()
     for _ in range(30):
         db.game(Side("a", list("ABCDE")), Side("b", list("FGHIJ")), winner="blue")
-    note = win_draft_test(store(db))
+    note = WinDraft().note(store(db))
     assert (note.key, note.evidence) == (CheckKey.win_draft, Evidence.untested)
 
 
@@ -426,7 +426,7 @@ def test_the_draft_brier_reports_scored_games_and_series(store: Open) -> None:
                 series=f"{season}-{i}",
             )
 
-    note = win_draft_test(store(db))
+    note = WinDraft().note(store(db))
 
     assert note.games == 12
     assert note.clusters == 12
@@ -437,7 +437,7 @@ def test_the_ban_impact_line_counts_pool_champions_banned_and_open(store: Open) 
     for _ in range(2):
         db.game(Side("a", list("ABCDE")), Side("b", list("FGHIJ")))
     db.game(Side("a", list("ABCDE"), bans=["F"]), Side("b", list("FGHIJ")))
-    note = ban_impact_test(store(db))
+    note = BanImpact().note(store(db))
     assert note.key == CheckKey.ban_impact
     assert note.hit is not None
     assert note.league is not None
@@ -450,13 +450,13 @@ def test_the_shrink_test_needs_a_season_to_choose_on_and_one_to_score(store: Ope
     one = World()
     for _ in range(12):
         one.game(Side("a", list("ABCDE")), Side("b", list("FGHIJ")))
-    note = shrink_test(store(one))
+    note = Shrink().note(store(one))
     assert (note.key, note.evidence) == (CheckKey.champion_shrink, Evidence.untested)
     two = World()
     for season in (2025, 2026):
         for _ in range(12):
             two.game(Side("a", list("ABCDE")), Side("b", list("FGHIJ")), season=season)
-    note = shrink_test(store(two))
+    note = Shrink().note(store(two))
     assert (note.statistic, note.season) == (TestStatistic.brier_gain, 2026)
     assert note.baseline is not None
     assert note.score is not None

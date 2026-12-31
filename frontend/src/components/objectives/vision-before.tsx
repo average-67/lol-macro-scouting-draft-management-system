@@ -1,6 +1,6 @@
-import { Block } from '@/components/shared/layout'
+import { Block } from '@/components/shared/layout/block'
 import type { VisionBefore } from '@/api/generated'
-import { BarList } from '@/components/shared/bars'
+import { BarList } from '@/components/shared/charts/bars'
 import { unitCount } from '@/lib/text/units'
 
 export function VisionBeforeBlock({ rows }: { rows: VisionBefore[] }) {

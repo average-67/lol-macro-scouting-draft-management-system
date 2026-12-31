@@ -3,13 +3,13 @@ from typing import TYPE_CHECKING
 import pytest
 
 from lol_draft.cli import main
-from lol_draft.core.evidence import Evidence, Share
+from lol_draft.core.numbers.evidence import Evidence, Share
 from lol_draft.dao.loads import read_evaluation
 from lol_draft.dao.store import connect
 from lol_draft.evaluate import evaluation as suites
-from lol_draft.evaluate.draft_score import Report
+from lol_draft.evaluate.draft.score import Report
+from lol_draft.schemas.checks.evaluation import EvalRow, Evaluation
 from lol_draft.schemas.enums import CheckKey, EvalKind, Scope
-from lol_draft.schemas.evaluation import EvalRow, Evaluation
 from support.client import client_of
 from support.world import served_evaluation, two_team_league
 

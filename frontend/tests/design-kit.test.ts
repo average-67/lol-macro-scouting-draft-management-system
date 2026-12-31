@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { NOT_DRAWN } from '../src/components/design/game-lists'
+import { NOT_DRAWN } from '@/components/design/game-lists'
 
 const FILES = import.meta.glob<string>('../src/{components,routes}/**/*.tsx', {
   query: '?raw',
@@ -15,8 +15,8 @@ const drawnIn = (what: RegExp) =>
 const NO_SHARE = [
   'app/display-menu.tsx',
   'economy/economy-body.tsx',
-  'map/heat-legend.tsx',
-  'map/vision-areas.tsx',
+  'map/heat/heat-legend.tsx',
+  'map/vision/vision-areas.tsx',
   'objectives/first-inhibitor.tsx',
   'players/roster.tsx',
 ]
@@ -54,7 +54,7 @@ const sharedIn = (keep: (file: string) => boolean) =>
   new Set(
     Object.entries(FILES)
       .filter(([file]) => keep(file))
-      .flatMap(([, code]) => [...code.matchAll(/'@\/components\/shared\/([\w-]+)'/g)])
+      .flatMap(([, code]) => [...code.matchAll(/'@\/components\/shared\/(?:[\w-]+\/)?([\w-]+)'/g)])
       .map(([, part]) => part),
   )
 

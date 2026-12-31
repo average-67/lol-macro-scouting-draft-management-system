@@ -1,14 +1,14 @@
 import math
 from typing import TYPE_CHECKING
 
-from lol_draft.core.draft import ROLES
-from lol_draft.core.tally import NONE, Tallies, side_of
+from lol_draft.core.draft.pools import ROLES
+from lol_draft.core.numbers.tally import NONE, Tallies, side_of
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Collection, Mapping
 
-    from lol_draft.core.tally import Cell, Tally
-    from lol_draft.services.draft.counts import DraftCounts
+    from lol_draft.core.numbers.tally import Cell, Tally
+    from lol_draft.services.draft.lists.counts import DraftCounts
     from lol_draft.services.draft.situation import Situation
 
 type Rows = dict[str, list[float]]

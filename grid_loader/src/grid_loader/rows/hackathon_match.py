@@ -1,17 +1,17 @@
 from collections import Counter
 from typing import TYPE_CHECKING, NamedTuple
 
-from grid_loader.read import feed as feeds
-from grid_loader.read import final_state
 from grid_loader.read.draft import draft_of
+from grid_loader.read.feed import events as feeds
 from grid_loader.read.items import RUNE_BEHIND, Catalog
 from grid_loader.read.roles import roles_of
+from grid_loader.read.sources import final_state
 from grid_loader.rows.timeline import Timeline
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from grid_loader.read.feed import GameFeed
+    from grid_loader.read.feed.events import GameFeed
     from grid_loader.read.models import Game, Json, Numbers, Player, Team
     from grid_loader.rows.numbers import Ids
     from grid_loader.rows.tables import Rows

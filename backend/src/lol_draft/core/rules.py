@@ -1,4 +1,4 @@
-from lol_draft.core.evidence import Evidence
+from lol_draft.core.numbers.evidence import Evidence
 from lol_draft.schemas.enums import AccuracyKind, CheckKey, HistoryKind, TraitKey
 
 SERVED = {

@@ -4,7 +4,6 @@ from lol_draft.api.deps import Applicable, Data, Policy
 from lol_draft.api.params import Team, WindowKey
 from lol_draft.api.responses import problem
 from lol_draft.core.errors import NotFound
-from lol_draft.schemas.accuracy import AccuracyOut
 from lol_draft.schemas.catalog import (
     ChampionEntry,
     FiltersOut,
@@ -13,6 +12,7 @@ from lol_draft.schemas.catalog import (
     PlayerPlacesOut,
     TeamEntry,
 )
+from lol_draft.schemas.checks.accuracy import AccuracyOut
 from lol_draft.schemas.enums import ErrorCode
 
 NO_DATA = problem(404, "no evaluation was saved yet", ErrorCode.not_found)

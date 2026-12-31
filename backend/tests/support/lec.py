@@ -2,9 +2,9 @@ from dataclasses import replace
 from typing import TYPE_CHECKING, Any
 
 from lol_draft.dao.reads.games import tracked_teams
-from lol_draft.services.draft.counter_rows import draft_rows
-from lol_draft.services.draft.counters import Counters
-from lol_draft.services.teams import goal_rows
+from lol_draft.services.draft.lists.counter_rows import draft_rows
+from lol_draft.services.draft.lists.counters import Counters
+from lol_draft.services.live.teams import goal_rows
 
 if TYPE_CHECKING:
     from datetime import datetime

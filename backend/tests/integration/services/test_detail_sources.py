@@ -1,10 +1,12 @@
 from typing import TYPE_CHECKING
 
-from lol_draft.core.part import WHOLE
+from lol_draft.core.numbers.part import WHOLE
 from lol_draft.dao.reads.results import results
 from lol_draft.dao.reads.seats import detail_team_rows, team_rows
 from lol_draft.schemas.enums import FirstThing, MapKind
-from lol_draft.services import economy, history, jungle, maps, objectives, players
+from lol_draft.services.game import economy, jungle, maps, objectives
+from lol_draft.services.matches import history
+from lol_draft.services.players import players
 from support.world import Side, World
 
 if TYPE_CHECKING:

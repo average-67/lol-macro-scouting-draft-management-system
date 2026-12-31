@@ -5,9 +5,9 @@ import { ChampionsBody } from '@/components/champions/champions-body'
 
 const state = vi.hoisted(() => ({ pick: undefined as string | undefined, setPick: vi.fn() }))
 
-vi.mock('@/hooks/use-pick', () => ({ usePick: () => state }))
-vi.mock('@/hooks/use-teams', async () => (await import('../../helpers/links-mock')).teams)
-vi.mock('@/components/shared/champion-icon', () => ({ ChampionIcon: () => null }))
+vi.mock('@/hooks/address/use-pick', () => ({ usePick: () => state }))
+vi.mock('@/hooks/data/use-teams', async () => (await import('../../helpers/links-mock')).teams)
+vi.mock('@/components/shared/pictures/champion-icon', () => ({ ChampionIcon: () => null }))
 vi.mock('@/components/champions/champion-card', () => ({
   ChampionCard: () => null,
   ChampionHero: () => null,
@@ -15,7 +15,7 @@ vi.mock('@/components/champions/champion-card', () => ({
 }))
 vi.mock('@/components/champions/patch-moves', () => ({ PatchMoves: () => null }))
 vi.mock('@/components/champions/league-presence', () => ({ LeaguePresence: () => null }))
-vi.mock('@/components/shared/lane-leaders', () => ({ LaneLeaders: () => null }))
+vi.mock('@/components/shared/cards/lane-leaders', () => ({ LaneLeaders: () => null }))
 Element.prototype.scrollIntoView = vi.fn()
 
 beforeEach(() => {

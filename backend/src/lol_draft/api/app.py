@@ -4,18 +4,18 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from lol_draft.api.about import DESCRIPTION, TAGS
-from lol_draft.api.body import BodyLimit
-from lol_draft.api.cache import AnswerCache
-from lol_draft.api.errors import install_handlers
-from lol_draft.api.guard import Guard
+from lol_draft.api.middleware.body import BodyLimit
+from lol_draft.api.middleware.cache import AnswerCache
+from lol_draft.api.middleware.errors import install_handlers
+from lol_draft.api.middleware.guard import Guard
 from lol_draft.api.responses import GATES
 from lol_draft.api.routes import routers
 from lol_draft.core.game import CACHED, NAME
 from lol_draft.core.settings import Settings
 from lol_draft.dao.store import connect
 from lol_draft.schemas.errors import ErrorOut
-from lol_draft.services.live import LiveData
-from lol_draft.services.logos import Logos
+from lol_draft.services.live.dataset import LiveData
+from lol_draft.services.live.logos import Logos
 
 VERSION = "0.1.0"
 ERRORS: dict[int | str, dict[str, Any]] = {404: {"model": ErrorOut}, 422: {"model": ErrorOut}}

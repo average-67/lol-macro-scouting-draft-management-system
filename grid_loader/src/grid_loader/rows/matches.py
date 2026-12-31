@@ -9,8 +9,8 @@ from grid_loader.settings import OPPONENTS_SINCE
 if TYPE_CHECKING:
     from datetime import datetime
 
-    from grid_loader.read.hackathon import WrongMatch
     from grid_loader.read.models import Game, Listing, State
+    from grid_loader.read.sources.hackathon import WrongMatch
 
 
 TEAMS = 2

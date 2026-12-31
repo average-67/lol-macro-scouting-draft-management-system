@@ -1,12 +1,12 @@
 from typing import TYPE_CHECKING
 
-from lol_draft.core.counters import GOALS
-from lol_draft.core.evidence import Share
-from lol_draft.schemas.ledger import PlanCard, PlanGoal, PressurePoint
+from lol_draft.core.draft.counters import GOALS
+from lol_draft.core.numbers.evidence import Share
+from lol_draft.schemas.draft.ledger import PlanCard, PlanGoal, PressurePoint
 from lol_draft.services.draft.board import forecast
 
 if TYPE_CHECKING:
-    from lol_draft.services.draft.counters import Counters
+    from lol_draft.services.draft.lists.counters import Counters
 
 PRESSURE_FROM = 3
 PRESSURE_PLAYERS = 3

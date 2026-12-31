@@ -3,8 +3,8 @@ import { useNavigate } from '@tanstack/react-router'
 import { useChampions } from '@/api/generated'
 import { X } from 'lucide-react'
 import { Select } from '@/components/filters/select'
-import { ChampionIcon } from '@/components/shared/champion-icon'
-import { usePageSearch } from '@/hooks/use-teams'
+import { ChampionIcon } from '@/components/shared/pictures/champion-icon'
+import { usePageSearch } from '@/hooks/data/use-teams'
 import { ok } from '@/lib/query/api'
 
 export function GonePicker({ gone }: { gone: string[] }) {

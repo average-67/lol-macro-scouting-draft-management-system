@@ -1,6 +1,6 @@
 import type { AssistPair } from '@/api/generated'
-import { HeatCell } from '@/components/shared/heat-cell'
-import { Block } from '@/components/shared/layout'
+import { HeatCell } from '@/components/shared/charts/heat-cell'
+import { Block } from '@/components/shared/layout/block'
 import { Table } from '@/components/ui/table'
 import { pct } from '@/lib/stats/shapes'
 import { shareCard } from '@/lib/stats/tip-cards'

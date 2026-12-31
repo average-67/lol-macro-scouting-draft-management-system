@@ -4,11 +4,11 @@ import type { MatchupOut } from '@/api/generated'
 import { ComfortPools } from '@/components/matchup/matchup-blocks'
 import { EmptyPoolRow } from '@/components/matchup/player-pools'
 
-vi.mock('@/hooks/use-lineup', async () => (await import('../../helpers/lineup-mock')).everyone)
-vi.mock('@/hooks/use-links', async () => (await import('../../helpers/links-mock')).links)
+vi.mock('@/hooks/data/use-lineup', async () => (await import('../../helpers/lineup-mock')).everyone)
+vi.mock('@/hooks/address/use-links', async () => (await import('../../helpers/links-mock')).links)
 vi.mock('@tanstack/react-router', async () => (await import('../../helpers/links-mock')).router)
-vi.mock('@/hooks/use-teams', async () => (await import('../../helpers/links-mock')).teams)
-vi.mock('@/components/shared/champion-icon', () => ({ ChampionIcon: () => null }))
+vi.mock('@/hooks/data/use-teams', async () => (await import('../../helpers/links-mock')).teams)
+vi.mock('@/components/shared/pictures/champion-icon', () => ({ ChampionIcon: () => null }))
 
 afterEach(cleanup)
 

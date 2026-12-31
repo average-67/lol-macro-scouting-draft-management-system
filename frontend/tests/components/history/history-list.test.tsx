@@ -30,11 +30,11 @@ vi.mock('@/api/generated', async (original) => ({
     return { isPending: false, data: { status: 200, data: { matches, series_record } } }
   },
 }))
-vi.mock('@/hooks/use-teams', () => ({
+vi.mock('@/hooks/data/use-teams', () => ({
   useTeamList: () => ({ name: (s: string) => s, options: [] }),
   usePageSearch: () => url(),
 }))
-vi.mock('@/hooks/use-links', () => ({
+vi.mock('@/hooks/address/use-links', () => ({
   useLinks: () => ({ match: (...at: unknown[]) => at }),
 }))
 vi.mock('@/components/filters/select', () => ({

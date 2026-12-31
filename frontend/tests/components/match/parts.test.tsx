@@ -5,7 +5,7 @@ import type { MatchPartProps } from '@/components/match/part'
 
 const theirs = vi.hoisted(() => ({ now: {} as Record<string, unknown> }))
 
-vi.mock('@/components/shared/names', () => {
+vi.mock('@/components/shared/layout/names', () => {
   const text = ({ name, of }: { name?: string; of?: string }) => (
     <span data-of={of}>{name ?? '—'}</span>
   )
@@ -15,7 +15,7 @@ vi.mock('@/components/shared/names', () => {
     TeamName: ({ slug }: { slug: string }): ReactNode => slug,
   }
 })
-vi.mock('@/components/shared/champion-icon', () => ({
+vi.mock('@/components/shared/pictures/champion-icon', () => ({
   ChampionIcon: () => null,
   WideArt: () => null,
   useSplash: (name?: string) => name && `/splash/${name}`,
@@ -28,18 +28,18 @@ vi.mock('@tanstack/react-router', () => ({
     </a>
   ),
 }))
-vi.mock('@/hooks/use-links', () => ({
+vi.mock('@/hooks/address/use-links', () => ({
   useLinks: (of?: string) => ({ champion: (name: string) => ({ to: `/${of}/champion/${name}` }) }),
 }))
-vi.mock('@/hooks/use-lineup', () => ({
+vi.mock('@/hooks/data/use-lineup', () => ({
   useLineup: (of: string) => ({
     player: (name: string) => (name === 'sub' ? undefined : { to: `/${of}/player/${name}` }),
   }),
 }))
-vi.mock('@/hooks/use-their-match', () => ({ useTheirMatch: () => theirs.now }))
+vi.mock('@/hooks/data/use-their-match', () => ({ useTheirMatch: () => theirs.now }))
 const played = vi.hoisted(() => ({ one: undefined as unknown }))
-vi.mock('@/hooks/use-one-game', () => ({ useGame: () => played }))
-vi.mock('@/hooks/use-teams', () => ({
+vi.mock('@/hooks/data/use-one-game', () => ({ useGame: () => played }))
+vi.mock('@/hooks/data/use-teams', () => ({
   useTeamList: () => ({ name: (s: string) => s, options: [] }),
 }))
 
@@ -52,7 +52,7 @@ import { OurCalls } from '@/components/match/calls'
 import { GameNames, useGameLook } from '@/components/match/parts'
 import { Players } from '@/components/match/players'
 import { Timeline } from '@/components/match/timeline'
-import { Hero } from '@/components/shared/hero'
+import { Hero } from '@/components/shared/cards/hero'
 
 const picks = ['Gnar', 'Vi', 'Azir', 'Jinx', 'Lulu']
 const game = {

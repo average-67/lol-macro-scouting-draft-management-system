@@ -3,7 +3,7 @@ from typing import TYPE_CHECKING
 from grid_loader.read.models import DraftStep
 
 if TYPE_CHECKING:
-    from grid_loader.read.feed import GameFeed
+    from grid_loader.read.feed.events import GameFeed
 
 FIRST, SECOND = "first", "second"
 BANS = [("ban", FIRST), ("ban", SECOND)]

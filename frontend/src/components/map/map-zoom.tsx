@@ -6,7 +6,7 @@ import {
   useRef,
   useState,
 } from 'react'
-import { Seg } from '@/components/shared/layout'
+import { Seg } from '@/components/shared/layout/block'
 import { cn } from '@/lib/utils'
 
 export type ZoomView = { s: number; tx: number; ty: number }
