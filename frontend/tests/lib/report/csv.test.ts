@@ -21,7 +21,7 @@ const sheet = {
   ],
 } as unknown as SheetOut
 
-const data = planData(sheet, 'T1', true)
+const data = planData(sheet, 'T1')
 const known = Object.fromEntries(BLOCKS.map((b) => [b.id, { title: b.title, rows: b.rows(data) }]))
 const order = BLOCKS.map((b) => b.id)
 

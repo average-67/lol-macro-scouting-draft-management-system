@@ -10,8 +10,9 @@ Every tooltip of Lookout was rebuilt on the branch `refactoor-tooltips`: picture
 - Wave 3, the texts of the pages: done for every row of the table. The old helpers for texts with line breaks are deleted, and `tests/design-kit.test.ts` fails when a page writes `data-tip` or a native `title` itself.
 - While the pages were in work the owner looked at them and set six rules (see "The six rules"). All pages follow them.
 - `/design` shows every shared part as the pages draw it now, with the tooltips next to it.
-- After the pages came more wishes of the owner, all built: one look for the two teams of the left bar and for the cards of `/teams`, a light along the edge of those cards, Head to head without the button "The other team is not in the data", and no text in a tooltip larger than its title.
+- After the pages came more wishes of the owner, all built: one look for the two teams of the left bar and for the cards of `/teams`, a light along the edge of those cards and of every tile, Head to head and the match report without the button "The other team is not in the data", and no text in a tooltip larger than its title.
 - Wave 4, review in the running app: done, in four rounds, by agents that wrote none of this. They looked at the facts of every card, at the pages as a coach, as a designer and as the next developer, at the code, at other teams and other states of the pages, at mouse, finger, keyboard and the words for a screen reader, and at the fixes themselves. What they found is fixed or stands under "Known problems".
+- The owner asked for the pull request into `main` on 2026-12-31. Both apps go in together, because they share the files.
 - `main` is merged in up to #176. Type-check, lint, format check, unit tests and build pass.
 - Browser tests (`npm run e2e`), run once at the end on the finished build: 29 of 44 pass, 15 fail. The same 15 fail on `main` with the same data, so none is new; see "Known problems". After the last wishes the tests of the pages they changed (`teams`, `matchup`, `report`, the first one of `draft`) ran again on the new build, and all of them pass.
 
@@ -19,12 +20,11 @@ The branch starts from `main`. Before the work, on a clean checkout, the type-ch
 
 ## What is left
 
-- [ ] A pull request from `refactoor-tooltips` into `main`. The owner wanted none during the work. Both apps should go in together, because they share the files. Besides the owner no person has read the code yet; the reviews were done by agents.
+- [ ] A person who reads the code. The reviews were done by agents; besides the owner nobody has read it yet.
 - [ ] A real phone: tap, hold for 350 ms, scroll with a tooltip open (`lib/app/tip-events.ts`, `touch`). Only the touch mode of Chrome was used.
 - [ ] A real screen reader (`lib/app/tip-events.ts`, `describer`; the words come from `tipWords` in `lib/stats/tip.ts`). Only the words in the page and the accessibility tree of Chrome were read.
 - [ ] The list "Popover candidates": decide which of them get a link. The list says what each of them needs.
 - [ ] The list "Better with new data": each point says what it needs.
-- [ ] Two questions to the owner that have no answer yet. Should every tile have the light along its edge, as in the sibling app? Today only tiles that open a page have it (`.tile:is(a, :has(> a))` in `styles/index.css`). Should the match report lose its button "The other team is not in the data", as Head to head did (`missing` in `routes/teams.$team.report.tsx`)?
 - [ ] The texts of pages under "Known problems" that were wrong before this work: `components/economy/economy-body.tsx`.
 
 ## See it
@@ -137,8 +137,9 @@ The owner set them while looking at the new cards on the real pages. They win ov
 - **A flag names its country only.** The region follows from it.
 - **Few cases** are faded and say "Fewer than 8" by themselves.
 - **For the keyboard a card stands over the thing or under it, and beside it where a low window has no room for either** (`placeTip` in `lib/app/tip-place.ts`). Where it would still cover a large thing, it stands at the part of it that has the focus. A note stands beside its title, over it in a window under 1024 px, and a long one scrolls.
-- **The two teams of the left bar are one part** (`components/app/side-team.tsx`): the same card and the same hover, only the size differs. The cross on the right says that a click chooses another team. It shows under the mouse, on focus and always on a touch screen. The opponent keeps its colours on pages that do not use it. The cards of `/teams` answer like the rows of "Last matches", and a light follows the pointer along their edge like on a widget (`lib/app/edge-light.ts`). In this app only tiles that open a page have that light, in the sibling app every tile has it. The owner wanted no arrows on any of them.
-- **Head to head without an opponent shows the list of teams and nothing else.** The button "The other team is not in the data" and its sentence are gone; the owner wanted them out. The match report keeps its button (`missing` in `routes/teams.$team.report.tsx`), because the sheet can also be made without an opponent.
+- **The two teams of the left bar are one part** (`components/app/side-team.tsx`): the same card and the same hover, only the size differs. The cross on the right says that a click chooses another team. It shows under the mouse, on focus and always on a touch screen. The opponent keeps its colours on pages that do not use it. The cards of `/teams` answer like the rows of "Last matches", and a light follows the pointer along their edge like on a widget (`lib/app/edge-light.ts`). Every tile has that light, a link or not. The owner wanted no arrows on any of these cards.
+- **Head to head and the match report without an opponent show the list of teams and nothing else.** The button "The other team is not in the data" and its sentence are gone; the owner wanted them out. A report that somebody edited for such an opponent is still in their browser (`report-draft:lol:<team>:none:<window>`), but no page opens it any more.
+- **"Past meetings" is one card in both apps** (`components/history/meeting-card.tsx`, the same file): the date, the score, a square for each game and a picture. What differs is in `components/history/meeting-parts.tsx`: the picture (the first champion they picked) and the tooltip of a square.
 
 Rows of the table below that changed their type after the owner's OK:
 

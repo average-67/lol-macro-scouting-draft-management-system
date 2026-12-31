@@ -67,7 +67,7 @@ A tile takes its tone from its mark (`lib/game/tones.ts`), so one subject has on
 | cyan | `#4fd8e8` | `#07677a` | ward |
 | green | `#62db90` | `#1a6b3c` | level, camp, jungle |
 
-Which plot for which question: see the table under Widgets and graphs. A gap to the league over the minutes is a `GapChart`, never two lines. Items and champion art turn a little under the pointer (`.turn` in `widgets.css`), and a soft light follows the pointer along the edge of a tile that opens a page and of a card of the team list (`lib/app/edge-light.ts`). With reduced motion neither glides.
+Which plot for which question: see the table under Widgets and graphs. A gap to the league over the minutes is a `GapChart`, never two lines. Items and champion art turn a little under the pointer (`.turn` in `widgets.css`), and a soft light follows the pointer along a tile's edge. With reduced motion neither glides.
 
 ## Type
 
@@ -116,6 +116,7 @@ Every button answers the press at once: it shrinks to 97% while held (a full-wid
 - A team on the team list and a row of Last matches answer alike: the name turns `accent-text`, the border `line-strong`, and the card rises 2 px.
 - Chosen reads the same, held: `brand` border and `accent-tint` fill. The one primary action on a page (Print) is the solid `primary` button.
 - A tile one picks from (`.press`: champions, players) uses the same two states.
+- Every tile, link or not, answers the pointer at its edge, and so does a card of the team list: the border turns `line-strong` and a light in the colour of its mark follows the pointer and reaches the nearest edge on the screen (`lib/app/edge-light.ts`). Only a tile that opens a page also rises 2 px.
 - A segment (`Seg`) is a track with the chosen part raised in `secondary`; its corners follow the track's (8 px outside, 6 px inside).
 - Toolbars are 32 px high: chips, toggles (`Seg`) and buttons share `h-8`. Each has the card colour behind it: nothing sits straight on the page background except headings.
 - Every filter is the same button: its name, what is picked ("All" when nothing is), and a cross to take it out. A list of more than six choices has a search field; one choice closes the list. The order is the same on every page: games (season, event, patches, game in the series), then the side. Clear all follows the last one, and the page's own buttons sit at the right end. On a phone one button opens them all in a sheet. A choice inside a block uses the same button (`Select`). An open switch (`Seg`) changes the view, never which games count.
@@ -171,7 +172,7 @@ A coach sees what opens something before pointing at it. Each kind of thing has 
 - Beat the forecast (`components/forecast/`) is the second page with something to do: a past series, one step at a time on the same dark stage as Draft. You name one champion, then see your name, ours and theirs side by side. Both sides get one name and know the same draft so far, so the score is fair. It is practice for a coach: no points, streaks or sounds.
 - "Where do they differ from the league?" on Start is a row of up to three picture cards 300 px high, one per category: team, early game, damage and vision (`CallCards`); with fewer categories the fullest one fills the free cards. A click on a card opens the page that shows the same number, or goes down to it on Start. A card with several calls moves on every 8 seconds, always forward; it waits while the pointer or the keyboard focus is on it, stops after an arrow or a swipe, and stays still with reduced motion. Where the league has a number the card shows it, with a line on the bar; leads have none, because the average lead of the league is zero. The bar fills in the colour of the game. The text stands on a solid `card` panel under the picture, with a hard edge and no fade.
 - A block's title may start with a glyph (`mark` on `Block`): a 9 by 9 pixel drawing of our own from `lib/game/glyphs.ts`. Glyphs belong in blocks, never in the background.
-- A past series is one row everywhere (`MatchRow`): five of them with arrows on Start (`LastMatches`), six with "Show all" on Head to head (`HistoryList`). Each opens the match page.
+- A past series is one row (`MatchRow`): five of them with arrows on Start (`LastMatches`). On Head to head a meeting of the two teams is a card (`MeetingCard`): the date, the score, a square for each game, and behind them the first champion the team picked; six with "Show all" (`HistoryList`). Each opens the match page.
 - The match page (`components/match/`) is one page for one match, the same cards in the same order as in Vantage: the answer "How did it end?", beside it a tile for each game to choose; then the switch "Show". "What happened" has picks and bans in their order, players (who played what, by role, for both teams) and the timeline of the chosen game; "What we called" has our list for each ban and pick before it happened. Nothing over a season stands there: a name leads to the page with more on it. A part that was never recorded says so.
 - The match report is tiles with pictures: champion art, items and the map. A picture with a corner sign is a ban. A section with nothing in it is not drawn.
 - The report opens as the full sheet; One page and Draft are ready layouts (`lib/report/layouts.ts`) that keep the coach's own blocks and texts. One page fits one A4 page. The paper is light or dark; the light one is a soft grey on a screen and prints white, and its marks and bars take the app's colour or one of five that read at 4.5 to 1 on both papers.
@@ -249,6 +250,7 @@ One look per job, the same in both apps: the parts below are the same files in t
 | Who has the most, in a table | `Dashes` | ten dashes under the number, a colour for each column |
 | A call that held up | `CallCards` | a picture, a title with a chevron, a number with the league beside it, a 4 px bar with its line |
 | A past match | `MatchRow` | the badge, the other team, the date, the score in the colour of the result, a chevron |
+| A meeting of the two teams | `MeetingCard` | the date, the score in the colour of the result, a square for each game, a picture, a chevron |
 | When they reach a level | `LevelTimes` | three clocks in a row, each with a bar that hangs to the left of the league for faster |
 | A task of a few steps, and its answer | `StepMarks`, `Outcome` | a mark for each step, then what was taken in large letters and what each side had said |
 | The names of the marks | `Legend`, on a map `HeatLegend` | always above the graph |

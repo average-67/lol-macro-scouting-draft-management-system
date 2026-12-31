@@ -365,12 +365,12 @@ main:has(.pin) :focus-visible:not(.pin *) { scroll-margin-top: 88px; }
 
 /* tiles a coach can move */
 .tile { position: relative; transition: border-color var(--dur-fast) var(--ease); }
-@media (hover: hover) { .tile:is(a, :has(> a)):hover { border-color: var(--line-strong); } }
+@media (hover: hover) { .tile:hover:not([aria-current]) { border-color: var(--line-strong); } }
 .tile[data-tone] { background-image: radial-gradient(90% 120% at 100% 0, color-mix(in oklab, var(--tone) var(--wash), transparent), transparent 70%); }
 @property --mx { syntax: "<length-percentage>"; inherits: false; initial-value: 50%; }
 @property --my { syntax: "<length-percentage>"; inherits: false; initial-value: 0px; }
 @property --edge { syntax: "<length>"; inherits: false; initial-value: 0px; }
-.tile:is(a, :has(> a))::before {
+.tile::before {
   --mx: inherit;
   --my: inherit;
   --edge: inherit;
@@ -386,7 +386,7 @@ main:has(.pin) :focus-visible:not(.pin *) { scroll-margin-top: 88px; }
   transition: opacity var(--dur) var(--ease);
   pointer-events: none;
 }
-@media (hover: hover) { .tile:is(a, :has(> a)):hover::before { opacity: 1; } }
+@media (hover: hover) { .tile:hover::before { opacity: 1; } }
 .tile:is(:focus-visible, :has(> a:focus-visible))::before { opacity: 1; }
 [data-lifted] { z-index: 30; }
 [data-lifted] > * { box-shadow: var(--shadow-3); opacity: 0.94; }

@@ -20,7 +20,7 @@ const flag = {
 } as unknown as Flag
 
 it('marks an average so the report never prints its sample as a percentage', () => {
-  const plan = planData(sheet, 'FlyQuest', false, {
+  const plan = planData(sheet, 'FlyQuest', {
     flags: { flags: [flag] } as unknown as FlagsOut,
     accuracy: [{ kind: 'vision', result: 'holds_up' }] as unknown as AccuracyRow[],
   })
@@ -35,6 +35,6 @@ it('marks an average so the report never prints its sample as a percentage', () 
 
 it('leaves out a series that has not started', () => {
   const state = { wins: {}, locked: [], over: false, game_number: 1 }
-  const plan = planData(sheet, 'FlyQuest', true, { state } as never, { team: 'a', opponent: 'b' })
+  const plan = planData(sheet, 'FlyQuest', { state } as never, { team: 'a', opponent: 'b' })
   expect(plan.series).toEqual([])
 })
