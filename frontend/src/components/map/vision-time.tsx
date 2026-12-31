@@ -83,7 +83,7 @@ export function Minutes({ m, noun, phase }: { m: MapOut; noun: string; phase?: M
   return (
     <Block
       mark="ward"
-      title={`When do their ${noun} come?`}
+      title={`${capitalise(noun)} by minute`}
       lead="The higher the dot, the more of them at that time."
       sub={`${noun[0].toUpperCase()}${noun.slice(1)} in each minute, or in the five minutes up to the mark when there is less room, as an average a game on both sides.`}
     >

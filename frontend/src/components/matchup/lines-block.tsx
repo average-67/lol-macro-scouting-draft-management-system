@@ -94,7 +94,7 @@ export function LinesBlock({ slugs, names, window, gone, side }: LinesBlockProps
   return (
     <Block
       mark="ban"
-      title={`What does ${by} ban against ${on}?`}
+      title={`${by} bans vs ${on}`}
       lead="Share of the games between them, then against everyone else."
       sub="History only, not a forecast."
     >

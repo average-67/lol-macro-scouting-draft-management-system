@@ -34,7 +34,7 @@ export function WhereWeMiss({ steps }: Pick<AccuracyOut, 'steps'>) {
   return (
     <Block
       mark="ban"
-      title="Where do our draft lists miss?"
+      title="Draft misses"
       lead="Every ban and pick of the latest season, by where the champion stood on our list."
       sub="A player can only be new to a champion once, and no list from earlier games sees that coming."
     >

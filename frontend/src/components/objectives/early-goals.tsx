@@ -37,7 +37,7 @@ export function EarlyGoals() {
   return (
     <Block
       mark="herald"
-      title="Which did they take, game by game?"
+      title="First objectives by game"
       lead={`A lit mark: they took it first. The latest ${GAMES} games with detail, newest first.`}
       sub="Only games with in-game detail. What happened, not a forecast."
     >

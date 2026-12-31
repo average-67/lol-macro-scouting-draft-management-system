@@ -45,7 +45,7 @@ export function Firsts({ h, team, side, everyGame }: FirstsProps) {
   return (
     <Block
       mark="dragon"
-      title="What do they take first?"
+      title="First objectives"
       lead="Bar past the line: more often than the league. Press one to open Objectives."
       sub="Games they took it first, out of the games where one fell."
       aside={everyGame && 'Every game of a series'}
@@ -113,7 +113,7 @@ export function Champions({ h, team, cut }: OverviewProps & TeamProps) {
   return (
     <Block
       mark="crown"
-      title="Which champions do they pick most?"
+      title="Most picked champions"
       lead="Press one to see how they play it."
       sub="The dark part of a bar: games they lost. The green percent: games they won. Banned: by the other team."
     >
@@ -151,7 +151,7 @@ export function Five({ team, cut }: TeamProps) {
   if (!data) return null
   const each = data.players.flatMap((p) => p.champions.slice(0, 1).map((top) => ({ p, top })))
   return (
-    <Block mark="crown" title="Who plays what most" lead="Press a player to see how they play.">
+    <Block mark="crown" title="Champions by player" lead="Press a player to see how they play.">
       {each.length === 0 && <Note>No champion of a player in these games.</Note>}
       <ul className="grid h-full grid-cols-2 gap-2 @md:grid-cols-5">
         {each.map(({ p, top: { champion, games, won } }) => {

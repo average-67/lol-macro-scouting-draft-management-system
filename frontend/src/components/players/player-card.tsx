@@ -171,11 +171,7 @@ export function PlayerHero({ p, main }: PlayerProps & { main?: PoolChampion }) {
         ))}
         {main && (
           <li>
-            <LaneLeaders
-              champion={main.champion}
-              role={p.role}
-              label={`Who beats ${main.champion} in lane?`}
-            />
+            <LaneLeaders champion={main.champion} role={p.role} label="Lane counters" />
           </li>
         )}
       </ul>
@@ -218,7 +214,7 @@ export function AlsoPlays({ c }: { c: PoolChampion }) {
 export const PoolBlock = ({ p, list }: PlayerProps & { list: PoolChampion[] }) => (
   <Block
     mark="crown"
-    title={`What else does ${p.name} play?`}
+    title={`Other champions of ${p.name}`}
     lead="The most played first."
     sub="Picked when open: games they took it when neither team had banned or picked it."
   >
@@ -229,7 +225,7 @@ export const PoolBlock = ({ p, list }: PlayerProps & { list: PoolChampion[] }) =
 export const BeforeBlock = ({ p }: PlayerProps) => (
   <Block
     mark="crown"
-    title="What did they play before?"
+    title="Champions on past teams"
     lead={`${p.name}'s champions with other teams.`}
     sub="History only: it does not count for the forecasts."
   >
@@ -240,7 +236,7 @@ export const BeforeBlock = ({ p }: PlayerProps) => (
 export const TraitsBlock = ({ p }: PlayerProps) => (
   <Block
     mark="level"
-    title={`How does ${p.name} play?`}
+    title={`${p.name} in the role`}
     lead="Further right: higher in the role."
     sub="The bar is the rank in the role, the line in the middle is the middle rank. The cup: the average of the role in their league."
   >

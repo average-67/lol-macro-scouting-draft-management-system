@@ -52,7 +52,7 @@ export function SideByGame({ m, opponent }: SideByGameProps) {
   return (
     <Block
       mark="sword"
-      title={`${opponent}, game by game`}
+      title={`${opponent} sides by game`}
       lead="Number of games with each start."
       sub="Their side and pick order, over every series of theirs in this window."
     >

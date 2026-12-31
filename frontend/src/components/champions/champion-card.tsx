@@ -35,7 +35,7 @@ export function ChampionHero({ c }: { c: TeamChampion }) {
       sub="From their own games in this window."
       name={c.champion}
       note={withCounts(`Picked ${shareText(c.picked)}`)}
-      test={<LaneLeaders champion={c.champion} role={c.role} label="Who beats it in lane?" />}
+      test={<LaneLeaders champion={c.champion} role={c.role} label="Lane counters" />}
       ground={useSplash(c.champion)}
       stats={[
         { label: 'Won', ...numberOf(c.won) },
@@ -130,7 +130,7 @@ export function ChampionCard({ c, shown = 0, other }: ChampionCardProps) {
   return (
     <Block
       mark="crown"
-      title={`How do they play ${c.champion}${other ? ` ${c.role}` : ''}?`}
+      title={`${c.champion}${other ? ` ${c.role}` : ''} stats`}
       sub="From their own games in this window."
     >
       <div className="grid gap-6">
@@ -142,7 +142,7 @@ export function ChampionCard({ c, shown = 0, other }: ChampionCardProps) {
           </Stats>
         )}
         <div className="gap-x-10 *:mb-6 *:break-inside-avoid *:last:mb-0 @xl:columns-2 @5xl:columns-3">
-          <Part title="Picked in which game of a series">
+          <Part title="Picks by game of a series">
             <BarList
               stacked
               unit="games"
@@ -155,7 +155,7 @@ export function ChampionCard({ c, shown = 0, other }: ChampionCardProps) {
             />
           </Part>
           {c.players.length > 1 && (
-            <Part title="Who plays it">
+            <Part title="Players">
               <BarList
                 stacked
                 unit="games"

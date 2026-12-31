@@ -100,7 +100,7 @@ function WhyMissed({ sides }: { sides: Side[] }) {
   if (!items.length) return null
   return (
     <section>
-      <SubHead>Why did we miss the others?</SubHead>
+      <SubHead>Misses</SubHead>
       <BarList items={items} unit="misses" stacked />
     </section>
   )
@@ -125,7 +125,7 @@ export function OurCalls({ s, game, team }: MatchPartProps) {
       <Tile id="called" span={4}>
         <Block
           mark="crown"
-          title="How many did we call?"
+          title="Correct calls"
           lead="Bans and picks of the whole match that were among our five names."
           sub="Each list counts earlier games only. The marks below open its test on games it never saw."
         >
@@ -146,7 +146,7 @@ export function OurCalls({ s, game, team }: MatchPartProps) {
       <Tile id="steps" span={8}>
         <Block
           mark="ban"
-          title="What did we say before each step?"
+          title="Draft calls"
           lead="What was taken, and the five names we gave before it."
           sub="A green frame marks the name that was taken. The place is where it stood on our whole list."
           aside={`Game ${game.game_number}`}

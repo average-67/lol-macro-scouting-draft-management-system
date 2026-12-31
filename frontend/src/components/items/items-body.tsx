@@ -26,7 +26,7 @@ function PlayerBuild({ p, unbuilt }: PlayerBuildProps) {
   return (
     <Block
       mark="potion"
-      title={`What does ${p.name} build?`}
+      title={`Items of ${p.name}`}
       lead={
         <>
           <span className="capitalize">{p.role}</span>, most built first.
@@ -143,7 +143,7 @@ export function ItemsBody({ i }: { i: ItemsOut }) {
       <Tile id="first" span={12}>
         <Block
           mark="potion"
-          title="When is the first item finished?"
+          title="First item timing"
           test={<Holds kind="first_item_clock" />}
           lead="Bright line: faster than the league in the role. Gray line: slower."
           sub="Median game clock of the first finished item, 1,500 gold or more."

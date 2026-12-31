@@ -169,7 +169,7 @@ export function RecordCard({ kinds }: { kinds: HistoryKind[] }) {
   return (
     <Block
       mark="ward"
-      title="What did we not test?"
+      title="Not tested"
       lead="These only show what happened, so there is no call to check."
       sub="The app marks them as History only."
     >

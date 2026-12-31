@@ -38,7 +38,7 @@ export function LeaguePresence({ team }: { team: string }) {
   return (
     <Block
       mark="crown"
-      title="What does the league pick and ban?"
+      title="League picks and bans"
       lead="The six champions seen most, picked or banned."
       sub="Every game of the league and patch chosen here, not only their own."
       controls={
