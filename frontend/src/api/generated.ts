@@ -73,7 +73,7 @@ export const AccuracyKind = {
   win_draft: 'win_draft',
   ban_line: 'ban_line',
   protect: 'protect',
-  after_win_red: 'after_win_red',
+  after_loss_first_pick: 'after_loss_first_pick',
   gd15: 'gd15',
   cs15: 'cs15',
   vision: 'vision',
@@ -83,6 +83,17 @@ export const AccuracyKind = {
   control_wards: 'control_wards',
   fresh_picks: 'fresh_picks',
   maps_wards: 'maps_wards',
+  maps_kills: 'maps_kills',
+  maps_deaths: 'maps_deaths',
+  turret_share: 'turret_share',
+  first_takes: 'first_takes',
+  jungle_start: 'jungle_start',
+  turrets: 'turrets',
+  side_by_game: 'side_by_game',
+  last_games: 'last_games',
+  team_bans: 'team_bans',
+  opponent_bans: 'opponent_bans',
+  match_history: 'match_history',
   lane_flag: 'lane_flag',
   ban_impact: 'ban_impact',
   proven_bans: 'proven_bans',
@@ -108,22 +119,6 @@ export const AccuracyKind = {
   trait_gold_diff_10: 'trait_gold_diff_10',
   trait_gold_diff_15: 'trait_gold_diff_15',
   trait_gold_diff_20: 'trait_gold_diff_20',
-} as const;
-
-export type HistoryKind = typeof HistoryKind[keyof typeof HistoryKind];
-
-
-export const HistoryKind = {
-  side_by_game: 'side_by_game',
-  team_bans: 'team_bans',
-  opponent_bans: 'opponent_bans',
-  jungle_start: 'jungle_start',
-  kill_maps: 'kill_maps',
-  death_maps: 'death_maps',
-  match_history: 'match_history',
-  last_games: 'last_games',
-  first_takes: 'first_takes',
-  turrets: 'turrets',
 } as const;
 
 /**
@@ -155,24 +150,37 @@ export const SampleUnit = {
   pairs: 'pairs',
 } as const;
 
+export type AccuracyUse = typeof AccuracyUse[keyof typeof AccuracyUse];
+
+
+export const AccuracyUse = {
+  call: 'call',
+  history: 'history',
+  check: 'check',
+} as const;
+
 /**
- * How often one call the app makes came true on games its rule never saw.
+ * How often one thing the app shows came true on games its rule never saw.
  */
 export interface AccuracyRow {
-  /** True when the held-out test passed (`result` holds_up): ours beat the guess. */
+  /** True for a call whose test passed (`result` holds_up): ours beat the guess. Always false for history and check rows. */
   better: boolean;
-  /** The same tries answered by a plain guess (the league's favourites, a coin, the team's last games): equal total to `ours`; null when `ours` is null. */
+  /** The same question answered by a plain guess (the league's favourites, what all teams do, the team's last games). Its total can differ from `ours` when the two arms are different games; null for a check and when `ours` is null. */
   guess: Share | null;
   /** The call. A flag with the same `kind` in /api/teams/{team}/flags is this call. */
   kind: AccuracyKind;
-  /** count = times the call came true; total = times it was tried; null when no count was made (too_few_games, or a test that is not a hit count). */
+  /** count = times it came true; total = times it was tried. For `use` check: count = records equal to GRID's own totals, total = records compared. null when no count was made (too_few_games, or a test that is not a hit count). */
   ours: Share | null;
-  /** holds_up: the call is a flag; record_only: tested, does not predict the next games, shown as what happened; too_few_games: too few games to test. */
+  /** holds_up: the call is a flag; record_only: tested, does not tell the next game; too_few_games: too few games to test. */
   result: AccuracyResult;
-  /** How many the test scored when `ours` carries no count: `sample_unit` says what (games, tries, or pairs of one player's consecutive events); null when `ours` has the count or the test could not run. */
+  /** How many the test scored when `ours` carries no count: `sample_unit` says what (games or tries); null when `ours` has the count or the test could not run. */
   sample: number | null;
   /** What `sample` counts; null with it. */
   sample_unit: SampleUnit | null;
+  /** True when the call beats what all teams (or all players in the role) do, but not what teams with the same record do: mostly because strong teams do it. */
+  strong_teams: boolean;
+  /** call: the app says it about the next game; history: the app shows it only as what happened, and the test says it does not tell the next game; check: a record compared with GRID's own totals. */
+  use: AccuracyUse;
 }
 
 export type StepKind = typeof StepKind[keyof typeof StepKind];
@@ -212,12 +220,10 @@ export interface StepOutcome {
 }
 
 /**
- * How sure the app is of each call, and what it shows only as a record.
+ * How sure the app is of each call, and what it shows only as history.
  */
 export interface AccuracyOut {
-  /** Served numbers shown as a record, never as a forecast, with no test. */
-  history_only: HistoryKind[];
-  /** One per served call, fixed order: the draft lists, then the macro and win calls. */
+  /** One per tested item, fixed order: the draft lists, then the other calls, the history items and the record checks. */
   rows: AccuracyRow[];
   /** The draft lists step by step: how often the champion was in our five, then the misses by reason, for each kind and phase; the counts of one add up to its total. */
   steps: StepOutcome[];
@@ -1381,19 +1387,19 @@ export interface FirstTake {
  * A call about one team that passed a held-out test: its numbers, the league's beside them.
  */
 export interface Flag {
-  /** Games the call counts (after_win_red: played red after a win; measures: games with the measure). */
+  /** Games the call counts (after_loss_first_pick: picked first after a loss; measures: games with the measure). */
   count: number;
-  /** The call, and the `kind` of its row in /api/accuracy (how sure the app is): after_win_red: after a win the team plays red; gd15, vision, wards_cleared, trait_*: a measure of the team (or the player `subject`) set apart from the league's. */
+  /** The call, and the `kind` of its row in /api/accuracy (how sure the app is): after_loss_first_pick: what the team does about first pick after a loss; gd15, vision, wards_cleared, trait_*: a measure of the team (or the player `subject`) set apart from the league's. */
   kind: AccuracyKind;
   /** The same count over the window's games the team did not play; null for a measure. */
   league: Share | null;
   /** The mean of the same measure (the player's role for trait_*) over the games the team did not play; null for a count, and under 2 such games. */
   league_value: number | null;
-  /** The side the call is on (after_win_red: red); null when it has none. */
+  /** The side the call is on; null when it has none. */
   side: Side | null;
   /** A player (trait_*); null for a team call. */
   subject: string | null;
-  /** The games it is over: the team's games in the window (after_win_red: its games after a win; trait_*: the player's games). */
+  /** The games it is over: the team's games in the window (after_loss_first_pick: its last 20 games after a loss; trait_*: the player's games). */
   total: number;
   /** A measure's team (or player) mean, its unit in `kind` (gold, per minute, a share 0..1); null for a count. */
   value: number | null;
@@ -1403,7 +1409,7 @@ export interface Flag {
  * Every call about a team that held up on games the rule never saw.
  */
 export interface FlagsOut {
-  /** Fixed order of `kind` (after_win_red, gd15, vision, wards_cleared, trait_* in the trait order); a call with no support is left out; empty under 8 games. */
+  /** Fixed order of `kind` (after_loss_first_pick, gd15, vision, wards_cleared, trait_* in the trait order); a call with no support is left out; empty under 8 games. */
   flags: Flag[];
   /** The team's games in the window, all of them: side, game_number and opponent do not cut it. Print it as the header count. */
   games: number;
@@ -1485,8 +1491,6 @@ export interface GameStart {
 
 /**
  * Side and pick order chosen in games after winning or losing the previous game.
- *
- * The `red` share after a win is the `after_win_red` flag.
  */
 export interface SideChoice {
   /** count = such games they picked first; total = such games. */
@@ -2066,7 +2070,7 @@ export interface LinesOut {
   games: number;
   /** `opponent`'s most frequent bans against `team` (as `opponent_bans` of /matchup): the champions to protect; `in_pool_of` is a player of `team`. Empty under 2 meetings. A record of these meetings; the accuracy row `protect` says how often opponents ban the champions a team plays most. */
   protect: Line[];
-  /** `team`'s most frequent bans against `opponent` (as `team_bans` of /matchup): the champions to target; `in_pool_of` is a player of `opponent`. Empty under 2 meetings. A record: `team_bans` is history_only in /api/accuracy. */
+  /** `team`'s most frequent bans against `opponent` (as `team_bans` of /matchup): the champions to target; `in_pool_of` is a player of `opponent`. Empty under 2 meetings. A record: `team_bans` is history, not a forecast. */
   target: Line[];
   /** The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. */
   window: Window;
@@ -3049,7 +3053,7 @@ export const getAccuracyUrl = () => {
 /**
  * Decision: how far to trust each call, and which numbers are only a record.
  *
- * One row per call the app makes (`kind`): how often it came true on games its rule never saw (`ours`, count of total), how often a plain guess did on the same tries (`guess`), `better` and `result` (`holds_up`: the call is a flag, `record_only`: shown as what happened, `too_few_games`). `history_only` lists the served numbers that are a record and never a forecast. A flag in /api/teams/{team}/flags has the `kind` of its row. The method is in docs/evaluation.md.
+ * One row per call the app makes (`kind`): how often it came true on games its rule never saw (`ours`, count of total), how often a plain guess did on the same tries (`guess`), `better` and `result` (`holds_up`: the call is a flag, `record_only`: shown as what happened, `too_few_games`) and `use` (call, history or check). A flag in /api/teams/{team}/flags has the `kind` of its row. The method is in docs/evaluation.md.
  * @summary Show how often each call the app makes came true
  */
 export const accuracy = async ( options?: RequestInit): Promise<accuracyResponse> => {
@@ -3106,7 +3110,7 @@ export type AccuracyQueryError = ErrorOut
 /**
  * Decision: how far to trust each call, and which numbers are only a record.
  *
- * One row per call the app makes (`kind`): how often it came true on games its rule never saw (`ours`, count of total), how often a plain guess did on the same tries (`guess`), `better` and `result` (`holds_up`: the call is a flag, `record_only`: shown as what happened, `too_few_games`). `history_only` lists the served numbers that are a record and never a forecast. A flag in /api/teams/{team}/flags has the `kind` of its row. The method is in docs/evaluation.md.
+ * One row per call the app makes (`kind`): how often it came true on games its rule never saw (`ours`, count of total), how often a plain guess did on the same tries (`guess`), `better` and `result` (`holds_up`: the call is a flag, `record_only`: shown as what happened, `too_few_games`) and `use` (call, history or check). A flag in /api/teams/{team}/flags has the `kind` of its row. The method is in docs/evaluation.md.
  * @summary Show how often each call the app makes came true
  */
 export function useAccuracy<TData = Awaited<ReturnType<typeof accuracy>>, TError = ErrorOut>(
@@ -3122,7 +3126,7 @@ export function useAccuracy<TData = Awaited<ReturnType<typeof accuracy>>, TError
 /**
  * Decision: how far to trust each call, and which numbers are only a record.
  *
- * One row per call the app makes (`kind`): how often it came true on games its rule never saw (`ours`, count of total), how often a plain guess did on the same tries (`guess`), `better` and `result` (`holds_up`: the call is a flag, `record_only`: shown as what happened, `too_few_games`). `history_only` lists the served numbers that are a record and never a forecast. A flag in /api/teams/{team}/flags has the `kind` of its row. The method is in docs/evaluation.md.
+ * One row per call the app makes (`kind`): how often it came true on games its rule never saw (`ours`, count of total), how often a plain guess did on the same tries (`guess`), `better` and `result` (`holds_up`: the call is a flag, `record_only`: shown as what happened, `too_few_games`) and `use` (call, history or check). A flag in /api/teams/{team}/flags has the `kind` of its row. The method is in docs/evaluation.md.
  * @summary Show how often each call the app makes came true
  */
 export function useAccuracy<TData = Awaited<ReturnType<typeof accuracy>>, TError = ErrorOut>(
@@ -3138,7 +3142,7 @@ export function useAccuracy<TData = Awaited<ReturnType<typeof accuracy>>, TError
 /**
  * Decision: how far to trust each call, and which numbers are only a record.
  *
- * One row per call the app makes (`kind`): how often it came true on games its rule never saw (`ours`, count of total), how often a plain guess did on the same tries (`guess`), `better` and `result` (`holds_up`: the call is a flag, `record_only`: shown as what happened, `too_few_games`). `history_only` lists the served numbers that are a record and never a forecast. A flag in /api/teams/{team}/flags has the `kind` of its row. The method is in docs/evaluation.md.
+ * One row per call the app makes (`kind`): how often it came true on games its rule never saw (`ours`, count of total), how often a plain guess did on the same tries (`guess`), `better` and `result` (`holds_up`: the call is a flag, `record_only`: shown as what happened, `too_few_games`) and `use` (call, history or check). A flag in /api/teams/{team}/flags has the `kind` of its row. The method is in docs/evaluation.md.
  * @summary Show how often each call the app makes came true
  */
 export function useAccuracy<TData = Awaited<ReturnType<typeof accuracy>>, TError = ErrorOut>(
@@ -3148,7 +3152,7 @@ export function useAccuracy<TData = Awaited<ReturnType<typeof accuracy>>, TError
 /**
  * Decision: how far to trust each call, and which numbers are only a record.
  *
- * One row per call the app makes (`kind`): how often it came true on games its rule never saw (`ours`, count of total), how often a plain guess did on the same tries (`guess`), `better` and `result` (`holds_up`: the call is a flag, `record_only`: shown as what happened, `too_few_games`). `history_only` lists the served numbers that are a record and never a forecast. A flag in /api/teams/{team}/flags has the `kind` of its row. The method is in docs/evaluation.md.
+ * One row per call the app makes (`kind`): how often it came true on games its rule never saw (`ours`, count of total), how often a plain guess did on the same tries (`guess`), `better` and `result` (`holds_up`: the call is a flag, `record_only`: shown as what happened, `too_few_games`) and `use` (call, history or check). A flag in /api/teams/{team}/flags has the `kind` of its row. The method is in docs/evaluation.md.
  * @summary Show how often each call the app makes came true
  */
 export function useAccuracy<TData = Awaited<ReturnType<typeof accuracy>>, TError = ErrorOut>(
@@ -5191,7 +5195,7 @@ export const getFlagsUrl = (team: string,
 /**
  * Decision: which champions to ban or protect and which strengths to play around, from calls whose held-out test passed.
  *
- * Every call of the team that held up on games its rule never saw: red side after a win (`after_win_red`), gold at 15:00 (`gd15`), vision and wards cleared, and a player's traits (`trait_*`) when he is in the top or bottom three of his role. Each flag has the numbers behind it, the league's beside them; `kind` is the row of /api/accuracy that says how sure the call is. Records that did not hold up are in the other answers, never here.
+ * Every call of the team that held up on games its rule never saw: first pick after a loss (`after_loss_first_pick`), gold at 15:00 (`gd15`), vision and wards cleared, and a player's traits (`trait_*`) when he is in the top or bottom three of his role. Each flag has the numbers behind it, the league's beside them; `kind` is the row of /api/accuracy that says how sure the call is. Records that did not hold up are in the other answers, never here.
  * @summary Show the calls about one team that held up
  */
 export const flags = async (team: string,
@@ -5251,7 +5255,7 @@ export type FlagsQueryError = ErrorOut
 /**
  * Decision: which champions to ban or protect and which strengths to play around, from calls whose held-out test passed.
  *
- * Every call of the team that held up on games its rule never saw: red side after a win (`after_win_red`), gold at 15:00 (`gd15`), vision and wards cleared, and a player's traits (`trait_*`) when he is in the top or bottom three of his role. Each flag has the numbers behind it, the league's beside them; `kind` is the row of /api/accuracy that says how sure the call is. Records that did not hold up are in the other answers, never here.
+ * Every call of the team that held up on games its rule never saw: first pick after a loss (`after_loss_first_pick`), gold at 15:00 (`gd15`), vision and wards cleared, and a player's traits (`trait_*`) when he is in the top or bottom three of his role. Each flag has the numbers behind it, the league's beside them; `kind` is the row of /api/accuracy that says how sure the call is. Records that did not hold up are in the other answers, never here.
  * @summary Show the calls about one team that held up
  */
 export function useFlags<TData = Awaited<ReturnType<typeof flags>>, TError = ErrorOut>(
@@ -5268,7 +5272,7 @@ export function useFlags<TData = Awaited<ReturnType<typeof flags>>, TError = Err
 /**
  * Decision: which champions to ban or protect and which strengths to play around, from calls whose held-out test passed.
  *
- * Every call of the team that held up on games its rule never saw: red side after a win (`after_win_red`), gold at 15:00 (`gd15`), vision and wards cleared, and a player's traits (`trait_*`) when he is in the top or bottom three of his role. Each flag has the numbers behind it, the league's beside them; `kind` is the row of /api/accuracy that says how sure the call is. Records that did not hold up are in the other answers, never here.
+ * Every call of the team that held up on games its rule never saw: first pick after a loss (`after_loss_first_pick`), gold at 15:00 (`gd15`), vision and wards cleared, and a player's traits (`trait_*`) when he is in the top or bottom three of his role. Each flag has the numbers behind it, the league's beside them; `kind` is the row of /api/accuracy that says how sure the call is. Records that did not hold up are in the other answers, never here.
  * @summary Show the calls about one team that held up
  */
 export function useFlags<TData = Awaited<ReturnType<typeof flags>>, TError = ErrorOut>(
@@ -5285,7 +5289,7 @@ export function useFlags<TData = Awaited<ReturnType<typeof flags>>, TError = Err
 /**
  * Decision: which champions to ban or protect and which strengths to play around, from calls whose held-out test passed.
  *
- * Every call of the team that held up on games its rule never saw: red side after a win (`after_win_red`), gold at 15:00 (`gd15`), vision and wards cleared, and a player's traits (`trait_*`) when he is in the top or bottom three of his role. Each flag has the numbers behind it, the league's beside them; `kind` is the row of /api/accuracy that says how sure the call is. Records that did not hold up are in the other answers, never here.
+ * Every call of the team that held up on games its rule never saw: first pick after a loss (`after_loss_first_pick`), gold at 15:00 (`gd15`), vision and wards cleared, and a player's traits (`trait_*`) when he is in the top or bottom three of his role. Each flag has the numbers behind it, the league's beside them; `kind` is the row of /api/accuracy that says how sure the call is. Records that did not hold up are in the other answers, never here.
  * @summary Show the calls about one team that held up
  */
 export function useFlags<TData = Awaited<ReturnType<typeof flags>>, TError = ErrorOut>(
@@ -5296,7 +5300,7 @@ export function useFlags<TData = Awaited<ReturnType<typeof flags>>, TError = Err
 /**
  * Decision: which champions to ban or protect and which strengths to play around, from calls whose held-out test passed.
  *
- * Every call of the team that held up on games its rule never saw: red side after a win (`after_win_red`), gold at 15:00 (`gd15`), vision and wards cleared, and a player's traits (`trait_*`) when he is in the top or bottom three of his role. Each flag has the numbers behind it, the league's beside them; `kind` is the row of /api/accuracy that says how sure the call is. Records that did not hold up are in the other answers, never here.
+ * Every call of the team that held up on games its rule never saw: first pick after a loss (`after_loss_first_pick`), gold at 15:00 (`gd15`), vision and wards cleared, and a player's traits (`trait_*`) when he is in the top or bottom three of his role. Each flag has the numbers behind it, the league's beside them; `kind` is the row of /api/accuracy that says how sure the call is. Records that did not hold up are in the other answers, never here.
  * @summary Show the calls about one team that held up
  */
 export function useFlags<TData = Awaited<ReturnType<typeof flags>>, TError = ErrorOut>(

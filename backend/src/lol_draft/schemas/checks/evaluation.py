@@ -141,6 +141,10 @@ class TestNote(Out):
         default=None, description="Series the interval resamples (`series` is a scan key)."
     )
     season: int | None = Field(default=None, description="The season scored, when one.")
+    strong_teams: bool = Field(
+        default=False,
+        description="Passes against what all teams do, not against teams with the same record.",
+    )
     weight: float | None = Field(
         default=None,
         description="win_draft: the fitted weight of the drafts' strength gap in the win chance's "

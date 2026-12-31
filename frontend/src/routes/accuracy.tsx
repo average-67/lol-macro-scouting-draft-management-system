@@ -2,9 +2,9 @@ import { useEffect } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
 import type { AccuracyOut } from '@/api/generated'
 import { PageHead, Status } from '@/components/page-head/page-head'
-import { shown, tabOfKind, TABS } from '@/components/accuracy/accuracy-data'
+import { shown, tabOfKind, TABS, usedAs } from '@/components/accuracy/accuracy-data'
 import { GamesTested, HowWeCheck, Scoreboard } from '@/components/accuracy/accuracy-method'
-import { RecordCard, TabGroup } from '@/components/accuracy/accuracy-sections'
+import { CheckCard, HistoryCard, TabGroup } from '@/components/accuracy/accuracy-sections'
 import { WhereWeMiss } from '@/components/accuracy/where-we-miss'
 import { useAccuracyTable } from '@/hooks/data/use-accuracy'
 
@@ -36,10 +36,11 @@ function Body({ r }: { r: AccuracyOut }) {
       <Scoreboard rows={rows} />
       <WhereWeMiss steps={r.steps} />
       {TABS.map((t) => {
-        const mine = rows.filter((x) => tabOfKind(x.kind) === t.key)
+        const mine = usedAs(rows, 'call').filter((x) => tabOfKind(x.kind) === t.key)
         return mine.length > 0 ? <TabGroup key={t.key} tab={t} rows={mine} /> : null
       })}
-      <RecordCard kinds={r.history_only} />
+      <HistoryCard rows={usedAs(rows, 'history')} />
+      <CheckCard rows={usedAs(rows, 'check')} />
     </div>
   )
 }

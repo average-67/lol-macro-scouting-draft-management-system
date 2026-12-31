@@ -9,20 +9,22 @@ from lol_draft.evaluate.draft.ban_impact import BanImpact
 from lol_draft.evaluate.draft.first_bans import FirstBans
 from lol_draft.evaluate.draft.protect import Protect
 from lol_draft.evaluate.draft.steps import DraftLists
-from lol_draft.evaluate.forecast.meetings import Meetings
+from lol_draft.evaluate.forecast.meetings import LastGames, Meetings
 from lol_draft.evaluate.forecast.strength import Strength
 from lol_draft.evaluate.forecast.win_draft import WinDraft
 from lol_draft.evaluate.forecast.win_estimate import WinEstimate
 from lol_draft.evaluate.habits.flags import Flags
 from lol_draft.evaluate.habits.fresh import Fresh
+from lol_draft.evaluate.habits.records import Records
 from lol_draft.evaluate.habits.repeat import RepeatRow, Repeats, served_tests
 from lol_draft.evaluate.habits.shrink import Shrink
-from lol_draft.evaluate.map.events import DragonEvents
-from lol_draft.evaluate.map.maps_wards import MapsWards
-from lol_draft.evaluate.map.side_after_win import AfterWinRed
-from lol_draft.evaluate.players.builds import Builds
+from lol_draft.evaluate.habits.walk import TeamNumbers
+from lol_draft.evaluate.map.lanes import Lanes
+from lol_draft.evaluate.map.maps import Maps
+from lol_draft.evaluate.map.sides import AfterLossFirstPick, SideByGame
 from lol_draft.evaluate.players.pools import PlayerPools
-from lol_draft.evaluate.players.traits import Traits
+from lol_draft.evaluate.players.traits import Players
+from lol_draft.schemas.enums import CheckKey
 
 if TYPE_CHECKING:
     from lol_draft.evaluate.base.study import Study
@@ -36,17 +38,20 @@ TESTS: tuple[Study[list[TestNote]], ...] = (
     BanImpact(),
     Shrink(),
     Strength(),
-    AfterWinRed(),
-    MapsWards(),
-    DragonEvents(),
+    AfterLossFirstPick(),
+    SideByGame(),
+    Maps(),
+    Lanes(),
+    TeamNumbers(),
     Fresh(),
     Protect(),
     Flags(),
-    Traits(),
-    Builds(),
+    Players(),
     FirstBans(),
     PlayerPools(),
     Meetings(),
+    LastGames(),
+    Records(),
 )
 STUDIES: dict[str, Study[Any]] = {s.name: s for s in (DRAFT, REPEATS, *TESTS)}
 log = logging.getLogger("lol_draft")
@@ -79,7 +84,7 @@ def run(url: str, workers: int = 1) -> Suite:
     evaluation, report = found[DRAFT.name]
     repeats = found[REPEATS.name]
     tests = [
-        *evaluation.tests,
+        *(t for t in evaluation.tests if t.key != CheckKey.lane_flag),
         *served_tests(repeats),
         *(note for study in TESTS for note in found[study.name]),
     ]

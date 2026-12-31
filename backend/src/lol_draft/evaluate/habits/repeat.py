@@ -7,14 +7,13 @@ from typing import TYPE_CHECKING, Any
 
 from lol_draft.core.numbers.evidence import Evidence, Share
 from lol_draft.core.windows import ALL
-from lol_draft.dao.reads.seats import detail_player_rows, team_rows
+from lol_draft.dao.reads.seats import team_rows
 from lol_draft.evaluate.base.bootstrap import cluster_bootstrap
 from lol_draft.evaluate.base.study import Study
 from lol_draft.schemas.checks.evaluation import TestNote
-from lol_draft.schemas.enums import CheckKey, TestStatistic, Trend, Unit
+from lol_draft.schemas.enums import CheckKey, TestStatistic, Unit
 from lol_draft.services.champions.pools import proven_bans
-from lol_draft.services.game import economy
-from lol_draft.services.game.objectives import K, line, measured, with_opponent
+from lol_draft.services.game.objectives import line
 
 if TYPE_CHECKING:
     from lol_draft.dao.store import Store
@@ -24,7 +23,7 @@ type Entity = tuple[str | int, ...]
 type Peer = tuple[str | int, ...]
 type Flag = Callable[[Mapping[Entity, list[Row]]], dict[Entity, int]]
 
-MIN_EARLIER = economy.GD15_WORD_GAMES
+MIN_EARLIER = 10
 WIN_BANDS = (0.3, 0.45, 0.55, 0.7)
 MIN_SHOWN = 100
 
@@ -46,11 +45,6 @@ def lines(column: str, k: float, gate: float = 0.0) -> Flag:
         return out
 
     return flag
-
-
-def gd15_trend(earlier: Mapping[Entity, list[Row]]) -> dict[Entity, int]:
-    word = {Trend.ahead: 1, Trend.behind: -1, Trend.even: 0}
-    return {e: word.get(economy.gd15_trend(rows), 0) for e, rows in earlier.items()}
 
 
 def _peer_key(rows: list[Row]) -> Peer:
@@ -79,92 +73,15 @@ class Claim:
     record: bool = False
 
 
-def _column(column: str) -> Callable[[Row], float | None]:
-    return lambda r: number(r, column)
-
-
-def _share(name: str, says: str, column: str, k: float) -> Claim:
-    return Claim(name, says, "points of share", _column(column), lines(column, k), scale=100)
-
-
 CLAIMS = (
-    Claim(
-        "jungle_start_share",
-        "jungle.team share, no verdict",
-        "points of share",
-        _column("top_start"),
-        lines("top_start", 0),
-        entity=lambda r: (r["team"], r["league"], r["season"]),
-        peer=lambda r: (r["league"], r["season"]),
-        scale=100,
-        who="team-seasons",
-    ),
-    Claim("gd15", "economy.gd15 trend ahead, behind", "gold at 15:00", _column("gd15"), gd15_trend),
-    _share(
-        "dragon_share", "objectives.dragon_share, team against league", "dragon_share", K["dragon"]
-    ),
-    Claim(
-        "control_wards",
-        "objectives.control_wards, purchases per minute, team against league",
-        "wards per minute",
-        _column("bought_pm"),
-        lines("bought_pm", K["bought"]),
-    ),
-    Claim(
-        "vision",
-        "objectives.vision, team against league",
-        "score per minute",
-        _column("vision_pm"),
-        lines("vision_pm", K["vision"]),
-    ),
-    Claim(
-        "wards_cleared",
-        "objectives.wards_cleared, team against league",
-        "wards per minute",
-        _column("wards_pm"),
-        lines("wards_pm", K["wards"]),
-    ),
-    _share("first_turret", "objectives.first_turret took", "first_tower", 0),
-    _share("first_herald", "objectives.first_takes herald", "first_herald", 0),
-    _share("first_dragon", "objectives.first_takes dragon", "first_dragon", 0),
-    _share("first_grubs", "objectives.first_takes grubs", "first_grubs", 0),
-    Claim(
-        "outer_plates",
-        "economy.outer_plates, team against league",
-        "plates per game",
-        _column("outer_plates"),
-        lines("outer_plates", K["plates"]),
-    ),
     Claim(
         "proven_bans",
         "fearless.proven_bans, team against league",
         "points of share",
-        _column("proven_bans"),
+        lambda r: number(r, "proven_bans"),
         lines("proven_bans", 0),
         scale=100,
         record=True,
-    ),
-    Claim(
-        "cs_15",
-        "economy.players off (CS at 15:00, 0.5 or more off the role)",
-        "CS at 15:00",
-        _column("cs_15"),
-        lines("cs_15", economy.K_CS, economy.CS_OFF),
-        entity=lambda r: (r["team"], r["player"], r["role"]),
-        peer=lambda r: (r["league"], r["role"]),
-        players=True,
-        who="players",
-    ),
-    Claim(
-        "cs_15_line",
-        "economy.players line, no gate",
-        "CS at 15:00",
-        _column("cs_15"),
-        lines("cs_15", economy.K_CS),
-        entity=lambda r: (r["team"], r["player"], r["role"]),
-        peer=lambda r: (r["league"], r["role"]),
-        players=True,
-        who="players",
     ),
 )
 
@@ -273,47 +190,16 @@ def _share_of_bans(proven: dict[tuple[int, str], tuple[int, int]], r: Row) -> fl
     return x / n if n else None
 
 
-def team_claim_rows(
-    rows: list[Row], proven: dict[tuple[int, str], tuple[int, int]] | None = None
-) -> list[Row]:
-    return [
-        r
-        | {
-            "top_start": None if r["jungle_top_start"] is None else float(r["jungle_top_start"]),
-            "proven_bans": _share_of_bans(proven or {}, r),
-        }
-        for r in with_opponent(measured(rows), measured(rows))
-    ]
-
-
-def player_claim_rows(rows: list[Row]) -> list[Row]:
-    return [r for r in rows if r["role"]]
-
-
 class Repeats(Study[list[RepeatRow]]):
     name = "repeat"
 
     def run(self, store: Store) -> list[RepeatRow]:
-        teams = sorted(team_claim_rows(team_rows(store, ALL), proven_bans(store)), key=_order)
-        players = sorted(player_claim_rows(detail_player_rows(store, ALL)), key=_order)
-        seen = [r for r in teams if r["detail"]]
-        return [
-            repeat_rows(players, c, Unit.playergames)
-            if c.players
-            else repeat_rows(teams if c.record else seen, c, Unit.teamgames)
-            for c in CLAIMS
-        ]
+        proven = proven_bans(store)
+        rows = [r | {"proven_bans": _share_of_bans(proven, r)} for r in team_rows(store, ALL)]
+        return [repeat_rows(sorted(rows, key=_order), c, Unit.teamgames) for c in CLAIMS]
 
 
-TESTED = {
-    "cs_15_line": CheckKey.macro_cs15,
-    "gd15": CheckKey.macro_gd15,
-    "vision": CheckKey.macro_vision,
-    "wards_cleared": CheckKey.macro_wards_cleared,
-    "control_wards": CheckKey.macro_control_wards,
-    "outer_plates": CheckKey.macro_outer_plates,
-    "proven_bans": CheckKey.proven_bans,
-}
+TESTED = {"proven_bans": CheckKey.proven_bans}
 
 
 def served_tests(rows: list[RepeatRow]) -> list[TestNote]:

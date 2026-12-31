@@ -94,10 +94,7 @@ class Combo(Out):
 
 
 class SideChoice(Out):
-    """Side and pick order chosen in games after winning or losing the previous game.
-
-    The `red` share after a win is the `after_win_red` flag.
-    """
+    """Side and pick order chosen in games after winning or losing the previous game."""
 
     red: Share = Field(description="count = such games they played on red; total = such games.")
     first_pick: Share = Field(

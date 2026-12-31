@@ -1,6 +1,5 @@
 import { Link, useLocation } from '@tanstack/react-router'
 import { Check, Minus } from 'lucide-react'
-import type { HistoryKind } from '@/api/generated'
 import { Pair } from '@/components/shared/charts/bars'
 import { Block } from '@/components/shared/layout/block'
 import { Legend } from '@/components/shared/charts/legend'
@@ -13,7 +12,8 @@ import {
   unitOf,
   verdictOf,
 } from '@/components/accuracy/accuracy-data'
-import { FAMILIES, HISTORY, type Test, testOf } from '@/components/accuracy/accuracy-copy'
+import { FAMILIES, type Test, testOf } from '@/components/accuracy/accuracy-copy'
+import { Share } from '@/components/shared/charts/share'
 import { countText, isFaded } from '@/lib/stats/shapes'
 import { useCarriedSearch } from '@/hooks/address/use-carried-search'
 import { getSavedTeam } from '@/lib/nav/carry'
@@ -50,6 +50,7 @@ function Call({ rows, test }: CallProps) {
   const chosen = !many && asked === r.kind
   const v = verdictOf(r)
   const passed = rows.filter((x) => x.better).length
+  const strong = rows.filter((x) => x.strong_teams)
   return (
     <li
       id={many ? undefined : r.kind}
@@ -63,6 +64,12 @@ function Call({ rows, test }: CallProps) {
         <h3 className="text-section font-semibold">{test.name}</h3>
         <p>{test.right}</p>
         <p className="mt-1 text-label text-muted-foreground">{tested(rows, test)}</p>
+        {strong.length > 0 && (
+          <p className="mt-1 text-label text-muted-foreground">
+            {many && `${strong.map((x) => testOf(x.kind).name).join(', ')}: `}
+            Mostly because strong teams do it.
+          </p>
+        )}
       </div>
       <div className="grid content-start gap-2">
         <p className="flex items-center gap-1.5 font-medium">
@@ -113,18 +120,48 @@ type TabGroupProps = {
   rows: CallRow[]
 }
 
+const paired = (rows: CallRow[]) =>
+  rows.flatMap((r) => (r.ours && r.guess ? [r.ours, r.guess] : []))
+
+function Calls({ rows }: { rows: CallRow[] }) {
+  const pairs = paired(rows)
+  return (
+    <>
+      {pairs.length > 0 && (
+        <Legend
+          items={[
+            { name: 'We', look: 'bg-chart-1' },
+            { name: 'Guess', look: 'bg-chart-2' },
+          ]}
+          few={pairs.some(isFaded) && APP.unit}
+        />
+      )}
+      <ul className="divide-y divide-border">
+        {grouped(rows).map((found) => {
+          const test = testOf(found[0].kind)
+          return (
+            <Call
+              key={found[0].kind}
+              rows={found}
+              test={found.length > 1 && test.family ? FAMILIES[test.family] : test}
+            />
+          )
+        })}
+      </ul>
+    </>
+  )
+}
+
 export function TabGroup({ tab, rows }: TabGroupProps) {
   const saved = getSavedTeam() ?? CLOUD9
   const search = useCarriedSearch(saved, true)
   const { good, total } = tally(rows)
-  const groups = grouped(rows)
-  const paired = groups.flatMap(([r]) => (r.ours && r.guess ? [r.ours, r.guess] : []))
   return (
     <div id={tab.key} className="scroll-mt-20 lg:scroll-mt-6">
       <Block
         mark={tab.mark}
         title={tab.label}
-        lead="Each call beside a plain guess on the same later games."
+        lead="Each call beside a plain guess on the same question."
         sub="Every call was made from earlier games and checked on later ones it had not seen."
         aside={
           <>
@@ -135,45 +172,53 @@ export function TabGroup({ tab, rows }: TabGroupProps) {
           </>
         }
       >
-        {paired.length > 0 && (
-          <Legend
-            items={[
-              { name: 'We', look: 'bg-chart-1' },
-              { name: 'Guess', look: 'bg-chart-2' },
-            ]}
-            few={paired.some(isFaded) && APP.unit}
-          />
-        )}
-        <ul className="divide-y divide-border">
-          {groups.map((found) => {
-            const test = testOf(found[0].kind)
-            return (
-              <Call
-                key={found[0].kind}
-                rows={found}
-                test={found.length > 1 && test.family ? FAMILIES[test.family] : test}
-              />
-            )
-          })}
-        </ul>
+        <Calls rows={rows} />
       </Block>
     </div>
   )
 }
 
-export function RecordCard({ kinds }: { kinds: HistoryKind[] }) {
-  if (kinds.length === 0) return null
+export function HistoryCard({ rows }: { rows: CallRow[] }) {
+  if (rows.length === 0) return null
   return (
     <Block
       mark="ward"
-      title="What did we not test?"
-      lead="These only show what happened, so there is no call to check."
+      title="What do we show only as history?"
+      lead="Each was tested the same way. It does not tell the next game."
       sub="The app marks them as History only."
     >
-      <ul className="grid gap-x-6 gap-y-1 sm:grid-cols-2 lg:grid-cols-3">
-        {kinds.map((k) => (
-          <li key={k}>{HISTORY[k]}</li>
-        ))}
+      <Calls rows={rows} />
+    </Block>
+  )
+}
+
+export function CheckCard({ rows }: { rows: CallRow[] }) {
+  if (rows.length === 0) return null
+  return (
+    <Block
+      mark="level"
+      title="Do our records match GRID's?"
+      lead="What the app counts from each game, beside GRID's own totals."
+    >
+      <ul className="divide-y divide-border">
+        {rows.map((r) => {
+          const test = testOf(r.kind)
+          return (
+            <li
+              key={r.kind}
+              id={r.kind}
+              className="scroll-mt-20 lg:scroll-mt-6 py-4 first:pt-0 last:pb-0"
+            >
+              <h3 className="text-section font-semibold">{test.name}</h3>
+              <p>{test.right}</p>
+              {r.ours && (
+                <p className="mt-1 text-label text-muted-foreground">
+                  <Share share={r.ours} unit={test.on ?? 'games'} percent /> equal
+                </p>
+              )}
+            </li>
+          )
+        })}
       </ul>
     </Block>
   )

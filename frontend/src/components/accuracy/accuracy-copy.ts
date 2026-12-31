@@ -1,4 +1,4 @@
-import type { AccuracyKind, HistoryKind } from '@/api/generated'
+import type { AccuracyKind } from '@/api/generated'
 
 export type Test = {
   name: string
@@ -12,12 +12,12 @@ export const GAMES = [
   {
     title: 'Plain counts',
     size: 'About 10,500 games',
-    text: "Checked on every game the app shows: players' champions, what teams ban, team records and earlier meetings.",
+    text: 'Checked on every game the app shows: champions, bans, dragons, turrets, team records and earlier meetings.',
   },
   {
     title: 'Everything else',
     size: 'About 1,700 games',
-    text: 'Checked on the hackathon games only: LCK, LEC, LCS and LTA. These checks need minute by minute data, or a rule that learned from those games.',
+    text: 'Checked on the hackathon games only: LCK, LEC, LCS and LTA. These need minute by minute data, which only they have, or a rule that learned from those games.',
   },
 ]
 
@@ -28,19 +28,28 @@ const RECENT_MIX =
 export const FAMILIES: Record<NonNullable<Test['family']>, Test> = {
   player: {
     name: 'Player numbers',
-    right: 'Held when a player above or below their role at one event was so again at the next.',
-    on: "pairs of a player's events",
-    guess: 'an average player in the role',
+    right:
+      'Right when a player above or below their role in their last 20 games was so again in the next one.',
+    on: 'games of one player',
+    guess: 'what all players in the role do',
   },
   team: {
     name: 'Team numbers',
-    right: 'Held when a team above or below the league in earlier games stayed so in later ones.',
+    right:
+      'Right when a team above or below the league in its last 20 games was so again in the next one.',
     on: 'games of one team',
-    guess: SAME_RECORD,
+    guess: 'what all teams do',
   },
 }
 
 const player = (name: string): Test => ({ ...FAMILIES.player, name, family: 'player' })
+const spots = (name: string, on: string): Test => ({
+  name,
+  on,
+  right:
+    "Held when the five spots where they were furthest above their league got more of their next game than of other teams' games.",
+  guess: 'how often other teams in the league are in those spots',
+})
 const team = (name: string): Test => ({ ...FAMILIES.team, name, family: 'team' })
 
 const TESTS: Record<AccuracyKind, Test> = {
@@ -104,7 +113,7 @@ const TESTS: Record<AccuracyKind, Test> = {
     name: 'Who wins the game',
     right: 'Right when the team we gave the better chance won.',
     on: 'games',
-    guess: 'the side that has won more games wins again',
+    guess: 'the team with the better record this season wins',
   },
   win_draft: {
     name: 'What the draft adds to that chance',
@@ -124,46 +133,49 @@ const TESTS: Record<AccuracyKind, Test> = {
     on: 'bans checked in first games',
     guess: 'how often the league bans that champion',
   },
-  after_win_red: {
-    name: 'Red side after a win',
-    right: 'Held when a team that took red after a win did so again at its next event.',
-    on: 'games after a win',
-    guess: 'how often the league takes red',
+  after_loss_first_pick: {
+    name: 'First pick after a loss',
+    right:
+      'Right when the team did after a loss what it mostly did before: take first pick, or not.',
+    on: 'games after a loss',
+    guess: 'what most teams did after a loss lately',
   },
   gd15: team('Gold lead at 15:00'),
-  cs15: {
-    name: 'Creeps per minute to 15:00',
-    right: 'Held when a player above or below their role in earlier games stayed so in later ones.',
-    on: 'games of one player',
-    guess: SAME_RECORD.replace('teams', 'players of teams'),
-  },
+  cs15: { ...FAMILIES.player, name: 'Creeps per minute to 15:00' },
   vision: team('Vision score a minute'),
   wards_cleared: team('Wards cleared a minute'),
   dragon_share: team('Dragon share'),
   outer_plates: team('Turret plates'),
   control_wards: team('Control wards bought'),
+  turret_share: team('Turrets taken'),
+  first_takes: {
+    name: 'First objectives',
+    right:
+      'Right when a team that usually got the first turret, herald, dragon or grubs, or usually missed it, did so again.',
+    on: 'first takes',
+    guess: 'what all teams do on that side',
+  },
   fresh_picks: {
     name: 'Champions played for the first time',
-    right: 'Held when players brought more new champions later in a series.',
+    right:
+      'Held when players brought a new champion more often from game 3 of a series than in game 1.',
     on: 'picks',
+    guess: 'game 1',
   },
-  maps_wards: {
-    name: 'Where a team places wards',
-    right: 'Held when their ward spots came back at the next event.',
-    on: "pairs of a team's events",
-    guess: 'where the other teams ward',
-  },
+  maps_wards: spots('Where a team places more wards than others', 'wards'),
+  maps_kills: spots('Where a team gets more kills than others', 'kills'),
+  maps_deaths: spots('Where a team dies more often than others', 'deaths'),
   lane_flag: {
     name: 'Who leads the lane at 15:00',
     right: 'Held when the champion we named had more gold at 15:00.',
     on: 'lanes',
-    guess: 'a coin flip',
+    guess: 'the player with the bigger lead at 15:00 in earlier games',
   },
   ban_impact: {
     name: "Banning a player's champion",
     right: 'Held when teams won a little less often with the champion banned.',
     on: 'champions banned',
-    guess: 'games with the champion open',
+    guess: 'the same teams and champions with it open',
   },
   proven_bans: {
     name: "Bans on the opponent's proven champions",
@@ -175,7 +187,7 @@ const TESTS: Record<AccuracyKind, Test> = {
     name: 'Which champion a player picks',
     right: 'Right when the pick was in the pool we show for the player.',
     on: 'picks',
-    guess: "as many of the player's most played champions",
+    guess: "as many champions, the player's most played in the last 40 games",
   },
   champion_habits: {
     name: 'First bans a team repeats',
@@ -188,6 +200,44 @@ const TESTS: Record<AccuracyKind, Test> = {
     right: 'Right when the team that won more of the earlier meetings won again.',
     on: 'games',
     guess: 'the team with the better record wins',
+  },
+  side_by_game: {
+    name: 'Side by game of the series',
+    right: 'Right when a team took in game 1 the side it mostly took before.',
+    on: 'first games of a series',
+    guess: 'the team with the worse record takes red',
+  },
+  last_games: {
+    name: 'Form in the last 5 games',
+    right: 'Right when the team with the better last 5 games won.',
+    on: 'games',
+    guess: 'the team with the better record this season wins',
+  },
+  jungle_start: {
+    name: 'Jungle starts',
+    right:
+      'Right when a team that started on the top side more often than its league, or less, did so again.',
+    on: 'games of one team',
+    guess: 'what all teams do on that side',
+  },
+  turrets: {
+    name: 'Lane of the first turret',
+    right: 'Right when a team took its first turret in the lane where it mostly did before.',
+    on: 'games',
+    guess: 'the lane most teams take first',
+  },
+  team_bans: {
+    name: 'Bans aimed at them',
+    right: 'Held when a champion often banned against a team was banned against it again.',
+  },
+  opponent_bans: {
+    name: 'Bans they aim at others',
+    right: 'Held when a champion a team often bans against one opponent was banned there again.',
+  },
+  match_history: {
+    name: 'Match history',
+    right: "Our counts of dragons and other takes in each game against GRID's own totals.",
+    on: 'team games',
   },
   first_item_clock: player('Time of the first item'),
   first_item_by_12: player('First item by 12:00'),
@@ -211,16 +261,3 @@ const TESTS: Record<AccuracyKind, Test> = {
 }
 
 export const testOf = (kind: AccuracyKind): Test => TESTS[kind]
-
-export const HISTORY: Record<HistoryKind, string> = {
-  side_by_game: 'Side by game of the series',
-  team_bans: 'Bans aimed at them',
-  opponent_bans: 'Bans they aim at others',
-  jungle_start: 'Jungle starts',
-  kill_maps: 'Where kills happened',
-  death_maps: 'Where deaths happened',
-  match_history: 'Match history',
-  last_games: 'Last games',
-  first_takes: 'First objectives',
-  turrets: 'Turret takes',
-}

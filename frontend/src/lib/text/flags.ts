@@ -24,9 +24,10 @@ export const heldFlags = (flags: Flag[] | undefined, rows: AccuracyRow[] | undef
   (flags ?? []).filter((f) => rows?.find((r) => r.kind === f.kind)?.result === 'holds_up')
 
 export function flagLabel(f: Flag) {
-  const red = f.league && percentOf(f) < percentOf(f.league) ? 'Plays red less often' : 'Plays red'
   const text =
-    f.kind === 'after_win_red' ? `${red} after a win` : (MEASURE[f.kind]?.label ?? f.kind)
+    f.kind === 'after_loss_first_pick'
+      ? 'First pick after a loss'
+      : (MEASURE[f.kind]?.label ?? f.kind)
   return f.subject ? `${f.subject}: ${text}` : text
 }
 

@@ -18,15 +18,15 @@ LEAGUE_BANS = ["Yone", "Zed", "Akali"]
 OWN_BANS = ["Lucian", "Draven", "Kalista"]
 
 
-def test_tries_score_the_latest_season_only() -> None:
+def test_tries_score_every_season() -> None:
     tries = Tries()
     for series in range(6):
         tries.add(2025, series, ours=False, guess=True)
         tries.add(2026, series, ours=True, guess=False)
     tries.add(None, 99, ours=False, guess=True)
     note = tries.note(CheckKey.player_pools)
-    assert (note.hit, note.league) == (Share(count=6, total=6), Share(count=0, total=6))
-    assert note.evidence == Evidence.repeats
+    assert (note.hit, note.league) == (Share(count=6, total=12), Share(count=6, total=12))
+    assert note.evidence == Evidence.history
 
 
 def test_no_tries_are_untested() -> None:
@@ -47,7 +47,7 @@ def test_first_bans_name_the_teams_own_and_not_the_leagues(store: Open) -> None:
 
 
 def test_a_pool_is_compared_with_as_many_of_the_most_played() -> None:
-    champions = ["Ahri"] * 100 + ["Azir"] * 80 + ["Orianna"] * 10
+    champions = ["Ahri"] * 100 + ["Azir"] * 100
     rows = [
         {"started_at": i, "player": "p", "champion": c, "season": 2026, "series": i}
         for i, c in enumerate(champions)
@@ -55,8 +55,8 @@ def test_a_pool_is_compared_with_as_many_of_the_most_played() -> None:
     note = score_pools(rows).note(CheckKey.player_pools)
     assert note.hit is not None
     assert note.league is not None
-    assert note.hit.total == note.league.total == 190 - 8
-    assert note.hit.count > note.league.count
+    assert note.hit.total == note.league.total == 200 - 8
+    assert note.league.count == 190
 
 
 def test_meetings_follow_the_order_of_play_and_not_of_the_series_ids(store: Open) -> None:

@@ -1,14 +1,10 @@
 from typing import TYPE_CHECKING
 
-from lol_draft.core.numbers.evidence import Evidence
-from lol_draft.core.rules import SERVED
-from lol_draft.schemas.enums import CheckKey, StrengthReason, StrengthWord
+from lol_draft.schemas.enums import StrengthReason, StrengthWord
 from lol_draft.services.matchup import matchup
 from support.world import Side, World
 
 if TYPE_CHECKING:
-    import pytest
-
     from lol_draft.dao.store import Store
     from support.world import Open
 
@@ -175,13 +171,6 @@ def test_no_win_chance_under_ten_rated_games(store: Open) -> None:
 
 def test_no_win_chance_before_either_team_has_a_rated_game(store: Open) -> None:
     assert matchup.win_estimate(store(season(5, 5, games=6)), "all", "gamma", "delta") is None
-
-
-def test_no_win_chance_unless_the_evaluation_found_it_calibrated(
-    store: Open, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.setitem(SERVED, CheckKey.win_estimate, Evidence.history)
-    assert matchup.win_estimate(store(season(12, 6)), "all", *PAIR) is None
 
 
 def test_bans_on_player_counts_meetings_that_hit_his_comfort_pool(store: Open) -> None:

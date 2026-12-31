@@ -6,6 +6,7 @@ from lol_draft.schemas.checks.evaluation import EvalRow, Evaluation, ReplayRecor
 from lol_draft.schemas.enums import (
     AccuracyKind,
     AccuracyResult,
+    AccuracyUse,
     CheckKey,
     EvalKind,
     MissReason,
@@ -27,7 +28,10 @@ def test_accuracy_has_one_row_per_served_call() -> None:
     kinds = [r.kind for r in out.rows]
     assert len(kinds) == len(set(kinds))
     assert {ACCURACY_OF[k] for k in SERVED if k in ACCURACY_OF} <= set(kinds)
-    assert out.history_only
+    uses = [r.use for r in out.rows]
+    assert uses == sorted(uses, key=list(AccuracyUse).index)
+    assert set(uses) == set(AccuracyUse)
+    assert not any(r.better for r in out.rows if r.use != AccuracyUse.call)
 
 
 def _row(
@@ -83,25 +87,25 @@ def test_the_team_list_test_follows_the_rows() -> None:
         accuracy.check_team_list(Evaluation(rows=[weak], by_step=[]))
 
 
-def test_a_rate_test_row_carries_how_many_it_scored() -> None:
-    tests = [
-        TestNote(key=CheckKey.macro_gd15, evidence=Evidence.repeats, games=458),
-        TestNote(key=CheckKey.trait_xp_diff_15, evidence=Evidence.repeats, pairs=171),
-        TestNote(key=CheckKey.lane_flag, evidence=Evidence.repeats, hit=_games(142, 213)),
-        *(
-            t
-            for t in _served_tests()
-            if t.key not in {CheckKey.macro_gd15, CheckKey.trait_xp_diff_15, CheckKey.lane_flag}
+def test_a_row_carries_both_counts_even_with_different_totals_else_its_sample() -> None:
+    own = [
+        TestNote(key=CheckKey.macro_gd15, evidence=Evidence.repeats, games=458, strong_teams=True),
+        TestNote(
+            key=CheckKey.fresh_picks,
+            evidence=Evidence.repeats,
+            hit=_games(3, 20),
+            league=_games(3, 30),
         ),
+        TestNote(key=CheckKey.match_history, evidence=Evidence.history, hit=_games(9, 9)),
     ]
+    tests = [*own, *(t for t in _served_tests() if t.key not in {n.key for n in own})]
     rows = {r.kind: r for r in accuracy.build(Evaluation(rows=[], by_step=[], tests=tests)).rows}
-    want = {
-        AccuracyKind.gd15: (458, "games"),
-        AccuracyKind.trait_xp_diff_15: (171, "pairs"),
-        AccuracyKind.lane_flag: (213, "tries"),
-    }
-    assert {k: (rows[k].sample, rows[k].sample_unit) for k in want} == want
-    assert all(rows[k].ours is None for k in want)
+    gd = rows[AccuracyKind.gd15]
+    assert (gd.ours, gd.sample, gd.sample_unit, gd.strong_teams) == (None, 458, "games", True)
+    fresh = rows[AccuracyKind.fresh_picks]
+    assert (fresh.ours, fresh.guess) == (_games(3, 20), _games(3, 30))
+    check = rows[AccuracyKind.match_history]
+    assert (check.ours, check.guess, check.use) == (_games(9, 9), None, AccuracyUse.check)
 
 
 def _step(season: int, *, hit: bool | None, miss: MissReason | None = None) -> ReplayRecord:

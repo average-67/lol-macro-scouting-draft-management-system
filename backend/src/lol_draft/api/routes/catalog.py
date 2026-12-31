@@ -84,8 +84,8 @@ def router() -> APIRouter:
         "One row per call the app makes (`kind`): how often it came true on games its rule "
         "never saw (`ours`, count of total), how often a plain guess did on the same tries "
         "(`guess`), `better` and `result` (`holds_up`: the call is a flag, "
-        "`record_only`: shown as what happened, `too_few_games`). `history_only` lists the "
-        "served numbers that are a record and never a forecast. A flag in "
+        "`record_only`: shown as what happened, `too_few_games`) and `use` (call, history or "
+        "check). A flag in "
         "/api/teams/{team}/flags has the `kind` of its row. The method is in "
         "docs/evaluation.md.",
         response_description="The accuracy rows and the history-only list.",

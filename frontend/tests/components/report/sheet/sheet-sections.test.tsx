@@ -63,13 +63,20 @@ const extra = {
     },
   },
   accuracy: [
-    { kind: 'after_win_red', result: 'holds_up' },
+    { kind: 'after_loss_first_pick', result: 'holds_up' },
     { kind: 'gd15', result: 'holds_up' },
     { kind: 'vision', result: 'record' },
   ],
   flags: {
     flags: [
-      { kind: 'after_win_red', subject: null, count: 6, total: 10, league: null, value: null },
+      {
+        kind: 'after_loss_first_pick',
+        subject: null,
+        count: 6,
+        total: 10,
+        league: null,
+        value: null,
+      },
       {
         kind: 'gd15',
         subject: null,
@@ -100,7 +107,7 @@ test('new blocks give rows with x of n', () => {
   expect(rowsOf('head-to-head').map((r) => r.item)).not.toContain('Picked first')
   expect(rowsOf('head-to-head')[1]).toMatchObject({ item: 'Series won', unit: 'series' })
   expect(rowsOf('held')).toMatchObject([
-    { item: 'Plays red after a win', share: { count: 6, total: 10 } },
+    { item: 'First pick after a loss', share: { count: 6, total: 10 } },
     {
       item: 'Gold lead at 15:00',
       detail: [{}, {}, { text: '+300' }],

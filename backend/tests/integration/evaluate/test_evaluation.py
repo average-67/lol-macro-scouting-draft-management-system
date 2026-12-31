@@ -356,10 +356,9 @@ def test_the_win_estimate_is_called_walk_forward_and_binned(store: Open) -> None
     assert note.hit.total == 40 - READY
     assert note.hit.count == note.hit.total
     assert sum(b.rate.total for b in note.bands) == 2 * (40 - READY)
-    assert note.score is not None
-    assert note.baseline is not None
-    assert note.score < note.baseline
-    assert note.evidence == Evidence.estimated
+    assert note.league is not None
+    assert note.league.count == note.hit.count
+    assert note.evidence == Evidence.history
 
 
 def test_win_estimate_is_untested_when_called_games_have_no_season(store: Open) -> None:
@@ -435,7 +434,7 @@ def test_the_draft_brier_reports_scored_games_and_series(store: Open) -> None:
 
 def test_the_ban_impact_line_counts_pool_champions_banned_and_open(store: Open) -> None:
     db = World()
-    for _ in range(2):
+    for _ in range(3):
         db.game(Side("a", list("ABCDE")), Side("b", list("FGHIJ")))
     db.game(Side("a", list("ABCDE"), bans=["F"]), Side("b", list("FGHIJ")))
     note = BanImpact().note(store(db))
@@ -443,7 +442,7 @@ def test_the_ban_impact_line_counts_pool_champions_banned_and_open(store: Open) 
     assert note.hit is not None
     assert note.league is not None
     assert (note.hit.count, note.hit.total) == (0, 1)
-    assert note.league.total == 9
+    assert (note.league.count, note.league.total) == (0, 1)
     assert note.evidence == Evidence.untested
 
 
@@ -508,6 +507,6 @@ def test_only_the_calls_with_learned_weights_or_a_timeline_skip_other_games() ->
         "win_estimate",
         "win_draft",
         "shrink",
-        "after_win_red",
-        "maps_wards",
+        "maps",
+        "lane_flag",
     }

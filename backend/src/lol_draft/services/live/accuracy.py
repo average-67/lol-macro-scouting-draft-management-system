@@ -2,11 +2,19 @@ from collections import Counter, defaultdict
 from typing import TYPE_CHECKING
 
 from lol_draft.core.numbers.evidence import Evidence, Share
-from lol_draft.core.rules import ACCURACY_OF, DRAFT_LISTS, HISTORY_ONLY, SERVED, TEAM_LIST
+from lol_draft.core.rules import (
+    ACCURACY_OF,
+    CHECKS,
+    DRAFT_LISTS,
+    RECORDS,
+    SERVED,
+    TEAM_LIST,
+)
 from lol_draft.schemas.checks.accuracy import AccuracyOut, AccuracyRow, StepOutcome
 from lol_draft.schemas.enums import (
     AccuracyKind,
     AccuracyResult,
+    AccuracyUse,
     CheckKey,
     EvalKind,
     MissReason,
@@ -75,27 +83,37 @@ def _sample(note: TestNote) -> tuple[int, SampleUnit] | None:
         return note.games, SampleUnit.games
     if note.hit and note.hit.total:
         return note.hit.total, SampleUnit.tries
-    return (note.pairs, SampleUnit.pairs) if note.pairs else None
+    return None
+
+
+def _use(key: CheckKey) -> AccuracyUse:
+    if key in CHECKS:
+        return AccuracyUse.check
+    return AccuracyUse.history if key in RECORDS else AccuracyUse.call
 
 
 def _row(
     kind: AccuracyKind,
     evidence: Evidence,
+    *,
     ours: Share | None,
     guess: Share | None,
     note: TestNote | None = None,
 ) -> AccuracyRow:
-    same = ours is not None and guess is not None and ours.total == guess.total
+    use = AccuracyUse.call if note is None else _use(note.key)
+    counted = ours is not None and (guess is not None or use == AccuracyUse.check)
     result = RESULT[evidence]
-    sample = None if same or note is None else _sample(note)
+    sample = None if counted or note is None else _sample(note)
     return AccuracyRow(
         kind=kind,
-        ours=_share(ours) if same and ours else None,
-        guess=_share(guess) if same and guess else None,
+        ours=_share(ours) if counted and ours else None,
+        guess=_share(guess) if counted and guess else None,
         sample=sample[0] if sample else None,
         sample_unit=sample[1] if sample else None,
-        better=result == AccuracyResult.holds_up,
+        better=use == AccuracyUse.call and result == AccuracyResult.holds_up,
         result=result,
+        use=use,
+        strong_teams=note is not None and note.strong_teams,
     )
 
 
@@ -117,7 +135,7 @@ def _list_rows(evaluation: Evaluation) -> list[AccuracyRow]:
             count=sum(r.league.count for r in rows if r.league),
             total=sum(r.league.total for r in rows if r.league),
         )
-        out.append(_row(AccuracyKind(kind.value), evidence, ours, guess))
+        out.append(_row(AccuracyKind(kind.value), evidence, ours=ours, guess=guess))
     return out
 
 
@@ -137,7 +155,7 @@ def step_outcomes(evaluation: Evaluation) -> list[StepOutcome]:
 
 
 def _note_row(note: TestNote) -> AccuracyRow:
-    return _row(ACCURACY_OF[note.key], note.evidence, note.hit, note.league, note)
+    return _row(ACCURACY_OF[note.key], note.evidence, ours=note.hit, guess=note.league, note=note)
 
 
 def build(evaluation: Evaluation) -> AccuracyOut:
@@ -146,10 +164,9 @@ def build(evaluation: Evaluation) -> AccuracyOut:
     check_team_list(evaluation)
     rows = [
         *_list_rows(evaluation),
-        *(_note_row(n) for n in _served(evaluation) if n.key in ACCURACY_OF),
+        *sorted(
+            (_note_row(n) for n in _served(evaluation) if n.key in ACCURACY_OF),
+            key=lambda r: list(AccuracyUse).index(r.use),
+        ),
     ]
-    return AccuracyOut(
-        rows=rows,
-        steps=step_outcomes(evaluation),
-        history_only=list(HISTORY_ONLY),
-    )
+    return AccuracyOut(rows=rows, steps=step_outcomes(evaluation))

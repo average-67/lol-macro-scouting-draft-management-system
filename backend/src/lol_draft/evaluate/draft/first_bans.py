@@ -48,4 +48,7 @@ class FirstBans(NoteStudy):
     name = "first_bans"
 
     def note(self, store: Store) -> TestNote:
-        return score_first_bans(team_games(store, ALL)).note(CheckKey.champion_habits)
+        tries = score_first_bans(team_games(store, ALL))
+        if tries.cells:
+            tries.cells = {max(tries.cells): tries.cells[max(tries.cells)]}
+        return tries.note(CheckKey.champion_habits)

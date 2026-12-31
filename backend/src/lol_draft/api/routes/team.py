@@ -56,6 +56,7 @@ from lol_draft.services.live.answers import (
 )
 from lol_draft.services.live.dataset import Dataset
 from lol_draft.services.matches import history as history_service
+from lol_draft.services.matches.rows import team_games
 from lol_draft.services.matchup import flags as flags_service
 from lol_draft.services.matchup import lines as lines_service
 from lol_draft.services.matchup import sheet as sheet_service
@@ -102,6 +103,11 @@ def flags_of(data: Dataset, f: Filters | Matchup) -> FlagsOut:
         data.answers.find(ECONOMY, q),
         data.answers.find(OBJECTIVES, q),
         data.answers.read(PLAYERS, q),
+        [
+            r.first_pick
+            for r in team_games(data.answers.store, f.window)
+            if r.team == f.team and r.after_loss
+        ],
     ).model_copy(update={"window": f.named, "games": f.games})
 
 
@@ -150,11 +156,11 @@ def router() -> APIRouter:
         summary="Show the calls about one team that held up",
         description="Decision: which champions to ban or protect and which strengths to play "
         "around, from calls whose held-out test passed.\n\n"
-        "Every call of the team that held up on games its rule never saw: red side after a win "
-        "(`after_win_red`), gold at 15:00 (`gd15`), vision and wards cleared, and a player's "
-        "traits (`trait_*`) when he is in the top or bottom three of his role. Each flag has the "
-        "numbers behind it, the league's beside them; `kind` is the row of /api/accuracy that says "
-        "how sure the call is. "
+        "Every call of the team that held up on games its rule never saw: first pick after a "
+        "loss (`after_loss_first_pick`), gold at 15:00 (`gd15`), vision and wards cleared, and "
+        "a player's traits (`trait_*`) when he is in the top or bottom three of his role. Each "
+        "flag has the numbers behind it, the league's beside them; `kind` is the row of "
+        "/api/accuracy that says how sure the call is. "
         "Records that did not hold up are in the other answers, never here.",
         response_description="The flags, in the fixed order of `kind`.",
     )
