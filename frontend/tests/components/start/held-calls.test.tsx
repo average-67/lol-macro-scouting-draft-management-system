@@ -17,7 +17,7 @@ const measure = (kind: string, subject: string | null = null) =>
 
 const flags = [
   {
-    ...measure('after_win_red'),
+    ...measure('after_loss_first_pick'),
     count: 22,
     total: 52,
     league: { count: 642, total: 880 },

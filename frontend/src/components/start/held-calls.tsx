@@ -26,7 +26,7 @@ import {
 } from '@/lib/text/flags'
 
 const GAP = 0.03
-const TOLD = new Set<AccuracyKind>(['gd15', 'after_win_red', 'trait_gold_diff_15'])
+const TOLD = new Set<AccuracyKind>(['gd15', 'after_loss_first_pick', 'trait_gold_diff_15'])
 
 const NOTE: Partial<Record<AccuracyKind, string>> = {
   vision: 'All five players',

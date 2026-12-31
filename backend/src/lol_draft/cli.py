@@ -64,14 +64,16 @@ def run_evaluate(args: argparse.Namespace) -> int:
             x_of_n(r.hit),
             r.league and x_of_n(r.league),
         )
-    accuracy.build(suite.evaluation)
+    differs = accuracy.differences(suite.evaluation)
+    for line in differs:
+        log.warning("%s", line)
     engine = connect(url, read_only=False)
     try:
         save_evaluation(engine, suite.evaluation)
     finally:
         engine.dispose()
     log.info("%.0f s -> %s", time.perf_counter() - started, args.markdown)
-    return 0
+    return 1 if args.strict and differs else 0
 
 
 def parser() -> argparse.ArgumentParser:
@@ -91,6 +93,9 @@ def parser() -> argparse.ArgumentParser:
     p = add("evaluate", run_evaluate, "score every call the app makes on games its rules never saw")
     p.add_argument("--markdown", type=Path, default=EVALUATION_MD)
     p.add_argument("--workers", type=int, default=WORKERS)
+    p.add_argument(
+        "--strict", action="store_true", help="exit 1 when a test differs from what the app serves"
+    )
 
     p = add("openapi", run_openapi, "write contract/openapi.json from the API")
     p.add_argument("--out", type=Path, default=CONTRACT)

@@ -40,5 +40,5 @@ class LinesOut(Windowed):
     target: list[Line] = Field(
         description="`team`'s most frequent bans against `opponent` (as `team_bans` of /matchup): "
         "the champions to target; `in_pool_of` is a player of `opponent`. Empty under 2 meetings. "
-        "A record: `team_bans` is history_only in /api/accuracy."
+        "A record: `team_bans` is history, not a forecast."
     )

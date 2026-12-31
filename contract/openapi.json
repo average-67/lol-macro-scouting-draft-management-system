@@ -16,7 +16,7 @@
           "win_draft",
           "ban_line",
           "protect",
-          "after_win_red",
+          "after_loss_first_pick",
           "gd15",
           "cs15",
           "vision",
@@ -26,11 +26,20 @@
           "control_wards",
           "fresh_picks",
           "maps_wards",
+          "maps_kills",
+          "maps_deaths",
+          "turret_share",
+          "first_takes",
+          "jungle_start",
+          "turrets",
+          "side_by_game",
+          "last_games",
+          "team_bans",
+          "match_history",
           "lane_flag",
           "ban_impact",
           "proven_bans",
           "player_pools",
-          "champion_habits",
           "head_to_head",
           "first_item_clock",
           "first_item_by_12",
@@ -56,18 +65,10 @@
         "type": "string"
       },
       "AccuracyOut": {
-        "description": "How sure the app is of each call, and what it shows only as a record.",
+        "description": "How sure the app is of each call, and what it shows only as history.",
         "properties": {
-          "history_only": {
-            "description": "Served numbers shown as a record, never as a forecast, with no test.",
-            "items": {
-              "$ref": "#/components/schemas/HistoryKind"
-            },
-            "title": "History Only",
-            "type": "array"
-          },
           "rows": {
-            "description": "One per served call, fixed order: the draft lists, then the macro and win calls.",
+            "description": "One per tested item, fixed order: the draft lists, then the other calls, the history items and the record checks.",
             "items": {
               "$ref": "#/components/schemas/AccuracyRow"
             },
@@ -85,8 +86,7 @@
         },
         "required": [
           "rows",
-          "steps",
-          "history_only"
+          "steps"
         ],
         "title": "AccuracyOut",
         "type": "object"
@@ -101,10 +101,10 @@
         "type": "string"
       },
       "AccuracyRow": {
-        "description": "How often one call the app makes came true on games its rule never saw.",
+        "description": "How often one thing the app shows came true on games its rule never saw.",
         "properties": {
           "better": {
-            "description": "True when the held-out test passed (`result` holds_up): ours beat the guess.",
+            "description": "True for a call whose test passed (`result` holds_up): ours beat the guess. Always false for history and check rows.",
             "title": "Better",
             "type": "boolean"
           },
@@ -117,7 +117,7 @@
                 "type": "null"
               }
             ],
-            "description": "The same tries answered by a plain guess (the league's favourites, a coin, the team's last games): equal total to `ours`; null when `ours` is null."
+            "description": "The same question answered by a plain guess (the league's favourites, what all teams do, the team's last games). Its total can differ from `ours` when the two arms are different games; null for a check and when `ours` is null."
           },
           "kind": {
             "$ref": "#/components/schemas/AccuracyKind",
@@ -132,11 +132,11 @@
                 "type": "null"
               }
             ],
-            "description": "count = times the call came true; total = times it was tried; null when no count was made (too_few_games, or a test that is not a hit count)."
+            "description": "count = times it came true; total = times it was tried. For `use` check: count = records equal to GRID's own totals, total = records compared. null when no count was made (too_few_games, or a test that is not a hit count)."
           },
           "result": {
             "$ref": "#/components/schemas/AccuracyResult",
-            "description": "holds_up: the call is a flag; record_only: tested, does not predict the next games, shown as what happened; too_few_games: too few games to test."
+            "description": "holds_up: the call is a flag; record_only: tested, does not tell the next game; too_few_games: too few games to test."
           },
           "sample": {
             "anyOf": [
@@ -147,7 +147,7 @@
                 "type": "null"
               }
             ],
-            "description": "How many the test scored when `ours` carries no count: `sample_unit` says what (games, tries, or pairs of one player's consecutive events); null when `ours` has the count or the test could not run.",
+            "description": "How many the test scored when `ours` carries no count: `sample_unit` says what (games or tries); null when `ours` has the count or the test could not run.",
             "title": "Sample"
           },
           "sample_unit": {
@@ -160,6 +160,15 @@
               }
             ],
             "description": "What `sample` counts; null with it."
+          },
+          "strong_teams": {
+            "description": "True when the call beats what all teams (or all players in the role) do, but not what teams with the same record do: mostly because strong teams do it.",
+            "title": "Strong Teams",
+            "type": "boolean"
+          },
+          "use": {
+            "$ref": "#/components/schemas/AccuracyUse",
+            "description": "call: the app says it about the next game; history: the app shows it only as what happened, and the test says it does not tell the next game; check: a record compared with GRID's own totals."
           }
         },
         "required": [
@@ -169,10 +178,21 @@
           "sample",
           "sample_unit",
           "better",
-          "result"
+          "result",
+          "use",
+          "strong_teams"
         ],
         "title": "AccuracyRow",
         "type": "object"
+      },
+      "AccuracyUse": {
+        "enum": [
+          "call",
+          "history",
+          "check"
+        ],
+        "title": "AccuracyUse",
+        "type": "string"
       },
       "ActionIn": {
         "additionalProperties": false,
@@ -1784,13 +1804,13 @@
         "description": "A call about one team that passed a held-out test: its numbers, the league's beside them.",
         "properties": {
           "count": {
-            "description": "Games the call counts (after_win_red: played red after a win; measures: games with the measure).",
+            "description": "Games the call counts (after_loss_first_pick: picked first after a loss; measures: games with the measure).",
             "title": "Count",
             "type": "integer"
           },
           "kind": {
             "$ref": "#/components/schemas/AccuracyKind",
-            "description": "The call, and the `kind` of its row in /api/accuracy (how sure the app is): after_win_red: after a win the team plays red; gd15, vision, wards_cleared, trait_*: a measure of the team (or the player `subject`) set apart from the league's."
+            "description": "The call, and the `kind` of its row in /api/accuracy (how sure the app is): after_loss_first_pick: what the team does about first pick after a loss; gd15, vision, wards_cleared, trait_*: a measure of the team (or the player `subject`) set apart from the league's."
           },
           "league": {
             "anyOf": [
@@ -1824,7 +1844,7 @@
                 "type": "null"
               }
             ],
-            "description": "The side the call is on (after_win_red: red); null when it has none."
+            "description": "The side the call is on; null when it has none."
           },
           "subject": {
             "anyOf": [
@@ -1839,7 +1859,7 @@
             "title": "Subject"
           },
           "total": {
-            "description": "The games it is over: the team's games in the window (after_win_red: its games after a win; trait_*: the player's games).",
+            "description": "The games it is over: the team's games in the window (after_loss_first_pick: its last 20 games after a loss; trait_*: the player's games).",
             "title": "Total",
             "type": "integer"
           },
@@ -1873,7 +1893,7 @@
         "description": "Every call about a team that held up on games the rule never saw.",
         "properties": {
           "flags": {
-            "description": "Fixed order of `kind` (after_win_red, gd15, vision, wards_cleared, trait_* in the trait order); a call with no support is left out; empty under 8 games.",
+            "description": "Fixed order of `kind` (after_loss_first_pick, gd15, vision, wards_cleared, trait_* in the trait order); a call with no support is left out; empty under 8 games.",
             "items": {
               "$ref": "#/components/schemas/Flag"
             },
@@ -2510,22 +2530,6 @@
           "first_clear"
         ],
         "title": "HistoryHow",
-        "type": "string"
-      },
-      "HistoryKind": {
-        "enum": [
-          "side_by_game",
-          "team_bans",
-          "opponent_bans",
-          "jungle_start",
-          "kill_maps",
-          "death_maps",
-          "match_history",
-          "last_games",
-          "first_takes",
-          "turrets"
-        ],
-        "title": "HistoryKind",
         "type": "string"
       },
       "HistoryOut": {
@@ -3437,7 +3441,7 @@
             "type": "array"
           },
           "target": {
-            "description": "`team`'s most frequent bans against `opponent` (as `team_bans` of /matchup): the champions to target; `in_pool_of` is a player of `opponent`. Empty under 2 meetings. A record: `team_bans` is history_only in /api/accuracy.",
+            "description": "`team`'s most frequent bans against `opponent` (as `team_bans` of /matchup): the champions to target; `in_pool_of` is a player of `opponent`. Empty under 2 meetings. A record: `team_bans` is history, not a forecast.",
             "items": {
               "$ref": "#/components/schemas/Line"
             },
@@ -5686,7 +5690,7 @@
         "type": "string"
       },
       "SideChoice": {
-        "description": "Side and pick order chosen in games after winning or losing the previous game.\n\nThe `red` share after a win is the `after_win_red` flag.",
+        "description": "Side and pick order chosen in games after winning or losing the previous game.",
         "properties": {
           "first_pick": {
             "$ref": "#/components/schemas/Share",
@@ -6939,7 +6943,7 @@
   "paths": {
     "/api/accuracy": {
       "get": {
-        "description": "Decision: how far to trust each call, and which numbers are only a record.\n\nOne row per call the app makes (`kind`): how often it came true on games its rule never saw (`ours`, count of total), how often a plain guess did on the same tries (`guess`), `better` and `result` (`holds_up`: the call is a flag, `record_only`: shown as what happened, `too_few_games`). `history_only` lists the served numbers that are a record and never a forecast. A flag in /api/teams/{team}/flags has the `kind` of its row. The method is in docs/evaluation.md.",
+        "description": "Decision: how far to trust each call, and which numbers are only a record.\n\nOne row per call the app makes (`kind`): how often it came true on games its rule never saw (`ours`, count of total), how often a plain guess did on the same tries (`guess`), `better` and `result` (`holds_up`: the call is a flag, `record_only`: shown as what happened, `too_few_games`) and `use` (call, history or check). Rows are empty until an evaluation is stored for this database. A flag in /api/teams/{team}/flags has the `kind` of its row. The method is in docs/evaluation.md.",
         "operationId": "accuracy",
         "responses": {
           "200": {
@@ -6973,20 +6977,12 @@
           "404": {
             "content": {
               "application/json": {
-                "examples": {
-                  "not_found": {
-                    "value": {
-                      "code": "not_found",
-                      "params": {}
-                    }
-                  }
-                },
                 "schema": {
                   "$ref": "#/components/schemas/ErrorOut"
                 }
               }
             },
-            "description": "no evaluation was saved yet"
+            "description": "Not Found"
           },
           "422": {
             "content": {
@@ -8603,7 +8599,7 @@
     },
     "/api/teams/{team}/flags": {
       "get": {
-        "description": "Decision: which champions to ban or protect and which strengths to play around, from calls whose held-out test passed.\n\nEvery call of the team that held up on games its rule never saw: red side after a win (`after_win_red`), gold at 15:00 (`gd15`), vision and wards cleared, and a player's traits (`trait_*`) when he is in the top or bottom three of his role. Each flag has the numbers behind it, the league's beside them; `kind` is the row of /api/accuracy that says how sure the call is. Records that did not hold up are in the other answers, never here.",
+        "description": "Decision: which champions to ban or protect and which strengths to play around, from calls whose held-out test passed.\n\nEvery call of the team that held up on games its rule never saw: first pick after a loss (`after_loss_first_pick`), gold at 15:00 (`gd15`), vision and wards cleared, and a player's traits (`trait_*`) when he is in the top or bottom three of his role. Each flag has the numbers behind it, the league's beside them; `kind` is the row of /api/accuracy that says how sure the call is. Records that did not hold up are in the other answers, never here.",
         "operationId": "flags",
         "parameters": [
           {

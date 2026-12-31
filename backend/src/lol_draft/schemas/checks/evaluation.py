@@ -55,9 +55,7 @@ class EvalRow(EvalBase):
     )
     season: int = Field(description="Season (year) of the scored games.")
     phase: int | None = Field(description="Draft phase, 1 or 2; null when not by phase.")
-    lists: Scope | None = Field(
-        description="Every list, or only the sure or the open ones; null when not by list."
-    )
+    lists: Scope | None = Field(description="Every list; null when not by list.")
     shown: int | None = Field(
         description="Names shown per list in this test (5, or 1 for the first)."
     )
@@ -141,6 +139,10 @@ class TestNote(Out):
         default=None, description="Series the interval resamples (`series` is a scan key)."
     )
     season: int | None = Field(default=None, description="The season scored, when one.")
+    strong_teams: bool = Field(
+        default=False,
+        description="Passes against what all teams do, not against teams with the same record.",
+    )
     weight: float | None = Field(
         default=None,
         description="win_draft: the fitted weight of the drafts' strength gap in the win chance's "

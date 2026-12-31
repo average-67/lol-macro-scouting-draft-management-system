@@ -8,6 +8,7 @@ const row = (result: AccuracyRow['result'], ours: AccuracyRow['ours'] = null): A
     kind: 'pick_in_list',
     result,
     better: result === 'holds_up',
+    use: 'call',
     ours,
     guess: ours,
   }) as AccuracyRow
@@ -29,12 +30,23 @@ describe('accuracy data', () => {
     })
   })
   it('words the verdict', () => {
-    expect(verdictOf(row('holds_up', { count: 5, total: 10 })).text).toBe('Better than a guess')
+    expect(verdictOf(row('holds_up', { count: 5, total: 10 })).text).toBe(
+      'A little better than a guess',
+    )
     expect(verdictOf(row('record_only', { count: 5, total: 10 })).text).toBe('Same as a guess')
     const up = { ...row('record_only', { count: 8, total: 10 }), guess: { count: 5, total: 10 } }
     expect(verdictOf(up).text).toBe('Better, but not proven')
     const worse = { ...row('record_only', { count: 1, total: 10 }), guess: { count: 5, total: 10 } }
     expect(verdictOf(worse).text).toBe('Worse than a guess')
+  })
+  it('words a small gain as small, also when the lower number is the better one', () => {
+    const near = { ...row('holds_up', { count: 51, total: 100 }), guess: { count: 50, total: 100 } }
+    expect(verdictOf(near)).toEqual({ text: 'A little better than a guess', good: true })
+    const lower = { ...near, guess: { count: 52, total: 100 } }
+    expect(verdictOf(lower).text).toBe('A little better than a guess')
+  })
+  it('counts only calls', () => {
+    expect(tally([row('holds_up'), { ...row('record_only'), use: 'history' }]).total).toBe(1)
   })
   it('calls a test without a count proven or not proven', () => {
     expect(verdictOf(row('holds_up')).text).toBe('Better than a guess')

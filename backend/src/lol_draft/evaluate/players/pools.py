@@ -1,4 +1,4 @@
-from collections import Counter, defaultdict
+from collections import Counter, defaultdict, deque
 from itertools import groupby
 from typing import TYPE_CHECKING, Any
 
@@ -18,17 +18,19 @@ if TYPE_CHECKING:
     from lol_draft.schemas.checks.evaluation import TestNote
 
 
+GUESS_LAST = 40
+
+
 def score_pools(rows: Iterable[dict[str, Any]]) -> Tries:
     pools: dict[str, Pool] = defaultdict(Pool)
-    played: dict[str, Counter[str]] = defaultdict(Counter)
+    recent: dict[str, deque[str]] = defaultdict(lambda: deque(maxlen=GUESS_LAST))
     tries = Tries()
     for _, together in groupby(rows, key=lambda r: r["started_at"]):
         picks = [r for r in together if r["champion"] is not None]
         for r in picks:
-            before = played[r["player"]]
             pool = pools[r["player"]].comfort()
-            if before.total() >= THIN and pool:
-                usual = {c for c, _ in ranked(before, len(pool))}
+            if len(recent[r["player"]]) >= THIN and pool:
+                usual = {c for c, _ in ranked(Counter(recent[r["player"]]), len(pool))}
                 tries.add(
                     r["season"],
                     r["series"],
@@ -37,7 +39,7 @@ def score_pools(rows: Iterable[dict[str, Any]]) -> Tries:
                 )
         for r in picks:
             pools[r["player"]].add(r["champion"])
-            played[r["player"]][r["champion"]] += 1
+            recent[r["player"]].append(r["champion"])
     return tries
 
 

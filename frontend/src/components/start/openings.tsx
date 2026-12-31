@@ -40,7 +40,6 @@ const afterItems = ({ when, s }: After, tested?: TestedCall) => [
     label: 'Play red side',
     share: s.red,
     ref: s.league_red ?? undefined,
-    test: when === 'win' ? { row: tested } : undefined,
   },
   {
     key: `${when} first`,
@@ -48,11 +47,12 @@ const afterItems = ({ when, s }: After, tested?: TestedCall) => [
     label: 'Pick first',
     share: s.first_pick,
     ref: s.league_first_pick ?? undefined,
+    test: when === 'loss' ? { row: tested } : undefined,
   },
 ]
 
 export function SwitchBlock({ h }: { h: HabitsOut }) {
-  const tested = useAccuracyRow('after_win_red')
+  const tested = useAccuracyRow('after_loss_first_pick')
   const after = [
     { when: 'win' as const, s: h.after_win },
     { when: 'loss' as const, s: h.after_loss },

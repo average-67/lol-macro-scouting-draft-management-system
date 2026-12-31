@@ -44,7 +44,7 @@ class DraftCounts(Protocol):
     def tallies(self) -> Tallies: ...
 
 
-type Drafted = tuple[list[dict], dict[tuple[str, str], str], int | None, str, frozenset[str]]
+type Drafted = tuple[list[dict], dict[tuple[str, str], str], int | None, frozenset[str]]
 
 
 @dataclass(slots=True)
@@ -77,10 +77,9 @@ class Counts:
         draft: list[dict],
         lineup: dict[tuple[str, str], str],
         season: int | None = None,
-        league: str = "",
         locked: frozenset[str] = frozenset(),
     ) -> None:
-        self.faded.add(draft, lineup, league, locked, ROLES)
+        self.faded.add(draft, lineup, locked, ROLES)
         self.meta.append(draft)
         self.season = season
         self._role_meta = None
@@ -212,7 +211,6 @@ def games_in_order(seen: Seen) -> Iterable[Drafted]:
     for g in seen.games:
         if draft := drafts.get(g["game"]):
             series = g.get("series")
-            league = g.get("league") or ""
-            yield draft, lineups[g["game"]], g.get("season"), league, locked[series]
+            yield draft, lineups[g["game"]], g.get("season"), locked[series]
             picks = {a["champion"] for a in draft if a["kind"] == "pick" and a["champion"]}
             locked[series] |= picks

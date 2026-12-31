@@ -1,9 +1,7 @@
 from typing import TYPE_CHECKING
 
 from lol_draft.core.draft.strength import draft_chance
-from lol_draft.core.numbers.evidence import Evidence, Share
-from lol_draft.core.rules import SERVED
-from lol_draft.schemas.enums import CheckKey
+from lol_draft.core.numbers.evidence import Share
 from lol_draft.schemas.matchup.rating import WinEstimate
 
 if TYPE_CHECKING:
@@ -16,7 +14,7 @@ def estimate(
     opponent: str,
     draft: tuple[float, float] = (0.0, 0.0),
 ) -> WinEstimate | None:
-    if SERVED[CheckKey.win_estimate] != Evidence.estimated or not ratings.ready(team, opponent):
+    if not ratings.ready(team, opponent):
         return None
     weight, gap = draft
     as_blue = draft_chance(ratings.p_blue(team, opponent), weight, gap)

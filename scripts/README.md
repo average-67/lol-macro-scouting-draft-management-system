@@ -7,7 +7,6 @@ What a person runs by hand. The app itself needs none of them: every night the [
 | `load-data.sh` | fills the local database from the hackathon's files, GRID or its own dump | the first time, and after new files |
 | `copy-data.sh` | copies a whole database that has the data | to skip the load, if you have an address to copy from |
 | `fetch_items.py` | gets the list of finished items for each patch | when a new patch changes the items |
-| `fit_draft_lists.py` | learns how much each count weighs in the draft forecast | when the counts behind the forecast change |
 
 ## load-data.sh
 
@@ -58,18 +57,3 @@ uv run python scripts/fetch_items.py
 ```
 
 GRID says what a player bought, but not which items are finished ones. This script asks Riot's Data Dragon for the items of each patch from 15.1 on. An item is finished when it is built from parts, costs at least 1,500 gold and builds into nothing the shop sells. The result is `grid_loader/src/grid_loader/data/items.json`, which is in git. The next `grid-loader load` uses it.
-
-## fit_draft_lists.py
-
-```sh
-uv run --with numpy python scripts/fit_draft_lists.py                      # only shows the result
-uv run --with numpy python scripts/fit_draft_lists.py --check 2025-10-01   # learns before that day, tests after it
-uv run --with numpy python scripts/fit_draft_lists.py --write              # also saves the weights
-```
-
-1. It plays the drafts of 2025 again, step by step, with only the games before each step.
-1. For each step it notes the counts of every open champion, and which one was taken.
-1. It looks for the weights that put the taken champion highest, one set for each part of the draft.
-1. With `--write` it saves them in `backend/src/lol_draft/core/draft/weights.py`. Run `uv run lol-draft evaluate` after it.
-
-It reads games from the hackathon's files only, never GRID Open Access rows. What the forecast does with the weights is in [forecasts.md](../docs/forecasts.md).
