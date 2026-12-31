@@ -78,7 +78,10 @@ class HistorySeries(Out):
         description="count = games the team won; total = its games of this series in the window "
         "(whatever a cut from `games`)."
     )
-    won: bool = Field(description="True when the team won more games than it lost.")
+    won: bool | None = Field(
+        description="True when the team won more games than it lost, false when it lost more; null "
+        "when both won as many."
+    )
     replay: bool = Field(
         description="True when /replay has this series: the draft lists were scored on it."
     )

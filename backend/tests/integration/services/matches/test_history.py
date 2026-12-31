@@ -51,6 +51,16 @@ def test_the_series_keep_their_games_and_both_drafts(store: Open) -> None:
     assert history.build(conn, "c", "all") is None
 
 
+def test_a_series_with_one_win_each_is_level_not_lost(store: Open) -> None:
+    db = World()
+    for number, winner in ((1, "blue"), (2, "red")):
+        db.game(Side("alpha", P1), Side("beta", P2), series="s1", number=number, winner=winner)
+    out = history.build(store(db), "alpha", "all")
+    assert out is not None
+    assert [m.won for m in out.matches] == [None]
+    assert (out.series_record.count, out.series_record.total) == (0, 1)
+
+
 def test_the_cut_recounts_the_record(store: Open) -> None:
     conn = store(world())
     out = history.build(conn, "alpha", "all")

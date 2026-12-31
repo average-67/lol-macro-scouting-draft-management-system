@@ -100,7 +100,7 @@ def _record(matches: list[HistorySeries]) -> tuple[Share, Share]:
     games = [g for m in matches for g in m.games]
     return (
         Share(count=sum(g.won for g in games), total=len(games)),
-        Share(count=sum(m.won for m in matches), total=len(matches)),
+        Share(count=sum(bool(m.won) for m in matches), total=len(matches)),
     )
 
 
@@ -132,7 +132,7 @@ def build(
                 best_of=game["best_of"],
                 opponent=played[0].opponent,
                 score=Share(count=won, total=len(played)),
-                won=2 * won > len(played),
+                won=None if 2 * won == len(played) else 2 * won > len(played),
                 replay=keys[series] in replayed,
                 games=[
                     _game(

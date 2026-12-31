@@ -2632,9 +2632,16 @@
             "title": "Stage"
           },
           "won": {
-            "description": "True when the team won more games than it lost.",
-            "title": "Won",
-            "type": "boolean"
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "True when the team won more games than it lost, false when it lost more; null when both won as many.",
+            "title": "Won"
           }
         },
         "required": [

@@ -1705,8 +1705,8 @@ export interface HistorySeries {
   score: Share;
   /** The part of the event, like Playoffs; null when not known. */
   stage: string | null;
-  /** True when the team won more games than it lost. */
-  won: boolean;
+  /** True when the team won more games than it lost, false when it lost more; null when both won as many. */
+  won: boolean | null;
 }
 
 /**
