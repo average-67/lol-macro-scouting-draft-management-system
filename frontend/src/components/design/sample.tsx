@@ -6,6 +6,7 @@ import { splashOf } from '@/lib/game/head-art'
 
 /** Examples for `/design`: real champions, made-up numbers. */
 export const UNIT = 'games'
+export const MONEY = 'gold'
 export const MARKS = ['sword', 'crown', 'dragon', 'gold'] as const satisfies GlyphName[]
 
 export const picture = (name: string, size: number, className?: string): ReactNode => (

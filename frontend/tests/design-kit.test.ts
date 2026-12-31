@@ -42,7 +42,6 @@ const NO_PICTURE = [
   'ban-impact',
   'holds',
   'lane-leaders',
-  'level-times',
   'marks',
   'names',
   'pair-counts',

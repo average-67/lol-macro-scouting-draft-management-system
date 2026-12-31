@@ -9,6 +9,7 @@ import { ChampionIcon, Spells } from '@/components/shared/champion-icon'
 import { ChampionPicture } from '@/components/shared/champion-picture'
 import { ItemIcon, ItemRow } from '@/components/shared/item-icon'
 import { Part } from '@/components/shared/layout'
+import { LevelTimes } from '@/components/shared/level-times'
 import { ROWS } from './sample'
 import { Spec, useSample, useSampleState } from './spec'
 
@@ -33,6 +34,12 @@ const TURRETS = [
   ['top3', 12, 5],
   ['mid3', 14, 7],
   ['bot3', 5, 3],
+] as const
+
+const LEVELS = [
+  { level: 6, league: 372, players: [355, 390] },
+  { level: 11, league: 800, players: [790, 845] },
+  { level: 16, league: 1390, players: [1335, 1440] },
 ] as const
 
 function Heat() {
@@ -146,6 +153,33 @@ function Series() {
   )
 }
 
+function Levels() {
+  const of = useSample()
+  return (
+    <Spec
+      mark="level"
+      title="Who levels early?"
+      part="LevelTimes"
+      use="Clocks, not shares. The league is the line in the middle, faster hangs to its left."
+      needs
+    >
+      <LevelTimes
+        label="Example level times"
+        rows={['First player', 'Second player'].map((name, i) => ({
+          key: name,
+          name: <span className="font-medium">{name}</span>,
+          levels: LEVELS.map(({ level, league, players }) => ({
+            level,
+            clock_s: players[i]!,
+            league_clock_s: league,
+            games: of([40, 48]),
+          })),
+        }))}
+      />
+    </Spec>
+  )
+}
+
 /** The parts only this game has. */
 export const GameKit = () => (
   <Bento page="design-game">
@@ -160,6 +194,9 @@ export const GameKit = () => (
     </Tile>
     <Tile id="series" span={12}>
       <Series />
+    </Tile>
+    <Tile id="levels" span={12}>
+      <Levels />
     </Tile>
   </Bento>
 )
