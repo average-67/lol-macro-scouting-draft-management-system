@@ -29,7 +29,6 @@ const state = vi.hoisted(() => ({
 }))
 
 vi.mock('@/components/page-head/head-art', () => ({ HeadArt: () => null }))
-vi.mock('@/components/app/winter/scenes', () => ({ HeadWinter: () => null }))
 type LinkProps = { to: string; params: { team: string }; children: ReactNode }
 
 vi.mock('@tanstack/react-router', () => ({

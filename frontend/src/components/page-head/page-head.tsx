@@ -19,7 +19,6 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { windowKey } from '@/lib/nav/window'
 import { GoLink } from '@/components/shared/layout/go'
 import { Card } from '@/components/ui/card'
-import { HeadWinter } from '@/components/app/winter/scenes'
 
 type PageHeadProps = {
   answer?: Answer | null
@@ -102,7 +101,6 @@ export function PageHead({ answer, detail, children, filters, title, sub, scrim 
             )}
           </div>
         </Card>
-        <HeadWinter />
       </div>
       {filters && <PageFilters keys={filters} answer={answer} actions={children} />}
       {children && !filters && (
