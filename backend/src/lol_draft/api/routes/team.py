@@ -63,7 +63,7 @@ from lol_draft.services.live import Dataset
 
 ERRORS = problem(
     404,
-    "unknown team or window, or nothing stored for it (`no_games_in_window`: the cut that "
+    "unknown team or window, or no game for it (`no_games_in_window`: the cut that "
     "emptied the answer is named: `side`, `game_number`, `opponent` or `phase` when sent; "
     "`no_round_detail`: the team has games in the window but none with in-game detail, as "
     "objectives, economy, items and the maps need).",

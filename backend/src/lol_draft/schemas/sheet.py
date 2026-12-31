@@ -8,7 +8,7 @@ from lol_draft.schemas.window import Windowed
 
 
 class SheetOut(Windowed):
-    """The one-page draft sheet against one opponent, put together from stored answers only."""
+    """The one-page draft sheet against one opponent, put together from the other answers."""
 
     players: list[Player] = Field(description="The lineup with pools, top to support.")
     first_bans: list[ChampionCount] = Field(

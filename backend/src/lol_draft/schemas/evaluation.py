@@ -185,7 +185,7 @@ class ReplayRecord(Out):
 
 
 class Evaluation(Out):
-    """The draft-list test as the export keeps it: rows by season and test, hits by step."""
+    """The draft-list test as it is saved: rows by season and test, hits by step."""
 
     rows: list[EvalRow] = Field(description="One row per season and test.")
     by_step: list[StepHit] = Field(description="One per draft step, 1-20; empty without a test.")

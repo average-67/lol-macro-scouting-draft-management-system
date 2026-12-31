@@ -43,7 +43,7 @@ class Suggestion(Out):
     elsewhere: Share | None = Field(
         default=None,
         description="The same count over the team's games against every other opponent, in the "
-        "same unit (not the league's); null where no baseline is stored for it.",
+        "same unit (not the league's); null where there is no baseline for it.",
     )
     league: Share | None = Field(
         default=None,

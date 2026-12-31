@@ -3,53 +3,34 @@
  * Do not edit manually.
  * lol-draft
  *
- * League of Legends draft preparation for coaches: scouting reports, map play, a live Fearless
- * draft board and series ledger, built on the GRID esports data.
+ * League of Legends draft preparation for coaches: scouting reports, map play, single matches, a live
+ * Fearless draft board and series ledger, built on the GRID esports data.
  *
- * **One data path.** Every answer is read from the aggregate-only app database written by
- * `lol-draft export` (`backend/data/app.duckdb`), the same wherever the API runs; `lol-draft serve`
- * refuses to start without it. Every answer counts the games up to the data cut (`data_cut` in
- * `/api/health`).
+ * **Fresh every morning.** Answers are counted from the database, which takes new matches from GRID
+ * every night. `data_cut` in `/api/health` names the last event it holds.
  *
- * **No GRID IDs.** Teams are keyed by name slug (`/api/teams`), players by name, series by
+ * **Names, not IDs.** Teams are keyed by name slug (`/api/teams`), players by name, series by
  * `YYYY-MM-DD-slugA-slugB`.
  *
- * **Every number is a count, a share or a measure.** A share is `count` of `total` (12 of 20
- * games); the client divides it and greys a small `total`. A measure is a value in the unit of its
- * field name (gold, per minute), beside its `games`. Two kinds of content: a record (what
- * happened, no marker) and a flag (a call whose held-out test passed, in /api/teams/{team}/flags;
- * /api/accuracy says how sure we are).
+ * **Numbers.** A share is `count` of `total` (12 of 20 games); the client divides it and greys a small
+ * `total`. A measure is a value in the unit of its field name (gold, per minute), beside its `games`.
+ * A record says what happened. A flag is a call that also held up on later games
+ * (`/api/teams/{team}/flags`); `/api/accuracy` lists every test.
  *
- * **Windows** are seasons and events (tournaments), never day counts;
- * `/api/teams/{team}/filters` lists the values a team has games in. Game filters (`window`,
- * `opponent`, `game_number`, `side`, `patch`, `phase`) narrow the games an answer counts, row filters
- * (`player`, `role`, `champion`) narrow its rows; one a route cannot apply is 422.
+ * **Windows and filters.** `window` is "all", a season, an event or a range of patches;
+ * `/api/teams/{team}/filters` lists those of a team. `opponent`, `game_number`, `side`, `patch` and
+ * `phase` narrow the games an answer counts, `player`, `role` and `champion` narrow its rows. A filter
+ * the route cannot apply is 422.
  *
- * **Access.** With a password set, every route but `/api/health` sits behind a password gate: HTTP
- * Basic, any user name, the shared password; without it the answer is 401. Browser origins are
- * allowed by CORS; each client is limited to a number of requests a minute (429).
+ * **Errors.** Every 401, 404, 413, 422 and 429 is `{"code", "params"}`; the client words it.
+ * `no_games_in_window` means no game fits the filters, `no_round_detail` that the games are there but
+ * only with their results: objectives, economy, items and the maps need more.
  *
- * **Settings** (environment variables): `LOL_DRAFT_PASSWORD` turns the password gate on;
- * `LOL_DRAFT_CORS_ORIGINS` is a comma-separated list of allowed origins (unset: localhost,
- * 127.0.0.1 and file:// pages only); `LOL_DRAFT_RATE_LIMIT` is the requests per client a minute;
- * `LOL_DRAFT_APP_DB` points the API at another app database.
+ * **Access.** With a password set, every route but `/api/health` asks for it: HTTP Basic, any user
+ * name. Each client may send a limited number of requests a minute.
  *
- * **Team features** (`/api/teams/{team}/...`): a window is "all", one season or one event, and
- * nothing stored for the request (a window or slice with no games) answers 404
- * `no_games_in_window`, or `no_round_detail` when the team has games there but none with in-game
- * detail (result-only data) and the feature needs it: objectives, economy, items and the maps.
- * The draft board, ledger, forecast and lane answers read the app
- * database's counters, counted at the data cut. Aggregates only: no dates, no single game.
- *
- * **Draft lists** count each player's games by recency bucket, and carry codes and counts only
- * (`Why.code`): the client words them.
- *
- * Errors: every 404, 413, 422, 401 and 429 is `{"code", "params"}`: a stable code and the values
- * for its
- * message; the client words it.
- *
- * **Data licence.** Built on GRID esports data licensed for the Cloud9 x JetBrains hackathon
- * only. The data is never published; the API serves aggregates only.
+ * **Data licence.** Built on GRID esports data licensed for the Cloud9 x JetBrains hackathon only. The
+ * API serves results, statistics and single matches, never the files, events or IDs of GRID.
  *
  * **Riot notice.** Lookout is not endorsed by Riot Games; League of Legends is a trademark of Riot
  * Games, Inc. Game images come from Riot's Data Dragon; no Riot logos are used.
@@ -2222,7 +2203,7 @@ export const SuggestionAction = {
 export interface Suggestion {
   /** What it says to do about the subject. */
   action: SuggestionAction;
-  /** The same count over the team's games against every other opponent, in the same unit (not the league's); null where no baseline is stored for it. */
+  /** The same count over the team's games against every other opponent, in the same unit (not the league's); null where there is no baseline for it. */
   elsewhere?: Share | null;
   /** The same count over the window's games the team did not play, in the same unit; null where the row has no league count. */
   league?: Share | null;
@@ -2774,7 +2755,7 @@ export interface ReplayOut {
 }
 
 /**
- * The one-page draft sheet against one opponent, put together from stored answers only.
+ * The one-page draft sheet against one opponent, put together from the other answers.
  */
 export interface SheetOut {
   /** Banned in the first ban phase: count = games; total = their games; top 6. */
