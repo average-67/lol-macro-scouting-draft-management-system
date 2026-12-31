@@ -96,10 +96,11 @@ const draft: Journey[] = [
   },
 ]
 
-async function gamesCounted(page: Page, side: string) {
+async function killsCounted(page: Page, side: string) {
   await open(page, `${team}/maps?kind=kills${side}`)
-  const tip = await page.locator('main [data-tip*=" a game, "]').first().getAttribute('data-tip')
-  return Number(tip!.match(/, ([\d,]+) games/)![1]!.replace(',', ''))
+  const tip = page.locator('main [data-tip*="Share of their kills"]').first()
+  const text = (await tip.getAttribute('data-tip'))!
+  return Number(text.match(/\/([\d,]+) kills/)![1]!.replaceAll(',', ''))
 }
 
 export const APP = {
@@ -163,11 +164,11 @@ export const APP = {
       },
     },
     {
-      name: 'the games of the two sides add up to all games',
+      name: 'the kills of the two sides add up to all kills',
       run: async (page) => {
-        const all = await gamesCounted(page, '')
-        const blue = await gamesCounted(page, '&side=blue')
-        const red = await gamesCounted(page, '&side=red')
+        const all = await killsCounted(page, '')
+        const blue = await killsCounted(page, '&side=blue')
+        const red = await killsCounted(page, '&side=red')
         expect(Math.min(blue, red)).toBeGreaterThan(0)
         expect(blue + red).toBe(all)
       },
