@@ -2,7 +2,7 @@ import { cleanup, render, screen } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { afterEach, expect, it, vi } from 'vitest'
 import type { Player } from '@/api/generated'
-import { PoolBlock } from '@/components/players/player-card'
+import { AlsoPlays, PoolBlock } from '@/components/players/player-card'
 
 vi.mock('@/hooks/use-links', () => ({
   useLinks: () => ({ champion: (name: string) => ({ to: `/champions/${name}` }) }),
@@ -34,4 +34,9 @@ const player = {
 it('a champion in the pool opens Champions', () => {
   render(<PoolBlock p={player} list={player.champions} />)
   expect(screen.getByRole('link', { name: 'Azir' }).getAttribute('href')).toBe('/champions/Azir')
+})
+
+it('another champion says in words how often they took it when open', () => {
+  render(<AlsoPlays c={{ ...player.champions[0]!, open_picked: { count: 11, total: 20 } }} />)
+  expect(document.body.textContent).toMatch(/Picked 45%.*, 55%.*when open/)
 })

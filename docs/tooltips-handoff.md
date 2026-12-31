@@ -330,7 +330,6 @@ Line numbers are those of the branch point on `main` (7674e98c). Paths are under
 | `components/players/player-card.tsx:67, 147` | Player on champion: picked, won, when open | champion icon, 3 shares | Info: champion icon, 3 values | done |
 | `components/players/player-card.tsx:125` | How often he took his main when open | share | Label | done |
 | `components/players/player-card.tsx:171` | Why the player is known for it | text | Note, new surface | done |
-| `components/players/player-card.tsx:205` | "Picked when open: ..." | none | Label | done |
 | `components/players/players-body.tsx:42` | Player, played, top champion | champion icon, share | Info: champion icon, 2 values | done |
 | `components/players/trait-list.tsx:59` | Trait, gap to the role, rank | value, rank, field | Info: value, rank, gap; the row already draws the bar | done |
 | `components/shared/champion-icon.tsx:37` | Champion name, banned or locked | champion icon | Info: champion icon, name, state | done |
