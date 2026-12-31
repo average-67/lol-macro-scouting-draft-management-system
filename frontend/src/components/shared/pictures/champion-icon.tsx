@@ -11,6 +11,16 @@ import { cn } from '@/lib/utils'
 export const DDRAGON = `${CDN}/img/champion`
 export const MAP_IMAGE = `${CDN}/img/map/map11.png`
 
+type ChampionIconProps = {
+  name: string
+  player?: string
+  size?: number
+  banned?: boolean
+  quiet?: boolean
+  bare?: boolean
+  className?: string
+}
+
 export function ChampionIcon({
   name,
   player,
@@ -19,17 +29,8 @@ export function ChampionIcon({
   quiet,
   bare,
   className,
-}: {
-  name: string
-  player?: string
-  size?: number
-  banned?: boolean
-  quiet?: boolean
-  bare?: boolean
-  className?: string
-}) {
-  const { data } = useChampions(once)
-  const icon = data?.status === 200 ? data.data.find((c) => c.name === name)?.icon : undefined
+}: ChampionIconProps) {
+  const icon = useIconId(name)
   const state = quiet ? 'Locked' : banned ? 'Banned' : undefined
   return (
     <Flagged player={player} size={size}>

@@ -77,7 +77,9 @@ function Cell({ level, levels }: CellProps) {
 
 export type LevelRow = { key: string; name?: ReactNode; levels: LevelClock[] }
 
-export function LevelTimes({ rows, label }: { rows: LevelRow[]; label: string }) {
+type LevelTimesProps = { rows: LevelRow[]; label: string }
+
+export function LevelTimes({ rows, label }: LevelTimesProps) {
   const grid = cn(
     'grid grid-cols-3 gap-x-4 gap-y-1',
     rows.some((r) => r.name) && '@md:grid-cols-[5.5rem_repeat(3,minmax(0,1fr))]',

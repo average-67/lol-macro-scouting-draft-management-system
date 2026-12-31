@@ -14,15 +14,9 @@ import { useCarriedSearch } from '@/hooks/address/use-carried-search'
 import { useLinks } from '@/hooks/address/use-links'
 import { useRouteTeam } from '@/hooks/data/use-teams'
 
-export function LaneLeaders({
-  champion,
-  role,
-  label = 'Lane answers',
-}: {
-  champion: string
-  role?: Role | null
-  label?: string
-}) {
+type LaneLeadersProps = { champion: string; role?: Role | null; label?: string }
+
+export function LaneLeaders({ champion, role, label = 'Lane answers' }: LaneLeadersProps) {
   const known = useLaneCounters(champion, role ? { role } : undefined, once).data
   if (known?.status === 200 && known.data.stronger.length === 0) return null
   return (
@@ -44,7 +38,9 @@ export function LaneLeaders({
   )
 }
 
-function Leaders({ champion, role }: { champion: string; role?: Role | null }) {
+type LeadersProps = Pick<LaneLeadersProps, 'champion' | 'role'>
+
+function Leaders({ champion, role }: LeadersProps) {
   const q = useLaneCounters(champion, role ? { role } : undefined, once)
   const team = useRouteTeam() ?? ''
   const links = useLinks(useCarriedSearch(team).vs)
