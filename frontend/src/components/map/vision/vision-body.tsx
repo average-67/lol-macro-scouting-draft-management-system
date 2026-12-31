@@ -3,6 +3,7 @@ import { ChartKind } from '@/lib/stats/tip'
 import { shareCard } from '@/lib/stats/tip-cards'
 import { useMemo, useState } from 'react'
 import { MapKind, type MapOut, type MapPhase } from '@/api/generated'
+import { Landmarks } from '@/components/map/rift-marks'
 import { MAP_IMAGE } from '@/components/shared/pictures/champion-icon'
 import { Holds } from '@/components/shared/cards/holds'
 import { Bento, Tile } from '@/components/shared/layout/bento'
@@ -78,6 +79,7 @@ function AreaHero({ rows, noun, games, leagueGames, points, grid }: AreaHeroProp
       art={
         <span className="absolute inset-y-0 right-0 aspect-square h-full [mask-image:linear-gradient(to_right,transparent,black_40%)]">
           <img src={MAP_IMAGE} alt="" className="size-full opacity-60 saturate-50" />
+          <Landmarks />
           <HeatLayer points={points} max={1} radius={heatRadius(grid)} />
         </span>
       }

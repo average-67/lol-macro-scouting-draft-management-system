@@ -4,6 +4,7 @@ import type { MatchupOut } from '@/api/generated'
 import { ComfortPools } from '@/components/matchup/matchup-blocks'
 import { EmptyPoolRow } from '@/components/matchup/player-pools'
 
+vi.mock('@/hooks/address/use-place', () => ({ useCountry: () => undefined }))
 vi.mock('@/hooks/data/use-lineup', async () => (await import('../../helpers/lineup-mock')).everyone)
 vi.mock('@/hooks/address/use-links', async () => (await import('../../helpers/links-mock')).links)
 vi.mock('@tanstack/react-router', async () => (await import('../../helpers/links-mock')).router)

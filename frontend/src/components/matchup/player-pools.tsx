@@ -1,3 +1,4 @@
+import { PlayerFlag } from '@/components/shared/pictures/player-flag'
 import type { EmptyPool } from '@/api/generated'
 import { ChampionPicture } from '@/components/shared/pictures/champion-picture'
 import { PlayerName } from '@/components/shared/layout/names'
@@ -41,6 +42,7 @@ export function EmptyPoolRow({ p, of }: EmptyPoolRowProps) {
       className="-mx-1.5 grid grid-cols-[7rem_1fr] items-center gap-3 rounded-sm px-1.5 py-2"
     >
       <span className="font-medium">
+        <PlayerFlag handle={p.player} />
         <PlayerName name={p.player} of={of} />
       </span>
       <div className="grid gap-1">

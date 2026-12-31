@@ -3,7 +3,7 @@ import { useLineup } from '@/hooks/data/use-lineup'
 import { BarList } from '@/components/shared/charts/bars'
 import { Holds } from '@/components/shared/cards/holds'
 import { Note, SubHead } from '@/components/shared/layout/block'
-import { PlayerFlag } from '@/components/shared/pictures/player-flag'
+import { PlayerLabel } from '@/components/shared/pictures/player-flag'
 import { Against } from '@/components/shared/layout/row'
 import { TimeDots } from '@/components/shared/charts/time-dots'
 import { isSmall, live, percentText } from '@/lib/stats/shapes'
@@ -16,8 +16,7 @@ const MARKS = [
 
 const nameOf = (p: PlayerItems) => (
   <span className="font-medium">
-    <PlayerFlag handle={p.name} />
-    {p.name}
+    <PlayerLabel name={p.name} />
   </span>
 )
 

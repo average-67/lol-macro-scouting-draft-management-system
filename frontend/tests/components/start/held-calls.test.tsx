@@ -28,6 +28,7 @@ const flags = [
   measure('trait_cs_per_min_15', 'Hans Sama'),
 ]
 const answer = (data: object) => ({ data: { status: 200, data } })
+vi.mock('@/hooks/address/use-place', () => ({ useCountry: () => undefined }))
 vi.mock('@/api/generated', async (original) => ({
   ...(await original<object>()),
   useFlags: () => answer({ flags }),

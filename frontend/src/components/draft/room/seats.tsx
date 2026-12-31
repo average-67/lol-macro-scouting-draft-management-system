@@ -1,3 +1,4 @@
+import { CORNER_FLAG, FLAGGED, PlayerFlag } from '@/components/shared/pictures/player-flag'
 import type { ReactNode } from 'react'
 import type { ComfortLeft, Role } from '@/api/generated'
 import { ChampionIcon } from '@/components/shared/pictures/champion-icon'
@@ -24,15 +25,18 @@ type SeatProps = {
   onChoose?: (champion: string) => void
 }
 
-type PortraitProps = Pick<SeatProps, 'role' | 'side' | 'taken' | 'now'> & { likely?: string }
+type PortraitProps = Pick<SeatProps, 'role' | 'side' | 'player' | 'taken' | 'now'> & {
+  likely?: string
+}
 
-function Portrait({ role, side, taken, now, likely }: PortraitProps) {
+function Portrait({ role, side, player, taken, now, likely }: PortraitProps) {
   const champion = taken?.champion ?? now?.champion ?? likely
   const sure = !!taken || !!now?.champion
   return (
     <span
       className={cn(
-        'relative grid size-10 shrink-0 place-items-center rounded-full border-2 bg-black/50 lg:size-16',
+        FLAGGED,
+        'grid size-10 place-items-center rounded-full border-2 bg-black/50 lg:size-16',
         taken ? RING[side] : now ? 'turn-ring border-transparent' : 'border-dashed border-white/25',
       )}
     >
@@ -55,6 +59,7 @@ function Portrait({ role, side, taken, now, likely }: PortraitProps) {
           className={cn('lock-flash absolute inset-0 rounded-full', FILL[side])}
         />
       )}
+      <PlayerFlag handle={player} className={CORNER_FLAG} />
     </span>
   )
 }
@@ -101,7 +106,9 @@ function Seat({ role, side, player, taken, now, call, comfort, onChoose }: SeatP
     title: c,
     sub: `Comfort pick of ${player}`,
   })
-  const face = <Portrait role={role} side={side} taken={taken} now={now} likely={likely} />
+  const face = (
+    <Portrait role={role} side={side} player={player} taken={taken} now={now} likely={likely} />
+  )
   return (
     <li
       data-seat={role}

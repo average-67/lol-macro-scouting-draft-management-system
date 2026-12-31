@@ -49,7 +49,7 @@ export function LaneKillsBlock({ early }: EarlyProps) {
       sub={`Kills before 14:00 the jungler made or helped with, in a lane, over ${unitCount(early.games)}. A record: it did not reliably predict later games.`}
     >
       {any ? (
-        <RiftMap skip={(m) => m.kind !== 'nexus'} className="mx-auto max-w-[26rem]">
+        <RiftMap className="mx-auto max-w-[26rem]">
           <ul aria-label="Early kills of the jungler by lane">
             {early.jungler_kills.map(({ lane, kills: { team, league } }) => (
               <li

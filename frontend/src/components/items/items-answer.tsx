@@ -1,3 +1,4 @@
+import { PlayerFlag } from '@/components/shared/pictures/player-flag'
 import { Fragment } from 'react'
 import type { ItemCount, PlayerItems } from '@/api/generated'
 import { TileArt, useSplash } from '@/components/shared/pictures/champion-icon'
@@ -140,6 +141,7 @@ export function GapTile({ p, own, league }: Gap) {
       call={{
         page: teamTarget(team, 'players', { window, player: p.name }),
         title: p.name,
+        mark: <PlayerFlag handle={p.name} />,
         value: clock(own),
         league: `league ${clock(league)}`,
         sample: clockGap(own, league) || '',

@@ -1,3 +1,4 @@
+import { PlayerFlag } from '@/components/shared/pictures/player-flag'
 import { Fragment } from 'react'
 import {
   Table,
@@ -81,6 +82,7 @@ export function ComfortLeft({ l }: { l: Ledger }) {
                     className="flex items-center gap-3 py-1.5"
                   >
                     <span className="w-20 shrink-0 truncate font-medium">
+                      <PlayerFlag handle={p.player} />
                       <PlayerName name={p.player} of={team} />
                     </span>
                     <span className="w-12 shrink-0 text-label">{p.open.length} left</span>

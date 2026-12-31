@@ -49,7 +49,7 @@ function PlayerBuild({ players, p, unbuilt, onPick }: PlayerBuildProps) {
           return {
             key: x.name,
             name: x.name,
-            image: champion && <ChampionIcon name={champion} size={48} />,
+            image: champion && <ChampionIcon name={champion} player={x.name} size={48} />,
             note: capitalise(x.role),
           }
         })}
