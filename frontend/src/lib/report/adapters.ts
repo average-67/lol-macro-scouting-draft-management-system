@@ -9,7 +9,7 @@ import type {
   SheetOut,
 } from '@/api/generated'
 import type { BlockRow } from '@/lib/report/csv'
-import { solid, rankOf } from '@/lib/stats/shapes'
+import { live, solid, rankOf } from '@/lib/stats/shapes'
 import { flagLabel, flagMeasure, flagValue, heldFlags } from '@/lib/text/flags'
 import { capitalise } from '@/lib/text/format'
 import { signedText } from '@/lib/text/units'
@@ -45,7 +45,6 @@ export type Extra = {
   accuracy?: AccuracyRow[]
 }
 
-const asShare = (share: Share) => ({ share })
 const habit = (r: Share) => solid(r) && (100 * r.count) / r.total >= 20
 
 type Counted = { champion: string; rate: Share }[]
@@ -58,7 +57,7 @@ const cells = (rows: Counted, kind: string): Entry[] =>
       name: c.champion,
       champion: c.champion,
       banned: kind !== 'pick',
-      ...asShare(c.rate),
+      share: c.rate,
     }))
 
 function calls(s: SheetOut, aimed: Counted, opponent: string, who: string): Entry[] {
@@ -80,7 +79,7 @@ function calls(s: SheetOut, aimed: Counted, opponent: string, who: string): Entr
             name: champion,
             champion,
             banned,
-            ...asShare(r),
+            share: r,
           },
         ]
       : []
@@ -95,8 +94,6 @@ function calls(s: SheetOut, aimed: Counted, opponent: string, who: string): Entr
   ]
 }
 
-const live = (r?: Share | null): r is Share => !!r && r.total > 0
-
 function seriesEntries(st: SeriesState | undefined, team: string, opponent: string): Entry[] {
   if (!st || (st.locked.length === 0 && !Object.values(st.wins).some(Boolean))) return []
   const mine = st.wins[team] ?? 0
@@ -108,7 +105,7 @@ function seriesEntries(st: SeriesState | undefined, team: string, opponent: stri
       name: `${mine}-${theirs}`,
       label: 'Series score',
       detail: st.over ? `Over after game ${st.game_number}` : `Game ${st.game_number} next`,
-      ...(played > 0 && asShare({ count: mine, total: played })),
+      ...(played > 0 && { share: { count: mine, total: played } }),
     },
     ...st.locked.map((c) => ({
       key: `locked:${c}`,
@@ -129,14 +126,14 @@ function objectiveEntries(o?: ObjectivesOut): Entry[] {
   return [
     ...takes
       .filter((t) => live(t.rate))
-      .map((t) => ({ key: `obj:${t.key}`, name: t.name, ...asShare(t.rate) })),
+      .map((t) => ({ key: `obj:${t.key}`, name: t.name, share: t.rate })),
     ...(live(o.dragon_share.dragons)
       ? [
           {
             key: 'obj:dragons',
             name: 'Dragon share',
             unit: 'dragons',
-            ...asShare(o.dragon_share.dragons),
+            share: o.dragon_share.dragons,
           },
         ]
       : []),
@@ -154,7 +151,7 @@ function economyEntries(e?: EconomyOut): Entry[] {
             ...(e.gd15.gold_at_15 !== null && {
               detail: `Gold lead at 15:00: ${signedText(e.gd15.gold_at_15)}`,
             }),
-            ...asShare(e.gd15.ahead_in),
+            share: e.gd15.ahead_in,
           },
         ]
       : []),
@@ -172,7 +169,7 @@ function headToHeadEntries(m?: MatchupOut): Entry[] {
     { key: 'h2h:first', name: 'Picked first', rate: h.first_pick },
   ]
     .filter((x) => live(x.rate))
-    .map((x) => ({ key: x.key, name: x.name, unit: x.unit, ...asShare(x.rate) }))
+    .map((x) => ({ key: x.key, name: x.name, unit: x.unit, share: x.rate }))
 }
 
 function heldEntries(
@@ -237,7 +234,7 @@ export function planData(
         label: p.role ? capitalise(p.role) : 'Role n/a',
         detail: main?.champion,
         champion: main?.champion,
-        ...(main && asShare(main.games)),
+        ...(main && { share: main.games }),
       }
     }),
   }

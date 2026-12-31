@@ -67,3 +67,10 @@ test('edited tile texts reach the file', () => {
   const d = { ...emptyDraft(), text: { [`plan/${row.keys?.at(-1)}:name`]: 'Their comfort ban' } }
   expect(sheetCsv(d, ['plan'], known)).toContain('Their comfort ban')
 })
+
+test('tiles and their rows come in the order the coach dragged them', () => {
+  const order = { plan: ['row:They pick first', 'row:They ban first', 'aimed:Olaf'] }
+  const csv = sheetCsv({ ...emptyDraft(), order }, ['plan'], known)
+  const items = csv.trim().split('\r\n').slice(1)
+  expect(items.map((l) => l.split(',')[1])).toEqual(['Ahri', 'Azir', 'Olaf'])
+})
