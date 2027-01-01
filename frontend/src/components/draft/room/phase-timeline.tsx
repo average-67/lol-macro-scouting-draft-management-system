@@ -44,7 +44,7 @@ export function PhaseTimeline({ game, next }: PhaseTimelineProps) {
             >
               <span
                 className={cn(
-                  'w-full rounded-[2px] transition-[height,opacity] duration-300',
+                  'w-full rounded-[0.125rem] transition-[height,opacity] duration-300',
                   FILL[sideOf(game, teamAt(game, seq))],
                   seq === next ? 'h-3' : 'h-1',
                   seq > next && 'opacity-35',

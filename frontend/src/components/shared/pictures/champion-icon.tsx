@@ -3,6 +3,7 @@ import { once } from '@/lib/query/query'
 import { useQuery } from '@tanstack/react-query'
 import { X } from 'lucide-react'
 import { useChampions } from '@/api/generated'
+import { rem } from '@/lib/app/grow'
 import { CDN } from '@/lib/game/ddragon'
 import { sliceOf, splashOf, tileOf } from '@/lib/game/head-art'
 import { tipOn } from '@/lib/app/tips/tips'
@@ -41,7 +42,7 @@ export function ChampionIcon({
           player && 'rounded-full',
           className,
         )}
-        style={{ width: size, height: size }}
+        style={{ width: rem(size), height: rem(size) }}
         {...tipOn(bare ? undefined : { title: name, sub: state, quiet: !state })}
       >
         {icon && (
@@ -141,9 +142,8 @@ export function Spells({ name, size = 28, ultimate }: SpellsProps) {
           src={s.src}
           alt={s.name}
           {...tipOn({ title: s.name, [s.key === PASSIVE ? 'sub' : 'keys']: s.key, quiet: true })}
-          width={size}
-          height={size}
           className="rounded-sm"
+          style={{ width: rem(size), height: rem(size) }}
         />
       ))}
     </span>

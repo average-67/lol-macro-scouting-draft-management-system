@@ -173,7 +173,7 @@ export function MapPanel(p: MapProps) {
             {hot && where && (
               <span
                 aria-hidden
-                className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-foreground"
+                className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full ring-[0.125rem] ring-foreground"
                 style={{
                   left: `${where.fx * 100}%`,
                   top: `${where.fy * 100}%`,

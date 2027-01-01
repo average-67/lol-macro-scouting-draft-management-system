@@ -25,14 +25,14 @@ type Spot = Pick<Place, 'u' | 'v'>
 
 type Flash = Spot & { key: string; who: StepWho; mark: GlyphName; name: string }
 
-const DIAMOND = 'size-3 rotate-45 border-2 border-current bg-muted-foreground/60'
+const DIAMOND = 'size-3 rotate-45 border-[0.125rem] border-current bg-muted-foreground/60'
 const RUIN: Partial<Record<Landmark['kind'], string>> = {
   turret: 'size-5 [&_svg]:size-3',
   inhibitor: 'size-4 [&_svg]:size-2.5',
   nexus: 'size-6 [&_svg]:size-4',
 }
 const RING =
-  'relative grid place-items-center rounded-full border-2 border-current bg-background/90'
+  'relative grid place-items-center rounded-full border-[0.125rem] border-current bg-background/90'
 
 const turret = (side: RiftSide, id: string) =>
   STRUCTURES.find((m) => m.kind === 'turret' && m.side === side && m.id === id)
@@ -112,7 +112,7 @@ function stateOf({ one, tracks, t, teams, objectives }: StateProps) {
       >
         <Glyph name="rubble" className="text-muted-foreground" />
         {t - by.t < FLASH && (
-          <span className="absolute -inset-1 rounded-full border-2 border-current motion-safe:animate-ping" />
+          <span className="absolute -inset-1 rounded-full border-[0.125rem] border-current motion-safe:animate-ping" />
         )}
       </span>
     )

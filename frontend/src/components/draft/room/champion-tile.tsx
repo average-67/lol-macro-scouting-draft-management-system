@@ -38,8 +38,8 @@ export function ChampionTile(props: ChampionTileProps) {
         className={cn(
           FACE,
           'transition-shadow',
-          !gone && 'group-hover:ring-2 group-hover:ring-foreground/70',
-          chosen && '!ring-3 !ring-brand',
+          !gone && 'group-hover:ring-[0.125rem] group-hover:ring-foreground/70',
+          chosen && '!ring-[0.1875rem] !ring-brand',
         )}
       >
         {icon && (

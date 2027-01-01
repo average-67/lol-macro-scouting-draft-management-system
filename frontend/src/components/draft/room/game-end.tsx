@@ -26,7 +26,7 @@ export function WhoWon({ s, sides }: EndProps) {
             onClick={() => s.setCurrent({ winner: slug })}
             className={cn(
               'lift flex items-center justify-center gap-3 rounded-lg bg-white/8 p-3 text-left font-semibold',
-              winner === slug && 'bg-accent-tint ring-2 ring-brand',
+              winner === slug && 'bg-accent-tint ring-[0.125rem] ring-brand',
             )}
           >
             <TeamBadge slug={slug} tag={tagOf(sides, slug)} className="size-10" />

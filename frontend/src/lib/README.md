@@ -14,6 +14,6 @@ Pure functions and small stores. No component, no hook of the router or the API,
 | `draft/` | the steps of a series and what our calls say about them |
 | `forecast/` | the score in Beat the forecast |
 | `report/` | the match report: its layouts, lines, saved drafts and the spreadsheet |
-| `app/` | theme, `kept/` (what the browser remembers), `motion/`, `tips/` (where a tooltip opens), `winter/` |
+| `app/` | theme, sizes that grow with a big screen, `kept/` (what the browser remembers), `motion/`, `tips/` (where a tooltip opens), `winter/` |
 
 `utils.ts` stays here for shadcn/ui. A file at the same path in Vantage is the same file where the game allows it: change both.

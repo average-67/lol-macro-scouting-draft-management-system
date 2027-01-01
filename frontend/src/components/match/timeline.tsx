@@ -40,7 +40,7 @@ export function Timeline({ s, game, team }: MatchPartProps) {
                   happened ? 'bg-tone/20 text-tone' : 'text-faint',
                 )}
               >
-                <Glyph name={mark} className="size-[27px]" />
+                <Glyph name={mark} className="size-6.75" />
               </span>
               <span className="min-w-0">
                 <span className="block text-label text-muted-foreground">First {FIRST[first]}</span>

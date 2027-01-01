@@ -12,7 +12,7 @@ type ActionBarProps = {
 }
 
 export const ActionBar = ({ title, strong, note, tip, children }: ActionBarProps) => (
-  <div className="grid min-h-[calc(var(--text-kpi--line-height)+var(--text-caption--line-height)+60px)] grid-cols-1 content-center justify-items-center gap-1 text-center">
+  <div className="grid min-h-[calc(var(--text-kpi--line-height)+var(--text-caption--line-height)+3.75rem)] grid-cols-1 content-center justify-items-center gap-1 text-center">
     <p
       aria-live="polite"
       className={cn(

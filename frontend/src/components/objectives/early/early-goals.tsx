@@ -103,7 +103,7 @@ function Game({ g }: GameProps) {
               e.happened ? 'bg-tone/20 text-tone' : 'bg-raised text-faint',
             )}
           >
-            <Glyph name={e.first as GlyphName} className="size-[27px]" />
+            <Glyph name={e.first as GlyphName} className="size-6.75" />
             <span className="sr-only">
               {capitalise(FIRST[e.first])}: {e.happened ? 'theirs' : 'not theirs'}
             </span>

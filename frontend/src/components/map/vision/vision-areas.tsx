@@ -57,8 +57,8 @@ export function AreaShares({
 }
 
 const MARK: Partial<Record<MapKind, ReactNode>> = {
-  [MapKind.wards]: <Glyph name="ward" className="size-[18px]" />,
-  [MapKind.kills]: <Glyph name="sword" className="size-[18px]" />,
+  [MapKind.wards]: <Glyph name="ward" className="size-4.5" />,
+  [MapKind.kills]: <Glyph name="sword" className="size-4.5" />,
   [MapKind.deaths]: <Skull strokeWidth={2.5} className="size-5" />,
 }
 
@@ -110,7 +110,7 @@ function CellTile(props: CellTileProps) {
           style={{ width: `${100 * ZOOM}%`, left: x.start, top: y.start }}
         />
         <span
-          className="absolute grid size-8 -translate-1/2 place-items-center rounded-full border-2 border-bar bg-background/85"
+          className="absolute grid size-8 -translate-1/2 place-items-center rounded-full border-[0.125rem] border-bar bg-background/85"
           style={{ left: x.mark, top: y.mark }}
         >
           {mark}

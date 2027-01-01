@@ -38,7 +38,7 @@ export function LaneMap({ game, gameNo, roles }: LaneMapProps) {
             sub: `${ROLES[role]}, ${side} side`,
           })}
           className={cn(
-            'absolute aspect-square w-1/8 -translate-1/2 overflow-hidden rounded-full border-2 shadow-2',
+            'absolute aspect-square w-1/8 -translate-1/2 overflow-hidden rounded-full border-[0.125rem] shadow-2',
             RING[side],
           )}
           style={{ left: `${at[0]}%`, top: `${at[1]}%` }}

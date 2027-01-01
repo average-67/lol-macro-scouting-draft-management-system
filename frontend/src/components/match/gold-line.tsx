@@ -4,6 +4,7 @@ import { Glyph } from '@/components/shared/pictures/glyph'
 import { Legend } from '@/components/shared/charts/legend'
 import { TONE } from '@/lib/game/tones'
 import type { GlyphName } from '@/lib/game/glyphs'
+import { rem } from '@/lib/app/grow'
 import { tipOn } from '@/lib/app/tips/tips'
 import { tipText } from '@/lib/stats/tip'
 import { clock } from '@/lib/text/format'
@@ -94,7 +95,7 @@ function Gold({ one, names }: GoldLineProps) {
               <path
                 d={`M${line}`}
                 fill="none"
-                strokeWidth="2"
+                strokeWidth={rem(2)}
                 vectorEffect="non-scaling-stroke"
                 className={LINE[sides[who]]}
               />

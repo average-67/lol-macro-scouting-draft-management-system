@@ -232,7 +232,7 @@ export function DraftRoom({ s, sides }: DraftRoomProps) {
   )
   return (
     <div
-      className="stage relative isolate mt-(--g) flex min-w-0 flex-col overflow-clip rounded-lg border border-border xl:h-[clamp(calc(560px*var(--fs,1)),calc(100dvh-250px),960px)]"
+      className="stage relative isolate mt-(--g) flex min-w-0 flex-col overflow-clip rounded-lg border border-border xl:h-[clamp(calc(35rem*var(--fs,1)),calc(100dvh-15.625rem),60rem)]"
       data-attn="draft-board"
       data-settling={s.stale || undefined}
     >

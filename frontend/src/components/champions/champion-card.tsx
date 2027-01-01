@@ -68,7 +68,7 @@ const Met = ({ share }: MetProps) => {
   const said = `When they met, ahead in ${xOfN(share, 'games')}`
   return (
     <span {...tipOn(said)} className="relative w-fit">
-      <Swords aria-hidden className="mr-1 inline size-3.5 align-[-2px]" />
+      <Swords aria-hidden className="mr-1 inline size-3.5 align-[-0.125rem]" />
       <span aria-hidden>{percentText(share)}</span>
       <span className="sr-only">
         {percentText(share)}, {said}
