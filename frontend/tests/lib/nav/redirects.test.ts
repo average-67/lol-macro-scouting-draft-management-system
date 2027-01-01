@@ -6,8 +6,6 @@ import {
   stringifySearchWith,
 } from '@tanstack/react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { APP } from '@/lib/game/app'
-import { CLOUD9 } from '@/lib/teams/team-option'
 
 const known = vi.hoisted(() => ['a', 'b', 'c'])
 
@@ -118,13 +116,6 @@ describe('an old or a team URL ends on its team page', () => {
     const team = path.match(/^\/teams\/([^/]+)/)?.[1]
     if (team) expect(leaf.params).toMatchObject({ team })
   })
-})
-
-it('/ opens on Cloud9 against the opponent it met most, once both are known', async () => {
-  known.push(CLOUD9, APP.rival)
-  const { router } = await open('/')
-  known.splice(3)
-  expect(router.state.location.href).toBe(`/teams/${APP.rival}?vs=${CLOUD9}`)
 })
 
 describe('a URL that stays as it is', () => {

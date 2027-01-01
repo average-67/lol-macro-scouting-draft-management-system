@@ -2,7 +2,7 @@
 
 **Call the opponent's draft before it happens.** Lookout forecasts what the next team will ban and pick in League of Legends, step by step, from that team's own earlier games.
 
-- **It opens on the answer.** Cloud9 against LYON: one sentence, three calls, and the games behind each of them.
+- **It starts with the answer.** Choose a team, for example LYON: one sentence, three calls, and the games behind each of them.
 - **You can practise against it.** In the draft room, the opponent can draft itself from our forecast while you draft against it.
 - **You can try to beat it.** Take a past series, call each ban and pick before you see it, and compare your score with ours.
 
@@ -10,7 +10,9 @@ On games it had not seen, the real ban was among our five names in 59% of steps 
 
 ![Beat the forecast: your call, our call and what the team took](docs/img/2026-12-31-lookout-forecast.png)
 
-Built for the Cloud9 x JetBrains Hackathon 2026, Category 2. Its sister app for VALORANT is [Vantage](https://github.com/average-67/vantage).
+**Open it: [lookout67.up.railway.app](https://lookout67.up.railway.app)**
+
+Built for the Cloud9 x JetBrains Hackathon 2026, Category 2. Its sister app for VALORANT is [Vantage](https://vantage67.up.railway.app).
 
 ## What it answers
 

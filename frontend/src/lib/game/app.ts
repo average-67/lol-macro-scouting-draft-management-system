@@ -18,6 +18,7 @@ export const APP = {
     about:
       'Vantage is our scouting tool for VALORANT coaches: Operator holds, utility, buys and map bans of a team, each with the games behind it.',
     letter: 'v',
+    site: 'https://vantage67.up.railway.app',
     repo: 'https://github.com/average-67/vantage',
   },
 } as const

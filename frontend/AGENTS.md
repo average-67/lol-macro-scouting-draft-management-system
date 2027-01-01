@@ -15,7 +15,7 @@ React and TypeScript web app for League of Legends draft coaches: Vite, TanStack
 
 ## URLs and state
 
-- A team page is `/teams/$team/<page>` (`src/routes/teams/$team/<page>.tsx`); Start is `/teams/$team/`. `/` opens Start on the opponent Cloud9 met most (`APP.rival`), with Cloud9 as your team, or `/teams` (the team list) while one of the two is not in the data. `/accuracy`, `/about`, `/terms` and `/privacy` have no team. The `$` splat (`src/routes/$.tsx`) sends old flat links (`/draft?team=...`, `/brief`, `/summary`, `/reference`) to the new URL.
+- A team page is `/teams/$team/<page>` (`src/routes/teams/$team/<page>.tsx`); Start is `/teams/$team/`. `/` opens `/teams`, the team list, with nothing chosen. `/accuracy`, `/about`, `/terms` and `/privacy` have no team. The `$` splat (`src/routes/$.tsx`) sends old flat links (`/draft?team=...`, `/brief`, `/summary`, `/reference`) to the new URL.
 - Each page reads only its own search keys, listed in `PAGE_KEYS` (`src/lib/nav/page-search.ts`). `vs` is the opponent; an old `opponent` key becomes `vs` where a page has one and is dropped elsewhere. A key at its default is left out.
 - On Draft the team in the address is yours and `vs` is the opponent, whose habits are read over the season unless a window is chosen.
 - Storage keys: `theme`, `team` (the last team opened), `my-team` (your own team), `background`, `access`, `rail`, `sidebar-width`, `report-draft:lol:<team>:<vs>:<window or default>`, `report-templates:lol`, `report-sheet-theme`, and `intro-seen`, `carry` and `kept-choices` in session storage. Keep the report keys as they are: saved reports load by them, and `cleanDraft` turns the old `cover` and `later` lists into the one `sections` list.
