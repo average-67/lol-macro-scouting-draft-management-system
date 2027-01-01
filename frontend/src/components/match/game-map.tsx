@@ -1,4 +1,4 @@
-import { Castle, Eye, Route, Skull, Swords } from 'lucide-react'
+import { Castle, Route, Skull, Swords } from 'lucide-react'
 import { type OneGameOut, type Seat, StepWho, TakeKind } from '@/api/generated'
 import { TEXT } from '@/components/draft/room/sides'
 import { FailedNote } from '@/components/errors/failed-note'
@@ -34,7 +34,7 @@ const EDGE = { blue: 'border-rift-blue', red: 'border-rift-red' }
 
 const LAYERS: ReplayLayer[] = [
   { key: 'kills', label: 'Kills', icon: <Swords className="size-4" /> },
-  { key: 'wards', label: 'Wards', icon: <Eye className="size-4" /> },
+  { key: 'wards', label: 'Wards', icon: <Glyph name="ward" className="size-4" /> },
   { key: 'objectives', label: 'Objectives', icon: <Castle className="size-4" /> },
   { key: PATHS, label: 'Paths', icon: <Route className="size-4" /> },
   { key: ALL_KILLS, label: 'All kills', icon: <Skull className="size-4" /> },
