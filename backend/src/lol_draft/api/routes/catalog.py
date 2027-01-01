@@ -105,7 +105,7 @@ def scoped() -> APIRouter:
         "answers to.\n\n"
         "The `seasons` and `events` (the `window` to send) and the `patches` the team has games "
         "in before the data cut, with their game counts, never day counts; and, for one window "
-        "(`window`, else the default of the team routes, echoed in `window`), the `opponents` "
+        "(echoed in `window`), the `opponents` "
         "the opponent routes answer for. `players` lists who played for the team. A patch "
         'range is `window` "patches-<first>-<last>" over two patches listed here. Game filters '
         "(`window`, "
@@ -118,13 +118,14 @@ def scoped() -> APIRouter:
             "unknown team or window",
             ErrorCode.team_not_found,
             ErrorCode.window_not_found,
+            ErrorCode.no_games_in_window,
         )
         | problem(422, "a value over its length limit", ErrorCode.invalid_request),
     )
     def filter_values(
         team: Team, data: Data, policy: Policy, window: WindowKey = None
     ) -> FiltersOut:
-        f = policy.filters(team, window, None, meta=True)
+        f = policy.filters(team, window)
         return data.catalog.filter_values(team, f.named)
 
     return r

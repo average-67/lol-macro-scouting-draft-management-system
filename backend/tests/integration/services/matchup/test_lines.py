@@ -5,7 +5,7 @@ import pytest
 
 from lol_draft.core.numbers.evidence import Share
 from lol_draft.schemas.common import Suggestion
-from lol_draft.schemas.enums import SuggestionAction, WhyCode, WindowKind
+from lol_draft.schemas.enums import SuggestionAction, WhyCode
 from lol_draft.schemas.matchup.matchup import MatchupOut
 from lol_draft.schemas.window import Window
 from lol_draft.services.matchup.lines import build_lines
@@ -40,7 +40,7 @@ def _ban(champion: str, count: int) -> Suggestion:
     )
 
 
-ALL = Window(key="all", kind=WindowKind.all)
+ALL = Window(key="all")
 
 
 def test_each_line_names_the_player_it_hits_and_what_he_picks_instead(counts: Counters) -> None:

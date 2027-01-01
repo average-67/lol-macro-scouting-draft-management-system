@@ -17,10 +17,10 @@
  * A record says what happened. A flag is a call that also held up on later games
  * (`/api/teams/{team}/flags`); `/api/accuracy` lists every test.
  *
- * **Windows and filters.** `window` is "all", a season, an event or a range of patches;
- * `/api/teams/{team}/filters` lists those of a team. `opponent`, `game_number`, `side`, `patch` and
- * `phase` narrow the games an answer counts, `player`, `role` and `champion` narrow its rows. A filter
- * the route cannot apply is 422.
+ * **Windows and filters.** `window` is "all", one or more seasons or events, and a range of
+ * patches; `/api/teams/{team}/filters` lists those of a team. `opponent`, `game_number`, `side`,
+ * `patch` and `phase` narrow the games an answer counts, `player`, `role` and `champion` narrow its
+ * rows. A filter the route cannot apply is 422.
  *
  * **Errors.** Every 404, 413, 422 and 429 is `{"code", "params"}`; the client words it.
  * `no_games_in_window` means no game fits the filters, `no_round_detail` that the games are there but
@@ -572,33 +572,18 @@ export interface BoardWin {
   steps: WinStep[];
 }
 
-export type WindowKind = typeof WindowKind[keyof typeof WindowKind];
-
-
-export const WindowKind = {
-  all: 'all',
-  season: 'season',
-  event: 'event',
-  meta: 'meta',
-  range: 'range',
-  season_range: 'season_range',
-  event_range: 'event_range',
-} as const;
-
 /**
  * The window an answer counted, by name; no game ids, no dates.
  */
 export interface Window {
-  /** The event name it is cut to; null when none. */
-  event?: string | null;
+  /** The names of the events it is cut to, newest first. */
+  events?: string[];
   /** What `window` takes to ask for this window again. */
   key: string;
-  /** What the window is; `meta` is the default patch range. */
-  kind: WindowKind;
   /** The first and last patch of a patch range; empty otherwise. */
   patches?: string[];
-  /** The season (year) it is cut to, e.g. "2026"; null when none. */
-  season?: string | null;
+  /** The seasons (years) it is cut to, e.g. "2026", newest first. */
+  seasons?: string[];
 }
 
 /**
@@ -860,7 +845,7 @@ export interface ChampionsOut {
   champions: TeamChampion[];
   /** The team's games in the window, all of them: side, game_number and opponent do not cut it. Print it as the header count. */
   games: number;
-  /** The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. */
+  /** The window the answer counts: the one asked, else `all`. `key` is what `window` takes. */
   window: Window;
 }
 
@@ -1144,7 +1129,7 @@ export interface EconomyOut {
   players: PlayerLine[];
   /** One per role, top to support. */
   roles: RoleLane[];
-  /** The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. */
+  /** The window the answer counts: the one asked, else `all`. `key` is what `window` takes. */
   window: Window;
   /** Games won by the lead at 15:00 and by game length, in the order of `when`: a record, never a forecast. Empty with `player` or `role`. */
   won_when: WonShare[];
@@ -1253,6 +1238,18 @@ export interface Fearless {
 }
 
 /**
+ * One season, event or patch, and how much of it has more than its results.
+ */
+export interface WindowGames {
+  /** Those of `games` with in-game detail; 0: results only. */
+  detail: number;
+  /** The team's games with it, before the data cut. */
+  games: number;
+  /** Send it back as `window`, `patch`, `player` or `opponent`. */
+  value: string;
+}
+
+/**
  * One value a filter takes, with the team's games it keeps.
  */
 export interface ValueGames {
@@ -1287,7 +1284,7 @@ export interface Marker {
  */
 export interface FiltersOut {
   /** Events (`window`, the event slug), newest first (by latest game). */
-  events: ValueGames[];
+  events: WindowGames[];
   /** The team's games in the window, all of them: side, game_number and opponent do not cut it. Print it as the header count. */
   games: number;
   /** Leagues of the team's games, most games first: the `league` of /champions/presence. */
@@ -1296,15 +1293,13 @@ export interface FiltersOut {
   markers: Marker[];
   /** Teams `opponent` answers 200 for in `window`, by slug, with the team's games against it (0 when never met); one not listed gives 422 `invalid_opponent`. */
   opponents: ValueGames[];
-  /** Patches the team played, oldest first, e.g. "16.14": the `patch` of /history, or the ends of a patch range `window` such as "patches-16.12-16.15". */
-  patches: ValueGames[];
+  /** The patches the team played in the seasons or events of `window`, newest first, e.g. "16.14": the `patch` of /history, and the ends of a patch range such as "patches-16.12-16.15". */
+  patches: WindowGames[];
   /** Who played for the team (`player`: a row filter), most games first. */
   players: ValueGames[];
-  /** Every patch-range `window` the routes answer for this team, bare ("patches-16.12-16.15") or inside a season or event ("2026~patches-16.12-16.15"), with the other keys of the same games: a range not listed here is 404 `window_not_found`. */
-  ranges: string[];
   /** Seasons (`window`), newest first (by latest game). */
-  seasons: ValueGames[];
-  /** The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. */
+  seasons: WindowGames[];
+  /** The window the answer counts: the one asked, else `all`. `key` is what `window` takes. */
   window: Window;
 }
 
@@ -1434,7 +1429,7 @@ export interface FlagsOut {
   flags: Flag[];
   /** The team's games in the window, all of them: side, game_number and opponent do not cut it. Print it as the header count. */
   games: number;
-  /** The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. */
+  /** The window the answer counts: the one asked, else `all`. `key` is what `window` takes. */
   window: Window;
 }
 
@@ -1589,7 +1584,7 @@ export interface HabitsOut {
   repeats: Repeat[];
   /** The four side and pick order starts. */
   starts: Combo[];
-  /** The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. */
+  /** The window the answer counts: the one asked, else `all`. `key` is what `window` takes. */
   window: Window;
 }
 
@@ -1740,7 +1735,7 @@ export interface HistoryOut {
   record: Share;
   /** count = listed series the team won; total = listed series (those with a game left). */
   series_record: Share;
-  /** The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. */
+  /** The window the answer counts: the one asked, else `all`. `key` is what `window` takes. */
   window: Window;
 }
 
@@ -1828,7 +1823,7 @@ export interface ItemsOut {
   games: number;
   /** One per player and role, top to support, most games first (ties by name). */
   players: PlayerItems[];
-  /** The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. */
+  /** The window the answer counts: the one asked, else `all`. `key` is what `window` takes. */
   window: Window;
 }
 
@@ -2117,7 +2112,7 @@ export interface LinesOut {
   protect: Line[];
   /** `team`'s most frequent bans against `opponent` (as `team_bans` of /matchup): the champions to target; `in_pool_of` is a player of `opponent`. Empty under 2 meetings. A record: `team_bans` is history, not a forecast. */
   target: Line[];
-  /** The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. */
+  /** The window the answer counts: the one asked, else `all`. `key` is what `window` takes. */
   window: Window;
 }
 
@@ -2227,7 +2222,7 @@ export interface MapOut {
   team_games: number;
   /** `team_games` by the side the team was on: divide the counts of one side by it. */
   team_side_games: SideGames;
-  /** The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. */
+  /** The window the answer counts: the one asked, else `all`. `key` is what `window` takes. */
   window: Window;
 }
 
@@ -2352,7 +2347,7 @@ export interface MatchupOut {
   team_bans: Suggestion[];
   /** Win chance from rating and side; null when either team has under 10 rated games or the estimate is not calibrated (see /api/accuracy test win_estimate). */
   win?: WinEstimate | null;
-  /** The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. */
+  /** The window the answer counts: the one asked, else `all`. `key` is what `window` takes. */
   window: Window;
 }
 
@@ -2503,7 +2498,7 @@ export interface ObjectivesOut {
   vision_before?: VisionBefore[];
   /** Wards cleared per minute, against the team's latest event. */
   wards_cleared: WardsCleared;
-  /** The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. */
+  /** The window the answer counts: the one asked, else `all`. `key` is what `window` takes. */
   window: Window;
 }
 
@@ -2815,7 +2810,7 @@ export interface PlayersOut {
   players: Player[];
   /** Everyone who played for the team in scope, top to support, the latest first. Empty with `player`, `role` or `champion`. */
   roster: Stay[];
-  /** The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. */
+  /** The window the answer counts: the one asked, else `all`. `key` is what `window` takes. */
   window: Window;
 }
 
@@ -2887,7 +2882,7 @@ export interface SheetOut {
   players: Player[];
   /** `team`'s 5 most frequent bans against `opponent`, as in /matchup. */
   team_bans: Suggestion[];
-  /** The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. */
+  /** The window the answer counts: the one asked, else `all`. `key` is what `window` takes. */
   window: Window;
 }
 
@@ -2940,7 +2935,7 @@ export type LaneCountersParams = {
 };
 
 export type TeamChampionsParams = {
-  /** One window: "all", a season year, an event slug or a patch range, bare ("patches-16.12-16.15") or inside a season or an event ("2026~patches-16.12-16.15"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route but objectives, economy, items and the maps the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; those, which need in-game detail, default to `all`. The answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app. */
+  /** Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-16.12-16.15`) or stands alone (`patches-16.12-16.15`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`. */
   window?: string | null;
   /** Only this player's rows, a `players` value of /filters; one not played: empty lists, not an error. */
   player?: string | null;
@@ -2951,7 +2946,7 @@ export type TeamChampionsParams = {
 };
 
 export type EconomyParams = {
-  /** One window: "all", a season year, an event slug or a patch range, bare ("patches-16.12-16.15") or inside a season or an event ("2026~patches-16.12-16.15"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route but objectives, economy, items and the maps the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; those, which need in-game detail, default to `all`. The answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app. */
+  /** Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-16.12-16.15`) or stands alone (`patches-16.12-16.15`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`. */
   window?: string | null;
   /** Only the team's games on this side. */
   side?: Side | null;
@@ -2962,12 +2957,12 @@ export type EconomyParams = {
 };
 
 export type FilterValuesParams = {
-  /** One window: "all", a season year, an event slug or a patch range, bare ("patches-16.12-16.15") or inside a season or an event ("2026~patches-16.12-16.15"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route but objectives, economy, items and the maps the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; those, which need in-game detail, default to `all`. The answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app. */
+  /** Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-16.12-16.15`) or stands alone (`patches-16.12-16.15`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`. */
   window?: string | null;
 };
 
 export type FlagsParams = {
-  /** One window: "all", a season year, an event slug or a patch range, bare ("patches-16.12-16.15") or inside a season or an event ("2026~patches-16.12-16.15"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route but objectives, economy, items and the maps the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; those, which need in-game detail, default to `all`. The answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app. */
+  /** Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-16.12-16.15`) or stands alone (`patches-16.12-16.15`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`. */
   window?: string | null;
 };
 
@@ -2982,16 +2977,16 @@ export type ForecastRouteParams = {
 };
 
 export type HabitsParams = {
-  /** One window: "all", a season year, an event slug or a patch range, bare ("patches-16.12-16.15") or inside a season or an event ("2026~patches-16.12-16.15"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route but objectives, economy, items and the maps the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; those, which need in-game detail, default to `all`. The answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app. */
+  /** Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-16.12-16.15`) or stands alone (`patches-16.12-16.15`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`. */
   window?: string | null;
-  /** Only this game of the series, 1-5; not with side. */
+  /** Only this game of the series, 1-5. */
   game_number?: number | null;
-  /** Only the team's games on this side; not with game_number. */
+  /** Only the team's games on this side. */
   side?: Side | null;
 };
 
 export type HistoryParams = {
-  /** One window: "all", a season year, an event slug or a patch range, bare ("patches-16.12-16.15") or inside a season or an event ("2026~patches-16.12-16.15"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route but objectives, economy, items and the maps the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; those, which need in-game detail, default to `all`. The answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app. */
+  /** Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-16.12-16.15`) or stands alone (`patches-16.12-16.15`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`. */
   window?: string | null;
   /** Only series against this team, a slug from /api/teams. Unknown: 404; the team itself: 422 (`same_team`). With no games against it: an empty list. */
   opponent?: string | null;
@@ -3012,7 +3007,7 @@ export type HistoryParams = {
 };
 
 export type ItemsParams = {
-  /** One window: "all", a season year, an event slug or a patch range, bare ("patches-16.12-16.15") or inside a season or an event ("2026~patches-16.12-16.15"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route but objectives, economy, items and the maps the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; those, which need in-game detail, default to `all`. The answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app. */
+  /** Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-16.12-16.15`) or stands alone (`patches-16.12-16.15`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`. */
   window?: string | null;
   /** Only this player's rows, a `players` value of /filters; one not played: empty lists, not an error. */
   player?: string | null;
@@ -3028,14 +3023,14 @@ export type LinesParams = {
    * @maxLength 40
    */
   opponent: string;
-  /** One window: "all", a season year, an event slug or a patch range, bare ("patches-16.12-16.15") or inside a season or an event ("2026~patches-16.12-16.15"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route but objectives, economy, items and the maps the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; those, which need in-game detail, default to `all`. The answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app. */
+  /** Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-16.12-16.15`) or stands alone (`patches-16.12-16.15`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`. */
   window?: string | null;
 };
 
 export type MapsParams = {
   /** Only the spots of this part of the game: laning 0:00-14:00, mid 14:00-25:00, late 25:00 on. None: the whole game. */
   phase?: MapPhase | null;
-  /** One window: "all", a season year, an event slug or a patch range, bare ("patches-16.12-16.15") or inside a season or an event ("2026~patches-16.12-16.15"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route but objectives, economy, items and the maps the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; those, which need in-game detail, default to `all`. The answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app. */
+  /** Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-16.12-16.15`) or stands alone (`patches-16.12-16.15`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`. */
   window?: string | null;
 };
 
@@ -3045,23 +3040,23 @@ export type MatchupParams = {
    * @maxLength 40
    */
   opponent: string;
-  /** One window: "all", a season year, an event slug or a patch range, bare ("patches-16.12-16.15") or inside a season or an event ("2026~patches-16.12-16.15"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route but objectives, economy, items and the maps the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; those, which need in-game detail, default to `all`. The answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app. */
+  /** Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-16.12-16.15`) or stands alone (`patches-16.12-16.15`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`. */
   window?: string | null;
 };
 
 export type ObjectivesParams = {
-  /** One window: "all", a season year, an event slug or a patch range, bare ("patches-16.12-16.15") or inside a season or an event ("2026~patches-16.12-16.15"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route but objectives, economy, items and the maps the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; those, which need in-game detail, default to `all`. The answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app. */
+  /** Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-16.12-16.15`) or stands alone (`patches-16.12-16.15`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`. */
   window?: string | null;
   /** Only the team's games on this side. */
   side?: Side | null;
 };
 
 export type PlayersParams = {
-  /** One window: "all", a season year, an event slug or a patch range, bare ("patches-16.12-16.15") or inside a season or an event ("2026~patches-16.12-16.15"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route but objectives, economy, items and the maps the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; those, which need in-game detail, default to `all`. The answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app. */
+  /** Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-16.12-16.15`) or stands alone (`patches-16.12-16.15`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`. */
   window?: string | null;
-  /** Only this game of the series, 1-5; not with side. */
+  /** Only this game of the series, 1-5. */
   game_number?: number | null;
-  /** Only the team's games on this side; not with game_number. */
+  /** Only the team's games on this side. */
   side?: Side | null;
   /** Only this player's rows, a `players` value of /filters; one not played: empty lists, not an error. */
   player?: string | null;
@@ -3077,7 +3072,7 @@ export type SheetParams = {
    * @maxLength 40
    */
   opponent: string;
-  /** One window: "all", a season year, an event slug or a patch range, bare ("patches-16.12-16.15") or inside a season or an event ("2026~patches-16.12-16.15"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route but objectives, economy, items and the maps the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; those, which need in-game detail, default to `all`. The answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app. */
+  /** Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-16.12-16.15`) or stands alone (`patches-16.12-16.15`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`. */
   window?: string | null;
 };
 
@@ -5059,7 +5054,7 @@ export const getFilterValuesUrl = (team: string,
 /**
  * Decision: which season, event, patch or opponent to cut this team's answers to.
  *
- * The `seasons` and `events` (the `window` to send) and the `patches` the team has games in before the data cut, with their game counts, never day counts; and, for one window (`window`, else the default of the team routes, echoed in `window`), the `opponents` the opponent routes answer for. `players` lists who played for the team. A patch range is `window` "patches-<first>-<last>" over two patches listed here. Game filters (`window`, `opponent`, `game_number`, `side`, `patch`, `phase`) narrow the games an answer counts, row filters (`player`, `role`, `champion`) its rows; a filter the route cannot apply gives 422 `invalid_request`.
+ * The `seasons` and `events` (the `window` to send) and the `patches` the team has games in before the data cut, with their game counts, never day counts; and, for one window (echoed in `window`), the `opponents` the opponent routes answer for. `players` lists who played for the team. A patch range is `window` "patches-<first>-<last>" over two patches listed here. Game filters (`window`, `opponent`, `game_number`, `side`, `patch`, `phase`) narrow the games an answer counts, row filters (`player`, `role`, `champion`) its rows; a filter the route cannot apply gives 422 `invalid_request`.
  * @summary List the values one team's filters take
  */
 export const filterValues = async (team: string,
@@ -5119,7 +5114,7 @@ export type FilterValuesQueryError = ErrorOut
 /**
  * Decision: which season, event, patch or opponent to cut this team's answers to.
  *
- * The `seasons` and `events` (the `window` to send) and the `patches` the team has games in before the data cut, with their game counts, never day counts; and, for one window (`window`, else the default of the team routes, echoed in `window`), the `opponents` the opponent routes answer for. `players` lists who played for the team. A patch range is `window` "patches-<first>-<last>" over two patches listed here. Game filters (`window`, `opponent`, `game_number`, `side`, `patch`, `phase`) narrow the games an answer counts, row filters (`player`, `role`, `champion`) its rows; a filter the route cannot apply gives 422 `invalid_request`.
+ * The `seasons` and `events` (the `window` to send) and the `patches` the team has games in before the data cut, with their game counts, never day counts; and, for one window (echoed in `window`), the `opponents` the opponent routes answer for. `players` lists who played for the team. A patch range is `window` "patches-<first>-<last>" over two patches listed here. Game filters (`window`, `opponent`, `game_number`, `side`, `patch`, `phase`) narrow the games an answer counts, row filters (`player`, `role`, `champion`) its rows; a filter the route cannot apply gives 422 `invalid_request`.
  * @summary List the values one team's filters take
  */
 export function useFilterValues<TData = Awaited<ReturnType<typeof filterValues>>, TError = ErrorOut>(
@@ -5136,7 +5131,7 @@ export function useFilterValues<TData = Awaited<ReturnType<typeof filterValues>>
 /**
  * Decision: which season, event, patch or opponent to cut this team's answers to.
  *
- * The `seasons` and `events` (the `window` to send) and the `patches` the team has games in before the data cut, with their game counts, never day counts; and, for one window (`window`, else the default of the team routes, echoed in `window`), the `opponents` the opponent routes answer for. `players` lists who played for the team. A patch range is `window` "patches-<first>-<last>" over two patches listed here. Game filters (`window`, `opponent`, `game_number`, `side`, `patch`, `phase`) narrow the games an answer counts, row filters (`player`, `role`, `champion`) its rows; a filter the route cannot apply gives 422 `invalid_request`.
+ * The `seasons` and `events` (the `window` to send) and the `patches` the team has games in before the data cut, with their game counts, never day counts; and, for one window (echoed in `window`), the `opponents` the opponent routes answer for. `players` lists who played for the team. A patch range is `window` "patches-<first>-<last>" over two patches listed here. Game filters (`window`, `opponent`, `game_number`, `side`, `patch`, `phase`) narrow the games an answer counts, row filters (`player`, `role`, `champion`) its rows; a filter the route cannot apply gives 422 `invalid_request`.
  * @summary List the values one team's filters take
  */
 export function useFilterValues<TData = Awaited<ReturnType<typeof filterValues>>, TError = ErrorOut>(
@@ -5153,7 +5148,7 @@ export function useFilterValues<TData = Awaited<ReturnType<typeof filterValues>>
 /**
  * Decision: which season, event, patch or opponent to cut this team's answers to.
  *
- * The `seasons` and `events` (the `window` to send) and the `patches` the team has games in before the data cut, with their game counts, never day counts; and, for one window (`window`, else the default of the team routes, echoed in `window`), the `opponents` the opponent routes answer for. `players` lists who played for the team. A patch range is `window` "patches-<first>-<last>" over two patches listed here. Game filters (`window`, `opponent`, `game_number`, `side`, `patch`, `phase`) narrow the games an answer counts, row filters (`player`, `role`, `champion`) its rows; a filter the route cannot apply gives 422 `invalid_request`.
+ * The `seasons` and `events` (the `window` to send) and the `patches` the team has games in before the data cut, with their game counts, never day counts; and, for one window (echoed in `window`), the `opponents` the opponent routes answer for. `players` lists who played for the team. A patch range is `window` "patches-<first>-<last>" over two patches listed here. Game filters (`window`, `opponent`, `game_number`, `side`, `patch`, `phase`) narrow the games an answer counts, row filters (`player`, `role`, `champion`) its rows; a filter the route cannot apply gives 422 `invalid_request`.
  * @summary List the values one team's filters take
  */
 export function useFilterValues<TData = Awaited<ReturnType<typeof filterValues>>, TError = ErrorOut>(
@@ -5164,7 +5159,7 @@ export function useFilterValues<TData = Awaited<ReturnType<typeof filterValues>>
 /**
  * Decision: which season, event, patch or opponent to cut this team's answers to.
  *
- * The `seasons` and `events` (the `window` to send) and the `patches` the team has games in before the data cut, with their game counts, never day counts; and, for one window (`window`, else the default of the team routes, echoed in `window`), the `opponents` the opponent routes answer for. `players` lists who played for the team. A patch range is `window` "patches-<first>-<last>" over two patches listed here. Game filters (`window`, `opponent`, `game_number`, `side`, `patch`, `phase`) narrow the games an answer counts, row filters (`player`, `role`, `champion`) its rows; a filter the route cannot apply gives 422 `invalid_request`.
+ * The `seasons` and `events` (the `window` to send) and the `patches` the team has games in before the data cut, with their game counts, never day counts; and, for one window (echoed in `window`), the `opponents` the opponent routes answer for. `players` lists who played for the team. A patch range is `window` "patches-<first>-<last>" over two patches listed here. Game filters (`window`, `opponent`, `game_number`, `side`, `patch`, `phase`) narrow the games an answer counts, row filters (`player`, `role`, `champion`) its rows; a filter the route cannot apply gives 422 `invalid_request`.
  * @summary List the values one team's filters take
  */
 export function useFilterValues<TData = Awaited<ReturnType<typeof filterValues>>, TError = ErrorOut>(
@@ -5592,7 +5587,7 @@ export const getHabitsUrl = (team: string,
 /**
  * Decision: which champions to ban and which picks to expect from this team.
  *
- * Record, champions picked, banned and banned against them, first bans and picks, side and pick order choices, and how the main champions hold up by game of a Fearless series (`fearless`, the whole window only), beside the window's games the team did not play. History, never a forecast. With game_number or side, the answer is over those games only. The bans against one opponent are in `/matchup`.
+ * Record, champions picked, banned and banned against them, first bans and picks, side and pick order choices, and how the main champions hold up by game of a Fearless series (`fearless`, the whole window only), beside the window's games the team did not play. History, never a forecast. With game_number and side, the answer is over those games only. The bans against one opponent are in `/matchup`.
  * @summary Show how one team drafts
  */
 export const habits = async (team: string,
@@ -5652,7 +5647,7 @@ export type HabitsQueryError = ErrorOut
 /**
  * Decision: which champions to ban and which picks to expect from this team.
  *
- * Record, champions picked, banned and banned against them, first bans and picks, side and pick order choices, and how the main champions hold up by game of a Fearless series (`fearless`, the whole window only), beside the window's games the team did not play. History, never a forecast. With game_number or side, the answer is over those games only. The bans against one opponent are in `/matchup`.
+ * Record, champions picked, banned and banned against them, first bans and picks, side and pick order choices, and how the main champions hold up by game of a Fearless series (`fearless`, the whole window only), beside the window's games the team did not play. History, never a forecast. With game_number and side, the answer is over those games only. The bans against one opponent are in `/matchup`.
  * @summary Show how one team drafts
  */
 export function useHabits<TData = Awaited<ReturnType<typeof habits>>, TError = ErrorOut>(
@@ -5669,7 +5664,7 @@ export function useHabits<TData = Awaited<ReturnType<typeof habits>>, TError = E
 /**
  * Decision: which champions to ban and which picks to expect from this team.
  *
- * Record, champions picked, banned and banned against them, first bans and picks, side and pick order choices, and how the main champions hold up by game of a Fearless series (`fearless`, the whole window only), beside the window's games the team did not play. History, never a forecast. With game_number or side, the answer is over those games only. The bans against one opponent are in `/matchup`.
+ * Record, champions picked, banned and banned against them, first bans and picks, side and pick order choices, and how the main champions hold up by game of a Fearless series (`fearless`, the whole window only), beside the window's games the team did not play. History, never a forecast. With game_number and side, the answer is over those games only. The bans against one opponent are in `/matchup`.
  * @summary Show how one team drafts
  */
 export function useHabits<TData = Awaited<ReturnType<typeof habits>>, TError = ErrorOut>(
@@ -5686,7 +5681,7 @@ export function useHabits<TData = Awaited<ReturnType<typeof habits>>, TError = E
 /**
  * Decision: which champions to ban and which picks to expect from this team.
  *
- * Record, champions picked, banned and banned against them, first bans and picks, side and pick order choices, and how the main champions hold up by game of a Fearless series (`fearless`, the whole window only), beside the window's games the team did not play. History, never a forecast. With game_number or side, the answer is over those games only. The bans against one opponent are in `/matchup`.
+ * Record, champions picked, banned and banned against them, first bans and picks, side and pick order choices, and how the main champions hold up by game of a Fearless series (`fearless`, the whole window only), beside the window's games the team did not play. History, never a forecast. With game_number and side, the answer is over those games only. The bans against one opponent are in `/matchup`.
  * @summary Show how one team drafts
  */
 export function useHabits<TData = Awaited<ReturnType<typeof habits>>, TError = ErrorOut>(
@@ -5697,7 +5692,7 @@ export function useHabits<TData = Awaited<ReturnType<typeof habits>>, TError = E
 /**
  * Decision: which champions to ban and which picks to expect from this team.
  *
- * Record, champions picked, banned and banned against them, first bans and picks, side and pick order choices, and how the main champions hold up by game of a Fearless series (`fearless`, the whole window only), beside the window's games the team did not play. History, never a forecast. With game_number or side, the answer is over those games only. The bans against one opponent are in `/matchup`.
+ * Record, champions picked, banned and banned against them, first bans and picks, side and pick order choices, and how the main champions hold up by game of a Fearless series (`fearless`, the whole window only), beside the window's games the team did not play. History, never a forecast. With game_number and side, the answer is over those games only. The bans against one opponent are in `/matchup`.
  * @summary Show how one team drafts
  */
 export function useHabits<TData = Awaited<ReturnType<typeof habits>>, TError = ErrorOut>(
@@ -7009,7 +7004,7 @@ export const getPlayersUrl = (team: string,
 /**
  * Decision: which players' comfort picks to ban or play around.
  *
- * Per role the player of the team's latest game in the window, with each champion's games and wins, the rookie flag, their traits and when they reached level 6, 11 and 16; players of the last five games outside the lineup. With game_number or side the pools count only those games. With `player`, `role` or `champion` only those rows come back (`champion`: the pool rows on it); `event` is then null.
+ * Per role the player of the team's latest game in the window, with each champion's games and wins, the rookie flag, their traits and when they reached level 6, 11 and 16; players of the last five games outside the lineup. With game_number and side the pools count only those games. With `player`, `role` or `champion` only those rows come back (`champion`: the pool rows on it); `event` is then null.
  * @summary Show one team's lineup and champion pools
  */
 export const players = async (team: string,
@@ -7069,7 +7064,7 @@ export type PlayersQueryError = ErrorOut
 /**
  * Decision: which players' comfort picks to ban or play around.
  *
- * Per role the player of the team's latest game in the window, with each champion's games and wins, the rookie flag, their traits and when they reached level 6, 11 and 16; players of the last five games outside the lineup. With game_number or side the pools count only those games. With `player`, `role` or `champion` only those rows come back (`champion`: the pool rows on it); `event` is then null.
+ * Per role the player of the team's latest game in the window, with each champion's games and wins, the rookie flag, their traits and when they reached level 6, 11 and 16; players of the last five games outside the lineup. With game_number and side the pools count only those games. With `player`, `role` or `champion` only those rows come back (`champion`: the pool rows on it); `event` is then null.
  * @summary Show one team's lineup and champion pools
  */
 export function usePlayers<TData = Awaited<ReturnType<typeof players>>, TError = ErrorOut>(
@@ -7086,7 +7081,7 @@ export function usePlayers<TData = Awaited<ReturnType<typeof players>>, TError =
 /**
  * Decision: which players' comfort picks to ban or play around.
  *
- * Per role the player of the team's latest game in the window, with each champion's games and wins, the rookie flag, their traits and when they reached level 6, 11 and 16; players of the last five games outside the lineup. With game_number or side the pools count only those games. With `player`, `role` or `champion` only those rows come back (`champion`: the pool rows on it); `event` is then null.
+ * Per role the player of the team's latest game in the window, with each champion's games and wins, the rookie flag, their traits and when they reached level 6, 11 and 16; players of the last five games outside the lineup. With game_number and side the pools count only those games. With `player`, `role` or `champion` only those rows come back (`champion`: the pool rows on it); `event` is then null.
  * @summary Show one team's lineup and champion pools
  */
 export function usePlayers<TData = Awaited<ReturnType<typeof players>>, TError = ErrorOut>(
@@ -7103,7 +7098,7 @@ export function usePlayers<TData = Awaited<ReturnType<typeof players>>, TError =
 /**
  * Decision: which players' comfort picks to ban or play around.
  *
- * Per role the player of the team's latest game in the window, with each champion's games and wins, the rookie flag, their traits and when they reached level 6, 11 and 16; players of the last five games outside the lineup. With game_number or side the pools count only those games. With `player`, `role` or `champion` only those rows come back (`champion`: the pool rows on it); `event` is then null.
+ * Per role the player of the team's latest game in the window, with each champion's games and wins, the rookie flag, their traits and when they reached level 6, 11 and 16; players of the last five games outside the lineup. With game_number and side the pools count only those games. With `player`, `role` or `champion` only those rows come back (`champion`: the pool rows on it); `event` is then null.
  * @summary Show one team's lineup and champion pools
  */
 export function usePlayers<TData = Awaited<ReturnType<typeof players>>, TError = ErrorOut>(
@@ -7114,7 +7109,7 @@ export function usePlayers<TData = Awaited<ReturnType<typeof players>>, TError =
 /**
  * Decision: which players' comfort picks to ban or play around.
  *
- * Per role the player of the team's latest game in the window, with each champion's games and wins, the rookie flag, their traits and when they reached level 6, 11 and 16; players of the last five games outside the lineup. With game_number or side the pools count only those games. With `player`, `role` or `champion` only those rows come back (`champion`: the pool rows on it); `event` is then null.
+ * Per role the player of the team's latest game in the window, with each champion's games and wins, the rookie flag, their traits and when they reached level 6, 11 and 16; players of the last five games outside the lineup. With game_number and side the pools count only those games. With `player`, `role` or `champion` only those rows come back (`champion`: the pool rows on it); `event` is then null.
  * @summary Show one team's lineup and champion pools
  */
 export function usePlayers<TData = Awaited<ReturnType<typeof players>>, TError = ErrorOut>(

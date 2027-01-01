@@ -13,10 +13,10 @@ every night. `data_cut` in `/api/health` names the last event it holds.
 A record says what happened. A flag is a call that also held up on later games
 (`/api/teams/{team}/flags`); `/api/accuracy` lists every test.
 
-**Windows and filters.** `window` is "all", a season, an event or a range of patches;
-`/api/teams/{team}/filters` lists those of a team. `opponent`, `game_number`, `side`, `patch` and
-`phase` narrow the games an answer counts, `player`, `role` and `champion` narrow its rows. A filter
-the route cannot apply is 422.
+**Windows and filters.** `window` is "all", one or more seasons or events, and a range of
+patches; `/api/teams/{team}/filters` lists those of a team. `opponent`, `game_number`, `side`,
+`patch` and `phase` narrow the games an answer counts, `player`, `role` and `champion` narrow its
+rows. A filter the route cannot apply is 422.
 
 **Errors.** Every 404, 413, 422 and 429 is `{"code", "params"}`; the client words it.
 `no_games_in_window` means no game fits the filters, `no_round_detail` that the games are there but

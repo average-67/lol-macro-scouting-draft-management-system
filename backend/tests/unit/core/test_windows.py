@@ -1,9 +1,9 @@
 from lol_draft.core.windows import (
-    is_patch_window,
+    one_spelling,
+    patch_ends,
     patch_range,
-    range_key,
+    scope_parts,
     slug,
-    split_scope,
     window_scope,
 )
 
@@ -29,14 +29,19 @@ def test_window_scope_is_all_for_a_bare_key() -> None:
     assert window_scope("all") == "all"
 
 
-def test_range_key_joins_scope_and_patches() -> None:
-    assert range_key("all", "16.1", "16.2") == "patches-16.1-16.2"
-    assert range_key("2026", "16.1", "16.2") == "2026~patches-16.1-16.2"
-    assert is_patch_window("2026~patches-16.1-16.2")
-    assert is_patch_window("patches-16.1-16.2")
-    assert not is_patch_window("2026")
+def test_several_seasons_or_events_are_one_window() -> None:
+    assert scope_parts("2025,2026") == {"2025", "2026"}
+    assert scope_parts("cup-2026,2025~patches-16.1-16.2") == {"cup-2026", "2025"}
+    assert scope_parts("all") == scope_parts("patches-16.1-16.2") == frozenset()
 
 
-def test_scope_keys_round_trip() -> None:
-    assert split_scope("2026~patches-16.2-16.10") == ("2026", "patches-16.2-16.10")
-    assert split_scope("2026") == ("2026", "")
+def test_one_window_has_one_spelling() -> None:
+    assert one_spelling("2026,2025,2026") == "2025,2026"
+    assert one_spelling("b,a~patches-16.1-16.2") == "a,b~patches-16.1-16.2"
+    assert one_spelling("patches-16.1-16.2") == "patches-16.1-16.2"
+
+
+def test_patch_ends_keep_the_names() -> None:
+    assert patch_ends("2026~patches-16.01-16.10") == ("16.01", "16.10")
+    assert patch_ends("patches-16.01") == ("16.01", "")
+    assert patch_ends("2026") is None

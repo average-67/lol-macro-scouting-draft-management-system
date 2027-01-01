@@ -44,21 +44,22 @@ The routes of a team share their filters, as query parameters. The most importan
 
 | `window` | Games |
 | -- | -- |
-| `all` | every game we have |
+| `all`, or nothing | every game we have |
 | `2026` | a season |
 | `lcs-split-3-2026` | an event |
+| `2025,2026` or `lcs-split-2-2026,lcs-split-3-2026` | a few seasons or events: a game counts when it is in one of them |
 | `patches-16.14-16.15` | a range of patches |
-| `2026~patches-16.14-16.15` | a range of patches inside a season or an event |
+| `2026~patches-16.14-16.15` | a range of patches inside the seasons or events |
 
-`GET /api/teams/{team}/filters` lists the windows of a team. There are no "last 30 days" windows: teams change with patches, events and seasons.
+Every route starts from all games, so a filter means the same everywhere. The order of a list does not matter: `2026,2025` and `2025,2026` are one answer. A name this team does not have is 404 `window_not_found`; a season or event with no game in the patch range is 404 `no_games_in_window`.
 
-Without a `window`, an answer uses the team's latest patches, back to 10 games, or its latest season if that is not possible. Objectives, economy, items and maps use all games, because they need games with a timeline. We tested it: on 874 team-games of 2026, the latest patches predicted the next picks and bans better than the season, the event or the whole history. The pages open on all games, so a filter means the same everywhere.
+`GET /api/teams/{team}/filters` lists what a team can choose, newest first for seasons, events and patches, and most games first for the rest. Each entry has its `games`, and seasons, events and patches also have `detail`: how many of those games have a timeline. With `detail` 0 there are results only. There are no "last 30 days" windows: teams change with patches, events and seasons.
 
 A filter that a route does not know is refused, never ignored. So an answer always counts what was asked.
 
 **The league beside a team** counts the games this team did not play, on both sides. The team's opponents in its own games are left out as well, because their numbers there are the team's own, turned round.
 
-**Small samples.** Under 8 games the page greys a number and gives no verdict. A range of patches needs 10 games.
+**Small samples.** Under 8 games the page greys a number and gives no verdict.
 
 **Results only.** Many games have a result and final numbers but no timeline. They count in records, drafts and history, and never in a number built from events. If nothing with a timeline is left, the answer is 404 `no_round_detail`.
 

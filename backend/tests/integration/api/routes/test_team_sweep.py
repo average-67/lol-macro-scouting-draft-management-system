@@ -43,7 +43,6 @@ def test_every_route_answers_for_every_listed_window_and_opponent(client: TestCl
             r = client.get(f"{base}/{route}", params={"window": window})
             assert r.status_code == 200, (route, window, r.text)
             assert r.json()["window"]["key"] == window
-            assert r.json()["window"]["kind"] in {"all", "season", "event"}
         for opponent in listed["opponents"]:
             for route in PAIR:
                 params = {"window": window, "opponent": opponent["value"]}
@@ -57,13 +56,12 @@ def test_window_names_season_and_event(client: TestClient) -> None:
     base = f"/api/teams/{A}/habits"
     assert client.get(base, params={"window": "2026"}).json()["window"] == {
         "key": "2026",
-        "kind": "season",
-        "season": "2026",
-        "event": None,
+        "seasons": ["2026"],
+        "events": [],
         "patches": [],
     }
     event = client.get(base, params={"window": "lec-spring-2026"}).json()["window"]
-    assert (event["kind"], event["event"], event["season"]) == ("event", "LEC - Spring 2026", None)
+    assert (event["events"], event["seasons"]) == (["LEC - Spring 2026"], [])
 
 
 def test_a_ward_map_in_the_undercounted_months_is_no_data(client: TestClient) -> None:

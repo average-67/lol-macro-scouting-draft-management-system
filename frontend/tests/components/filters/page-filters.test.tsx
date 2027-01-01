@@ -15,14 +15,18 @@ vi.mock('@/hooks/data/use-teams', () => ({
   usePageSearch: () => state.search,
 }))
 
-const patch = (value: string, games: number) => ({ value, games })
+const patch = (value: string, games: number) => ({
+  value,
+  games,
+  detail: games,
+})
 
 const FILTERS = {
-  window: '2026',
+  window: { key: '2026' },
   games: 40,
   events: [],
-  seasons: [{ value: '2026', games: 40 }],
-  patches: [patch('16.14', 4), patch('16.15', 4), patch('16.16', 4), patch('16.17', 20)],
+  seasons: [patch('2026', 40)],
+  patches: [patch('16.17', 20), patch('16.16', 4), patch('16.15', 4), patch('16.14', 4)],
 }
 
 vi.mock('@/api/generated', () => ({
@@ -64,23 +68,22 @@ const openGames = () => {
   return screen.getByRole('dialog')
 }
 
-it('puts a side in the place of a game, and a game in the place of a side', () => {
+it('keeps the side when a game is chosen, and the game when a side is', () => {
   state.search = { game: 2 }
   const { unmount } = render(<PageFilters keys={['window', 'side', 'game']} />)
   fireEvent.click(screen.getByRole('button', { name: 'Edit side: All' }))
   fireEvent.click(screen.getByRole('option', { name: 'Red' }))
   expect(state.navigate).toHaveBeenLastCalledWith({
     to: '.',
-    search: { side: 'red', game: undefined },
+    search: { side: 'red', game: 2 },
   })
   unmount()
   state.search = { side: 'red' }
   render(<PageFilters keys={['window', 'side', 'game']} />)
-  const games = openGames()
-  fireEvent.click(within(games).getByRole('button', { name: 'Game 3' }))
+  fireEvent.click(within(openGames()).getByRole('button', { name: 'Game 3' }))
   expect(state.navigate).toHaveBeenLastCalledWith({
     to: '.',
-    search: { side: undefined, game: 3 },
+    search: { side: 'red', game: 3 },
   })
 })
 
@@ -112,10 +115,10 @@ it('opens on all games when the URL has no window', () => {
 
 it('keeps the season and patch choices when the window has no data', () => {
   state.empty = true
-  state.search = { window: 'patch:1.1-1.1' }
+  state.search = { window: 'patches-1.1-1.1' }
   render(<PageFilters keys={['window']} />)
   const games = openGames()
-  expect(within(games).getByRole('button', { name: /^Season 2026/ })).toBeTruthy()
+  expect(within(games).getByRole('button', { name: /^2026/ })).toBeTruthy()
   expect(within(games).getByRole('button', { name: /^Edit patches from/ })).toBeTruthy()
 })
 

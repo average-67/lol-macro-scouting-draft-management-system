@@ -906,7 +906,7 @@
           },
           "window": {
             "$ref": "#/components/schemas/Window",
-            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes."
+            "description": "The window the answer counts: the one asked, else `all`. `key` is what `window` takes."
           }
         },
         "required": [
@@ -1329,7 +1329,7 @@
           },
           "window": {
             "$ref": "#/components/schemas/Window",
-            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes."
+            "description": "The window the answer counts: the one asked, else `all`. `key` is what `window` takes."
           },
           "won_when": {
             "description": "Games won by the lead at 15:00 and by game length, in the order of `when`: a record, never a forecast. Empty with `player` or `role`.",
@@ -1498,7 +1498,7 @@
           "events": {
             "description": "Events (`window`, the event slug), newest first (by latest game).",
             "items": {
-              "$ref": "#/components/schemas/ValueGames"
+              "$ref": "#/components/schemas/WindowGames"
             },
             "title": "Events",
             "type": "array"
@@ -1533,9 +1533,9 @@
             "type": "array"
           },
           "patches": {
-            "description": "Patches the team played, oldest first, e.g. \"16.14\": the `patch` of /history, or the ends of a patch range `window` such as \"patches-16.12-16.15\".",
+            "description": "The patches the team played in the seasons or events of `window`, newest first, e.g. \"16.14\": the `patch` of /history, and the ends of a patch range such as \"patches-16.12-16.15\".",
             "items": {
-              "$ref": "#/components/schemas/ValueGames"
+              "$ref": "#/components/schemas/WindowGames"
             },
             "title": "Patches",
             "type": "array"
@@ -1548,25 +1548,17 @@
             "title": "Players",
             "type": "array"
           },
-          "ranges": {
-            "description": "Every patch-range `window` the routes answer for this team, bare (\"patches-16.12-16.15\") or inside a season or event (\"2026~patches-16.12-16.15\"), with the other keys of the same games: a range not listed here is 404 `window_not_found`.",
-            "items": {
-              "type": "string"
-            },
-            "title": "Ranges",
-            "type": "array"
-          },
           "seasons": {
             "description": "Seasons (`window`), newest first (by latest game).",
             "items": {
-              "$ref": "#/components/schemas/ValueGames"
+              "$ref": "#/components/schemas/WindowGames"
             },
             "title": "Seasons",
             "type": "array"
           },
           "window": {
             "$ref": "#/components/schemas/Window",
-            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes."
+            "description": "The window the answer counts: the one asked, else `all`. `key` is what `window` takes."
           }
         },
         "required": [
@@ -1576,7 +1568,6 @@
           "leagues",
           "players",
           "markers",
-          "ranges",
           "opponents",
           "window",
           "games"
@@ -1944,7 +1935,7 @@
           },
           "window": {
             "$ref": "#/components/schemas/Window",
-            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes."
+            "description": "The window the answer counts: the one asked, else `all`. `key` is what `window` takes."
           }
         },
         "required": [
@@ -2316,7 +2307,7 @@
           },
           "window": {
             "$ref": "#/components/schemas/Window",
-            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes."
+            "description": "The window the answer counts: the one asked, else `all`. `key` is what `window` takes."
           }
         },
         "required": [
@@ -2601,7 +2592,7 @@
           },
           "window": {
             "$ref": "#/components/schemas/Window",
-            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes."
+            "description": "The window the answer counts: the one asked, else `all`. `key` is what `window` takes."
           }
         },
         "required": [
@@ -2875,7 +2866,7 @@
           },
           "window": {
             "$ref": "#/components/schemas/Window",
-            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes."
+            "description": "The window the answer counts: the one asked, else `all`. `key` is what `window` takes."
           }
         },
         "required": [
@@ -3559,7 +3550,7 @@
           },
           "window": {
             "$ref": "#/components/schemas/Window",
-            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes."
+            "description": "The window the answer counts: the one asked, else `all`. `key` is what `window` takes."
           }
         },
         "required": [
@@ -3716,7 +3707,7 @@
           },
           "window": {
             "$ref": "#/components/schemas/Window",
-            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes."
+            "description": "The window the answer counts: the one asked, else `all`. `key` is what `window` takes."
           }
         },
         "required": [
@@ -3851,7 +3842,7 @@
           },
           "window": {
             "$ref": "#/components/schemas/Window",
-            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes."
+            "description": "The window the answer counts: the one asked, else `all`. `key` is what `window` takes."
           }
         },
         "required": [
@@ -4158,7 +4149,7 @@
           },
           "window": {
             "$ref": "#/components/schemas/Window",
-            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes."
+            "description": "The window the answer counts: the one asked, else `all`. `key` is what `window` takes."
           }
         },
         "required": [
@@ -5060,7 +5051,7 @@
           },
           "window": {
             "$ref": "#/components/schemas/Window",
-            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes."
+            "description": "The window the answer counts: the one asked, else `all`. `key` is what `window` takes."
           }
         },
         "required": [
@@ -5916,7 +5907,7 @@
           },
           "window": {
             "$ref": "#/components/schemas/Window",
-            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes."
+            "description": "The window the answer counts: the one asked, else `all`. `key` is what `window` takes."
           }
         },
         "required": [
@@ -7156,26 +7147,19 @@
       "Window": {
         "description": "The window an answer counted, by name; no game ids, no dates.",
         "properties": {
-          "event": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The event name it is cut to; null when none.",
-            "title": "Event"
+          "events": {
+            "default": [],
+            "description": "The names of the events it is cut to, newest first.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Events",
+            "type": "array"
           },
           "key": {
             "description": "What `window` takes to ask for this window again.",
             "title": "Key",
             "type": "string"
-          },
-          "kind": {
-            "$ref": "#/components/schemas/WindowKind",
-            "description": "What the window is; `meta` is the default patch range."
           },
           "patches": {
             "default": [],
@@ -7186,38 +7170,48 @@
             "title": "Patches",
             "type": "array"
           },
-          "season": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The season (year) it is cut to, e.g. \"2026\"; null when none.",
-            "title": "Season"
+          "seasons": {
+            "default": [],
+            "description": "The seasons (years) it is cut to, e.g. \"2026\", newest first.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Seasons",
+            "type": "array"
           }
         },
         "required": [
-          "key",
-          "kind"
+          "key"
         ],
         "title": "Window",
         "type": "object"
       },
-      "WindowKind": {
-        "enum": [
-          "all",
-          "season",
-          "event",
-          "meta",
-          "range",
-          "season_range",
-          "event_range"
+      "WindowGames": {
+        "description": "One season, event or patch, and how much of it has more than its results.",
+        "properties": {
+          "detail": {
+            "description": "Those of `games` with in-game detail; 0: results only.",
+            "title": "Detail",
+            "type": "integer"
+          },
+          "games": {
+            "description": "The team's games with it, before the data cut.",
+            "title": "Games",
+            "type": "integer"
+          },
+          "value": {
+            "description": "Send it back as `window`, `patch`, `player` or `opponent`.",
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "games",
+          "detail"
         ],
-        "title": "WindowKind",
-        "type": "string"
+        "title": "WindowGames",
+        "type": "object"
       },
       "WonShare": {
         "description": "Games won out of the games of one kind.",
@@ -7252,7 +7246,7 @@
     }
   },
   "info": {
-    "description": "\nLeague of Legends draft preparation for coaches: scouting reports, map play, single matches, a live\nFearless draft board and series ledger, built on the GRID esports data.\n\n**Fresh every morning.** Answers are counted from the database, which takes new matches from GRID\nevery night. `data_cut` in `/api/health` names the last event it holds.\n\n**Names, not IDs.** Teams are keyed by name slug (`/api/teams`), players by name, series by\n`YYYY-MM-DD-slugA-slugB`.\n\n**Numbers.** A share is `count` of `total` (12 of 20 games); the client divides it and greys a small\n`total`. A measure is a value in the unit of its field name (gold, per minute), beside its `games`.\nA record says what happened. A flag is a call that also held up on later games\n(`/api/teams/{team}/flags`); `/api/accuracy` lists every test.\n\n**Windows and filters.** `window` is \"all\", a season, an event or a range of patches;\n`/api/teams/{team}/filters` lists those of a team. `opponent`, `game_number`, `side`, `patch` and\n`phase` narrow the games an answer counts, `player`, `role` and `champion` narrow its rows. A filter\nthe route cannot apply is 422.\n\n**Errors.** Every 404, 413, 422 and 429 is `{\"code\", \"params\"}`; the client words it.\n`no_games_in_window` means no game fits the filters, `no_round_detail` that the games are there but\nonly with their results: objectives, economy, items and the maps need more.\n\n**Access.** Open to read, without a key. Each client may send a limited number of requests a\nminute, and far fewer for single matches.\n\n**Data licence.** Built on GRID esports data licensed for the Cloud9 x JetBrains hackathon only. The\nAPI serves results, statistics and single matches, never the files, events or IDs of GRID.\n\n**Riot notice.** Lookout is not endorsed by Riot Games; League of Legends is a trademark of Riot\nGames, Inc. Game images come from Riot's Data Dragon; no Riot logos are used.\n",
+    "description": "\nLeague of Legends draft preparation for coaches: scouting reports, map play, single matches, a live\nFearless draft board and series ledger, built on the GRID esports data.\n\n**Fresh every morning.** Answers are counted from the database, which takes new matches from GRID\nevery night. `data_cut` in `/api/health` names the last event it holds.\n\n**Names, not IDs.** Teams are keyed by name slug (`/api/teams`), players by name, series by\n`YYYY-MM-DD-slugA-slugB`.\n\n**Numbers.** A share is `count` of `total` (12 of 20 games); the client divides it and greys a small\n`total`. A measure is a value in the unit of its field name (gold, per minute), beside its `games`.\nA record says what happened. A flag is a call that also held up on later games\n(`/api/teams/{team}/flags`); `/api/accuracy` lists every test.\n\n**Windows and filters.** `window` is \"all\", one or more seasons or events, and a range of\npatches; `/api/teams/{team}/filters` lists those of a team. `opponent`, `game_number`, `side`,\n`patch` and `phase` narrow the games an answer counts, `player`, `role` and `champion` narrow its\nrows. A filter the route cannot apply is 422.\n\n**Errors.** Every 404, 413, 422 and 429 is `{\"code\", \"params\"}`; the client words it.\n`no_games_in_window` means no game fits the filters, `no_round_detail` that the games are there but\nonly with their results: objectives, economy, items and the maps need more.\n\n**Access.** Open to read, without a key. Each client may send a limited number of requests a\nminute, and far fewer for single matches.\n\n**Data licence.** Built on GRID esports data licensed for the Cloud9 x JetBrains hackathon only. The\nAPI serves results, statistics and single matches, never the files, events or IDs of GRID.\n\n**Riot notice.** Lookout is not endorsed by Riot Games; League of Legends is a trademark of Riot\nGames, Inc. Game images come from Riot's Data Dragon; no Riot logos are used.\n",
     "title": "lol-draft",
     "version": "0.1.0"
   },
@@ -8130,23 +8124,24 @@
             }
           },
           {
-            "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route but objectives, economy, items and the maps the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; those, which need in-game detail, default to `all`. The answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app.",
+            "description": "Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-16.12-16.15`) or stands alone (`patches-16.12-16.15`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`.",
             "in": "query",
             "name": "window",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 100,
+                  "maxLength": 1000,
                   "type": "string"
                 },
                 {
                   "type": "null"
                 }
               ],
-              "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route but objectives, economy, items and the maps the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; those, which need in-game detail, default to `all`. The answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app.",
+              "description": "Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-16.12-16.15`) or stands alone (`patches-16.12-16.15`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`.",
               "examples": [
-                "2026"
+                "2026",
+                "2025,2026"
               ],
               "title": "Window"
             }
@@ -8304,7 +8299,7 @@
                 }
               }
             },
-            "description": "both game_number and side, a filter the route cannot apply (`invalid_request`, params field, reason `filter_not_applicable`), the opponent is the team (`same_team`), an opponent without games in the window (`invalid_opponent`, params team, window, reason), or a value over its length limit"
+            "description": "a filter the route cannot apply (`invalid_request`, params field, reason `filter_not_applicable`), the opponent is the team (`same_team`), an opponent without games in the window (`invalid_opponent`, params team, window, reason), or a value over its length limit"
           },
           "429": {
             "content": {
@@ -8352,23 +8347,24 @@
             }
           },
           {
-            "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route but objectives, economy, items and the maps the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; those, which need in-game detail, default to `all`. The answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app.",
+            "description": "Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-16.12-16.15`) or stands alone (`patches-16.12-16.15`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`.",
             "in": "query",
             "name": "window",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 100,
+                  "maxLength": 1000,
                   "type": "string"
                 },
                 {
                   "type": "null"
                 }
               ],
-              "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route but objectives, economy, items and the maps the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; those, which need in-game detail, default to `all`. The answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app.",
+              "description": "Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-16.12-16.15`) or stands alone (`patches-16.12-16.15`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`.",
               "examples": [
-                "2026"
+                "2026",
+                "2025,2026"
               ],
               "title": "Window"
             }
@@ -8525,7 +8521,7 @@
                 }
               }
             },
-            "description": "both game_number and side, a filter the route cannot apply (`invalid_request`, params field, reason `filter_not_applicable`), the opponent is the team (`same_team`), an opponent without games in the window (`invalid_opponent`, params team, window, reason), or a value over its length limit"
+            "description": "a filter the route cannot apply (`invalid_request`, params field, reason `filter_not_applicable`), the opponent is the team (`same_team`), an opponent without games in the window (`invalid_opponent`, params team, window, reason), or a value over its length limit"
           },
           "429": {
             "content": {
@@ -8554,7 +8550,7 @@
     },
     "/api/teams/{team}/filters": {
       "get": {
-        "description": "Decision: which season, event, patch or opponent to cut this team's answers to.\n\nThe `seasons` and `events` (the `window` to send) and the `patches` the team has games in before the data cut, with their game counts, never day counts; and, for one window (`window`, else the default of the team routes, echoed in `window`), the `opponents` the opponent routes answer for. `players` lists who played for the team. A patch range is `window` \"patches-<first>-<last>\" over two patches listed here. Game filters (`window`, `opponent`, `game_number`, `side`, `patch`, `phase`) narrow the games an answer counts, row filters (`player`, `role`, `champion`) its rows; a filter the route cannot apply gives 422 `invalid_request`.",
+        "description": "Decision: which season, event, patch or opponent to cut this team's answers to.\n\nThe `seasons` and `events` (the `window` to send) and the `patches` the team has games in before the data cut, with their game counts, never day counts; and, for one window (echoed in `window`), the `opponents` the opponent routes answer for. `players` lists who played for the team. A patch range is `window` \"patches-<first>-<last>\" over two patches listed here. Game filters (`window`, `opponent`, `game_number`, `side`, `patch`, `phase`) narrow the games an answer counts, row filters (`player`, `role`, `champion`) its rows; a filter the route cannot apply gives 422 `invalid_request`.",
         "operationId": "filter_values",
         "parameters": [
           {
@@ -8573,23 +8569,24 @@
             }
           },
           {
-            "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route but objectives, economy, items and the maps the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; those, which need in-game detail, default to `all`. The answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app.",
+            "description": "Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-16.12-16.15`) or stands alone (`patches-16.12-16.15`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`.",
             "in": "query",
             "name": "window",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 100,
+                  "maxLength": 1000,
                   "type": "string"
                 },
                 {
                   "type": "null"
                 }
               ],
-              "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route but objectives, economy, items and the maps the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; those, which need in-game detail, default to `all`. The answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app.",
+              "description": "Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-16.12-16.15`) or stands alone (`patches-16.12-16.15`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`.",
               "examples": [
-                "2026"
+                "2026",
+                "2025,2026"
               ],
               "title": "Window"
             }
@@ -8610,6 +8607,16 @@
             "content": {
               "application/json": {
                 "examples": {
+                  "no_games_in_window": {
+                    "value": {
+                      "code": "no_games_in_window",
+                      "params": {
+                        "game_number": 5,
+                        "team": "team-slug",
+                        "window": "2026"
+                      }
+                    }
+                  },
                   "team_not_found": {
                     "value": {
                       "code": "team_not_found",
@@ -8701,23 +8708,24 @@
             }
           },
           {
-            "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route but objectives, economy, items and the maps the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; those, which need in-game detail, default to `all`. The answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app.",
+            "description": "Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-16.12-16.15`) or stands alone (`patches-16.12-16.15`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`.",
             "in": "query",
             "name": "window",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 100,
+                  "maxLength": 1000,
                   "type": "string"
                 },
                 {
                   "type": "null"
                 }
               ],
-              "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route but objectives, economy, items and the maps the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; those, which need in-game detail, default to `all`. The answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app.",
+              "description": "Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-16.12-16.15`) or stands alone (`patches-16.12-16.15`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`.",
               "examples": [
-                "2026"
+                "2026",
+                "2025,2026"
               ],
               "title": "Window"
             }
@@ -8819,7 +8827,7 @@
                 }
               }
             },
-            "description": "both game_number and side, a filter the route cannot apply (`invalid_request`, params field, reason `filter_not_applicable`), the opponent is the team (`same_team`), an opponent without games in the window (`invalid_opponent`, params team, window, reason), or a value over its length limit"
+            "description": "a filter the route cannot apply (`invalid_request`, params field, reason `filter_not_applicable`), the opponent is the team (`same_team`), an opponent without games in the window (`invalid_opponent`, params team, window, reason), or a value over its length limit"
           },
           "429": {
             "content": {
@@ -8999,7 +9007,7 @@
     },
     "/api/teams/{team}/habits": {
       "get": {
-        "description": "Decision: which champions to ban and which picks to expect from this team.\n\nRecord, champions picked, banned and banned against them, first bans and picks, side and pick order choices, and how the main champions hold up by game of a Fearless series (`fearless`, the whole window only), beside the window's games the team did not play. History, never a forecast. With game_number or side, the answer is over those games only. The bans against one opponent are in `/matchup`.",
+        "description": "Decision: which champions to ban and which picks to expect from this team.\n\nRecord, champions picked, banned and banned against them, first bans and picks, side and pick order choices, and how the main champions hold up by game of a Fearless series (`fearless`, the whole window only), beside the window's games the team did not play. History, never a forecast. With game_number and side, the answer is over those games only. The bans against one opponent are in `/matchup`.",
         "operationId": "habits",
         "parameters": [
           {
@@ -9018,29 +9026,30 @@
             }
           },
           {
-            "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route but objectives, economy, items and the maps the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; those, which need in-game detail, default to `all`. The answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app.",
+            "description": "Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-16.12-16.15`) or stands alone (`patches-16.12-16.15`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`.",
             "in": "query",
             "name": "window",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 100,
+                  "maxLength": 1000,
                   "type": "string"
                 },
                 {
                   "type": "null"
                 }
               ],
-              "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route but objectives, economy, items and the maps the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; those, which need in-game detail, default to `all`. The answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app.",
+              "description": "Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-16.12-16.15`) or stands alone (`patches-16.12-16.15`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`.",
               "examples": [
-                "2026"
+                "2026",
+                "2025,2026"
               ],
               "title": "Window"
             }
           },
           {
-            "description": "Only this game of the series, 1-5; not with side.",
+            "description": "Only this game of the series, 1-5.",
             "in": "query",
             "name": "game_number",
             "required": false,
@@ -9055,7 +9064,7 @@
                   "type": "null"
                 }
               ],
-              "description": "Only this game of the series, 1-5; not with side.",
+              "description": "Only this game of the series, 1-5.",
               "examples": [
                 1
               ],
@@ -9063,7 +9072,7 @@
             }
           },
           {
-            "description": "Only the team's games on this side; not with game_number.",
+            "description": "Only the team's games on this side.",
             "in": "query",
             "name": "side",
             "required": false,
@@ -9076,7 +9085,7 @@
                   "type": "null"
                 }
               ],
-              "description": "Only the team's games on this side; not with game_number.",
+              "description": "Only the team's games on this side.",
               "title": "Side"
             }
           }
@@ -9177,7 +9186,7 @@
                 }
               }
             },
-            "description": "both game_number and side, a filter the route cannot apply (`invalid_request`, params field, reason `filter_not_applicable`), the opponent is the team (`same_team`), an opponent without games in the window (`invalid_opponent`, params team, window, reason), or a value over its length limit"
+            "description": "a filter the route cannot apply (`invalid_request`, params field, reason `filter_not_applicable`), the opponent is the team (`same_team`), an opponent without games in the window (`invalid_opponent`, params team, window, reason), or a value over its length limit"
           },
           "429": {
             "content": {
@@ -9225,23 +9234,24 @@
             }
           },
           {
-            "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route but objectives, economy, items and the maps the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; those, which need in-game detail, default to `all`. The answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app.",
+            "description": "Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-16.12-16.15`) or stands alone (`patches-16.12-16.15`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`.",
             "in": "query",
             "name": "window",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 100,
+                  "maxLength": 1000,
                   "type": "string"
                 },
                 {
                   "type": "null"
                 }
               ],
-              "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route but objectives, economy, items and the maps the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; those, which need in-game detail, default to `all`. The answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app.",
+              "description": "Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-16.12-16.15`) or stands alone (`patches-16.12-16.15`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`.",
               "examples": [
-                "2026"
+                "2026",
+                "2025,2026"
               ],
               "title": "Window"
             }
@@ -9502,7 +9512,7 @@
                 }
               }
             },
-            "description": "both game_number and side, a filter the route cannot apply (`invalid_request`, params field, reason `filter_not_applicable`), the opponent is the team (`same_team`), an opponent without games in the window (`invalid_opponent`, params team, window, reason), or a value over its length limit"
+            "description": "a filter the route cannot apply (`invalid_request`, params field, reason `filter_not_applicable`), the opponent is the team (`same_team`), an opponent without games in the window (`invalid_opponent`, params team, window, reason), or a value over its length limit"
           },
           "429": {
             "content": {
@@ -9550,23 +9560,24 @@
             }
           },
           {
-            "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route but objectives, economy, items and the maps the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; those, which need in-game detail, default to `all`. The answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app.",
+            "description": "Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-16.12-16.15`) or stands alone (`patches-16.12-16.15`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`.",
             "in": "query",
             "name": "window",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 100,
+                  "maxLength": 1000,
                   "type": "string"
                 },
                 {
                   "type": "null"
                 }
               ],
-              "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route but objectives, economy, items and the maps the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; those, which need in-game detail, default to `all`. The answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app.",
+              "description": "Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-16.12-16.15`) or stands alone (`patches-16.12-16.15`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`.",
               "examples": [
-                "2026"
+                "2026",
+                "2025,2026"
               ],
               "title": "Window"
             }
@@ -9705,7 +9716,7 @@
                 }
               }
             },
-            "description": "both game_number and side, a filter the route cannot apply (`invalid_request`, params field, reason `filter_not_applicable`), the opponent is the team (`same_team`), an opponent without games in the window (`invalid_opponent`, params team, window, reason), or a value over its length limit"
+            "description": "a filter the route cannot apply (`invalid_request`, params field, reason `filter_not_applicable`), the opponent is the team (`same_team`), an opponent without games in the window (`invalid_opponent`, params team, window, reason), or a value over its length limit"
           },
           "429": {
             "content": {
@@ -9797,23 +9808,24 @@
             }
           },
           {
-            "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route but objectives, economy, items and the maps the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; those, which need in-game detail, default to `all`. The answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app.",
+            "description": "Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-16.12-16.15`) or stands alone (`patches-16.12-16.15`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`.",
             "in": "query",
             "name": "window",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 100,
+                  "maxLength": 1000,
                   "type": "string"
                 },
                 {
                   "type": "null"
                 }
               ],
-              "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route but objectives, economy, items and the maps the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; those, which need in-game detail, default to `all`. The answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app.",
+              "description": "Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-16.12-16.15`) or stands alone (`patches-16.12-16.15`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`.",
               "examples": [
-                "2026"
+                "2026",
+                "2025,2026"
               ],
               "title": "Window"
             }
@@ -9915,7 +9927,7 @@
                 }
               }
             },
-            "description": "both game_number and side, a filter the route cannot apply (`invalid_request`, params field, reason `filter_not_applicable`), the opponent is the team (`same_team`), an opponent without games in the window (`invalid_opponent`, params team, window, reason), or a value over its length limit"
+            "description": "a filter the route cannot apply (`invalid_request`, params field, reason `filter_not_applicable`), the opponent is the team (`same_team`), an opponent without games in the window (`invalid_opponent`, params team, window, reason), or a value over its length limit"
           },
           "429": {
             "content": {
@@ -9991,23 +10003,24 @@
             }
           },
           {
-            "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route but objectives, economy, items and the maps the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; those, which need in-game detail, default to `all`. The answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app.",
+            "description": "Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-16.12-16.15`) or stands alone (`patches-16.12-16.15`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`.",
             "in": "query",
             "name": "window",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 100,
+                  "maxLength": 1000,
                   "type": "string"
                 },
                 {
                   "type": "null"
                 }
               ],
-              "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route but objectives, economy, items and the maps the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; those, which need in-game detail, default to `all`. The answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app.",
+              "description": "Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-16.12-16.15`) or stands alone (`patches-16.12-16.15`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`.",
               "examples": [
-                "2026"
+                "2026",
+                "2025,2026"
               ],
               "title": "Window"
             }
@@ -10109,7 +10122,7 @@
                 }
               }
             },
-            "description": "both game_number and side, a filter the route cannot apply (`invalid_request`, params field, reason `filter_not_applicable`), the opponent is the team (`same_team`), an opponent without games in the window (`invalid_opponent`, params team, window, reason), or a value over its length limit"
+            "description": "a filter the route cannot apply (`invalid_request`, params field, reason `filter_not_applicable`), the opponent is the team (`same_team`), an opponent without games in the window (`invalid_opponent`, params team, window, reason), or a value over its length limit"
           },
           "429": {
             "content": {
@@ -10281,7 +10294,7 @@
                 }
               }
             },
-            "description": "both game_number and side, a filter the route cannot apply (`invalid_request`, params field, reason `filter_not_applicable`), the opponent is the team (`same_team`), an opponent without games in the window (`invalid_opponent`, params team, window, reason), or a value over its length limit"
+            "description": "a filter the route cannot apply (`invalid_request`, params field, reason `filter_not_applicable`), the opponent is the team (`same_team`), an opponent without games in the window (`invalid_opponent`, params team, window, reason), or a value over its length limit"
           },
           "429": {
             "content": {
@@ -10344,23 +10357,24 @@
             }
           },
           {
-            "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route but objectives, economy, items and the maps the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; those, which need in-game detail, default to `all`. The answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app.",
+            "description": "Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-16.12-16.15`) or stands alone (`patches-16.12-16.15`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`.",
             "in": "query",
             "name": "window",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 100,
+                  "maxLength": 1000,
                   "type": "string"
                 },
                 {
                   "type": "null"
                 }
               ],
-              "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route but objectives, economy, items and the maps the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; those, which need in-game detail, default to `all`. The answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app.",
+              "description": "Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-16.12-16.15`) or stands alone (`patches-16.12-16.15`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`.",
               "examples": [
-                "2026"
+                "2026",
+                "2025,2026"
               ],
               "title": "Window"
             }
@@ -10462,7 +10476,7 @@
                 }
               }
             },
-            "description": "both game_number and side, a filter the route cannot apply (`invalid_request`, params field, reason `filter_not_applicable`), the opponent is the team (`same_team`), an opponent without games in the window (`invalid_opponent`, params team, window, reason), or a value over its length limit"
+            "description": "a filter the route cannot apply (`invalid_request`, params field, reason `filter_not_applicable`), the opponent is the team (`same_team`), an opponent without games in the window (`invalid_opponent`, params team, window, reason), or a value over its length limit"
           },
           "429": {
             "content": {
@@ -10510,23 +10524,24 @@
             }
           },
           {
-            "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route but objectives, economy, items and the maps the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; those, which need in-game detail, default to `all`. The answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app.",
+            "description": "Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-16.12-16.15`) or stands alone (`patches-16.12-16.15`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`.",
             "in": "query",
             "name": "window",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 100,
+                  "maxLength": 1000,
                   "type": "string"
                 },
                 {
                   "type": "null"
                 }
               ],
-              "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route but objectives, economy, items and the maps the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; those, which need in-game detail, default to `all`. The answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app.",
+              "description": "Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-16.12-16.15`) or stands alone (`patches-16.12-16.15`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`.",
               "examples": [
-                "2026"
+                "2026",
+                "2025,2026"
               ],
               "title": "Window"
             }
@@ -10646,7 +10661,7 @@
                 }
               }
             },
-            "description": "both game_number and side, a filter the route cannot apply (`invalid_request`, params field, reason `filter_not_applicable`), the opponent is the team (`same_team`), an opponent without games in the window (`invalid_opponent`, params team, window, reason), or a value over its length limit"
+            "description": "a filter the route cannot apply (`invalid_request`, params field, reason `filter_not_applicable`), the opponent is the team (`same_team`), an opponent without games in the window (`invalid_opponent`, params team, window, reason), or a value over its length limit"
           },
           "429": {
             "content": {
@@ -10675,7 +10690,7 @@
     },
     "/api/teams/{team}/players": {
       "get": {
-        "description": "Decision: which players' comfort picks to ban or play around.\n\nPer role the player of the team's latest game in the window, with each champion's games and wins, the rookie flag, their traits and when they reached level 6, 11 and 16; players of the last five games outside the lineup. With game_number or side the pools count only those games. With `player`, `role` or `champion` only those rows come back (`champion`: the pool rows on it); `event` is then null.",
+        "description": "Decision: which players' comfort picks to ban or play around.\n\nPer role the player of the team's latest game in the window, with each champion's games and wins, the rookie flag, their traits and when they reached level 6, 11 and 16; players of the last five games outside the lineup. With game_number and side the pools count only those games. With `player`, `role` or `champion` only those rows come back (`champion`: the pool rows on it); `event` is then null.",
         "operationId": "players",
         "parameters": [
           {
@@ -10694,29 +10709,30 @@
             }
           },
           {
-            "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route but objectives, economy, items and the maps the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; those, which need in-game detail, default to `all`. The answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app.",
+            "description": "Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-16.12-16.15`) or stands alone (`patches-16.12-16.15`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`.",
             "in": "query",
             "name": "window",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 100,
+                  "maxLength": 1000,
                   "type": "string"
                 },
                 {
                   "type": "null"
                 }
               ],
-              "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route but objectives, economy, items and the maps the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; those, which need in-game detail, default to `all`. The answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app.",
+              "description": "Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-16.12-16.15`) or stands alone (`patches-16.12-16.15`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`.",
               "examples": [
-                "2026"
+                "2026",
+                "2025,2026"
               ],
               "title": "Window"
             }
           },
           {
-            "description": "Only this game of the series, 1-5; not with side.",
+            "description": "Only this game of the series, 1-5.",
             "in": "query",
             "name": "game_number",
             "required": false,
@@ -10731,7 +10747,7 @@
                   "type": "null"
                 }
               ],
-              "description": "Only this game of the series, 1-5; not with side.",
+              "description": "Only this game of the series, 1-5.",
               "examples": [
                 1
               ],
@@ -10739,7 +10755,7 @@
             }
           },
           {
-            "description": "Only the team's games on this side; not with game_number.",
+            "description": "Only the team's games on this side.",
             "in": "query",
             "name": "side",
             "required": false,
@@ -10752,7 +10768,7 @@
                   "type": "null"
                 }
               ],
-              "description": "Only the team's games on this side; not with game_number.",
+              "description": "Only the team's games on this side.",
               "title": "Side"
             }
           },
@@ -10909,7 +10925,7 @@
                 }
               }
             },
-            "description": "both game_number and side, a filter the route cannot apply (`invalid_request`, params field, reason `filter_not_applicable`), the opponent is the team (`same_team`), an opponent without games in the window (`invalid_opponent`, params team, window, reason), or a value over its length limit"
+            "description": "a filter the route cannot apply (`invalid_request`, params field, reason `filter_not_applicable`), the opponent is the team (`same_team`), an opponent without games in the window (`invalid_opponent`, params team, window, reason), or a value over its length limit"
           },
           "429": {
             "content": {
@@ -11068,7 +11084,7 @@
                 }
               }
             },
-            "description": "both game_number and side, a filter the route cannot apply (`invalid_request`, params field, reason `filter_not_applicable`), the opponent is the team (`same_team`), an opponent without games in the window (`invalid_opponent`, params team, window, reason), or a value over its length limit"
+            "description": "a filter the route cannot apply (`invalid_request`, params field, reason `filter_not_applicable`), the opponent is the team (`same_team`), an opponent without games in the window (`invalid_opponent`, params team, window, reason), or a value over its length limit"
           },
           "429": {
             "content": {
@@ -11131,23 +11147,24 @@
             }
           },
           {
-            "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route but objectives, economy, items and the maps the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; those, which need in-game detail, default to `all`. The answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app.",
+            "description": "Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-16.12-16.15`) or stands alone (`patches-16.12-16.15`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`.",
             "in": "query",
             "name": "window",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 100,
+                  "maxLength": 1000,
                   "type": "string"
                 },
                 {
                   "type": "null"
                 }
               ],
-              "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route but objectives, economy, items and the maps the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; those, which need in-game detail, default to `all`. The answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app.",
+              "description": "Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-16.12-16.15`) or stands alone (`patches-16.12-16.15`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`.",
               "examples": [
-                "2026"
+                "2026",
+                "2025,2026"
               ],
               "title": "Window"
             }
@@ -11249,7 +11266,7 @@
                 }
               }
             },
-            "description": "both game_number and side, a filter the route cannot apply (`invalid_request`, params field, reason `filter_not_applicable`), the opponent is the team (`same_team`), an opponent without games in the window (`invalid_opponent`, params team, window, reason), or a value over its length limit"
+            "description": "a filter the route cannot apply (`invalid_request`, params field, reason `filter_not_applicable`), the opponent is the team (`same_team`), an opponent without games in the window (`invalid_opponent`, params team, window, reason), or a value over its length limit"
           },
           "429": {
             "content": {

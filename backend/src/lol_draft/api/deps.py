@@ -22,7 +22,6 @@ from lol_draft.api.params import (  # noqa: TC001 - FastAPI reads these annotati
 from lol_draft.api.policy import Filters, Matchup, RequestPolicy
 from lol_draft.core.errors import InvalidInput
 from lol_draft.core.numbers.part import Part
-from lol_draft.core.windows import ALL
 from lol_draft.schemas.enums import ErrorCode, GameResult, HistoryHow, Role, Side
 from lol_draft.services.live.dataset import Dataset
 
@@ -74,17 +73,13 @@ Policy = Annotated[RequestPolicy, Depends(get_policy)]
 
 
 def team_filters(team: Team, policy: Policy, window: WindowKey = None) -> Filters:
-    return policy.filters(team, window, None, meta=True)
-
-
-def detail_filters(team: Team, policy: Policy, window: WindowKey = None) -> Filters:
-    return policy.filters(team, window or ALL, None)
+    return policy.filters(team, window)
 
 
 def matchup_filters(
     team: Team, opponent: Opponent, policy: Policy, window: WindowKey = None
 ) -> Matchup:
-    return policy.matchup(team, opponent, window, meta=True)
+    return policy.matchup(team, opponent, window)
 
 
 class HistoryCut(NamedTuple):
@@ -152,8 +147,6 @@ def history_cut(
 
 
 def part(game_number: GameNumber = None, side: SideFilter = None) -> Part:
-    if game_number is not None and side is not None:
-        raise InvalidInput(ErrorCode.invalid_request, reason="game_number_and_side")
     return Part(game_number, side)
 
 
@@ -181,9 +174,8 @@ RowCutFilter = Annotated[RowCut, Depends(row_cut)]
 RoleCutFilter = Annotated[RowCut, Depends(role_cut)]
 Applicable = Depends(only_applicable)
 TeamFilters = Annotated[Filters, Depends(team_filters)]
-DetailFilters = Annotated[Filters, Depends(detail_filters)]
 MatchupFilters = Annotated[Matchup, Depends(matchup_filters)]
-HistoryFilters = DetailFilters
+HistoryFilters = TeamFilters
 HistoryCutFilter = Annotated[HistoryCut, Depends(history_cut)]
 PartFilter = Annotated[Part, Depends(part)]
 SidePartFilter = Annotated[Part, Depends(side_part)]

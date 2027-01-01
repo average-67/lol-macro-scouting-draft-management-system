@@ -49,7 +49,7 @@ def router() -> APIRouter:
         data: Data,
         gone: Gone = None,
     ) -> Forecast:
-        f = policy.matchup(team, opponent, meta=True)
+        f = policy.matchup(team, opponent)
         return forecast(data.counters, f.team, f.opponent, gone=frozenset(gone or []))
 
     @r.post(

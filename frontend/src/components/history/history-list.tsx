@@ -9,7 +9,7 @@ import { useTop } from '@/components/shared/layout/use-top'
 import { useLinks } from '@/hooks/address/use-links'
 import { usePageSearch, useTeamList } from '@/hooks/data/use-teams'
 import type { PageSearch } from '@/lib/nav/page-search'
-import { WindowKind } from '@/lib/nav/window'
+import { ALL_GAMES } from '@/lib/nav/window'
 import { errorOf, ok } from '@/lib/query/api'
 import { shareText } from '@/lib/stats/shapes'
 import { type HistoryOptions, historyOptions } from '@/lib/text/history-text'
@@ -43,7 +43,8 @@ type HistoryListProps = {
 }
 
 const cutOf = ({ matchVs, matchPick }: Cut, options?: HistoryOptions): Cut => {
-  const known = (v?: string, list?: string[]) => (!list || (v && list.includes(v)) ? v : undefined)
+  const known = (v?: string, list?: { value: string }[]) =>
+    !list || list.some((x) => x.value === v) ? v : undefined
   return {
     matchVs: known(matchVs, options?.opponents),
     matchPick: known(matchPick, options?.champions),
@@ -115,7 +116,7 @@ export function HistoryList({
             filtered: oneGame || cuts,
             team: name(team),
             opponent: opponent && name(opponent),
-            ever: !window || window === WindowKind.all,
+            ever: !window || window === ALL_GAMES,
           })}
         </Note>
       )}
@@ -148,7 +149,7 @@ function HistoryFilters({ cut, options }: HistoryFiltersProps) {
         <Select
           label="Opponent"
           value={cut.matchVs ?? ''}
-          options={options.opponents.map((o) => ({ value: o, label: name(o) }))}
+          options={options.opponents.map((o) => ({ ...o, label: name(o.value) }))}
           onChange={(v) => setCut({ matchVs: v || undefined })}
         />
       )}
@@ -156,7 +157,7 @@ function HistoryFilters({ cut, options }: HistoryFiltersProps) {
         <Select
           label="Champion"
           value={cut.matchPick ?? ''}
-          options={options.champions.map((c) => ({ value: c, label: c }))}
+          options={options.champions.map((c) => ({ ...c, label: c.value }))}
           onChange={(v) => setCut({ matchPick: v || undefined })}
         />
       )}

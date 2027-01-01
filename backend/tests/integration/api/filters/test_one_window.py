@@ -34,27 +34,31 @@ def _get(client: TestClient, route: str, **params: Any) -> Any:
     return client.get(f"/api/teams/{A}/{path}", params=extra | params)
 
 
-@pytest.mark.parametrize("route", DETAIL_ROUTES)
-def test_a_detail_route_defaults_to_every_game(client: TestClient, route: str) -> None:
-    r = _get(client, route)
-    assert r.status_code == 200, r.text
-    assert r.json()["window"]["key"] == "all"
-    assert r.json()["window"]["kind"] == "all"
+@pytest.mark.parametrize("route", [*DETAIL_ROUTES, *ROUTES])
+def test_every_route_defaults_to_every_game(client: TestClient, route: str) -> None:
+    whole = client.get(f"/api/teams/{A}/filters").json()
+    body = _get(client, route).json()
+    assert (body["window"], body["games"]) == (whole["window"], whole["games"])
+    assert body["window"] == {"key": "all", "seasons": [], "events": [], "patches": []}
 
 
-@pytest.mark.parametrize("route", ROUTES)
-def test_every_route_defaults_to_the_meta_window_and_echoes_it(
-    client: TestClient, route: str
-) -> None:
-    meta = client.get(f"/api/teams/{A}/filters").json()
-    r = _get(client, route)
-    assert r.status_code == 200, r.text
-    body = r.json()
-    assert (body["window"], body["games"]) == (meta["window"], meta["games"])
-    assert body["window"]["kind"] == "meta"
-    assert body["window"]["patches"] == ["16.1", "16.1"]
-    whole = _get(client, route, window="all").json()["window"]
-    assert whole == {"key": "all", "kind": "all", "season": None, "event": None, "patches": []}
+@pytest.mark.parametrize("route", [*DETAIL_ROUTES, *ROUTES])
+def test_seasons_and_events_are_asked_together(client: TestClient, route: str) -> None:
+    values = client.get(f"/api/teams/{A}/filters").json()
+    every = [v["value"] for v in values["seasons"] + values["events"]]
+    body = _get(client, route, window=",".join(every)).json()
+    assert body["games"] == values["games"]
+    assert body["window"]["seasons"] == [v["value"] for v in values["seasons"]]
+    assert len(body["window"]["events"]) == len(values["events"])
+
+
+def test_a_side_and_a_game_of_the_series_narrow_together(client: TestClient) -> None:
+    def games(**cut: Any) -> int:
+        r = _get(client, "habits", **cut)
+        return r.json()["record"]["games"]["total"] if r.status_code == 200 else 0
+
+    both = [games(side=side, game_number=1) for side in ("blue", "red")]
+    assert sum(both) == games(game_number=1) > 0
 
 
 def test_filters_echo_the_window_they_count(client: TestClient) -> None:

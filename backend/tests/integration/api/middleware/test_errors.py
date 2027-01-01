@@ -119,12 +119,6 @@ def test_request_body_size_is_capped_for_declared_and_streamed_bodies(client: Te
         }
 
 
-def test_game_number_and_side_together(client: TestClient) -> None:
-    r = client.get("/api/teams/alpha-esports/players", params={"game_number": 1, "side": "red"})
-    assert r.status_code == 422
-    assert r.json() == {"code": "invalid_request", "params": {"reason": "game_number_and_side"}}
-
-
 def test_draft_rule_is_code_with_slug_params(client: TestClient) -> None:
     action = {"kind": "ban", "team": "alpha-esports", "champion": "Zed"}
     game = {"blue": "alpha-esports", "red": "beta", "first_pick": "beta", "actions": [action]}

@@ -125,12 +125,6 @@ def test_a_bad_filter_is_422(client: TestClient, route: str, bad: dict[str, Any]
     assert (r.status_code, r.json()["code"]) == (422, "invalid_request")
 
 
-@pytest.mark.parametrize("route", PART_ROUTES)
-def test_both_filters_together_are_422(client: TestClient, route: str) -> None:
-    r = _get(client, route, game_number=1, side="red")
-    assert r.json() == {"code": "invalid_request", "params": {"reason": "game_number_and_side"}}
-
-
 @pytest.mark.parametrize("route", SIDE_ROUTES)
 def test_a_macro_route_takes_a_side_and_the_sides_add_up(client: TestClient, route: str) -> None:
     def games(**filters: Any) -> int:

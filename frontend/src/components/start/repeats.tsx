@@ -9,7 +9,7 @@ import type { Go } from '@/lib/nav/go'
 import { tipOn } from '@/lib/app/tips/tips'
 import { shareCard } from '@/lib/stats/tip-cards'
 import { useLinks } from '@/hooks/address/use-links'
-import { windowKey, WindowKind, windowLabel } from '@/lib/nav/window'
+import { windowKey, ALL_GAMES, windowLabel } from '@/lib/nav/window'
 import { unitCount } from '@/lib/text/units'
 import { topRepeats } from '@/lib/draft/repeats'
 
@@ -56,7 +56,7 @@ export function RepeatsList({ h }: RepeatsListProps) {
     <Block
       mark="ban"
       title="Bans and first picks"
-      aside={windowKey(h.window) === WindowKind.all ? undefined : windowLabel(h.window)}
+      aside={windowKey(h.window) === ALL_GAMES ? undefined : windowLabel(h.window)}
       lead="Bar past the line: more often than the league."
       sub={`In at least 2 games, of ${unitCount(h.games)}. Press one to see how they play it.`}
     >

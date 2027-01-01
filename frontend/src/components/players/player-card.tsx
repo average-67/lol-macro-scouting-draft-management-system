@@ -7,6 +7,7 @@ import { Hint } from '@/components/shared/tips/hint'
 import { LaneLeaders } from '@/components/shared/cards/lane-leaders'
 import { Block } from '@/components/shared/layout/block'
 import { ChampionName } from '@/components/shared/layout/names'
+import { SortHead, useSort } from '@/components/shared/layout/sort-head'
 import { withCounts } from '@/components/shared/charts/share'
 import {
   Table,
@@ -42,7 +43,16 @@ const COLUMNS: {
 type PoolProps = { player: string; list: PoolChampion[]; elsewhere?: boolean }
 
 function Pool({ player, list, elsewhere }: PoolProps) {
-  const rows = list.slice(0, ROWS)
+  const most = list.slice(0, ROWS)
+  const { sort, rows } = useSort(
+    'champion pool',
+    most,
+    (c, column) => {
+      const share = COLUMNS.find((x) => x.label === column)?.of(c)
+      return live(share) ? pct(share) : undefined
+    },
+    COLUMNS[0].label,
+  )
   const columns = COLUMNS.filter(({ of }) => rows.some((c) => live(of(c)))).map((x) => ({
     ...x,
     most: Math.max(1, ...rows.map((c) => pct(x.of(c) ?? NOTHING))),
@@ -56,7 +66,9 @@ function Pool({ player, list, elsewhere }: PoolProps) {
         <TableRow>
           <TableHead>Champion</TableHead>
           {columns.map((x) => (
-            <TableHead key={x.label}>{x.label}</TableHead>
+            <SortHead key={x.label} sort={sort} column={x.label}>
+              {x.label}
+            </SortHead>
           ))}
         </TableRow>
       </TableHeader>

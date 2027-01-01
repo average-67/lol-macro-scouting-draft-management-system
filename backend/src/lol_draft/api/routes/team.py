@@ -5,7 +5,6 @@ from fastapi import APIRouter, Path, Query
 from lol_draft.api.deps import (
     Applicable,
     Data,
-    DetailFilters,
     HistoryCutFilter,
     HistoryFilters,
     MatchupFilters,
@@ -74,7 +73,7 @@ ERRORS = problem(
     ErrorCode.no_round_detail,
 ) | problem(
     422,
-    "both game_number and side, a filter the route cannot apply (`invalid_request`, params "
+    "a filter the route cannot apply (`invalid_request`, params "
     "field, reason `filter_not_applicable`), the opponent is the team (`same_team`), an "
     "opponent without games in the window (`invalid_opponent`, params team, window, reason), or "
     "a value over its length limit",
@@ -126,7 +125,7 @@ def router() -> APIRouter:
         "Per role the player of the team's latest game in the window, with each champion's "
         "games and wins, the rookie flag, their traits and when they reached level 6, 11 and 16; "
         "players of the last five games outside the lineup. With game_number "
-        "or side the pools count only those games. With `player`, `role` or `champion` only those "
+        "and side the pools count only those games. With `player`, `role` or `champion` only those "
         "rows come back (`champion`: the pool rows on it); `event` "
         "is then null.",
         response_description="The lineup and pools.",
@@ -147,7 +146,7 @@ def router() -> APIRouter:
         "Record, champions picked, banned and banned against them, first bans and picks, side and "
         "pick order choices, and how the main champions "
         "hold up by game of a Fearless series (`fearless`, the whole window only), beside "
-        f"the window's games the team did not play. {HISTORY_NOTE} With game_number or side, the "
+        f"the window's games the team did not play. {HISTORY_NOTE} With game_number and side, the "
         "answer is over those games only. The bans against one opponent are in `/matchup`.",
         response_description="The draft habits.",
     )
@@ -181,7 +180,7 @@ def router() -> APIRouter:
         "side the team's rows count only its games on that side; the leagues stay whole.",
         response_description="The objectives.",
     )
-    def objectives(f: DetailFilters, part: SidePartFilter, data: Data) -> ObjectivesOut:
+    def objectives(f: TeamFilters, part: SidePartFilter, data: Data) -> ObjectivesOut:
         return served(data, OBJECTIVES, f, part)
 
     @r.get(
@@ -198,7 +197,7 @@ def router() -> APIRouter:
         response_description="The economy.",
     )
     def economy(
-        f: DetailFilters,
+        f: TeamFilters,
         part: SidePartFilter,
         data: Data,
         cuts: RoleCutFilter,
@@ -221,7 +220,7 @@ def router() -> APIRouter:
     )
     def maps(
         kind: Annotated[MapKind, Path(description="wards, kills, deaths or jungler.")],
-        f: DetailFilters,
+        f: TeamFilters,
         data: Data,
         phase: Annotated[
             MapPhase | None,
@@ -265,7 +264,7 @@ def _build_routes(r: APIRouter) -> None:
         "only those rows.",
         response_description="The items per role and player.",
     )
-    def items(f: DetailFilters, data: Data, cuts: RoleCutFilter) -> ItemsOut:
+    def items(f: TeamFilters, data: Data, cuts: RoleCutFilter) -> ItemsOut:
         out = served(data, ITEMS, f)
         return items_service.cut(out, cuts.player, cuts.role)
 

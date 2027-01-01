@@ -2,7 +2,7 @@ from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import func, select
 
-from lol_draft.core.windows import ALL, patch_range, patch_version, split_scope
+from lol_draft.core.windows import ALL, patch_range, patch_version, scope_parts
 from lol_draft.dao import tables as t
 from lol_draft.dao.store import kept
 
@@ -34,19 +34,13 @@ def games_of(store: Store) -> dict[str, list[Row]]:
 
 @kept
 def window_games(store: Store, window: str) -> frozenset[int]:
-    scope, patches = split_scope(window)
-    if patches:
-        return window_games(store, scope) & window_games(store, patches)
-    found = games(store)
-    if window == ALL:
-        pass
-    elif window.isdigit():
-        found = [g for g in found if g["season"] == int(window)]
-    elif span := patch_range(window):
-        found = [g for g in found if g["patch"] and span[0] <= patch_version(g["patch"]) <= span[1]]
-    else:
-        found = [g for g in found if g["event_key"] == window]
-    return frozenset(g["game"] for g in found)
+    span, scopes = patch_range(window), scope_parts(window)
+    return frozenset(
+        g["game"]
+        for g in games(store)
+        if (not scopes or str(g["season"]) in scopes or g["event_key"] in scopes)
+        and (span is None or (g["patch"] and span[0] <= patch_version(g["patch"]) <= span[1]))
+    )
 
 
 def in_window(store: Store, window: str, rows: list[Row]) -> list[Row]:

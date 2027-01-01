@@ -1,6 +1,6 @@
 import re
 from dataclasses import replace
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, Any
 
 import pytest
 from fastapi.testclient import TestClient
@@ -13,10 +13,7 @@ from support.world import served_evaluation, two_team_league
 if TYPE_CHECKING:
     from collections.abc import Iterator
 
-    from fastapi import FastAPI
-
     from conftest import Save
-    from lol_draft.schemas.catalog import Filters
     from support.world import World
 
 FORBIDDEN_KEYS = {"game", "series", "game_id", "series_id"}
@@ -188,35 +185,21 @@ def test_team_routes_honour_the_window(
 ) -> None:
     client, _ = world
     filters = client.get("/api/teams/beta/filters").json()
-    assert filters["seasons"] == [{"value": "2026", "games": 24}]
-    assert filters["events"] == [{"value": "lec-spring-2026", "games": 24}]
-    assert filters["patches"] == [{"value": "16.1", "games": 24}]
+    assert filters["seasons"] == [{"value": "2026", "games": 24, "detail": 24}]
+    assert filters["events"] == [{"value": "lec-spring-2026", "games": 24, "detail": 24}]
+    assert filters["patches"] == [{"value": "16.1", "games": 24, "detail": 24}]
     assert filters["opponents"] == [{"value": "alpha-esports", "games": 24}]
     assert "cells" not in filters
-    keys = [w.value for w in _stored(client, "beta").windows]
-    assert keys == [
-        "patches-16.1-16.1",
-        "all",
-        "2026",
-        "lec-spring-2026",
-    ]
     url = "/api/teams/beta/habits"
-    by_event = client.get(url, params={"window": keys[2]}).json()
+    by_event = client.get(url, params={"window": "lec-spring-2026"}).json()
     default = client.get(url).json()
-    assert default["window"]["key"] == "patches-16.1-16.1"
+    assert default["window"]["key"] == "all"
     assert default == {**by_event, "window": default["window"]}
     assert client.get(url, params={"window": "nowhere"}).status_code == 404
     assert client.get(url, params={"window": "last-10"}).status_code == 404
 
 
-def _stored(client: TestClient, team: str) -> Filters:
-    app = cast("FastAPI", client.app)
-    return app.state.live.current.catalog.filters(team)
-
-
-def test_listed_windows_are_answered_and_unavailable_ones_are_not(
-    world: tuple[TestClient, Settings],
-) -> None:
+def test_the_filters_list_plain_values_and_counts(world: tuple[TestClient, Settings]) -> None:
     client, _ = world
     filters = client.get("/api/teams/beta/filters").json()
     assert filters.keys() == {
@@ -227,20 +210,11 @@ def test_listed_windows_are_answered_and_unavailable_ones_are_not(
         "patches",
         "leagues",
         "markers",
-        "ranges",
         "opponents",
         "players",
     }
-    assert all(v.keys() == {"value", "games"} for k in ("seasons", "events") for v in filters[k])
-    stored = _stored(client, "beta")
-    url = "/api/teams/beta/habits"
-    for entry in stored.windows:
-        assert client.get(url, params={"window": entry.value}).status_code == 200
-    for entry in stored.unavailable:
-        assert client.get(url, params={"window": entry.value}).status_code == 404
-    assert not {e.value for e in stored.unavailable} & set(filters["ranges"])
-    for key in filters["ranges"]:
-        assert client.get(url, params={"window": key}).status_code == 200
+    for kind in ("seasons", "events", "patches"):
+        assert all(v.keys() == {"value", "games", "detail"} for v in filters[kind])
 
 
 def test_a_repeated_get_gives_the_same_answer(world: tuple[TestClient, Settings]) -> None:
@@ -263,13 +237,3 @@ def test_preview_leaves_out_champions_locked_earlier_in_the_series(
     assert top not in {o["champion"] for o in after["first_picks"] + after["bans"]}
     assert client.get(url, params={"gone": ["Ahri"] * 41}).status_code == 422
     assert client.get(url, params={"gone": "x" * 41}).status_code == 422
-
-
-def test_alias_keys_answer_like_their_window(world: tuple[TestClient, Settings]) -> None:
-    client, _ = world
-    pairs = [(w.value, a) for w in _stored(client, "beta").windows for a in w.also]
-    assert pairs
-    url = "/api/teams/beta/habits"
-    for window, alias in pairs:
-        same = client.get(url, params={"window": window}).json()
-        assert client.get(url, params={"window": alias}).json() == same

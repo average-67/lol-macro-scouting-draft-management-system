@@ -50,18 +50,13 @@ def test_a_slice_is_a_stored_variant(client: TestClient) -> None:
     assert {p["played"]["total"] for p in players["players"]} == {12}
     missing = client.get(url, params={"game_number": 3})
     assert (missing.status_code, missing.json()["code"]) == (404, "no_games_in_window")
-    assert missing.json()["params"] == {"team": A, "window": "patches-16.1-16.1", "game_number": 3}
+    assert missing.json()["params"] == {"team": A, "window": "all", "game_number": 3}
 
 
 def test_the_window_and_games_ignore_the_cut(client: TestClient) -> None:
     url = f"/api/teams/{A}/habits"
     body = client.get(url, params={"game_number": 2}).json()
-    assert (body["window"]["key"], body["games"]) == ("patches-16.1-16.1", 24)
-
-
-def test_one_filter_at_a_time(client: TestClient) -> None:
-    r = client.get(f"/api/teams/{A}/habits", params={"game_number": 1, "side": "blue"})
-    assert (r.status_code, r.json()["code"]) == (422, "invalid_request")
+    assert (body["window"]["key"], body["games"]) == ("all", 24)
 
 
 def test_the_bans_between_two_teams_are_the_matchup_s_alone(client: TestClient) -> None:
@@ -112,7 +107,7 @@ def test_sheet_uses_only_answers(client: TestClient) -> None:
         MatchupOut.model_validate(matchup),
         FlagsOut.model_validate(flags),
     )
-    window = {"key": "all", "kind": "all", "season": None, "event": None, "patches": []}
+    window = {"key": "all", "seasons": [], "events": [], "patches": []}
     assert sheet == {**composed.model_dump(mode="json"), "window": window, "games": 24}
     assert set(sheet) == {
         "window",

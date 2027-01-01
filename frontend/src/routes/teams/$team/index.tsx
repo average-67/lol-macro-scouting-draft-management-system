@@ -12,7 +12,7 @@ import { StartsBlock, SwitchBlock } from '@/components/start/openings'
 import { RepeatsList } from '@/components/start/repeats'
 import { useDetail, useRouteTeam, useTeamList } from '@/hooks/data/use-teams'
 import { pageSearch, PAGE_KEYS } from '@/lib/nav/page-search'
-import { WindowKind } from '@/lib/nav/window'
+import { ALL_GAMES } from '@/lib/nav/window'
 import { ok } from '@/lib/query/api'
 import { cn } from '@/lib/utils'
 import { changesByDay } from '@/lib/stats/changes'
@@ -24,7 +24,7 @@ export const Route = createFileRoute('/teams/$team/')({
 
 function Start() {
   const team = useRouteTeam() ?? ''
-  const { window = WindowKind.all, side, game } = Route.useSearch()
+  const { window = ALL_GAMES, side, game } = Route.useSearch()
   const habits = useHabits(team, { window, side, game_number: game })
   const hq = useHistory(team, { window, side, game_number: game })
   const matches = ok(hq.data)?.matches ?? []

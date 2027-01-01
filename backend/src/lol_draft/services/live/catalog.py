@@ -6,11 +6,13 @@ from typing import TYPE_CHECKING
 
 from lol_draft.core.draft.pools import FLEX_SHARE, ROLES
 from lol_draft.core.errors import NotFound
-from lol_draft.core.windows import ALL, is_patch_window, patch_range, window_scope
+from lol_draft.core.windows import patch_ends, scope_parts, window_scope
 from lol_draft.dao.reads.games import (
     champion_names,
     champion_presence,
     games,
+    games_of,
+    in_window,
     latest_event,
     planned_matches,
     player_places,
@@ -27,15 +29,15 @@ from lol_draft.schemas.catalog import (
     ValueGames,
 )
 from lol_draft.schemas.champions.presence import ChampionPresenceOut, PresenceEntry
-from lol_draft.schemas.enums import ErrorCode, HealthStatus, Role, WindowKind
+from lol_draft.schemas.enums import ErrorCode, HealthStatus, Role
 from lol_draft.schemas.window import Window
 from lol_draft.services.live.teams import team_entries
 from lol_draft.services.matches.rows import team_games
-from lol_draft.services.windows import team_windows
+from lol_draft.services.windows.team import patches_of, team_windows
 
 if TYPE_CHECKING:
+    from lol_draft.dao.reads.games import Row
     from lol_draft.dao.store import Store
-    from lol_draft.schemas.catalog import Filters
     from lol_draft.services.draft.lists.counters import Counters
     from lol_draft.services.live.logos import Logos
 
@@ -66,12 +68,6 @@ def roles_of(picks: dict[str, int], usual: str | None) -> list[Role]:
         if k / total > FLEX_SHARE
     ]
     return often or ([Role(usual)] if usual else [])
-
-
-def _range_kind(scope: str) -> WindowKind:
-    if scope == ALL:
-        return WindowKind.range
-    return WindowKind.season_range if scope.isdigit() else WindowKind.event_range
 
 
 class Catalog:
@@ -127,51 +123,23 @@ class Catalog:
             played=played,
         )
 
-    def windows(self, team: str) -> dict[str, frozenset[int]]:
-        return team_windows(self._store, team).served
-
-    def filters(self, team: str) -> Filters:
-        return team_windows(self._store, team).filters
-
-    def canonical(self, team: str, window: str) -> str:
-        if window in self.windows(team):
-            return window
-        return next((w.value for w in self.filters(team).windows if window in w.also), window)
+    def has_window(self, team: str, window: str) -> bool:
+        return team_windows(self._store, team).has(window)
 
     def games(self, team: str, window: str) -> int:
-        return len(self.windows(team).get(window, ()))
+        return len(self._played(team, window))
 
-    def meta(self, team: str) -> str | None:
-        meta = self.filters(team).meta
-        return meta.value if meta else None
-
-    def shares_window(self, team: str, opponent: str, window: str) -> bool:
-        theirs = self.canonical(opponent, window)
-        return self.games(team, window) > 0 and self.games(opponent, theirs) > 0
+    def _played(self, team: str, window: str) -> list[Row]:
+        return in_window(self._store, window, games_of(self._store).get(team, []))
 
     def window(self, team: str, key: str) -> Window:
-        scope, span = window_scope(key), patch_range(key)
-        if key == ALL:
-            kind = WindowKind.all
-        elif key == self.meta(team):
-            kind = WindowKind.meta
-        elif is_patch_window(key):
-            kind = _range_kind(scope)
-        else:
-            kind = WindowKind.season if key.isdigit() else WindowKind.event
-        in_event = not (scope.isdigit() or scope == ALL)
+        parts, names = scope_parts(key), team_windows(self._store, team).names
         return Window(
             key=key,
-            kind=kind,
-            season=scope if scope.isdigit() else None,
-            event=self._event_names(team).get(scope, scope) if in_event else None,
-            patches=[".".join(map(str, version)) for version in span] if span else [],
+            seasons=sorted((p for p in parts if p.isdigit()), reverse=True),
+            events=[name for event, name in names.items() if event in parts],
+            patches=list(patch_ends(key) or ()),
         )
-
-    def _event_names(self, team: str) -> dict[str, str]:
-        found = self.filters(team)
-        keys = [w.value for w in found.windows if w.kind == WindowKind.event]
-        return dict(zip(keys, (e.value for e in found.events), strict=True))
 
     def presence(self, league: str | None, patch: str | None) -> ChampionPresenceOut:
         every = champion_presence(self._store)
@@ -198,22 +166,16 @@ class Catalog:
         )
 
     def filter_values(self, team: str, window: Window) -> FiltersOut:
-        found = self.filters(team)
-        keys = {key for w in found.windows for key in (w.value, *w.also)}
+        found = team_windows(self._store, team)
         return FiltersOut(
             window=window,
             games=self.games(team, window.key),
-            seasons=[ValueGames(value=w.value, games=w.played) for w in found.seasons],
-            events=[
-                ValueGames(value=w.value, games=w.played)
-                for w in found.windows
-                if w.kind == WindowKind.event
-            ],
-            patches=[ValueGames(value=p.patch, games=p.played) for p in found.patches],
+            seasons=found.seasons,
+            events=found.events,
+            patches=patches_of(self._played(team, window_scope(window.key))),
             leagues=found.leagues,
             players=found.players,
             markers=found.markers,
-            ranges=sorted(key for key in keys if is_patch_window(key)),
             opponents=self._opponents(team, window.key),
         )
 
@@ -221,6 +183,6 @@ class Catalog:
         met = Counter(r.opponent for r in team_games(self._store, window) if r.team == team)
         return [
             ValueGames(value=other, games=met[other])
-            for other in sorted(self.slugs - {team})
-            if self.shares_window(team, other, window)
+            for other in sorted(self.slugs - {team}, key=lambda t: (-met[t], t))
+            if self.games(other, window)
         ]

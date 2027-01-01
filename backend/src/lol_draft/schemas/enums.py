@@ -25,16 +25,6 @@ class ErrorCode(StrEnum):
     rate_limited = "rate_limited"
 
 
-class WindowKind(StrEnum):
-    all = "all"
-    season = "season"
-    event = "event"
-    meta = "meta"
-    range = "range"
-    season_range = "season_range"
-    event_range = "event_range"
-
-
 class HealthStatus(StrEnum):
     ok = "ok"
     no_data = "no_data"

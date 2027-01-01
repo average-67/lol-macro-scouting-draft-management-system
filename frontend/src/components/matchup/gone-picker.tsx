@@ -22,6 +22,7 @@ export function GonePicker({ gone }: { gone: string[] }) {
       <Select
         label="Already gone in this series"
         value=""
+        idle="Add"
         options={names.filter((n) => !gone.includes(n)).map((n) => ({ value: n, label: n }))}
         onChange={(n) => n && set([...gone, n])}
       />

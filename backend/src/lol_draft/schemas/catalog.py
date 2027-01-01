@@ -4,7 +4,7 @@ from pydantic import Field
 
 from lol_draft.core.numbers.evidence import Share
 from lol_draft.schemas.base import Out
-from lol_draft.schemas.enums import HealthStatus, MarkerKind, Role, WindowKind
+from lol_draft.schemas.enums import HealthStatus, MarkerKind, Role
 from lol_draft.schemas.window import Windowed
 
 
@@ -106,89 +106,17 @@ class ChampionEntry(Out):
     )
 
 
-class WindowEntry(Out):
-    """One window value (`all`, a season, an event or a patch range) with the team's games in it."""
-
-    value: str = Field(
-        description='The value to send back as `window` (a season "2026", an event slug, a patch '
-        'range "patches-16.12-16.15" or "2026~patches-16.12-16.15").'
-    )
-    played: int = Field(description="The team's games in the window, before the data cut.")
-    kind: WindowKind = Field(description="What the window is; `meta` is the default patch range.")
-    first: str | None = Field(
-        description="Date (YYYY-MM-DD) of the team's earliest game in the window; null when no "
-        "game of it has a start time."
-    )
-    last: str | None = Field(
-        description="Date (YYYY-MM-DD) of the team's latest game in the window; null as `first`."
-    )
-
-    also: list[str] = Field(
-        default=[],
-        description="Other `window` keys that name exactly the same games, e.g. the season- and "
-        "event-scoped forms of a bare patch range; every route accepts them and answers with "
-        "this window's answer. Sorted; empty when there are none.",
-    )
-
-
-class PatchEntry(Out):
-    """One patch the team played, with its games."""
-
-    patch: str = Field(description='The patch, e.g. "16.14": a start or end of a patch range.')
-    played: int = Field(description="The team's games on this patch.")
-    seasons: list[str] = Field(
-        description="Sorted, unique season window keys for listed seasons with the team's games "
-        "on this patch."
-    )
-    events: list[str] = Field(
-        description="Sorted, unique event window keys (slugs from `Filters.windows`) for listed "
-        "events with the team's games on this patch."
-    )
-
-
-class Filters(Windowed):
-    """The windows a team can be scouted in."""
-
-    seasons: list[WindowEntry] = Field(
-        description="Seasons with the team's games, newest first (by latest game)."
-    )
-    events: list[WindowEntry] = Field(
-        description="Events with the team's games, newest first (by latest game); `value` is the "
-        "event name, its `window` key is the slug in `windows`."
-    )
-    patches: list[PatchEntry] = Field(description="The patches the team played, oldest first.")
-    leagues: list[ValueGames] = Field(
-        default=[], description="Leagues of the team's games, most games first, as `games.league`."
-    )
-    players: list[ValueGames] = Field(
-        default=[], description="Who played for the team, most games first (ties by name)."
-    )
-    markers: list[Marker] = Field(default=[], description="Patch and roster changes, oldest first.")
-    windows: list[WindowEntry] = Field(
-        description="Every valid `window` value, the same in the VALORANT app: the meta window "
-        "when there is one, `all`, each season and each event, then the served patch ranges "
-        '("patches-<a>-<b>", "<season>~patches-<a>-<b>", "<event>~patches-<a>-<b>") latest '
-        "first, with games. Send nothing else.",
-    )
-    meta: WindowEntry | None = Field(
-        default=None,
-        description='The meta window, e.g. "patches-16.8-16.10": the team\'s latest patches until '
-        "10 games, every team's games on those patches. The default window of the draft routes; "
-        "none under 10 games.",
-    )
-    unavailable: list[WindowEntry] = Field(
-        default=[],
-        description="Patch ranges between two patches the team played that are not served: under "
-        "10 games or over 3 of the team's patches. A request for one is a 404 "
-        "`window_not_found`.",
-    )
-
-
 class ValueGames(Out):
     """One value a filter takes, with the team's games it keeps."""
 
     value: str = Field(description="Send it back as `window`, `patch`, `player` or `opponent`.")
     games: int = Field(description="The team's games with it, before the data cut.")
+
+
+class WindowGames(ValueGames):
+    """One season, event or patch, and how much of it has more than its results."""
+
+    detail: int = Field(description="Those of `games` with in-game detail; 0: results only.")
 
 
 class Marker(Out):
@@ -207,15 +135,15 @@ class Marker(Out):
 class FiltersOut(Windowed):
     """The values the filters of one team take."""
 
-    seasons: list[ValueGames] = Field(
+    seasons: list[WindowGames] = Field(
         description="Seasons (`window`), newest first (by latest game)."
     )
-    events: list[ValueGames] = Field(
+    events: list[WindowGames] = Field(
         description="Events (`window`, the event slug), newest first (by latest game)."
     )
-    patches: list[ValueGames] = Field(
-        description='Patches the team played, oldest first, e.g. "16.14": the `patch` of '
-        "/history, or the ends of a patch range `window` such as "
+    patches: list[WindowGames] = Field(
+        description="The patches the team played in the seasons or events of `window`, newest "
+        'first, e.g. "16.14": the `patch` of /history, and the ends of a patch range such as '
         '"patches-16.12-16.15".'
     )
     leagues: list[ValueGames] = Field(
@@ -228,11 +156,6 @@ class FiltersOut(Windowed):
     markers: list[Marker] = Field(
         description="Patch changes (`value` the new patch) and roster changes (`value` the new "
         "player) in the team's games, oldest first, by `date_key` (the day)."
-    )
-    ranges: list[str] = Field(
-        description="Every patch-range `window` the routes answer for this team, bare "
-        '("patches-16.12-16.15") or inside a season or event ("2026~patches-16.12-16.15"), with '
-        "the other keys of the same games: a range not listed here is 404 `window_not_found`."
     )
     opponents: list[ValueGames] = Field(
         description="Teams `opponent` answers 200 for in `window`, by slug, with the team's "

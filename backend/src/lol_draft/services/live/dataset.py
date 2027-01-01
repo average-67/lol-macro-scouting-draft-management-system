@@ -18,7 +18,7 @@ from lol_draft.services.live.teams import goal_rows
 from lol_draft.services.matches.history import series_keys
 from lol_draft.services.matches.replay import Replays
 from lol_draft.services.matchup.matchup import ratings
-from lol_draft.services.windows import team_windows
+from lol_draft.services.windows.team import team_windows
 
 if TYPE_CHECKING:
     from lol_draft.dao.loads import Version

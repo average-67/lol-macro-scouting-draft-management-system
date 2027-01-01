@@ -6,7 +6,7 @@ from lol_draft.core.numbers.evidence import Share
 from lol_draft.core.windows import patch_key, patch_version
 from lol_draft.schemas.draft.board import Board, CountsWindow, Forecast, LaneMatch
 from lol_draft.schemas.draft.drafter import Option, StepOptions
-from lol_draft.schemas.enums import Role, WindowKind
+from lol_draft.schemas.enums import Role
 from lol_draft.schemas.matchup.rating import BoardWin, DraftChange, WinEstimate, WinStep
 from lol_draft.schemas.window import Window
 from lol_draft.services.draft.lists.lanes import lane_edges
@@ -90,7 +90,6 @@ def window(counts: Counters) -> CountsWindow:
     return CountsWindow(
         window=Window(
             key=patch_key(*ends) if ends else "",
-            kind=WindowKind.meta,
             patches=ends,
         ),
         league_games=counts.games(),

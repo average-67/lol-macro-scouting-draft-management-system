@@ -21,7 +21,7 @@ def client(save: Save) -> TestClient:
 @pytest.mark.parametrize(
     "url",
     [
-        f"/api/teams/{A}/players?window={'x' * 101}",
+        f"/api/teams/{A}/players?window={'x' * 1001}",
         f"/api/teams/{A}/matchup?opponent={'x' * 41}",
         f"/api/teams/{A}/forecast?opponent={'x' * 41}",
         f"/api/teams/{'x' * 41}/players",

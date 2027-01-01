@@ -15,9 +15,9 @@ class Part:
     side: Side | None = None
 
     def keeps(self, number: int, *, red: bool) -> bool:
-        if self.game_number is not None:
-            return number == self.game_number
-        return self.side is None or red == (self.side == Side.red)
+        return self.game_number in (None, number) and (
+            self.side is None or red == (self.side == Side.red)
+        )
 
     def of[T: Numbered](self, rows: list[T]) -> list[T]:
         return [r for r in rows if self.keeps(r.number, red=r.red)]

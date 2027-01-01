@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import type { MapOut, MapPhase } from '@/api/generated'
+import { IDLE } from '@/components/filters/filter-panel'
 import { GapChart } from '@/components/shared/charts/gap-chart'
 import { Block, Seg } from '@/components/shared/layout/block'
 import { valueCard } from '@/lib/stats/tip-cards'
@@ -22,10 +23,7 @@ export function When({
     <Seg
       label="When"
       value={phase ?? 'all'}
-      options={[
-        ['all', 'Whole game'],
-        ...drawn.map((x) => [x.value, `${x.label}, ${x.span}`] as const),
-      ]}
+      options={[['all', IDLE], ...drawn.map((x) => [x.value, `${x.label}, ${x.span}`] as const)]}
       onChange={(p) => onPhase(p === 'all' ? undefined : p)}
     />
   )
