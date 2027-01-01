@@ -208,33 +208,3 @@ export function TileList({ children }: TileListProps) {
     </ListCtx.Provider>
   )
 }
-
-type DragChipProps = {
-  name: string
-  kind?: Kind
-  children: ReactNode
-}
-
-export function DragChip({ name, kind = 'entity', children }: DragChipProps) {
-  const ed = useContext(EditorCtx)
-  const d = useDraggable({
-    id: `chip:${useId()}`,
-    data: { type: 'copy', label: name, name, kind } satisfies Spot,
-    disabled: !ed?.editing,
-  })
-  if (!ed?.editing) return children
-  return (
-    <button
-      type="button"
-      ref={d.setNodeRef}
-      className="ed-chip"
-      aria-label={`Drag ${name}`}
-      data-name={name}
-      data-kind={kind}
-      {...d.attributes}
-      {...d.listeners}
-    >
-      {children}
-    </button>
-  )
-}
