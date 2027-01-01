@@ -18,12 +18,12 @@ A record says what happened. A flag is a call that also held up on later games
 `phase` narrow the games an answer counts, `player`, `role` and `champion` narrow its rows. A filter
 the route cannot apply is 422.
 
-**Errors.** Every 401, 404, 413, 422 and 429 is `{"code", "params"}`; the client words it.
+**Errors.** Every 404, 413, 422 and 429 is `{"code", "params"}`; the client words it.
 `no_games_in_window` means no game fits the filters, `no_round_detail` that the games are there but
 only with their results: objectives, economy, items and the maps need more.
 
-**Access.** With a password set, every route but `/api/health` asks for it: HTTP Basic, any user
-name. Each client may send a limited number of requests a minute.
+**Access.** Open to read, without a key. Each client may send a limited number of requests a
+minute, and far fewer for single matches.
 
 **Data licence.** Built on GRID esports data licensed for the Cloud9 x JetBrains hackathon only. The
 API serves results, statistics and single matches, never the files, events or IDs of GRID.

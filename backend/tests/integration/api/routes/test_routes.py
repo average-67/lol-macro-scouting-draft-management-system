@@ -20,7 +20,6 @@ if TYPE_CHECKING:
     from support.world import World
 
 FORBIDDEN_KEYS = {"game", "series", "game_id", "series_id"}
-GATE = "sky"
 FIRST_GAME, FIRST_SERIES = 910_000, 920_000
 
 
@@ -251,36 +250,6 @@ def test_a_repeated_get_gives_the_same_answer(world: tuple[TestClient, Settings]
     assert first.status_code == again.status_code == 200
     assert again.json() == first.json()
     assert client.get("/api/teams/nobody/players").status_code == 404
-
-
-def test_cors_allows_local_pages_by_default_and_only_the_listed_origins_when_set(
-    world: tuple[TestClient, Settings],
-) -> None:
-    client, settings = world
-    preflight = {"Access-Control-Request-Method": "GET"}
-    for origin in ("null", "http://localhost:5173"):
-        r = client.options("/api/teams", headers={**preflight, "Origin": origin})
-        assert r.headers.get("access-control-allow-origin") == origin
-    hosted = TestClient(create_app(replace(settings, password=GATE)))
-    r = hosted.options("/api/teams", headers={**preflight, "Origin": "http://localhost:5173"})
-    assert "access-control-allow-origin" not in r.headers
-    listed = replace(settings, password=GATE, cors_origins=("https://app.example",))
-    gated = TestClient(create_app(listed))
-    allowed = gated.options("/api/teams", headers={**preflight, "Origin": "https://app.example"})
-    assert allowed.status_code == 200
-    other = gated.options("/api/teams", headers={**preflight, "Origin": "null"})
-    assert "access-control-allow-origin" not in other.headers
-
-
-def test_the_password_guards_every_page(world: tuple[TestClient, Settings]) -> None:
-    _, settings = world
-    client = TestClient(create_app(replace(settings, password=GATE)))
-    assert client.get("/api/teams").status_code == 401
-    assert client.get("/api/docs").headers["www-authenticate"].startswith("Basic")
-    assert client.get("/api/teams", auth=("coach", "wrong")).status_code == 401
-    assert client.get("/api/teams", auth=("coach", "sky")).status_code == 200
-    assert client.get("/api/health").status_code == 200
-    assert client.get("/api/health/").status_code == 401
 
 
 def test_preview_leaves_out_champions_locked_earlier_in_the_series(

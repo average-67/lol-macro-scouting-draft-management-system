@@ -1434,8 +1434,7 @@
           "game_incomplete",
           "not_found",
           "method_not_allowed",
-          "rate_limited",
-          "unauthorized"
+          "rate_limited"
         ],
         "title": "ErrorCode",
         "type": "string"
@@ -7253,7 +7252,7 @@
     }
   },
   "info": {
-    "description": "\nLeague of Legends draft preparation for coaches: scouting reports, map play, single matches, a live\nFearless draft board and series ledger, built on the GRID esports data.\n\n**Fresh every morning.** Answers are counted from the database, which takes new matches from GRID\nevery night. `data_cut` in `/api/health` names the last event it holds.\n\n**Names, not IDs.** Teams are keyed by name slug (`/api/teams`), players by name, series by\n`YYYY-MM-DD-slugA-slugB`.\n\n**Numbers.** A share is `count` of `total` (12 of 20 games); the client divides it and greys a small\n`total`. A measure is a value in the unit of its field name (gold, per minute), beside its `games`.\nA record says what happened. A flag is a call that also held up on later games\n(`/api/teams/{team}/flags`); `/api/accuracy` lists every test.\n\n**Windows and filters.** `window` is \"all\", a season, an event or a range of patches;\n`/api/teams/{team}/filters` lists those of a team. `opponent`, `game_number`, `side`, `patch` and\n`phase` narrow the games an answer counts, `player`, `role` and `champion` narrow its rows. A filter\nthe route cannot apply is 422.\n\n**Errors.** Every 401, 404, 413, 422 and 429 is `{\"code\", \"params\"}`; the client words it.\n`no_games_in_window` means no game fits the filters, `no_round_detail` that the games are there but\nonly with their results: objectives, economy, items and the maps need more.\n\n**Access.** With a password set, every route but `/api/health` asks for it: HTTP Basic, any user\nname. Each client may send a limited number of requests a minute.\n\n**Data licence.** Built on GRID esports data licensed for the Cloud9 x JetBrains hackathon only. The\nAPI serves results, statistics and single matches, never the files, events or IDs of GRID.\n\n**Riot notice.** Lookout is not endorsed by Riot Games; League of Legends is a trademark of Riot\nGames, Inc. Game images come from Riot's Data Dragon; no Riot logos are used.\n",
+    "description": "\nLeague of Legends draft preparation for coaches: scouting reports, map play, single matches, a live\nFearless draft board and series ledger, built on the GRID esports data.\n\n**Fresh every morning.** Answers are counted from the database, which takes new matches from GRID\nevery night. `data_cut` in `/api/health` names the last event it holds.\n\n**Names, not IDs.** Teams are keyed by name slug (`/api/teams`), players by name, series by\n`YYYY-MM-DD-slugA-slugB`.\n\n**Numbers.** A share is `count` of `total` (12 of 20 games); the client divides it and greys a small\n`total`. A measure is a value in the unit of its field name (gold, per minute), beside its `games`.\nA record says what happened. A flag is a call that also held up on later games\n(`/api/teams/{team}/flags`); `/api/accuracy` lists every test.\n\n**Windows and filters.** `window` is \"all\", a season, an event or a range of patches;\n`/api/teams/{team}/filters` lists those of a team. `opponent`, `game_number`, `side`, `patch` and\n`phase` narrow the games an answer counts, `player`, `role` and `champion` narrow its rows. A filter\nthe route cannot apply is 422.\n\n**Errors.** Every 404, 413, 422 and 429 is `{\"code\", \"params\"}`; the client words it.\n`no_games_in_window` means no game fits the filters, `no_round_detail` that the games are there but\nonly with their results: objectives, economy, items and the maps need more.\n\n**Access.** Open to read, without a key. Each client may send a limited number of requests a\nminute, and far fewer for single matches.\n\n**Data licence.** Built on GRID esports data licensed for the Cloud9 x JetBrains hackathon only. The\nAPI serves results, statistics and single matches, never the files, events or IDs of GRID.\n\n**Riot notice.** Lookout is not endorsed by Riot Games; League of Legends is a trademark of Riot\nGames, Inc. Game images come from Riot's Data Dragon; no Riot logos are used.\n",
     "title": "lol-draft",
     "version": "0.1.0"
   },
@@ -7273,24 +7272,6 @@
               }
             },
             "description": "The accuracy rows and the history-only list."
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "unauthorized": {
-                    "value": {
-                      "code": "unauthorized",
-                      "params": {}
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "APP_PASSWORD is set and HTTP Basic is missing or wrong"
           },
           "404": {
             "content": {
@@ -7355,24 +7336,6 @@
               }
             },
             "description": "Champions, sorted by name."
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "unauthorized": {
-                    "value": {
-                      "code": "unauthorized",
-                      "params": {}
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "APP_PASSWORD is set and HTTP Basic is missing or wrong"
           },
           "404": {
             "content": {
@@ -7479,24 +7442,6 @@
               }
             },
             "description": "The games counted and each champion's picks and bans."
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "unauthorized": {
-                    "value": {
-                      "code": "unauthorized",
-                      "params": {}
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "APP_PASSWORD is set and HTTP Basic is missing or wrong"
           },
           "404": {
             "content": {
@@ -7615,24 +7560,6 @@
             },
             "description": "The asked champion, its role and the champions stronger in its lane."
           },
-          "401": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "unauthorized": {
-                    "value": {
-                      "code": "unauthorized",
-                      "params": {}
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "APP_PASSWORD is set and HTTP Basic is missing or wrong"
-          },
           "404": {
             "content": {
               "application/json": {
@@ -7712,24 +7639,6 @@
               }
             },
             "description": "The board after the given steps."
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "unauthorized": {
-                    "value": {
-                      "code": "unauthorized",
-                      "params": {}
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "APP_PASSWORD is set and HTTP Basic is missing or wrong"
           },
           "404": {
             "content": {
@@ -7854,24 +7763,6 @@
             },
             "description": "The Fearless ledger."
           },
-          "401": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "unauthorized": {
-                    "value": {
-                      "code": "unauthorized",
-                      "params": {}
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "APP_PASSWORD is set and HTTP Basic is missing or wrong"
-          },
           "404": {
             "content": {
               "application/json": {
@@ -7985,24 +7876,6 @@
             },
             "description": "Data status, size and data cut."
           },
-          "401": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "unauthorized": {
-                    "value": {
-                      "code": "unauthorized",
-                      "params": {}
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "APP_PASSWORD is set and HTTP Basic is missing or wrong"
-          },
           "404": {
             "content": {
               "application/json": {
@@ -8067,24 +7940,6 @@
             },
             "description": "Planned matches, soonest first."
           },
-          "401": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "unauthorized": {
-                    "value": {
-                      "code": "unauthorized",
-                      "params": {}
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "APP_PASSWORD is set and HTTP Basic is missing or wrong"
-          },
           "404": {
             "content": {
               "application/json": {
@@ -8144,24 +7999,6 @@
               }
             },
             "description": "Source, snapshot date and handle -> country and region."
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "unauthorized": {
-                    "value": {
-                      "code": "unauthorized",
-                      "params": {}
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "APP_PASSWORD is set and HTTP Basic is missing or wrong"
           },
           "404": {
             "content": {
@@ -8226,24 +8063,6 @@
               }
             },
             "description": "Teams, sorted by name."
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "unauthorized": {
-                    "value": {
-                      "code": "unauthorized",
-                      "params": {}
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "APP_PASSWORD is set and HTTP Basic is missing or wrong"
           },
           "404": {
             "content": {
@@ -8399,24 +8218,6 @@
               }
             },
             "description": "The champions, most games first."
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "unauthorized": {
-                    "value": {
-                      "code": "unauthorized",
-                      "params": {}
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "APP_PASSWORD is set and HTTP Basic is missing or wrong"
           },
           "404": {
             "content": {
@@ -8639,24 +8440,6 @@
             },
             "description": "The economy."
           },
-          "401": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "unauthorized": {
-                    "value": {
-                      "code": "unauthorized",
-                      "params": {}
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "APP_PASSWORD is set and HTTP Basic is missing or wrong"
-          },
           "404": {
             "content": {
               "application/json": {
@@ -8823,24 +8606,6 @@
             },
             "description": "Filter values, newest first."
           },
-          "401": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "unauthorized": {
-                    "value": {
-                      "code": "unauthorized",
-                      "params": {}
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "APP_PASSWORD is set and HTTP Basic is missing or wrong"
-          },
           "404": {
             "content": {
               "application/json": {
@@ -8968,24 +8733,6 @@
               }
             },
             "description": "The flags, in the fixed order of `kind`."
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "unauthorized": {
-                    "value": {
-                      "code": "unauthorized",
-                      "params": {}
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "APP_PASSWORD is set and HTTP Basic is missing or wrong"
           },
           "404": {
             "content": {
@@ -9175,24 +8922,6 @@
             },
             "description": "Five bans and five first picks, best first."
           },
-          "401": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "unauthorized": {
-                    "value": {
-                      "code": "unauthorized",
-                      "params": {}
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "APP_PASSWORD is set and HTTP Basic is missing or wrong"
-          },
           "404": {
             "content": {
               "application/json": {
@@ -9362,24 +9091,6 @@
               }
             },
             "description": "The draft habits."
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "unauthorized": {
-                    "value": {
-                      "code": "unauthorized",
-                      "params": {}
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "APP_PASSWORD is set and HTTP Basic is missing or wrong"
           },
           "404": {
             "content": {
@@ -9706,24 +9417,6 @@
             },
             "description": "The series, newest first."
           },
-          "401": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "unauthorized": {
-                    "value": {
-                      "code": "unauthorized",
-                      "params": {}
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "APP_PASSWORD is set and HTTP Basic is missing or wrong"
-          },
           "404": {
             "content": {
               "application/json": {
@@ -9926,24 +9619,6 @@
               }
             },
             "description": "The items per role and player."
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "unauthorized": {
-                    "value": {
-                      "code": "unauthorized",
-                      "params": {}
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "APP_PASSWORD is set and HTTP Basic is missing or wrong"
           },
           "404": {
             "content": {
@@ -10155,24 +9830,6 @@
             },
             "description": "The two ban lists with their replacements."
           },
-          "401": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "unauthorized": {
-                    "value": {
-                      "code": "unauthorized",
-                      "params": {}
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "APP_PASSWORD is set and HTTP Basic is missing or wrong"
-          },
           "404": {
             "content": {
               "application/json": {
@@ -10367,24 +10024,6 @@
             },
             "description": "The map layer."
           },
-          "401": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "unauthorized": {
-                    "value": {
-                      "code": "unauthorized",
-                      "params": {}
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "APP_PASSWORD is set and HTTP Basic is missing or wrong"
-          },
           "404": {
             "content": {
               "application/json": {
@@ -10556,24 +10195,6 @@
               }
             },
             "description": "The game."
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "unauthorized": {
-                    "value": {
-                      "code": "unauthorized",
-                      "params": {}
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "APP_PASSWORD is set and HTTP Basic is missing or wrong"
           },
           "404": {
             "content": {
@@ -10755,24 +10376,6 @@
               }
             },
             "description": "The matchup."
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "unauthorized": {
-                    "value": {
-                      "code": "unauthorized",
-                      "params": {}
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "APP_PASSWORD is set and HTTP Basic is missing or wrong"
           },
           "404": {
             "content": {
@@ -10957,24 +10560,6 @@
               }
             },
             "description": "The objectives."
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "unauthorized": {
-                    "value": {
-                      "code": "unauthorized",
-                      "params": {}
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "APP_PASSWORD is set and HTTP Basic is missing or wrong"
           },
           "404": {
             "content": {
@@ -11239,24 +10824,6 @@
             },
             "description": "The lineup and pools."
           },
-          "401": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "unauthorized": {
-                    "value": {
-                      "code": "unauthorized",
-                      "params": {}
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "APP_PASSWORD is set and HTTP Basic is missing or wrong"
-          },
           "404": {
             "content": {
               "application/json": {
@@ -11415,24 +10982,6 @@
               }
             },
             "description": "The replay."
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "unauthorized": {
-                    "value": {
-                      "code": "unauthorized",
-                      "params": {}
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "APP_PASSWORD is set and HTTP Basic is missing or wrong"
           },
           "404": {
             "content": {
@@ -11614,24 +11163,6 @@
               }
             },
             "description": "The draft sheet."
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "unauthorized": {
-                    "value": {
-                      "code": "unauthorized",
-                      "params": {}
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "APP_PASSWORD is set and HTTP Basic is missing or wrong"
           },
           "404": {
             "content": {

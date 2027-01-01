@@ -30,19 +30,9 @@ type PageHeadProps = {
   title?: string
   sub?: ReactNode
   scrim?: boolean
-  slim?: boolean
 }
 
-export function PageHead({
-  answer,
-  detail,
-  children,
-  filters,
-  title,
-  sub,
-  scrim,
-  slim,
-}: PageHeadProps) {
+export function PageHead({ answer, detail, children, filters, title, sub, scrim }: PageHeadProps) {
   const { slug, team, window } = useScouting()
   const path: string = useMatch({ strict: false }).fullPath
   const tab = TABS.find((t) => t.to === path.replace(/(.)\/$/, '$1'))
@@ -66,7 +56,7 @@ export function PageHead({
           className={cn(
             'relative flex overflow-hidden px-(--g)',
             shownBefore && 'in',
-            slim ? 'py-3' : 'py-5 lg:min-h-34',
+            'py-5 lg:min-h-34',
           )}
         >
           <HeadArt />
@@ -77,18 +67,12 @@ export function PageHead({
                 : 'pointer-events-none relative flex w-full flex-wrap items-center justify-between gap-x-8 gap-y-5 [&_:is(span,dl)]:pointer-events-auto'
             }
           >
-            <div
-              className={cn(
-                'min-w-0 flex-[1_1_22rem] self-start',
-                slim && 'flex flex-row-reverse flex-wrap items-center justify-end gap-x-6 gap-y-1',
-              )}
-            >
+            <div className="min-w-0 flex-[1_1_22rem] self-start">
               {scouted && (
                 <p
                   className={cn(
                     teamIn,
-                    'font-label text-label font-medium text-muted-foreground [--hd:120ms]',
-                    slim ? 'whitespace-nowrap max-sm:hidden' : 'mb-2.5 ml-1.5',
+                    'mb-2.5 ml-1.5 font-label text-label font-medium text-muted-foreground [--hd:120ms]',
                   )}
                 >
                   <span className="-mx-1 rounded-sm bg-card/90 box-decoration-clone px-1 py-0.5">

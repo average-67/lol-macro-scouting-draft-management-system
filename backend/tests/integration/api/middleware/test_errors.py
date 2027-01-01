@@ -15,9 +15,6 @@ if TYPE_CHECKING:
     from conftest import Save
 
 
-GATE = "pw"
-
-
 @pytest.fixture(scope="module")
 def settings(save: Save) -> Settings:
     return replace(Settings.from_env(), database_url=save(two_team_league()))
@@ -149,16 +146,6 @@ def test_unknown_api_path_is_json(client: TestClient) -> None:
     r = client.get("/api/nowhere/at/all")
     assert r.status_code == 404
     assert r.json() == {"code": "not_found", "params": {"path": "/api/nowhere/at/all"}}
-
-
-def test_password_gate_is_code(settings: Settings) -> None:
-    gated = create_app(replace(settings, password=GATE))
-    r = TestClient(gated).get("/api/teams")
-    assert r.status_code == 401
-    assert r.json() == {"code": "unauthorized", "params": {}}
-    assert "WWW-Authenticate" in r.headers
-    big = TestClient(gated).post("/api/draft/board", content=b"x" * 10_000_000)
-    assert big.status_code == 401
 
 
 def test_spec_has_no_default_validation_schema(app: FastAPI) -> None:

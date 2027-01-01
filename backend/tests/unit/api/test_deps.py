@@ -25,8 +25,8 @@ def test_error_examples_show_the_params_a_code_carries() -> None:
     assert examples["not_found"]["value"]["params"] == {}
 
 
-def test_the_gates_are_401_and_429_and_only_a_body_can_be_too_large() -> None:
-    assert set(GATES) == {401, 429}
+def test_the_gate_is_429_and_only_a_body_can_be_too_large() -> None:
+    assert set(GATES) == {429}
     spec = json.loads(CONTRACT.read_text())["paths"]
     for path, methods in spec.items():
         for method, operation in methods.items():

@@ -71,8 +71,7 @@ A filter that a route does not know is refused, never ignored. So an answer alwa
 ## Protection
 
 - The API has no public address. Caddy passes `/api` on to it, see [infrastructure.md](infrastructure.md).
-- A client may send 1,200 requests a minute. More gets 429.
-- An optional password covers the whole app except `/api/health`. Ten wrong ones block an address for a minute.
+- A client may send 1,200 requests a minute, and 20 for single games, which hold a replay. More gets 429.
 - The API connects to the database read-only, and every answer carries strict security headers.
 - A request body may have 64 KB at most.
 
@@ -84,7 +83,7 @@ Every error has one shape: `{"code": "...", "params": {...}}`. The page turns th
 | -- | -- |
 | 404 | `team_not_found`, `window_not_found`, `champion_not_found`, `league_not_found`; `no_games_in_window` (nothing for these filters); `no_round_detail` (games there, but results only) |
 | 422 | `invalid_request`, `invalid_opponent`, `same_team`; in a draft for example `wrong_turn`, `banned_this_game`, `picked_earlier` |
-| 401, 429 | `unauthorized`, `rate_limited` |
+| 429 | `rate_limited` |
 
 ## The contract
 

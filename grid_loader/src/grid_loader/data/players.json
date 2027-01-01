@@ -1,6 +1,6 @@
 {
   "source": "Leaguepedia (CC BY-SA 3.0)",
-  "fetched": "2026-12-20",
+  "fetched": "2027-01-01",
   "players": {
     "0ri": {
       "country": "cz",
@@ -124,6 +124,10 @@
     },
     "adri": {
       "country": "pt",
+      "region": "Europe"
+    },
+    "adrianlanei": {
+      "country": "es",
       "region": "Europe"
     },
     "adyyy": {
@@ -490,6 +494,10 @@
       "country": "tw",
       "region": "Asia-Pacific"
     },
+    "azu": {
+      "country": "ro",
+      "region": "Europe"
+    },
     "azuka": {
       "country": "de",
       "region": "Europe"
@@ -566,6 +574,10 @@
       "country": "pl",
       "region": "Europe"
     },
+    "barrage": {
+      "country": "nl",
+      "region": "Europe"
+    },
     "barti": {
       "country": "pl",
       "region": "Europe"
@@ -621,6 +633,10 @@
     "bdd": {
       "country": "kr",
       "region": "Korea"
+    },
+    "bean": {
+      "country": "de",
+      "region": "Europe"
     },
     "beanlord": {
       "country": "gb",
@@ -890,6 +906,10 @@
       "country": "br",
       "region": "Brazil"
     },
+    "brandini": {
+      "country": "us",
+      "region": "North America"
+    },
     "brayaron": {
       "country": "pe",
       "region": "Latin America"
@@ -922,9 +942,17 @@
       "country": "ua",
       "region": "Europe"
     },
+    "brotherluis": {
+      "country": "de",
+      "region": "Europe"
+    },
     "broxah": {
       "country": "dk",
       "region": "Europe"
+    },
+    "brtt": {
+      "country": "br",
+      "region": "Brazil"
     },
     "bubba": {
       "country": "it",
@@ -945,6 +973,10 @@
     "buggax": {
       "country": "uy",
       "region": "Latin America"
+    },
+    "bugi": {
+      "country": "kr",
+      "region": "Korea"
     },
     "built": {
       "country": "ee",
@@ -1006,6 +1038,10 @@
       "country": "fr",
       "region": "Europe"
     },
+    "cabochard": {
+      "country": "fr",
+      "region": "Europe"
+    },
     "cacahuate": {
       "country": "ve",
       "region": "Latin America"
@@ -1020,6 +1056,10 @@
     },
     "caedrel": {
       "country": "gb",
+      "region": "Europe"
+    },
+    "cako": {
+      "country": "tr",
       "region": "Europe"
     },
     "caliste": {
@@ -1166,6 +1206,10 @@
       "country": "se",
       "region": "Europe"
     },
+    "chad": {
+      "country": "us",
+      "region": "North America"
+    },
     "challenq": {
       "country": "ve",
       "region": "Latin America"
@@ -1188,6 +1232,10 @@
     },
     "checkfider": {
       "country": "cz",
+      "region": "Europe"
+    },
+    "chef": {
+      "country": "tr",
       "region": "Europe"
     },
     "cherry": {
@@ -1278,6 +1326,10 @@
       "country": "tr",
       "region": "Europe"
     },
+    "cloud": {
+      "country": "kr",
+      "region": "Korea"
+    },
     "clozer": {
       "country": "kr",
       "region": "Korea"
@@ -1346,6 +1398,14 @@
       "country": "ro",
       "region": "Europe"
     },
+    "cotopaco": {
+      "country": "co",
+      "region": "Latin America"
+    },
+    "courage": {
+      "country": "kr",
+      "region": "Korea"
+    },
     "cpm": {
       "country": "ro",
       "region": "Europe"
@@ -1357,6 +1417,10 @@
     "crablord": {
       "country": "ru",
       "region": "Europe"
+    },
+    "cracker": {
+      "country": "kr",
+      "region": "Korea"
     },
     "creal": {
       "country": "tr",
@@ -1398,6 +1462,10 @@
       "country": "cn",
       "region": "China"
     },
+    "croc": {
+      "country": "kr",
+      "region": "Korea"
+    },
     "croco": {
       "country": "kr",
       "region": "Korea"
@@ -1414,6 +1482,10 @@
       "country": "es",
       "region": "Europe"
     },
+    "crow": {
+      "country": "fi",
+      "region": "Europe"
+    },
     "crownie": {
       "country": "si",
       "region": "Europe"
@@ -1421,6 +1493,10 @@
     "cryogen": {
       "country": "vn",
       "region": "Southeast Asia"
+    },
+    "crystal": {
+      "country": "tr",
+      "region": "Europe"
     },
     "curty": {
       "country": "br",
@@ -1514,6 +1590,10 @@
       "country": "hu",
       "region": "Europe"
     },
+    "dani": {
+      "country": "es",
+      "region": "Europe"
+    },
     "danilo": {
       "country": "hr",
       "region": "Europe"
@@ -1549,6 +1629,14 @@
     "darkwings": {
       "country": "us",
       "region": "North America"
+    },
+    "darky": {
+      "country": "pt",
+      "region": "Europe"
+    },
+    "dashkai": {
+      "country": "tr",
+      "region": "Europe"
     },
     "davyyy": {
       "country": "ba",
@@ -1586,6 +1674,10 @@
       "country": "dk",
       "region": "Europe"
     },
+    "deadly": {
+      "country": "gb",
+      "region": "Europe"
+    },
     "deadlymark": {
       "country": "pe",
       "region": "Latin America"
@@ -1605,6 +1697,10 @@
     "deepe": {
       "country": "sk",
       "region": "Europe"
+    },
+    "deft": {
+      "country": "kr",
+      "region": "Korea"
     },
     "degh": {
       "country": "it",
@@ -1646,6 +1742,10 @@
       "country": "de",
       "region": "Europe"
     },
+    "delicate": {
+      "country": "gr",
+      "region": "Europe"
+    },
     "delight": {
       "country": "kr",
       "region": "Korea"
@@ -1661,6 +1761,10 @@
     "demoncior": {
       "country": "pl",
       "region": "Europe"
+    },
+    "demy": {
+      "country": "mx",
+      "region": "Latin America"
     },
     "denathor": {
       "country": "us",
@@ -1742,6 +1846,10 @@
       "country": "cz",
       "region": "Europe"
     },
+    "dino": {
+      "country": "be",
+      "region": "Europe"
+    },
     "dioge": {
       "country": "br",
       "region": "Brazil"
@@ -1814,6 +1922,10 @@
       "country": "lt",
       "region": "Europe"
     },
+    "dome": {
+      "country": "de",
+      "region": "Europe"
+    },
     "domoles": {
       "country": "pl",
       "region": "Europe"
@@ -1846,6 +1958,10 @@
       "country": "rs",
       "region": "Europe"
     },
+    "doublelift": {
+      "country": "us",
+      "region": "North America"
+    },
     "dovendyr": {
       "country": "dk",
       "region": "Europe"
@@ -1862,9 +1978,17 @@
       "country": "dk",
       "region": "Europe"
     },
+    "dr calculus": {
+      "country": "ca",
+      "region": "North America"
+    },
     "dragneel": {
       "country": "gr",
       "region": "Europe"
+    },
+    "dragoon": {
+      "country": "us",
+      "region": "North America"
     },
     "drakehero": {
       "country": "br",
@@ -1981,6 +2105,10 @@
     "earyz": {
       "country": "fr",
       "region": "Europe"
+    },
+    "easylove": {
+      "country": "vn",
+      "region": "Southeast Asia"
     },
     "eckas": {
       "country": "lt",
@@ -2110,6 +2238,14 @@
       "country": "jp",
       "region": "Japan"
     },
+    "envy": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "envyy": {
+      "country": "kr",
+      "region": "Korea"
+    },
     "eradan": {
       "country": "br",
       "region": "Brazil"
@@ -2125,6 +2261,10 @@
     "erika": {
       "country": "pt",
       "region": "Europe"
+    },
+    "erk": {
+      "country": "mx",
+      "region": "Latin America"
     },
     "erolle": {
       "country": "dk",
@@ -2182,6 +2322,14 @@
       "country": "jp",
       "region": "Japan"
     },
+    "evolved": {
+      "country": "ca",
+      "region": "North America"
+    },
+    "exakick": {
+      "country": "fr",
+      "region": "Europe"
+    },
     "exduardo": {
       "country": "pt",
       "region": "Europe"
@@ -2230,9 +2378,21 @@
       "country": "dk",
       "region": "Europe"
     },
+    "faisal": {
+      "country": "ca",
+      "region": "North America"
+    },
+    "fakegod": {
+      "country": "us",
+      "region": "North America"
+    },
     "faker": {
       "country": "kr",
       "region": "Korea"
+    },
+    "fallen": {
+      "country": "mk",
+      "region": "Europe"
     },
     "falleo": {
       "country": "hr",
@@ -2266,9 +2426,17 @@
       "country": "cn",
       "region": "China"
     },
+    "fede": {
+      "country": "es",
+      "region": "Europe"
+    },
     "feisty": {
       "country": "kr",
       "region": "Korea"
+    },
+    "felkros": {
+      "country": "co",
+      "region": "Latin America"
     },
     "fengu": {
       "country": "ua",
@@ -2277,6 +2445,10 @@
     "fengyue": {
       "country": "cn",
       "region": "China"
+    },
+    "fenrir": {
+      "country": "kr",
+      "region": "Korea"
     },
     "fenz1": {
       "country": "bg",
@@ -2322,6 +2494,10 @@
       "country": "rs",
       "region": "Europe"
     },
+    "finn": {
+      "country": "se",
+      "region": "Europe"
+    },
     "fireascept": {
       "country": "tr",
       "region": "Europe"
@@ -2341,6 +2517,14 @@
     "fix": {
       "country": "ar",
       "region": "Latin America"
+    },
+    "flakked": {
+      "country": "es",
+      "region": "Europe"
+    },
+    "flamehorizn": {
+      "country": "nl",
+      "region": "Europe"
     },
     "flandre": {
       "country": "cn",
@@ -2369,6 +2553,10 @@
     "flini": {
       "country": "tr",
       "region": "Europe"
+    },
+    "flip": {
+      "country": "kr",
+      "region": "Korea"
     },
     "florennnz": {
       "country": "bg",
@@ -2438,6 +2626,10 @@
       "country": "pl",
       "region": "Europe"
     },
+    "franky": {
+      "country": "nl",
+      "region": "Europe"
+    },
     "fratellin": {
       "country": "it",
       "region": "Europe"
@@ -2494,6 +2686,10 @@
       "country": "de",
       "region": "Europe"
     },
+    "funk3y": {
+      "country": "de",
+      "region": "Europe"
+    },
     "furby": {
       "country": "se",
       "region": "Europe"
@@ -2521,6 +2717,10 @@
     "gaeng": {
       "country": "kr",
       "region": "Korea"
+    },
+    "gagar1n": {
+      "country": "gr",
+      "region": "Europe"
     },
     "gakgos": {
       "country": "tr",
@@ -2581,6 +2781,10 @@
     "gh0st": {
       "country": "pt",
       "region": "Europe"
+    },
+    "ghost": {
+      "country": "kr",
+      "region": "Korea"
     },
     "ghost2": {
       "country": "pt",
@@ -2646,6 +2850,10 @@
       "country": "tr",
       "region": "Europe"
     },
+    "greatgary": {
+      "country": "pt",
+      "region": "Europe"
+    },
     "grell": {
       "country": "mx",
       "region": "Latin America"
@@ -2670,6 +2878,10 @@
       "country": "it",
       "region": "Europe"
     },
+    "gru": {
+      "country": "br",
+      "region": "Brazil"
+    },
     "gryffinn": {
       "country": "us",
       "region": "North America"
@@ -2685,6 +2897,10 @@
     "guertas": {
       "country": "fr",
       "region": "Europe"
+    },
+    "guger": {
+      "country": "kr",
+      "region": "Korea"
     },
     "guggu": {
       "country": "ge",
@@ -2802,6 +3018,10 @@
       "country": "sa",
       "region": "Middle East"
     },
+    "hang": {
+      "country": "cn",
+      "region": "China"
+    },
     "hankat": {
       "country": "dk",
       "region": "Europe"
@@ -2813,6 +3033,10 @@
     "hans samd": {
       "country": "kr",
       "region": "Korea"
+    },
+    "hantera": {
+      "country": "fr",
+      "region": "Europe"
     },
     "hanya": {
       "country": "jp",
@@ -2890,6 +3114,10 @@
       "country": "rs",
       "region": "Europe"
     },
+    "heroic": {
+      "country": "pt",
+      "region": "Europe"
+    },
     "heru": {
       "country": "kr",
       "region": "Korea"
@@ -2945,6 +3173,10 @@
     "holo": {
       "country": "hk",
       "region": "China"
+    },
+    "holyphoenix": {
+      "country": "tr",
+      "region": "Europe"
     },
     "honda": {
       "country": "de",
@@ -3034,6 +3266,10 @@
       "country": "au",
       "region": "Oceania"
     },
+    "hydra": {
+      "country": "es",
+      "region": "Europe"
+    },
     "hydraa": {
       "country": "dk",
       "region": "Europe"
@@ -3102,6 +3338,10 @@
       "country": "kr",
       "region": "Korea"
     },
+    "ignavilu": {
+      "country": "ar",
+      "region": "Latin America"
+    },
     "ihebic": {
       "country": "tn",
       "region": "Middle East"
@@ -3143,6 +3383,10 @@
       "region": "Europe"
     },
     "inorib": {
+      "country": "us",
+      "region": "North America"
+    },
+    "insanity": {
       "country": "us",
       "region": "North America"
     },
@@ -3246,6 +3490,10 @@
       "country": "cz",
       "region": "Europe"
     },
+    "jackal": {
+      "country": "kr",
+      "region": "Korea"
+    },
     "jackeylove": {
       "country": "cn",
       "region": "China"
@@ -3282,6 +3530,10 @@
       "country": "tn",
       "region": "Middle East"
     },
+    "jamie": {
+      "country": "ua",
+      "region": "Europe"
+    },
     "janis": {
       "country": "fr",
       "region": "Europe"
@@ -3312,6 +3564,10 @@
     },
     "jellou": {
       "country": "cz",
+      "region": "Europe"
+    },
+    "jensen": {
+      "country": "dk",
       "region": "Europe"
     },
     "jenxas": {
@@ -3442,6 +3698,10 @@
       "country": "gr",
       "region": "Europe"
     },
+    "jrockets": {
+      "country": "us",
+      "region": "North America"
+    },
     "juhan": {
       "country": "kr",
       "region": "Korea"
@@ -3514,6 +3774,10 @@
       "country": "ca",
       "region": "North America"
     },
+    "kaiser": {
+      "country": "de",
+      "region": "Europe"
+    },
     "kaiwing": {
       "country": "hk",
       "region": "China"
@@ -3573,6 +3837,10 @@
     "kania": {
       "country": "kr",
       "region": "Korea"
+    },
+    "kanin": {
+      "country": "se",
+      "region": "Europe"
     },
     "kantoshi": {
       "country": "co",
@@ -4026,6 +4294,10 @@
       "country": "it",
       "region": "Europe"
     },
+    "kz": {
+      "country": "cl",
+      "region": "Latin America"
+    },
     "l1": {
       "country": "co",
       "region": "Latin America"
@@ -4090,6 +4362,10 @@
       "country": "gr",
       "region": "Europe"
     },
+    "leaper": {
+      "country": "kr",
+      "region": "Korea"
+    },
     "leave": {
       "country": "cn",
       "region": "China"
@@ -4110,6 +4386,10 @@
       "country": "pl",
       "region": "Europe"
     },
+    "legolas": {
+      "country": "es",
+      "region": "Europe"
+    },
     "legoman": {
       "country": "dk",
       "region": "Europe"
@@ -4126,6 +4406,10 @@
       "country": "tr",
       "region": "Europe"
     },
+    "lele": {
+      "country": "cn",
+      "region": "China"
+    },
     "leleko": {
       "country": "br",
       "region": "Brazil"
@@ -4141,6 +4425,10 @@
     "leny": {
       "country": "fr",
       "region": "Europe"
+    },
+    "leo": {
+      "country": "kr",
+      "region": "Korea"
     },
     "leo d aras": {
       "country": "gr",
@@ -4161,6 +4449,10 @@
     "lesranct": {
       "country": "tr",
       "region": "Europe"
+    },
+    "levi": {
+      "country": "vn",
+      "region": "Southeast Asia"
     },
     "levitate": {
       "country": "us",
@@ -4213,6 +4505,10 @@
     "lilipp": {
       "country": "de",
       "region": "Europe"
+    },
+    "lime": {
+      "country": "cn",
+      "region": "China"
     },
     "limoncello": {
       "country": "it",
@@ -4306,6 +4602,10 @@
       "country": "cn",
       "region": "China"
     },
+    "luana": {
+      "country": "tr",
+      "region": "Europe"
+    },
     "luchiano": {
       "country": "pe",
       "region": "Latin America"
@@ -4392,6 +4692,10 @@
     },
     "maciejka": {
       "country": "pl",
+      "region": "Europe"
+    },
+    "madara": {
+      "country": "cz",
       "region": "Europe"
     },
     "madblade": {
@@ -4486,6 +4790,10 @@
       "country": "pt",
       "region": "Europe"
     },
+    "many": {
+      "country": "pl",
+      "region": "Europe"
+    },
     "maple": {
       "country": "tw",
       "region": "Asia-Pacific"
@@ -4498,8 +4806,16 @@
       "country": "jp",
       "region": "Japan"
     },
+    "marco": {
+      "country": "cz",
+      "region": "Europe"
+    },
     "marcv1": {
       "country": "es",
+      "region": "Europe"
+    },
+    "mario": {
+      "country": "it",
       "region": "Europe"
     },
     "markoon": {
@@ -4508,6 +4824,10 @@
     },
     "markus": {
       "country": "dk",
+      "region": "Europe"
+    },
+    "marky": {
+      "country": "es",
       "region": "Europe"
     },
     "marlley": {
@@ -4670,6 +4990,10 @@
       "country": "sk",
       "region": "Europe"
     },
+    "micao": {
+      "country": "br",
+      "region": "Brazil"
+    },
     "micky": {
       "country": "dk",
       "region": "Europe"
@@ -4714,6 +5038,10 @@
       "country": "it",
       "region": "Europe"
     },
+    "mikkel": {
+      "country": "nl",
+      "region": "Europe"
+    },
     "mikklar": {
       "country": "dk",
       "region": "Europe"
@@ -4735,6 +5063,10 @@
       "region": "Europe"
     },
     "minemaciek": {
+      "country": "pl",
+      "region": "Europe"
+    },
+    "minemany11": {
       "country": "pl",
       "region": "Europe"
     },
@@ -4810,6 +5142,10 @@
       "country": "no",
       "region": "Europe"
     },
+    "momo": {
+      "country": "jp",
+      "region": "Japan"
+    },
     "momochi": {
       "country": "br",
       "region": "Brazil"
@@ -4870,6 +5206,10 @@
       "country": "kr",
       "region": "Korea"
     },
+    "mun": {
+      "country": "mx",
+      "region": "Latin America"
+    },
     "munchy": {
       "country": "ca",
       "region": "North America"
@@ -4922,6 +5262,10 @@
       "country": "cz",
       "region": "Europe"
     },
+    "naehyun": {
+      "country": "kr",
+      "region": "Korea"
+    },
     "naerbedo": {
       "country": "co",
       "region": "Latin America"
@@ -4958,8 +5302,16 @@
       "country": "ve",
       "region": "Latin America"
     },
+    "nano": {
+      "country": "at",
+      "region": "Europe"
+    },
     "narttaker": {
       "country": "pt",
+      "region": "Europe"
+    },
+    "nash": {
+      "country": "no",
       "region": "Europe"
     },
     "nasser": {
@@ -5006,6 +5358,10 @@
       "country": "rs",
       "region": "Europe"
     },
+    "neon": {
+      "country": "sk",
+      "region": "Europe"
+    },
     "nephix": {
       "country": "gr",
       "region": "Europe"
@@ -5025,6 +5381,10 @@
     "netuno": {
       "country": "br",
       "region": "Brazil"
+    },
+    "niceguyben": {
+      "country": "de",
+      "region": "Europe"
     },
     "nicolaiy": {
       "country": "bg",
@@ -5070,6 +5430,10 @@
       "country": "fi",
       "region": "Europe"
     },
+    "ninjakiwi": {
+      "country": "br",
+      "region": "Brazil"
+    },
     "ninji": {
       "country": "ro",
       "region": "Europe"
@@ -5112,6 +5476,10 @@
     },
     "nomanz": {
       "country": "ru",
+      "region": "Europe"
+    },
+    "noodle": {
+      "country": "se",
       "region": "Europe"
     },
     "nord": {
@@ -5182,6 +5550,10 @@
       "country": "pl",
       "region": "Europe"
     },
+    "odoamne": {
+      "country": "ro",
+      "region": "Europe"
+    },
     "oguzkhan": {
       "country": "tr",
       "region": "Europe"
@@ -5210,6 +5582,10 @@
       "country": "kr",
       "region": "Korea"
     },
+    "only": {
+      "country": "cz",
+      "region": "Europe"
+    },
     "only35": {
       "country": "tr",
       "region": "Europe"
@@ -5217,6 +5593,10 @@
     "ophelia": {
       "country": "kr",
       "region": "Korea"
+    },
+    "orca": {
+      "country": "tw",
+      "region": "Asia-Pacific"
     },
     "orthozero": {
       "country": "it",
@@ -5254,6 +5634,10 @@
       "country": "ca",
       "region": "North America"
     },
+    "ozgur": {
+      "country": "tr",
+      "region": "Europe"
+    },
     "padawii": {
       "country": "it",
       "region": "Europe"
@@ -5282,6 +5666,10 @@
       "country": "gr",
       "region": "Europe"
     },
+    "pan": {
+      "country": "ar",
+      "region": "Latin America"
+    },
     "pancake": {
       "country": "ar",
       "region": "Latin America"
@@ -5293,6 +5681,10 @@
     "panj": {
       "country": "rs",
       "region": "Europe"
+    },
+    "panther": {
+      "country": "kr",
+      "region": "Korea"
     },
     "paparotis": {
       "country": "gr",
@@ -5372,6 +5764,10 @@
     },
     "pegaso": {
       "country": "es",
+      "region": "Europe"
+    },
+    "peng": {
+      "country": "se",
       "region": "Europe"
     },
     "peppe": {
@@ -5538,6 +5934,10 @@
       "country": "sk",
       "region": "Europe"
     },
+    "poome": {
+      "country": "ca",
+      "region": "North America"
+    },
     "pop9": {
       "country": "tw",
       "region": "Asia-Pacific"
@@ -5609,6 +6009,10 @@
     "puddin": {
       "country": "vn",
       "region": "Southeast Asia"
+    },
+    "pullbae": {
+      "country": "kr",
+      "region": "Korea"
     },
     "pulzer": {
       "country": "cz",
@@ -5730,6 +6134,10 @@
       "country": "sk",
       "region": "Europe"
     },
+    "raining": {
+      "country": "sk",
+      "region": "Europe"
+    },
     "raizy": {
       "country": "gr",
       "region": "Europe"
@@ -5754,6 +6162,10 @@
       "country": "br",
       "region": "Brazil"
     },
+    "random": {
+      "country": "cz",
+      "region": "Europe"
+    },
     "ranksor": {
       "country": "se",
       "region": "Europe"
@@ -5773,6 +6185,10 @@
     "raptosauros": {
       "country": "it",
       "region": "Europe"
+    },
+    "rascal": {
+      "country": "kr",
+      "region": "Korea"
     },
     "rashiro": {
       "country": "se",
@@ -5858,6 +6274,10 @@
       "country": "de",
       "region": "Europe"
     },
+    "reje": {
+      "country": "dk",
+      "region": "Europe"
+    },
     "rekkles": {
       "country": "se",
       "region": "Europe"
@@ -5925,6 +6345,10 @@
     "rhilech": {
       "country": "tr",
       "region": "Europe"
+    },
+    "rhino": {
+      "country": "us",
+      "region": "North America"
     },
     "rhuckz": {
       "country": "pt",
@@ -6114,6 +6538,10 @@
       "country": "at",
       "region": "Europe"
     },
+    "s m": {
+      "country": "gr",
+      "region": "Europe"
+    },
     "s1d": {
       "country": "it",
       "region": "Europe"
@@ -6190,6 +6618,10 @@
       "country": "br",
       "region": "Brazil"
     },
+    "samver": {
+      "country": "kr",
+      "region": "Korea"
+    },
     "sangrod": {
       "country": "tr",
       "region": "Europe"
@@ -6222,9 +6654,17 @@
       "country": "fr",
       "region": "Europe"
     },
+    "sasi": {
+      "country": "cn",
+      "region": "China"
+    },
     "satto": {
       "country": "fr",
       "region": "Europe"
+    },
+    "sav1or": {
+      "country": "cn",
+      "region": "China"
     },
     "savero": {
       "country": "cz",
@@ -6333,6 +6773,10 @@
     "self": {
       "country": "ar",
       "region": "Latin America"
+    },
+    "selfmade": {
+      "country": "pl",
+      "region": "Europe"
     },
     "semide": {
       "country": "pt",
@@ -6558,6 +7002,10 @@
       "country": "rs",
       "region": "Europe"
     },
+    "shycarry": {
+      "country": "rs",
+      "region": "Europe"
+    },
     "sidav": {
       "country": "pl",
       "region": "Europe"
@@ -6658,6 +7106,10 @@
       "country": "cz",
       "region": "Europe"
     },
+    "sktrr": {
+      "country": "hr",
+      "region": "Europe"
+    },
     "skymind": {
       "country": "cl",
       "region": "Latin America"
@@ -6681,6 +7133,10 @@
     "slayder": {
       "country": "vn",
       "region": "Southeast Asia"
+    },
+    "sleyer": {
+      "country": "fr",
+      "region": "Europe"
     },
     "slice": {
       "country": "se",
@@ -6730,6 +7186,10 @@
       "country": "pl",
       "region": "Europe"
     },
+    "smiley": {
+      "country": "se",
+      "region": "Europe"
+    },
     "smurfe": {
       "country": "no",
       "region": "Europe"
@@ -6744,6 +7204,10 @@
     },
     "sneakylemon": {
       "country": "gr",
+      "region": "Europe"
+    },
+    "sniller": {
+      "country": "dk",
       "region": "Europe"
     },
     "sniper": {
@@ -6946,6 +7410,10 @@
       "country": "br",
       "region": "Brazil"
     },
+    "sting": {
+      "country": "br",
+      "region": "Brazil"
+    },
     "stoneses": {
       "country": "br",
       "region": "Brazil"
@@ -7134,6 +7602,10 @@
       "country": "be",
       "region": "Europe"
     },
+    "tarzan": {
+      "country": "kr",
+      "region": "Korea"
+    },
     "tasteless": {
       "country": "rs",
       "region": "Europe"
@@ -7145,6 +7617,10 @@
     "taxvig": {
       "country": "dk",
       "region": "Europe"
+    },
+    "tay": {
+      "country": "br",
+      "region": "Brazil"
     },
     "tayron": {
       "country": "tr",
@@ -7198,6 +7674,10 @@
       "country": "cn",
       "region": "China"
     },
+    "themountain": {
+      "country": "it",
+      "region": "Europe"
+    },
     "theocacs": {
       "country": "fr",
       "region": "Europe"
@@ -7246,6 +7726,10 @@
       "country": "ch",
       "region": "Europe"
     },
+    "time": {
+      "country": "pt",
+      "region": "Europe"
+    },
     "timr": {
       "country": "cz",
       "region": "Europe"
@@ -7253,6 +7737,10 @@
     "tinchoxar": {
       "country": "ar",
       "region": "Latin America"
+    },
+    "tinjanurtle": {
+      "country": "pt",
+      "region": "Europe"
     },
     "tinowns": {
       "country": "br",
@@ -7350,6 +7838,10 @@
       "country": "se",
       "region": "Europe"
     },
+    "trevor": {
+      "country": "us",
+      "region": "North America"
+    },
     "trick": {
       "country": "kr",
       "region": "Korea"
@@ -7379,6 +7871,10 @@
       "region": "Europe"
     },
     "tub": {
+      "country": "us",
+      "region": "North America"
+    },
+    "tubs": {
       "country": "us",
       "region": "North America"
     },
@@ -7421,6 +7917,14 @@
     "tyb": {
       "country": "pt",
       "region": "Europe"
+    },
+    "typhoon": {
+      "country": "tr",
+      "region": "Europe"
+    },
+    "tyrin": {
+      "country": "br",
+      "region": "Brazil"
     },
     "tyrone": {
       "country": "it",
@@ -7766,6 +8270,10 @@
       "country": "kr",
       "region": "Korea"
     },
+    "wayne": {
+      "country": "kr",
+      "region": "Korea"
+    },
     "wdr": {
       "country": "cl",
       "region": "Latin America"
@@ -7817,6 +8325,10 @@
     "wildenbruch": {
       "country": "de",
       "region": "Europe"
+    },
+    "wildturtle": {
+      "country": "ca",
+      "region": "North America"
     },
     "will": {
       "country": "us",
@@ -8066,6 +8578,10 @@
       "country": "us",
       "region": "North America"
     },
+    "yerikan": {
+      "country": "co",
+      "region": "Latin America"
+    },
     "yesu": {
       "country": "it",
       "region": "Europe"
@@ -8120,6 +8636,10 @@
     },
     "yuros": {
       "country": "tr",
+      "region": "Europe"
+    },
+    "yuta": {
+      "country": "pl",
       "region": "Europe"
     },
     "yuuji": {
@@ -8251,6 +8771,10 @@
       "region": "Latin America"
     },
     "zhergoth": {
+      "country": "nl",
+      "region": "Europe"
+    },
+    "zhii": {
       "country": "nl",
       "region": "Europe"
     },

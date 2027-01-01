@@ -62,7 +62,7 @@ function DraftSeries({ sides, habits, window = 'all' }: DraftSeriesProps) {
   const q = useHabits(them, { window })
   return (
     <>
-      <PageHead slim />
+      <PageHead sub="What is locked, and what to ban and pick next." />
       <DraftRoom s={s} sides={sides} />
       <DraftMore
         s={s}

@@ -22,12 +22,12 @@
  * `phase` narrow the games an answer counts, `player`, `role` and `champion` narrow its rows. A filter
  * the route cannot apply is 422.
  *
- * **Errors.** Every 401, 404, 413, 422 and 429 is `{"code", "params"}`; the client words it.
+ * **Errors.** Every 404, 413, 422 and 429 is `{"code", "params"}`; the client words it.
  * `no_games_in_window` means no game fits the filters, `no_round_detail` that the games are there but
  * only with their results: objectives, economy, items and the maps need more.
  *
- * **Access.** With a password set, every route but `/api/health` asks for it: HTTP Basic, any user
- * name. Each client may send a limited number of requests a minute.
+ * **Access.** Open to read, without a key. Each client may send a limited number of requests a
+ * minute, and far fewer for single matches.
  *
  * **Data licence.** Built on GRID esports data licensed for the Cloud9 x JetBrains hackathon only. The
  * API serves results, statistics and single matches, never the files, events or IDs of GRID.
@@ -1213,7 +1213,6 @@ export const ErrorCode = {
   not_found: 'not_found',
   method_not_allowed: 'method_not_allowed',
   rate_limited: 'rate_limited',
-  unauthorized: 'unauthorized',
 } as const;
 
 /**
@@ -3123,11 +3122,6 @@ export type accuracyResponse200 = {
   status: 200
 }
 
-export type accuracyResponse401 = {
-  data: ErrorOut
-  status: 401
-}
-
 export type accuracyResponse404 = {
   data: ErrorOut
   status: 404
@@ -3146,7 +3140,7 @@ export type accuracyResponse429 = {
 export type accuracyResponseSuccess = (accuracyResponse200) & {
   headers: Headers;
 };
-export type accuracyResponseError = (accuracyResponse401 | accuracyResponse404 | accuracyResponse422 | accuracyResponse429) & {
+export type accuracyResponseError = (accuracyResponse404 | accuracyResponse422 | accuracyResponse429) & {
   headers: Headers;
 };
 
@@ -3288,11 +3282,6 @@ export type championsResponse200 = {
   status: 200
 }
 
-export type championsResponse401 = {
-  data: ErrorOut
-  status: 401
-}
-
 export type championsResponse404 = {
   data: ErrorOut
   status: 404
@@ -3311,7 +3300,7 @@ export type championsResponse429 = {
 export type championsResponseSuccess = (championsResponse200) & {
   headers: Headers;
 };
-export type championsResponseError = (championsResponse401 | championsResponse404 | championsResponse422 | championsResponse429) & {
+export type championsResponseError = (championsResponse404 | championsResponse422 | championsResponse429) & {
   headers: Headers;
 };
 
@@ -3453,11 +3442,6 @@ export type presenceResponse200 = {
   status: 200
 }
 
-export type presenceResponse401 = {
-  data: ErrorOut
-  status: 401
-}
-
 export type presenceResponse404 = {
   data: ErrorOut
   status: 404
@@ -3476,7 +3460,7 @@ export type presenceResponse429 = {
 export type presenceResponseSuccess = (presenceResponse200) & {
   headers: Headers;
 };
-export type presenceResponseError = (presenceResponse401 | presenceResponse404 | presenceResponse422 | presenceResponse429) & {
+export type presenceResponseError = (presenceResponse404 | presenceResponse422 | presenceResponse429) & {
   headers: Headers;
 };
 
@@ -3625,11 +3609,6 @@ export type laneCountersResponse200 = {
   status: 200
 }
 
-export type laneCountersResponse401 = {
-  data: ErrorOut
-  status: 401
-}
-
 export type laneCountersResponse404 = {
   data: ErrorOut
   status: 404
@@ -3648,7 +3627,7 @@ export type laneCountersResponse429 = {
 export type laneCountersResponseSuccess = (laneCountersResponse200) & {
   headers: Headers;
 };
-export type laneCountersResponseError = (laneCountersResponse401 | laneCountersResponse404 | laneCountersResponse422 | laneCountersResponse429) & {
+export type laneCountersResponseError = (laneCountersResponse404 | laneCountersResponse422 | laneCountersResponse429) & {
   headers: Headers;
 };
 
@@ -3805,11 +3784,6 @@ export type boardResponse200 = {
   status: 200
 }
 
-export type boardResponse401 = {
-  data: ErrorOut
-  status: 401
-}
-
 export type boardResponse404 = {
   data: ErrorOut
   status: 404
@@ -3833,7 +3807,7 @@ export type boardResponse429 = {
 export type boardResponseSuccess = (boardResponse200) & {
   headers: Headers;
 };
-export type boardResponseError = (boardResponse401 | boardResponse404 | boardResponse413 | boardResponse422 | boardResponse429) & {
+export type boardResponseError = (boardResponse404 | boardResponse413 | boardResponse422 | boardResponse429) & {
   headers: Headers;
 };
 
@@ -3931,11 +3905,6 @@ export type fearlessResponse200 = {
   status: 200
 }
 
-export type fearlessResponse401 = {
-  data: ErrorOut
-  status: 401
-}
-
 export type fearlessResponse404 = {
   data: ErrorOut
   status: 404
@@ -3959,7 +3928,7 @@ export type fearlessResponse429 = {
 export type fearlessResponseSuccess = (fearlessResponse200) & {
   headers: Headers;
 };
-export type fearlessResponseError = (fearlessResponse401 | fearlessResponse404 | fearlessResponse413 | fearlessResponse422 | fearlessResponse429) & {
+export type fearlessResponseError = (fearlessResponse404 | fearlessResponse413 | fearlessResponse422 | fearlessResponse429) & {
   headers: Headers;
 };
 
@@ -4057,11 +4026,6 @@ export type healthResponse200 = {
   status: 200
 }
 
-export type healthResponse401 = {
-  data: ErrorOut
-  status: 401
-}
-
 export type healthResponse404 = {
   data: ErrorOut
   status: 404
@@ -4080,7 +4044,7 @@ export type healthResponse429 = {
 export type healthResponseSuccess = (healthResponse200) & {
   headers: Headers;
 };
-export type healthResponseError = (healthResponse401 | healthResponse404 | healthResponse422 | healthResponse429) & {
+export type healthResponseError = (healthResponse404 | healthResponse422 | healthResponse429) & {
   headers: Headers;
 };
 
@@ -4222,11 +4186,6 @@ export type plannedResponse200 = {
   status: 200
 }
 
-export type plannedResponse401 = {
-  data: ErrorOut
-  status: 401
-}
-
 export type plannedResponse404 = {
   data: ErrorOut
   status: 404
@@ -4245,7 +4204,7 @@ export type plannedResponse429 = {
 export type plannedResponseSuccess = (plannedResponse200) & {
   headers: Headers;
 };
-export type plannedResponseError = (plannedResponse401 | plannedResponse404 | plannedResponse422 | plannedResponse429) & {
+export type plannedResponseError = (plannedResponse404 | plannedResponse422 | plannedResponse429) & {
   headers: Headers;
 };
 
@@ -4387,11 +4346,6 @@ export type playerPlacesResponse200 = {
   status: 200
 }
 
-export type playerPlacesResponse401 = {
-  data: ErrorOut
-  status: 401
-}
-
 export type playerPlacesResponse404 = {
   data: ErrorOut
   status: 404
@@ -4410,7 +4364,7 @@ export type playerPlacesResponse429 = {
 export type playerPlacesResponseSuccess = (playerPlacesResponse200) & {
   headers: Headers;
 };
-export type playerPlacesResponseError = (playerPlacesResponse401 | playerPlacesResponse404 | playerPlacesResponse422 | playerPlacesResponse429) & {
+export type playerPlacesResponseError = (playerPlacesResponse404 | playerPlacesResponse422 | playerPlacesResponse429) & {
   headers: Headers;
 };
 
@@ -4552,11 +4506,6 @@ export type teamsResponse200 = {
   status: 200
 }
 
-export type teamsResponse401 = {
-  data: ErrorOut
-  status: 401
-}
-
 export type teamsResponse404 = {
   data: ErrorOut
   status: 404
@@ -4575,7 +4524,7 @@ export type teamsResponse429 = {
 export type teamsResponseSuccess = (teamsResponse200) & {
   headers: Headers;
 };
-export type teamsResponseError = (teamsResponse401 | teamsResponse404 | teamsResponse422 | teamsResponse429) & {
+export type teamsResponseError = (teamsResponse404 | teamsResponse422 | teamsResponse429) & {
   headers: Headers;
 };
 
@@ -4717,11 +4666,6 @@ export type teamChampionsResponse200 = {
   status: 200
 }
 
-export type teamChampionsResponse401 = {
-  data: ErrorOut
-  status: 401
-}
-
 export type teamChampionsResponse404 = {
   data: ErrorOut
   status: 404
@@ -4740,7 +4684,7 @@ export type teamChampionsResponse429 = {
 export type teamChampionsResponseSuccess = (teamChampionsResponse200) & {
   headers: Headers;
 };
-export type teamChampionsResponseError = (teamChampionsResponse401 | teamChampionsResponse404 | teamChampionsResponse422 | teamChampionsResponse429) & {
+export type teamChampionsResponseError = (teamChampionsResponse404 | teamChampionsResponse422 | teamChampionsResponse429) & {
   headers: Headers;
 };
 
@@ -4897,11 +4841,6 @@ export type economyResponse200 = {
   status: 200
 }
 
-export type economyResponse401 = {
-  data: ErrorOut
-  status: 401
-}
-
 export type economyResponse404 = {
   data: ErrorOut
   status: 404
@@ -4920,7 +4859,7 @@ export type economyResponse429 = {
 export type economyResponseSuccess = (economyResponse200) & {
   headers: Headers;
 };
-export type economyResponseError = (economyResponse401 | economyResponse404 | economyResponse422 | economyResponse429) & {
+export type economyResponseError = (economyResponse404 | economyResponse422 | economyResponse429) & {
   headers: Headers;
 };
 
@@ -5077,11 +5016,6 @@ export type filterValuesResponse200 = {
   status: 200
 }
 
-export type filterValuesResponse401 = {
-  data: ErrorOut
-  status: 401
-}
-
 export type filterValuesResponse404 = {
   data: ErrorOut
   status: 404
@@ -5100,7 +5034,7 @@ export type filterValuesResponse429 = {
 export type filterValuesResponseSuccess = (filterValuesResponse200) & {
   headers: Headers;
 };
-export type filterValuesResponseError = (filterValuesResponse401 | filterValuesResponse404 | filterValuesResponse422 | filterValuesResponse429) & {
+export type filterValuesResponseError = (filterValuesResponse404 | filterValuesResponse422 | filterValuesResponse429) & {
   headers: Headers;
 };
 
@@ -5257,11 +5191,6 @@ export type flagsResponse200 = {
   status: 200
 }
 
-export type flagsResponse401 = {
-  data: ErrorOut
-  status: 401
-}
-
 export type flagsResponse404 = {
   data: ErrorOut
   status: 404
@@ -5280,7 +5209,7 @@ export type flagsResponse429 = {
 export type flagsResponseSuccess = (flagsResponse200) & {
   headers: Headers;
 };
-export type flagsResponseError = (flagsResponse401 | flagsResponse404 | flagsResponse422 | flagsResponse429) & {
+export type flagsResponseError = (flagsResponse404 | flagsResponse422 | flagsResponse429) & {
   headers: Headers;
 };
 
@@ -5437,11 +5366,6 @@ export type forecastRouteResponse200 = {
   status: 200
 }
 
-export type forecastRouteResponse401 = {
-  data: ErrorOut
-  status: 401
-}
-
 export type forecastRouteResponse404 = {
   data: ErrorOut
   status: 404
@@ -5460,7 +5384,7 @@ export type forecastRouteResponse429 = {
 export type forecastRouteResponseSuccess = (forecastRouteResponse200) & {
   headers: Headers;
 };
-export type forecastRouteResponseError = (forecastRouteResponse401 | forecastRouteResponse404 | forecastRouteResponse422 | forecastRouteResponse429) & {
+export type forecastRouteResponseError = (forecastRouteResponse404 | forecastRouteResponse422 | forecastRouteResponse429) & {
   headers: Headers;
 };
 
@@ -5625,11 +5549,6 @@ export type habitsResponse200 = {
   status: 200
 }
 
-export type habitsResponse401 = {
-  data: ErrorOut
-  status: 401
-}
-
 export type habitsResponse404 = {
   data: ErrorOut
   status: 404
@@ -5648,7 +5567,7 @@ export type habitsResponse429 = {
 export type habitsResponseSuccess = (habitsResponse200) & {
   headers: Headers;
 };
-export type habitsResponseError = (habitsResponse401 | habitsResponse404 | habitsResponse422 | habitsResponse429) & {
+export type habitsResponseError = (habitsResponse404 | habitsResponse422 | habitsResponse429) & {
   headers: Headers;
 };
 
@@ -5805,11 +5724,6 @@ export type historyResponse200 = {
   status: 200
 }
 
-export type historyResponse401 = {
-  data: ErrorOut
-  status: 401
-}
-
 export type historyResponse404 = {
   data: ErrorOut
   status: 404
@@ -5828,7 +5742,7 @@ export type historyResponse429 = {
 export type historyResponseSuccess = (historyResponse200) & {
   headers: Headers;
 };
-export type historyResponseError = (historyResponse401 | historyResponse404 | historyResponse422 | historyResponse429) & {
+export type historyResponseError = (historyResponse404 | historyResponse422 | historyResponse429) & {
   headers: Headers;
 };
 
@@ -5985,11 +5899,6 @@ export type itemsResponse200 = {
   status: 200
 }
 
-export type itemsResponse401 = {
-  data: ErrorOut
-  status: 401
-}
-
 export type itemsResponse404 = {
   data: ErrorOut
   status: 404
@@ -6008,7 +5917,7 @@ export type itemsResponse429 = {
 export type itemsResponseSuccess = (itemsResponse200) & {
   headers: Headers;
 };
-export type itemsResponseError = (itemsResponse401 | itemsResponse404 | itemsResponse422 | itemsResponse429) & {
+export type itemsResponseError = (itemsResponse404 | itemsResponse422 | itemsResponse429) & {
   headers: Headers;
 };
 
@@ -6165,11 +6074,6 @@ export type linesResponse200 = {
   status: 200
 }
 
-export type linesResponse401 = {
-  data: ErrorOut
-  status: 401
-}
-
 export type linesResponse404 = {
   data: ErrorOut
   status: 404
@@ -6188,7 +6092,7 @@ export type linesResponse429 = {
 export type linesResponseSuccess = (linesResponse200) & {
   headers: Headers;
 };
-export type linesResponseError = (linesResponse401 | linesResponse404 | linesResponse422 | linesResponse429) & {
+export type linesResponseError = (linesResponse404 | linesResponse422 | linesResponse429) & {
   headers: Headers;
 };
 
@@ -6353,11 +6257,6 @@ export type mapsResponse200 = {
   status: 200
 }
 
-export type mapsResponse401 = {
-  data: ErrorOut
-  status: 401
-}
-
 export type mapsResponse404 = {
   data: ErrorOut
   status: 404
@@ -6376,7 +6275,7 @@ export type mapsResponse429 = {
 export type mapsResponseSuccess = (mapsResponse200) & {
   headers: Headers;
 };
-export type mapsResponseError = (mapsResponse401 | mapsResponse404 | mapsResponse422 | mapsResponse429) & {
+export type mapsResponseError = (mapsResponse404 | mapsResponse422 | mapsResponse429) & {
   headers: Headers;
 };
 
@@ -6541,11 +6440,6 @@ export type oneGameResponse200 = {
   status: 200
 }
 
-export type oneGameResponse401 = {
-  data: ErrorOut
-  status: 401
-}
-
 export type oneGameResponse404 = {
   data: ErrorOut
   status: 404
@@ -6564,7 +6458,7 @@ export type oneGameResponse429 = {
 export type oneGameResponseSuccess = (oneGameResponse200) & {
   headers: Headers;
 };
-export type oneGameResponseError = (oneGameResponse401 | oneGameResponse404 | oneGameResponse422 | oneGameResponse429) & {
+export type oneGameResponseError = (oneGameResponse404 | oneGameResponse422 | oneGameResponse429) & {
   headers: Headers;
 };
 
@@ -6722,11 +6616,6 @@ export type matchupResponse200 = {
   status: 200
 }
 
-export type matchupResponse401 = {
-  data: ErrorOut
-  status: 401
-}
-
 export type matchupResponse404 = {
   data: ErrorOut
   status: 404
@@ -6745,7 +6634,7 @@ export type matchupResponse429 = {
 export type matchupResponseSuccess = (matchupResponse200) & {
   headers: Headers;
 };
-export type matchupResponseError = (matchupResponse401 | matchupResponse404 | matchupResponse422 | matchupResponse429) & {
+export type matchupResponseError = (matchupResponse404 | matchupResponse422 | matchupResponse429) & {
   headers: Headers;
 };
 
@@ -6902,11 +6791,6 @@ export type objectivesResponse200 = {
   status: 200
 }
 
-export type objectivesResponse401 = {
-  data: ErrorOut
-  status: 401
-}
-
 export type objectivesResponse404 = {
   data: ErrorOut
   status: 404
@@ -6925,7 +6809,7 @@ export type objectivesResponse429 = {
 export type objectivesResponseSuccess = (objectivesResponse200) & {
   headers: Headers;
 };
-export type objectivesResponseError = (objectivesResponse401 | objectivesResponse404 | objectivesResponse422 | objectivesResponse429) & {
+export type objectivesResponseError = (objectivesResponse404 | objectivesResponse422 | objectivesResponse429) & {
   headers: Headers;
 };
 
@@ -7082,11 +6966,6 @@ export type playersResponse200 = {
   status: 200
 }
 
-export type playersResponse401 = {
-  data: ErrorOut
-  status: 401
-}
-
 export type playersResponse404 = {
   data: ErrorOut
   status: 404
@@ -7105,7 +6984,7 @@ export type playersResponse429 = {
 export type playersResponseSuccess = (playersResponse200) & {
   headers: Headers;
 };
-export type playersResponseError = (playersResponse401 | playersResponse404 | playersResponse422 | playersResponse429) & {
+export type playersResponseError = (playersResponse404 | playersResponse422 | playersResponse429) & {
   headers: Headers;
 };
 
@@ -7262,11 +7141,6 @@ export type replayResponse200 = {
   status: 200
 }
 
-export type replayResponse401 = {
-  data: ErrorOut
-  status: 401
-}
-
 export type replayResponse404 = {
   data: ErrorOut
   status: 404
@@ -7285,7 +7159,7 @@ export type replayResponse429 = {
 export type replayResponseSuccess = (replayResponse200) & {
   headers: Headers;
 };
-export type replayResponseError = (replayResponse401 | replayResponse404 | replayResponse422 | replayResponse429) & {
+export type replayResponseError = (replayResponse404 | replayResponse422 | replayResponse429) & {
   headers: Headers;
 };
 
@@ -7435,11 +7309,6 @@ export type sheetResponse200 = {
   status: 200
 }
 
-export type sheetResponse401 = {
-  data: ErrorOut
-  status: 401
-}
-
 export type sheetResponse404 = {
   data: ErrorOut
   status: 404
@@ -7458,7 +7327,7 @@ export type sheetResponse429 = {
 export type sheetResponseSuccess = (sheetResponse200) & {
   headers: Headers;
 };
-export type sheetResponseError = (sheetResponse401 | sheetResponse404 | sheetResponse422 | sheetResponse429) & {
+export type sheetResponseError = (sheetResponse404 | sheetResponse422 | sheetResponse429) & {
   headers: Headers;
 };
 
