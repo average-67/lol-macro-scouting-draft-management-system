@@ -253,7 +253,7 @@ export function Body({
             league={leagueById}
             games={games}
             grid={grid}
-            noun={kind.noun}
+            kind={kind}
             area={area}
             pinned={pinned}
             hover={hover}
