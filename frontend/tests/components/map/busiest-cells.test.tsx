@@ -1,7 +1,10 @@
 import { cleanup, render, screen } from '@testing-library/react'
+import { Skull } from 'lucide-react'
+import type { ReactElement } from 'react'
 import { afterEach, expect, it } from 'vitest'
 import { BusiestCells } from '@/components/map/vision/vision-areas'
 import { KINDS } from '@/components/map/vision/vision-data'
+import { Glyph } from '@/components/shared/pictures/glyph'
 
 const cell = (id: number) => ({ id, u: 0.5, v: 0.5, count: 4, perGame: 0.4, games: 10 })
 const show = (pinned: number | null, kind = KINDS[0]!) =>
@@ -41,18 +44,22 @@ it('puts the league beside the number of the team', () => {
   expect(places.map((b) => b.getAttribute('aria-pressed'))).toEqual(['false', 'true'])
 })
 
-it('marks the places with the icon of what is counted', () => {
-  const marks = ['wards', 'kills', 'deaths'].map((value) => {
-    show(
-      null,
-      KINDS.find((k) => k.value === value),
-    )
-    const [first, second] = screen
-      .getAllByRole('listitem')
-      .map((place) => place.querySelector('svg')?.innerHTML)
-    expect(second).toBe(first)
-    cleanup()
-    return first
-  })
-  expect(new Set(marks.filter(Boolean)).size).toBe(3)
+const drawn = (icon: ReactElement) => {
+  const inside = render(icon).container.querySelector('svg')!.innerHTML
+  cleanup()
+  return inside
+}
+
+it.each([
+  ['wards', <Glyph name="ward" />],
+  ['kills', <Glyph name="sword" />],
+  ['deaths', <Skull />],
+])('marks the places of %s with their own icon', (value, icon) => {
+  const own = drawn(icon)
+  show(
+    null,
+    KINDS.find((k) => k.value === value),
+  )
+  const places = screen.getAllByRole('listitem')
+  expect(places.map((place) => place.querySelector('svg')?.innerHTML)).toEqual([own, own])
 })
