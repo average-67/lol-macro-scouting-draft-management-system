@@ -45,7 +45,7 @@ export function Firsts({ h, team, side, everyGame }: FirstsProps) {
     <Block
       mark="dragon"
       title="First objectives"
-      lead="Bar past the line: more often than the league. Press one to open Objectives."
+      lead="Press one to open Objectives."
       sub="Games they took it first, out of the games where one fell."
       aside={everyGame && 'Every game of a series'}
     >

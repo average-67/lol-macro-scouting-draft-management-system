@@ -4,7 +4,6 @@ import { MapKind } from '@/api/generated'
 import { Block, Note } from '@/components/shared/layout/block'
 import { BarList } from '@/components/shared/charts/bars'
 import { Glyph } from '@/components/shared/pictures/glyph'
-import { LeagueLine } from '@/components/shared/pictures/marks'
 import { useTop } from '@/components/shared/layout/use-top'
 import { type Area, areaOf } from '@/lib/map/areas'
 import { landmarkAt } from '@/lib/map/rift'
@@ -35,7 +34,7 @@ export function AreaShares({
     <Block
       mark="ward"
       title="Share by area"
-      lead="Bar past the line: more than the league. Press one to filter the map."
+      lead="Press one to filter the map."
       sub={`Share of their ${noun} by area of the map, ${unitCount(games)}.`}
     >
       <BarList
@@ -126,7 +125,6 @@ function CellTile(props: CellTileProps) {
             className="bar-fill block h-full rounded-full bg-bar"
             style={{ width: `${(100 * c.perGame) / most}%` }}
           />
-          {league && <LeagueLine at={(100 * league.perGame) / most} />}
         </span>
       </span>
     </button>
@@ -159,7 +157,7 @@ export function BusiestCells({
   const { noun } = kind
   const name = (c: Cell) => landmarkAt(c.u, c.v)
   const { rows, toggle } = useTop('cells', cells, 8)
-  const most = Math.max(0.01, ...rows.flatMap((c) => [c.perGame, league.get(c.id)?.perGame ?? 0]))
+  const most = Math.max(0.01, ...rows.map((c) => c.perGame))
   const emptyPin = pinned !== null && !cells.some((c) => c.id === pinned)
   return (
     <Block

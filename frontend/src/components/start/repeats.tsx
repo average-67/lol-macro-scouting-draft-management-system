@@ -31,12 +31,7 @@ const RepeatTile = ({ r, how, link }: RepeatTileProps) => (
         <ShareText share={r.rate} unit="games" percent compact />
       </span>
     </span>
-    <ShareBar
-      share={r.rate}
-      league={r.league}
-      sm
-      className="absolute inset-x-0 bottom-0 rounded-none"
-    />
+    <ShareBar share={r.rate} sm className="absolute inset-x-0 bottom-0 rounded-none" />
   </li>
 )
 
@@ -57,7 +52,6 @@ export function RepeatsList({ h }: RepeatsListProps) {
       mark="ban"
       title="Bans and first picks"
       aside={windowKey(h.window) === ALL_GAMES ? undefined : windowLabel(h.window)}
-      lead="Bar past the line: more often than the league."
       sub={`In at least 2 games, of ${unitCount(h.games)}. Press one to see how they play it.`}
     >
       <div className="grid gap-4 @3xl:grid-cols-2">
