@@ -35,7 +35,7 @@ export function GameTabs({ s, total, sides }: GameTabsProps) {
     <div
       role="tablist"
       aria-label="Games of the series"
-      className="grid max-w-96 grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-1"
+      className="grid max-w-96 grid-cols-[repeat(auto-fill,minmax(calc(6.5rem*var(--fs,1)),1fr))] gap-1"
     >
       {poolColumns(s.games, s.bestOf, total).map((c) => {
         const winner = c.done ? c.g?.winner : undefined
@@ -70,9 +70,9 @@ export function GameTabs({ s, total, sides }: GameTabsProps) {
                 {c.ready ? c.n : <Lock className="size-3" />}
               </span>
             )}
-            <span className="min-w-0">
-              <span className="block font-semibold">Game {c.n}</span>
-              <span className="block truncate text-mark text-muted-foreground">
+            <span className="min-w-0 *:block *:truncate">
+              <span className="font-semibold">Game {c.n}</span>
+              <span className="text-mark text-muted-foreground">
                 {winner
                   ? `${tagOf(sides, winner)} won`
                   : c.ready && total > 0

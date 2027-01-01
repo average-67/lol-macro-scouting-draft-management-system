@@ -168,7 +168,7 @@ function Seat({ role, side, player, taken, now, call, comfort, onChoose }: SeatP
         <span className="hidden shrink-0 grid-cols-2 gap-1 xl:grid">
           {others.slice(0, MORE).map((c) => (
             <Comfort key={c} champion={c} tip={tipOf(c)} onChoose={onChoose} className="rounded-sm">
-              <ChampionIcon name={c} size={24} className="block [@media(height<50rem)]:!size-5" />
+              <ChampionIcon name={c} size={24} className="block" />
             </Comfort>
           ))}
         </span>

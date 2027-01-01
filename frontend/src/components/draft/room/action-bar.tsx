@@ -12,18 +12,18 @@ type ActionBarProps = {
 }
 
 export const ActionBar = ({ title, strong, note, tip, children }: ActionBarProps) => (
-  <div className="grid min-h-[calc(var(--text-kpi--line-height)+var(--text-caption--line-height)+60px)] content-center justify-items-center gap-1 text-center xl:-mx-9">
+  <div className="grid min-h-[calc(var(--text-kpi--line-height)+var(--text-caption--line-height)+60px)] grid-cols-1 content-center justify-items-center gap-1 text-center">
     <p
       aria-live="polite"
       className={cn(
         strong ? 'text-kpi font-bold' : 'text-section font-medium text-muted-foreground',
-        'leading-(--text-kpi--line-height)',
+        'leading-(--text-kpi--line-height) whitespace-nowrap',
       )}
     >
       {title}
     </p>
     <p
-      className="min-h-(--text-caption--line-height) max-w-full truncate text-caption text-muted-foreground"
+      className="min-h-(--text-caption--line-height) max-w-full truncate text-caption text-muted-foreground xl:max-w-[calc(100%+4.5rem)]"
       {...tipOn(tip)}
     >
       {note}

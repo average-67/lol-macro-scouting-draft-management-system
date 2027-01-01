@@ -134,6 +134,15 @@ it('the loser of a game picks first in the next one, and the tab names the winne
   expect(nextGame).toHaveBeenCalled()
 })
 
+it('an earlier game names its winner and leads back to the open one', () => {
+  const view = vi.fn()
+  const second = newGame('them', 'us')
+  show(won('us'), {}, { games: [won('us'), second], current: second, live: false, view })
+  expect(screen.getByRole('heading', { name: 'Game 1: Us won' })).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Back to game 2' }))
+  expect(view).toHaveBeenCalledWith(1)
+})
+
 it('a won series has no next game', () => {
   const games = [won('them'), won('us'), won('us')]
   show(games[2], {}, { games, shown: 2 })
@@ -156,7 +165,7 @@ const board = (...names: string[]) => ({
 it.each([
   ['the first open name of our list', ['Zed', 'Jinx'], 'Jinx'],
   ['no ban when our list has no name left', [], null],
-])('an opponent that drafts itself takes %s', (_, names, champion) => {
+])('Bot pick takes %s', (_, names, champion) => {
   vi.useFakeTimers()
   show(played(1, { 1: 'Zed' }), {}, board(...names), true)
   expect(add).not.toHaveBeenCalled()
@@ -164,7 +173,7 @@ it.each([
   expect(add.mock.calls.map(([step]) => step)).toEqual([{ kind: 'ban', team: 'them', champion }])
 })
 
-it('an opponent that does not draft itself waits for you, until Bot pick is on', () => {
+it('the opponent waits for you until Bot pick is on', () => {
   vi.useFakeTimers()
   show(played(1), {}, board('Jinx'))
   vi.runAllTimers()

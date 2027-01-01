@@ -11,17 +11,13 @@ type EndProps = { s: Series; sides: Sides }
 
 export function WhoWon({ s, sides }: EndProps) {
   const { winner } = s.games[s.shown]
-  if (!s.live)
-    return (
-      <h2 className="text-kpi font-bold">
-        Game {s.shown + 1}
-        {winner && `: ${sides.name(winner)} won`}
-      </h2>
-    )
+  const no = s.shown + 1
   return (
     <>
-      <h2 className="text-kpi font-bold">Who won game {s.games.length}?</h2>
-      <div className="grid w-full max-w-sm grid-cols-2 gap-3">
+      <h2 className="text-kpi font-bold">
+        {s.live || !winner ? `Who won game ${no}?` : `Game ${no}: ${tagOf(sides, winner)} won`}
+      </h2>
+      <div className={cn('grid w-full max-w-sm grid-cols-2 gap-3', !s.live && 'invisible')}>
         {[sides.us, sides.them].map((slug) => (
           <button
             key={slug}
