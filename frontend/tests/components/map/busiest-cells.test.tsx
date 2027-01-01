@@ -51,10 +51,10 @@ const drawn = (icon: ReactElement) => {
 }
 
 it.each([
-  ['wards', <Glyph name="ward" />],
-  ['kills', <Glyph name="sword" />],
-  ['deaths', <Skull />],
-])('marks the places of %s with their own icon', (value, icon) => {
+  { value: 'wards', icon: <Glyph name="ward" /> },
+  { value: 'kills', icon: <Glyph name="sword" /> },
+  { value: 'deaths', icon: <Skull /> },
+])('marks the places of $value with their own icon', ({ value, icon }) => {
   const own = drawn(icon)
   show(
     null,
