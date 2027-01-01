@@ -26,7 +26,7 @@ export function LaneMap({ game, gameNo, roles }: LaneMapProps) {
   return (
     <figure
       aria-label="Who meets whom"
-      className="relative aspect-square w-full max-w-[260px] overflow-hidden rounded-lg ring-1 ring-white/20"
+      className="relative aspect-square h-65 min-h-0 overflow-hidden rounded-lg ring-1 ring-white/20"
     >
       <img src={MAP_IMAGE} alt="" className="absolute inset-0 size-full opacity-60" />
       <Landmarks />
@@ -38,7 +38,7 @@ export function LaneMap({ game, gameNo, roles }: LaneMapProps) {
             sub: `${ROLES[role]}, ${side} side`,
           })}
           className={cn(
-            'absolute size-8 -translate-1/2 overflow-hidden rounded-full border-2 shadow-2',
+            'absolute aspect-square w-1/8 -translate-1/2 overflow-hidden rounded-full border-2 shadow-2',
             RING[side],
           )}
           style={{ left: `${at[0]}%`, top: `${at[1]}%` }}

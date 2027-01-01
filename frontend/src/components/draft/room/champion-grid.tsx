@@ -37,7 +37,6 @@ const Lanes = ({ lane, onLane }: LanesProps) => (
 type ChampionGridProps = {
   champions: ChampionEntry[]
   missing?: ReactNode
-  children?: ReactNode
   gone: Map<string, string>
   chosen?: string
   onChoose: (champion: string) => void
@@ -45,7 +44,7 @@ type ChampionGridProps = {
 }
 
 export function ChampionGrid(props: ChampionGridProps) {
-  const { champions, missing, children, gone, chosen, onChoose, onLock } = props
+  const { champions, missing, gone, chosen, onChoose, onLock } = props
   const [q, setQ] = useState('')
   const [lane, setLane] = useState<Role | ''>('')
   const grid = useRef<HTMLUListElement>(null)
@@ -95,12 +94,11 @@ export function ChampionGrid(props: ChampionGridProps) {
           />
         </label>
       </div>
-      {!q && children}
       <ul
         ref={grid}
         aria-label="Champions"
         onKeyDown={move}
-        className="grid h-80 grid-cols-[repeat(auto-fill,minmax(76px,1fr))] content-start gap-x-2 gap-y-2 overflow-y-auto overscroll-contain pb-6 [mask-image:linear-gradient(black_calc(100%-32px),transparent)] lg:h-auto lg:min-h-0 lg:flex-1"
+        className="grid h-80 grid-cols-[repeat(auto-fill,minmax(76px,1fr))] content-start gap-x-2 gap-y-2 overflow-y-auto overscroll-contain pb-6 [mask-image:linear-gradient(black_calc(100%-32px),transparent)] xl:h-auto xl:min-h-0 xl:flex-1"
       >
         {shown.map(({ name, icon }) => (
           <li key={name}>

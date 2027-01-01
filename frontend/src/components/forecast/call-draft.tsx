@@ -82,7 +82,7 @@ export function CallDraft({ replay, series, matches, team, teams, vs }: CallDraf
     <div className="flex h-full flex-col gap-4">
       <StepMarks calls={calls} />
       {turn ? (
-        <div className="stage relative isolate flex min-h-[600px] grow lg:min-h-0 flex-col gap-4 overflow-clip rounded-lg border border-border p-4 lg:h-[clamp(500px,calc(100dvh-250px),660px)] @3xl:p-6">
+        <div className="stage relative isolate flex min-h-[600px] grow flex-col gap-4 overflow-clip rounded-lg border border-border p-4 xl:h-[clamp(500px,calc(100dvh-250px),660px)] xl:min-h-0 @3xl:p-6">
           <StageArt
             icon={champions.find((c) => c.name === (chosen ?? last?.champion))?.icon}
             banned={!chosen && last?.kind === 'ban'}

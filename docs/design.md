@@ -147,6 +147,7 @@ A coach sees what opens something before pointing at it. Each kind of thing has 
 - A headline names the team it speaks about. "They" is the scouted team, never the opponent.
 - No bare totals: a page says how often, or how many a game, never how many in a whole season.
 - The pages with something to do (Draft and Beat the forecast) show the choice first and the numbers around it. They are practice for a coach: no points, streaks or sounds.
+- A click in the draft room changes words, pictures and colours, never places. Its list keeps five places while it loads, and the bar at the bottom has one height from the first ban to the end of the series. The team on turn and its list stand on the colour of its side.
 - The report is built from the same cards and tiles as the pages. Its sheet follows the theme of the app and prints on light paper, until a coach picks a paper. The printed report has a dark and a light paper, and one page fits one A4 page.
 
 ## Numbers

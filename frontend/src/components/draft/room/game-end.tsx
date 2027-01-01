@@ -1,84 +1,80 @@
 import { TeamBadge } from '@/components/teams/team-badge'
 import { Button } from '@/components/ui/button'
 import type { Series } from '@/hooks/data/use-series'
-import { useTeamOption } from '@/hooks/data/use-teams'
-import { loserOf } from '@/lib/draft/series'
+import { loserOf, poolColumns } from '@/lib/draft/series'
 import { cn } from '@/lib/utils'
+import { ACTION, ActionBar } from './action-bar'
+import type { Sides } from './series-setup'
+import { tagOf } from './sides'
 
-type EndProps = { s: Series; name: (slug: string) => string }
+type EndProps = { s: Series; sides: Sides }
 
-const FRAME = 'grid content-center justify-items-center gap-4 text-center'
-
-export function Finished({ s, name }: EndProps) {
+export function WhoWon({ s, sides }: EndProps) {
   const { winner } = s.games[s.shown]
-  return (
-    <div className={FRAME}>
+  if (!s.live)
+    return (
       <h2 className="text-kpi font-bold">
         Game {s.shown + 1}
-        {winner && `: ${name(winner)} won`}
+        {winner && `: ${sides.name(winner)} won`}
       </h2>
-      <p className="text-muted-foreground">Its picks are locked for the games after it.</p>
-      <Button size="touch" onClick={() => s.view(s.games.length - 1)}>
-        Back to game {s.games.length}
-      </Button>
-    </div>
-  )
-}
-
-type WinnerProps = { slug: string; name: string; on: boolean; onPick: () => void }
-
-function Winner({ slug, name, on, onPick }: WinnerProps) {
-  const tag = useTeamOption(slug)?.tag ?? ''
+    )
   return (
-    <button
-      type="button"
-      aria-pressed={on}
-      onClick={onPick}
-      className={cn(
-        'lift grid w-full justify-items-center gap-2 rounded-lg bg-white/8 p-3 font-semibold',
-        on && 'bg-accent-tint ring-2 ring-brand',
-      )}
-    >
-      <TeamBadge slug={slug} tag={tag} className="size-11" />
-      {name} won
-    </button>
-  )
-}
-
-export function WhoWon({ s, teams, name }: EndProps & { teams: string[] }) {
-  const { current } = s
-  const { winner } = current
-  const state = s.stale ? undefined : s.board?.state
-  const loser = loserOf(current)
-  return (
-    <div className={FRAME}>
+    <>
       <h2 className="text-kpi font-bold">Who won game {s.games.length}?</h2>
-      <div className="grid w-full max-w-xs grid-cols-2 gap-3">
-        {teams.map((t) => (
-          <Winner
-            key={t}
-            slug={t}
-            name={name(t)}
-            on={winner === t}
-            onPick={() => s.setCurrent({ winner: t })}
-          />
+      <div className="grid w-full max-w-sm grid-cols-2 gap-3">
+        {[sides.us, sides.them].map((slug) => (
+          <button
+            key={slug}
+            type="button"
+            aria-pressed={winner === slug}
+            onClick={() => s.setCurrent({ winner: slug })}
+            className={cn(
+              'lift flex items-center justify-center gap-3 rounded-lg bg-white/8 p-3 text-left font-semibold',
+              winner === slug && 'bg-accent-tint ring-2 ring-brand',
+            )}
+          >
+            <TeamBadge slug={slug} tag={tagOf(sides, slug)} className="size-10" />
+            {sides.name(slug)} won
+          </button>
         ))}
       </div>
-      {winner && loser && state?.over && (
-        <p className="text-section font-semibold">
-          Series over: {name(winner)} {state.wins[winner] ?? 0} to {state.wins[loser] ?? 0}.
-        </p>
+    </>
+  )
+}
+
+export function EndBar({ s, sides }: EndProps) {
+  const no = s.games.length
+  if (!s.live)
+    return (
+      <ActionBar title="This game is over" note="Its picks are locked for the games after it.">
+        <Button size="touch" onClick={() => s.view(no - 1)} className={ACTION}>
+          Back to game {no}
+        </Button>
+      </ActionBar>
+    )
+  const { winner } = s.current
+  const loser = loserOf(s.current)
+  const wins = (slug: string) => s.games.filter((g) => g.winner === slug).length
+  if (winner && loser && wins(winner) > s.bestOf / 2)
+    return (
+      <ActionBar
+        title="Series over"
+        strong
+        note={`${sides.name(winner)} won ${wins(winner)} to ${wins(loser)}`}
+      />
+    )
+  const next = poolColumns(s.games, s.bestOf, 0).at(no)
+  return (
+    <ActionBar
+      title={loser ? `${tagOf(sides, loser)} picks first` : 'Choose who won'}
+      strong={!!loser}
+      note={loser && `Sides swap. ${next?.going.length} champions are locked.`}
+    >
+      {next && (
+        <Button size="touch" disabled={!loser} onClick={s.nextGame} className={ACTION}>
+          Start game {no + 1}
+        </Button>
       )}
-      {winner && loser && state && !state.over && (
-        <>
-          <p className="text-muted-foreground">
-            Sides swap, and {name(loser)} picks first. {state.locked.length} champions are locked.
-          </p>
-          <Button size="touch" onClick={s.nextGame}>
-            Start game {s.games.length + 1}
-          </Button>
-        </>
-      )}
-    </div>
+    </ActionBar>
   )
 }

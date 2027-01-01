@@ -1,6 +1,6 @@
 import type { Option, StepOptions } from '@/api/generated'
 
-const FIVE = 5
+export const FIVE = 5
 
 export function suggested(o: StepOptions): Option[] {
   const best = (o.role_order ?? []).flatMap((r) => o.options.find((x) => x.role === r) ?? [])

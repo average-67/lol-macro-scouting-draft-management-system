@@ -36,7 +36,7 @@ function Portrait({ role, side, player, taken, now, likely }: PortraitProps) {
     <span
       className={cn(
         FLAGGED,
-        'grid size-10 place-items-center rounded-full border-2 bg-black/50 lg:size-16 lg:[@media(height<50rem)]:size-12',
+        'grid size-10 place-items-center rounded-full border-2 bg-black/50 xl:size-16 xl:[@media(height<50rem)]:size-12',
         taken ? RING[side] : now ? 'turn-ring border-transparent' : 'border-dashed border-white/25',
       )}
     >
@@ -50,7 +50,7 @@ function Portrait({ role, side, player, taken, now, likely }: PortraitProps) {
           )}
         />
       ) : (
-        <Glyph name={role} className="size-5 text-faint lg:size-7" />
+        <Glyph name={role} className="size-5 text-faint xl:size-7" />
       )}
       {taken && (
         <span
@@ -114,14 +114,14 @@ function Seat({ role, side, player, taken, now, call, comfort, onChoose }: SeatP
       data-seat={role}
       {...locked(taken)}
       className={cn(
-        'relative flex min-h-14 items-center gap-2 px-2 lg:min-h-0 lg:flex-1 lg:px-4',
+        'relative flex min-h-14 items-center gap-2 px-2 xl:min-h-0 xl:flex-1 xl:px-4',
         red && 'flex-row-reverse text-right',
       )}
     >
       {now && (
         <span
           aria-hidden
-          className={cn('seat-banner absolute inset-y-1 -z-1 lg:inset-y-2', BANNER[side])}
+          className={cn('seat-banner absolute inset-y-1 -z-1 xl:inset-y-2', BANNER[side])}
         />
       )}
       {!champion && likely ? (
@@ -129,7 +129,7 @@ function Seat({ role, side, player, taken, now, call, comfort, onChoose }: SeatP
           champion={likely}
           tip={tipOf(likely)}
           onChoose={onChoose}
-          className="rounded-full p-px lg:p-0"
+          className="rounded-full p-px xl:p-0"
         >
           {face}
         </Comfort>
@@ -139,7 +139,7 @@ function Seat({ role, side, player, taken, now, call, comfort, onChoose }: SeatP
       <span className="min-w-0 flex-1">
         <span
           className={cn(
-            'line-clamp-2 text-label font-semibold lg:text-section',
+            'line-clamp-2 text-label font-semibold xl:text-section',
             !champion && !now && 'text-foreground/95',
           )}
         >
@@ -158,23 +158,17 @@ function Seat({ role, side, player, taken, now, call, comfort, onChoose }: SeatP
       {call && (taken || now) ? (
         <span
           className={cn(
-            'font-heading font-bold tabular-nums max-lg:hidden',
+            'font-heading font-bold tabular-nums max-xl:hidden',
             now ? 'text-kpi text-foreground' : cn('text-label', TEXT[side]),
           )}
         >
           {call}
         </span>
       ) : (
-        <span className="hidden shrink-0 gap-1 lg:grid xl:grid-cols-2">
-          {others.slice(0, MORE).map((c, i) => (
-            <Comfort
-              key={c}
-              champion={c}
-              tip={tipOf(c)}
-              onChoose={onChoose}
-              className={cn('rounded-sm', i > 1 && 'max-xl:hidden')}
-            >
-              <ChampionIcon name={c} size={24} className="block" />
+        <span className="hidden shrink-0 grid-cols-2 gap-1 xl:grid">
+          {others.slice(0, MORE).map((c) => (
+            <Comfort key={c} champion={c} tip={tipOf(c)} onChoose={onChoose} className="rounded-sm">
+              <ChampionIcon name={c} size={24} className="block [@media(height<50rem)]:!size-5" />
             </Comfort>
           ))}
         </span>

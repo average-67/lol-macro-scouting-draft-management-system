@@ -20,6 +20,8 @@ vi.mock('@/components/shared/cards/holds', () => ({ Holds: () => null }))
 vi.mock('@/components/draft/room/series-setup', () => ({ SeriesSetup: () => null }))
 
 const add = vi.fn()
+const onAuto = vi.fn()
+const nextGame = vi.fn()
 const sides = {
   us: 'us',
   them: 'them',
@@ -54,14 +56,14 @@ const show = (game: Game, roles: Series['roles'] = {}, more: object = {}, auto?:
           ...more,
         } as unknown as Series
       }
-      sides={{ ...sides, auto, onAuto: vi.fn() }}
+      sides={{ ...sides, auto, onAuto }}
     />,
   )
 const seat = (side: string, role: string) =>
   screen.getByRole('region', { name: side }).querySelector(`[data-seat=${role}]`) as HTMLElement
 
 beforeEach(() => {
-  add.mockClear()
+  vi.clearAllMocks()
   vi.stubGlobal(
     'ResizeObserver',
     class {
@@ -106,6 +108,38 @@ it('after step 20 it shows who meets whom and asks who won', () => {
   expect(within(map).getByAltText('Galio')).toBeTruthy()
   expect(screen.getByRole('heading', { name: 'Who won game 1?' })).toBeTruthy()
   expect(screen.queryByRole('searchbox')).toBeNull()
+  expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Start game 2' }).disabled).toBe(
+    true,
+  )
+})
+
+it.each([
+  [0, ['Us']],
+  [1, ['Them']],
+  [20, []],
+])('after %i steps it lights the team on turn', (steps, names) => {
+  show(played(steps))
+  const lit = [...document.querySelectorAll('[data-turn] > div:first-of-type p:first-child')]
+  expect(lit.map((p) => p.textContent)).toEqual(names)
+})
+
+const won = (winner: string) => ({ ...played(20, { 7: 'Zed', 8: 'Galio' }), winner })
+
+it('the loser of a game picks first in the next one, and the tab names the winner', () => {
+  show(won('us'), {}, { nextGame })
+  expect(screen.getByText('Them picks first')).toBeTruthy()
+  expect(screen.getByText('Sides swap. 2 champions are locked.')).toBeTruthy()
+  expect(screen.getAllByRole('tab')[0].textContent).toContain('Us won')
+  fireEvent.click(screen.getByRole('button', { name: 'Start game 2' }))
+  expect(nextGame).toHaveBeenCalled()
+})
+
+it('a won series has no next game', () => {
+  const games = [won('them'), won('us'), won('us')]
+  show(games[2], {}, { games, shown: 2 })
+  expect(screen.getByText('Series over')).toBeTruthy()
+  expect(screen.getByText('Us won 2 to 1')).toBeTruthy()
+  expect(screen.queryByRole('button', { name: /^Start game/ })).toBeNull()
 })
 
 const board = (...names: string[]) => ({
@@ -130,11 +164,22 @@ it.each([
   expect(add.mock.calls.map(([step]) => step)).toEqual([{ kind: 'ban', team: 'them', champion }])
 })
 
-it('an opponent that does not draft itself waits for you', () => {
+it('an opponent that does not draft itself waits for you, until Bot pick is on', () => {
   vi.useFakeTimers()
   show(played(1), {}, board('Jinx'))
   vi.runAllTimers()
   expect(add).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByRole('button', { name: 'Bot pick' }))
+  expect(onAuto).toHaveBeenCalledWith(true)
+})
+
+it('the list of the step stays in its place while you search, with five places at any time', () => {
+  const { container } = show(played(1), {}, board('Jinx'))
+  const places = () => container.querySelectorAll('div:has(> h3) + ul > li')
+  expect(places()).toHaveLength(5)
+  fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'zed' } })
+  expect(screen.getByRole('heading', { name: 'What they may ban' })).toBeTruthy()
+  expect(places()).toHaveLength(5)
 })
 
 it('an earlier game shows no win chance of the game being drafted', () => {

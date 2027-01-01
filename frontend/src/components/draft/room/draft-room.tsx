@@ -22,7 +22,7 @@ import { suggested } from '@/lib/draft/suggested'
 import { ok } from '@/lib/query/api'
 import { cn } from '@/lib/utils'
 import { ChampionGrid } from './champion-grid'
-import { Finished, WhoWon } from './game-end'
+import { EndBar, WhoWon } from './game-end'
 import { GameTabs } from './game-tabs'
 import { LaneMap } from './lane-map'
 import { LockBar } from './lock-bar'
@@ -46,9 +46,17 @@ function Title({ game, no, seq, name }: TitleProps) {
     <>
       <h2
         aria-live="polite"
-        className={cn('text-kpi font-bold lg:text-page', team && TEXT[sideOf(game, team)])}
+        className={cn(
+          'grid items-center text-kpi font-bold *:[grid-area:1/1] xl:text-page',
+          team && TEXT[sideOf(game, team)],
+        )}
       >
-        {team ? `${name(team)} ${KIND(seq)}s` : `Game ${no}`}
+        <span>{team ? `${name(team)} ${KIND(seq)}s` : `Game ${no}`}</span>
+        {[game.blue, game.red].map((slug) => (
+          <span key={slug} aria-hidden className="invisible">
+            {name(slug)} picks
+          </span>
+        ))}
       </h2>
       <p className="mb-3 text-label text-muted-foreground">
         {seq
@@ -105,44 +113,42 @@ type CentreProps = {
   champions: ChampionEntry[]
 }
 
-function Centre({ s, sides: { us, them, name }, turn, list, champions }: CentreProps) {
+function Centre({ s, sides, turn, list, champions }: CentreProps) {
   const { team, ours, kind, gone, chosen, choose, o, lock } = turn
   const game = s.games[s.shown]
   return (
-    <div className="order-last col-span-2 flex min-h-0 min-w-0 flex-col gap-3 px-3 pt-4 lg:order-none lg:col-span-1 lg:px-6 lg:pt-0">
+    <div className="@container order-last col-span-2 flex min-h-0 min-w-0 flex-col gap-3 px-3 pt-4 short:gap-2 xl:order-none xl:col-span-1 xl:px-6 xl:pt-0">
       {team ? (
-        <ChampionGrid
-          champions={champions}
-          missing={
-            champions.length > 0 ? undefined : list.isFetching ? (
-              <Skeleton role="status" aria-label="Loading" className="h-80" />
-            ) : (
-              <Button onClick={() => void list.refetch()}>Load the champions again</Button>
-            )
-          }
-          gone={gone}
-          chosen={chosen}
-          onChoose={choose!}
-          onLock={lock}
-        >
+        <>
           <Suggestions
             o={o}
             champions={champions}
             kind={kind}
             ours={ours}
+            side={sideOf(game, team)}
             chosen={chosen}
             onChoose={choose!}
             onLock={lock}
           />
-        </ChampionGrid>
+          <ChampionGrid
+            champions={champions}
+            missing={
+              champions.length > 0 ? undefined : list.isFetching ? (
+                <Skeleton role="status" aria-label="Loading" className="h-80" />
+              ) : (
+                <Button onClick={() => void list.refetch()}>Load the champions again</Button>
+              )
+            }
+            gone={gone}
+            chosen={chosen}
+            onChoose={choose!}
+            onLock={lock}
+          />
+        </>
       ) : (
-        <div className="my-auto grid items-center justify-items-center gap-4">
+        <div className="my-auto flex min-h-0 flex-col items-center gap-4 pb-4 text-center xl:pb-0">
           <LaneMap game={game} gameNo={s.shown + 1} roles={s.roles} />
-          {s.live ? (
-            <WhoWon s={s} teams={[us, them]} name={name} />
-          ) : (
-            <Finished s={s} name={name} />
-          )}
+          <WhoWon s={s} sides={sides} />
         </div>
       )}
       {s.err && (
@@ -160,12 +166,12 @@ type FootProps = { s: Series; sides: Sides; turn: Turns; total: number }
 function Foot({ s, sides, turn, total }: FootProps) {
   const { team, kind, chosen, known, inList, lock } = turn
   return (
-    <div className="items-end gap-3 px-5 pt-3 pb-5 max-lg:contents lg:grid lg:grid-cols-[1fr_auto_1fr]">
-      <div className="max-lg:order-1 max-lg:p-3">
-        <GameTabs s={s} total={total} name={sides.name} />
+    <div className="items-end gap-3 px-5 pt-3 pb-5 short:pt-1 short:pb-3 max-xl:contents xl:grid xl:grid-cols-[minmax(0,1fr)_16rem_minmax(0,1fr)]">
+      <div className="max-xl:order-1 max-xl:p-3">
+        <GameTabs s={s} total={total} sides={sides} />
       </div>
-      <div className="max-lg:sticky max-lg:empty:hidden max-lg:bottom-2 max-lg:z-1 max-lg:mx-2 max-lg:rounded-lg max-lg:bg-raised max-lg:p-3 max-lg:shadow-2">
-        {team && (
+      <div className="max-xl:sticky max-xl:bottom-2 max-xl:z-1 max-xl:mx-2 max-xl:rounded-lg max-xl:bg-raised max-xl:p-3 max-xl:shadow-2">
+        {team ? (
           <LockBar
             kind={kind}
             chosen={known(chosen)}
@@ -175,6 +181,8 @@ function Foot({ s, sides, turn, total }: FootProps) {
             onLock={() => lock()}
             onSkip={() => s.add({ kind: 'ban', team, champion: null })}
           />
+        ) : (
+          <EndBar s={s} sides={sides} />
         )}
       </div>
       <RoomControls s={s} sides={sides} />
@@ -224,7 +232,7 @@ export function DraftRoom({ s, sides }: DraftRoomProps) {
   )
   return (
     <div
-      className="stage relative isolate mt-(--g) flex min-w-0 flex-col overflow-clip rounded-lg border border-border lg:h-[clamp(560px,calc(100dvh-250px),960px)]"
+      className="stage relative isolate mt-(--g) flex min-w-0 flex-col overflow-clip rounded-lg border border-border xl:h-[clamp(calc(560px*var(--fs,1)),calc(100dvh-250px),960px)]"
       data-attn="draft-board"
       data-settling={s.stale || undefined}
     >
@@ -234,15 +242,15 @@ export function DraftRoom({ s, sides }: DraftRoomProps) {
         turn={team ? sideOf(current, team) : undefined}
       />
       <WinLine win={win} />
-      <div className="grid grid-cols-2 gap-x-3 gap-y-4 px-3 pt-4 lg:grid-cols-[15rem_minmax(0,1fr)_15rem] xl:grid-cols-[17rem_minmax(0,1fr)_17rem] lg:px-5 lg:pt-5">
+      <div className="grid grid-cols-2 gap-x-3 gap-y-4 px-3 pt-4 xl:grid-cols-[17rem_minmax(0,1fr)_17rem] xl:px-5 xl:pt-5">
         {top('blue')}
-        <div className="order-first col-span-2 text-center lg:order-none lg:col-span-1 lg:px-8">
+        <div className="order-first col-span-2 text-center xl:order-none xl:col-span-1 xl:px-8">
           <Title game={game} no={s.shown + 1} seq={seq} name={name} />
           <PhaseTimeline game={game} next={seq || 21} />
         </div>
         {top('red')}
       </div>
-      <div className="grid min-h-0 flex-1 grid-cols-2 pt-3 lg:grid-cols-[15rem_minmax(0,1fr)_15rem] xl:grid-cols-[17rem_minmax(0,1fr)_17rem] lg:pt-4">
+      <div className="grid min-h-0 flex-1 grid-cols-2 pt-3 xl:grid-cols-[17rem_minmax(0,1fr)_17rem] xl:pt-4">
         {seats('blue')}
         <Centre s={s} sides={sides} turn={turn} list={list} champions={champions} />
         {seats('red')}
