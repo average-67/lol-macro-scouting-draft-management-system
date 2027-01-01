@@ -1,15 +1,18 @@
 import type { Turret } from '@/api/generated'
-import { FearlessStrip } from '@/components/draft/draft-calls'
-import { HeatLayer } from '@/components/map/heat-layer'
-import { HeatLegend } from '@/components/map/heat-legend'
+import { FearlessStrip } from '@/components/draft/plan/draft-calls'
+import { HeatLayer } from '@/components/map/heat/heat-layer'
+import { HeatLegend } from '@/components/map/heat/heat-legend'
 import { RiftMap } from '@/components/map/rift-marks'
 import { TurretMap } from '@/components/objectives/turret-map'
-import { Bento, Tile } from '@/components/shared/bento'
-import { ChampionIcon, Spells } from '@/components/shared/champion-icon'
-import { ChampionPicture } from '@/components/shared/champion-picture'
-import { ItemIcon, ItemRow } from '@/components/shared/item-icon'
-import { Part } from '@/components/shared/layout'
-import { LevelTimes } from '@/components/shared/level-times'
+import { Bento, Tile } from '@/components/shared/layout/bento'
+import { ChampionIcon, Spells } from '@/components/shared/pictures/champion-icon'
+import { ChampionPicture } from '@/components/shared/pictures/champion-picture'
+import { HeatCell } from '@/components/shared/charts/heat-cell'
+import { ItemIcon, ItemRow } from '@/components/shared/pictures/item-icon'
+import { Part } from '@/components/shared/layout/block'
+import { LevelTimes } from '@/components/shared/charts/level-times'
+import { shareCard } from '@/lib/stats/tip-cards'
+import { Table } from '@/components/ui/table'
 import { ROWS } from './sample'
 import { Spec, useSample, useSampleState } from './spec'
 
@@ -96,23 +99,23 @@ function Champions() {
       <div className="grid gap-5">
         <ul className="flex flex-wrap gap-4 text-caption text-muted-foreground">
           <li className="grid justify-items-center gap-1">
-            <ChampionIcon name="Ahri" size={56} />
+            <ChampionIcon name="Ahri" size={64} />
             open
           </li>
           <li className="grid justify-items-center gap-1">
-            <ChampionIcon name="Ahri" size={56} banned />
+            <ChampionIcon name="Ahri" size={64} banned />
             banned
           </li>
           <li className="grid justify-items-center gap-1">
-            <ChampionIcon name="Ahri" size={56} quiet />
+            <ChampionIcon name="Ahri" size={64} quiet />
             locked
           </li>
           <li className="grid justify-items-center gap-1">
-            <ChampionPicture name="Jinx" of="cloud9" size={56} />
+            <ChampionPicture name="Jinx" of="cloud9" size={64} />
             opens
           </li>
         </ul>
-        <Spells name="Ahri" size={36} />
+        <Spells name="Ahri" size={40} />
         <span className="flex gap-2">
           {ITEMS.map((i) => (
             <ItemIcon key={i.item} item={i.item} icon={i.icon} />
@@ -180,7 +183,43 @@ function Levels() {
   )
 }
 
-/** The parts only this game has. */
+function Pairs() {
+  const of = useSample()
+  const rows = ROWS.slice(0, 5)
+  return (
+    <Spec
+      mark="support"
+      title="How often together?"
+      part="HeatCell"
+      use="Small counts to scan by colour, one for each pair. An empty tile is zero."
+    >
+      <Table label="Example by pair">
+        <tbody>
+          {rows.map((r, i) => (
+            <tr key={r.name}>
+              <th scope="row" className="text-left font-medium">
+                {r.name}
+              </th>
+              {rows.map((c, j) => {
+                const share = of([(i * 3 + j * 5) % 8, 24])
+                return (
+                  <td key={c.name}>
+                    <HeatCell
+                      share={share}
+                      tip={shareCard(`${c.name} with ${r.name}`, share)}
+                      depth={share.count / 8}
+                    />
+                  </td>
+                )
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </Table>
+    </Spec>
+  )
+}
+
 export const GameKit = () => (
   <Bento page="design-game">
     <Tile id="heat" span={4}>
@@ -194,6 +233,9 @@ export const GameKit = () => (
     </Tile>
     <Tile id="series" span={12}>
       <Series />
+    </Tile>
+    <Tile id="pairs" span={12}>
+      <Pairs />
     </Tile>
     <Tile id="levels" span={12}>
       <Levels />

@@ -47,7 +47,6 @@ export const teamAt = (g: Game, seq: number) =>
 
 export const sideOf = (g: Game, team: string): Side => (team === g.blue ? 'blue' : 'red')
 
-/** What a pick is called on stage: B1 is the first pick of blue. */
 export const callOf = (g: Game, seq: number) => {
   const team = teamAt(g, seq)
   const before = Array.from({ length: seq }, (_, i) => i + 1).filter(
@@ -58,7 +57,7 @@ export const callOf = (g: Game, seq: number) => {
 
 export const isFinished = (g: Game) => g.actions.length === STEPS
 
-export const picksOf = (g?: Game) =>
+const picksOf = (g?: Game) =>
   (g?.actions ?? []).flatMap((a) => (a.kind === 'pick' && a.champion ? [a.champion] : []))
 
 export const newGame = (blue: string, red: string, firstPick = blue): Game => ({
@@ -87,7 +86,6 @@ export function undo(games: Game[]) {
   return games
 }
 
-/** Takes back our last step, with the steps the other team answered it with. */
 export function undoOurs(games: Game[], us: string) {
   let left = games
   let last: ActionIn | undefined
@@ -106,7 +104,6 @@ export function nextGame(games: Game[]) {
   return loser ? [...games, newGame(current.red, current.blue, loser)] : games
 }
 
-/** Why a champion cannot be taken now, by its name. */
 export function goneOf(games: Game[]) {
   const gone = new Map<string, string>()
   for (const c of games.slice(0, -1).flatMap(picksOf)) gone.set(c, 'Locked by Fearless')
@@ -116,11 +113,9 @@ export function goneOf(games: Game[]) {
   return gone
 }
 
-/** The first wanted role that is still open, else any open one. */
 export const openSeat = (taken: Pick<Set<Role>, 'has'>, wanted: (Role | null | undefined)[]) =>
   [...wanted, ...SEATS].find((r): r is Role => !!r && !taken.has(r))
 
-/** The champion and step of each filled seat of a team; a pick takes the seat of its role, else the first one left. */
 export function seatsOf(g: Game, team: string, gameNo: number, roles: Roles) {
   const seats = new Map<Role, { champion: string; seq: number }>()
   g.actions.forEach((a, i) => {
@@ -161,7 +156,6 @@ export function poolColumns(games: Game[], bestOf: number, total: number) {
   })
 }
 
-/** "Game 2 of 3: A 1, B 0" or "Series over, A 2, B 0". */
 export function seriesLine(state: SeriesStatus, name: (s: string) => string) {
   const score = Object.entries(state.wins)
     .map(([t, w]) => `${name(t)} ${w}`)
@@ -171,12 +165,11 @@ export function seriesLine(state: SeriesStatus, name: (s: string) => string) {
     : `Game ${state.game_number}/${state.best_of}: ${score}`
 }
 
-export type PoolTable = {
+type PoolTable = {
   team: string
   players: { player: string; games: Record<number, Share> }[]
 }
 
-/** `pool_by_game` as one table per team (request order): a row per player, his open comfort picks by game number. */
 export function poolTables(rows: PoolGame[]): PoolTable[] {
   const tables = new Map<string, Map<string, Record<number, Share>>>()
   for (const r of rows) {
@@ -190,6 +183,5 @@ export function poolTables(rows: PoolGame[]): PoolTable[] {
   }))
 }
 
-/** The comfort picks a player can still take: not locked, banned or picked. */
 export const openComfort = (c: ComfortLeft) =>
   c.champions.filter((champion) => !c.denied.includes(champion))

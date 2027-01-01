@@ -3,7 +3,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import type { ObjectivesOut } from '@/api/generated'
 import { FirstHero, firstsOf } from '@/components/objectives/firsts'
 
-vi.mock('@tanstack/react-router', async () => (await import('../links-mock')).router)
+vi.mock('@tanstack/react-router', async () => (await import('../../helpers/links-mock')).router)
 
 afterEach(cleanup)
 

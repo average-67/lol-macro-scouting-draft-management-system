@@ -1,6 +1,6 @@
 import type { BanImpact, ChampionStat } from '@/api/generated'
 
-export type BanRow = { champion: string; impact: BanImpact }
+type BanRow = { champion: string; impact: BanImpact }
 
 export type Gone = { has: (champion: string) => boolean }
 

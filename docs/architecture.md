@@ -1,69 +1,61 @@
 # Architecture
 
-How the app gets from GRID files to a coach's screen. Endpoints and fields are in `contract/openapi.json` (also at `/docs` on the running API), what each feature answers is in [features.md](features.md), and code layout is in [backend/AGENTS.md](../backend/AGENTS.md) and [frontend/AGENTS.md](../frontend/AGENTS.md).
+Four small services around one PostgreSQL database. A match GRID publishes today is on a coach's screen tomorrow morning, without a build and without anyone's computer.
 
 ```mermaid
 flowchart LR
-  G["GRID files<br/>outside the repo"] -->|ingest| B[("build.duckdb<br/>stays on this machine")]
-  B -->|evaluate| E["docs/evaluation.md"]
-  B -->|"export + leak scan"| A[("app.duckdb<br/>results only")]
-  A --> S["API and MCP server"]
-  S --> R["React app"]
+  GRID(["GRID<br/>matches, drafts, events"])
+  coach(["Coach's browser"])
+
+  subgraph app [Lookout]
+    loader["grid_loader<br/>every night"]
+    db[("PostgreSQL<br/>lookout-db")]
+    backend["backend<br/>FastAPI"]
+    frontend["frontend<br/>React behind Caddy"]
+  end
+
+  assets["Assets server<br/>logos, flags"]
+  ddragon["Riot Data Dragon<br/>champions, items, map"]
+
+  GRID -->|what changed| loader
+  loader -->|one transaction| db
+  db -->|views of schema api| backend
+  backend -->|JSON| frontend
+  frontend --> coach
+  assets --> coach
+  ddragon --> coach
 ```
 
-## One data path
+| Service | Folder | What it does | Open to the internet |
+| -- | -- | -- | -- |
+| Pages | [frontend/](../frontend) | Caddy serves the built React app and passes `/api` on | yes, the only one |
+| API | [backend/](../backend) | reads the database, counts, answers in JSON | no |
+| Loader | [grid_loader/](../grid_loader) | asks GRID what changed, checks it, writes it, stops | no address at all |
+| Database | [database/](../database) | tables, views and their history | no |
 
-1. `ingest` reads the GRID feeds into the build database, `.cache/build.duckdb`. It holds licensed detail and never leaves the machine.
-1. `evaluate` tests every rule on later games than it was set on and writes [evaluation.md](evaluation.md).
-1. `export` computes every answer ahead of time and writes the app database, `backend/data/app.duckdb`. Its last step is a leak scan: one finding fails the run and the previous file stays.
-1. `serve` reads only the app database, the same on a laptop and on the server. It refuses to start without the file, or with one written by older code (`EXPORT_VERSION`).
+[Vantage](https://github.com/average-67/vantage), the sister app for VALORANT, has the same layout and a database of its own.
 
-Most answers are looked up by feature, team, window, opponent and slice (a side or a game number). The sheet, the flags and the draft board are put together from stored rows when asked.
+## The path of one match
 
-## Numbers
+1. **Load.** The loader compares each match with its fingerprint from the last load. Only new, changed and removed matches are written, in one transaction. More in [data-pipeline.md](data-pipeline.md).
+1. **Check.** Before the transaction ends, a list of checks runs over the whole database. One wrong row, and nothing is saved.
+1. **Notice.** The API looks for a new load every five minutes. It reads the new data beside the old, then swaps. Nobody waits, and nobody sees half a load.
+1. **Answer.** A question is counted once and kept until the next load. More in [api.md](api.md).
+1. **Show.** The page turns values into sentences and pictures. More in [frontend.md](frontend.md).
 
-- A share is `Share {count, total}`, shown as "12 of 20 games". The app greys a `total` under 8 and gives no verdict on it.
-- A **record** says what happened. A **flag** is a call whose test held up on later games. `/api/accuracy` lists the result of every test, and only flags read like advice.
-- The API sends values and codes; the frontend writes the sentences.
+A bad night is safe: the last good data stays, and the log in the database says what went wrong.
 
-## Windows
+## Three ideas that shape it
 
-`window` says which games count:
+- **A table holds what GRID sends, once. Everything we count from it is a view or a function.** Two pages cannot show two numbers for the same thing, and a new number needs no new load. More in [database.md](database.md).
+- **A call is shown as a call only if it held up on games it had not seen.** Everything else is shown as a record of what happened. More in [forecasts.md](forecasts.md).
+- **As few moving parts as possible.** One database, one API process that keeps its answers in memory. There is no second store and no queue, so there is nothing to keep in step.
 
-| Key | Games |
-| -- | -- |
-| `all` | every game in scope |
-| `2026` | a season |
-| `lcs-split-3-2026` | an event |
-| `patches-16.14-16.15` | a patch range |
-| `2026~patches-16.14-16.15` | a patch range inside a season or an event |
+## Add a number to a page
 
-`GET /api/teams/{team}/filters` lists the windows a team has. With no `window`, draft answers use the team's latest patches, back to 10 games. Objectives, economy, items and maps use `all`, because recent patches are mostly result-only games.
+1. Write it as a column or a view in [views.sql](../database/sql/views.sql). A field of GRID that has no column yet is already saved in the schema `raw`.
+1. Give the API what it needs in [api.sql](../database/sql/api.sql) and [tables.py](../backend/src/lol_draft/dao/tables.py). A test compares the two.
+1. Count it in the service of its page, and add a field to the answer in `schemas/`.
+1. Run `uv run lol-draft openapi`, then `npm run api` in `frontend/`. The page now has the new field with its type.
 
-A team whose games all came with results only has no gold, items, wards and positions. `/api/teams` says so per team (`detail: false`, read from the stored answers); the app then leaves out its items, economy and the map pages instead of showing empty blocks.
-
-## Errors
-
-Every error is `{"code": "...", "params": {...}}`.
-
-| Status | Codes to expect |
-| -- | -- |
-| 404 | `window_not_found`; `no_games_in_window` (nothing for these filters); `no_round_detail` (games there, but results only) |
-| 422 | `invalid_request` (a filter the route does not take is refused, never ignored); `invalid_opponent` |
-| 401, 429 | wrong password; too many requests |
-
-## GRID data, what to know
-
-- Start from `lol/series.csv` and `meta/*.csv`; open a feed only for in-game detail. A feed is one `.jsonl.zst` per series, up to about 1 GB unpacked: stream it with `compression.zstd.open(path, "rt")`.
-- `seriesState` is complete only when `includesFullState` is true. Merge partial states into the last full one by ID; a missing field is not a deletion.
-- An event type reads `actor-action-target`. A `!` before the action reverses an earlier event, as in `player-!purchased-item`.
-- Count only games with `session_valid = True`. IDs are strings.
-- `draftActions` is the source for picks and bans; events are the fallback.
-- There is no role field and there are no ward events. Roles are inferred from play, wards from inventory. From season 2026 on, a lane quest item names the role of most players, bot laners aside (`items_held.quest_role`); it checks the inferred role and does not replace it.
-- Only purchases and sales of items are events. Parts used up, items that turn into others and items a rune hands out show in full states alone, minutes apart, so their time means "by then".
-- Every `player-used-ability` seen is an ultimate, once per press of R. There are no fields for runes or summoner spells.
-- An inhibitor is a `fortifier`.
-
-## MCP server
-
-`uv run lol-draft mcp` gives an AI assistant one read-only tool per read endpoint, over a running `serve`. Each tool states the type of its answer, taken from the contract, and answers data beside the text, so a client in code mode can call it from typed code. It speaks the current MCP version (2026-07-28) and the older ones that open with a handshake. The password goes only to this machine or over https. `.mcp.json` (Claude Code) and `.junie/mcp/mcp.json` (Junie) start it. `LOL_DRAFT_API` sets the address and `LOL_DRAFT_PASSWORD` the password.
+No data has to be loaded again.

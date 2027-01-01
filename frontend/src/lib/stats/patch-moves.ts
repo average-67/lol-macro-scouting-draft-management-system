@@ -1,7 +1,6 @@
 import type { HistorySeries } from '@/api/generated'
 import { isSmall, pct } from './shapes'
 
-/** The champions whose share of their games moved most from one patch they played to the next; newest series first. */
 export function patchMoves(matches: HistorySeries[], most = 6) {
   const games = matches.flatMap((m) => m.games)
   const [now, before] = [...new Set(games.flatMap((g) => g.patch ?? []))]

@@ -7,17 +7,20 @@ import {
   PoolBlock,
   TraitsBlock,
 } from '@/components/players/player-card'
-import { Bento, Tile } from '@/components/shared/bento'
-import { ChampionIcon } from '@/components/shared/champion-icon'
-import { PickTiles } from '@/components/shared/pick-tiles'
-import { EmptyState } from '@/components/shared/section'
-import { useArrival } from '@/hooks/use-arrival'
-import { usePick } from '@/hooks/use-pick'
-import { useTeamName } from '@/hooks/use-teams'
+import { Bento, Tile } from '@/components/shared/layout/bento'
+import { ChampionIcon } from '@/components/shared/pictures/champion-icon'
+import { PickTiles } from '@/components/shared/cards/pick-tiles'
+import { EmptyState } from '@/components/shared/layout/section'
+import { AssistGrid } from '@/components/players/assist-grid'
+import { NumbersBlock } from '@/components/players/player-numbers'
+import { Roster } from '@/components/players/roster'
+import { useArrival } from '@/hooks/screen/use-arrival'
+import { usePick } from '@/hooks/address/use-pick'
+import { useTeamName } from '@/hooks/data/use-teams'
 import { xOfN } from '@/lib/stats/shapes'
 import { unitCount } from '@/lib/text/units'
 
-const TILES = 2 // champions beside the hero
+const TILES = 2
 
 export function Body({ players: p }: { players: PlayersOut }) {
   const { pick: asked, setPick: setAsked } = usePick('player')
@@ -52,7 +55,9 @@ export function Body({ players: p }: { players: PlayersOut }) {
                   value: unitCount(c.games.count),
                 })),
             },
-            image: pl.champions[0] && <ChampionIcon name={pl.champions[0].champion} size={72} />,
+            image: pl.champions[0] && (
+              <ChampionIcon name={pl.champions[0].champion} player={pl.name} size={72} />
+            ),
             note: capitalise(pl.role ?? 'player'),
           }))}
         />
@@ -83,9 +88,28 @@ export function Body({ players: p }: { players: PlayersOut }) {
               <BeforeBlock key={open.name} p={open} />
             </Tile>
           )}
+          {!!open.numbers?.length && (
+            <Tile id="numbers" span={6}>
+              <NumbersBlock p={open} />
+            </Tile>
+          )}
+          {p.assists.length > 0 && (
+            <Tile id="assists" span={6}>
+              <AssistGrid
+                players={p.players.map((x) => x.name)}
+                pairs={p.assists}
+                open={open.name}
+              />
+            </Tile>
+          )}
           {!!open.traits?.length && (
             <Tile id="traits" span={12}>
               <TraitsBlock p={open} />
+            </Tile>
+          )}
+          {p.roster.length > 0 && (
+            <Tile id="roster" span={12}>
+              <Roster stays={p.roster} />
             </Tile>
           )}
         </Bento>

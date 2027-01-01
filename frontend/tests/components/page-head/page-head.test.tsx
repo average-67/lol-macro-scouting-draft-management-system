@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { beforeEach, expect, it, vi } from 'vitest'
 import type { Share } from '@/api/generated'
-import { PageHead, Status } from '@/components/page-head/page-head'
+import { PageHead } from '@/components/page-head/page-head'
 
 const rate = (count: number, total: number): Share => ({ count, total })
 
@@ -29,7 +29,6 @@ const state = vi.hoisted(() => ({
 }))
 
 vi.mock('@/components/page-head/head-art', () => ({ HeadArt: () => null }))
-vi.mock('@/components/app/winter/scenes', () => ({ HeadWinter: () => null }))
 type LinkProps = { to: string; params: { team: string }; children: ReactNode }
 
 vi.mock('@tanstack/react-router', () => ({
@@ -40,7 +39,7 @@ vi.mock('@tanstack/react-router', () => ({
   useMatches: () => [],
   useNavigate: () => vi.fn(),
 }))
-vi.mock('@/hooks/use-teams', () => ({
+vi.mock('@/hooks/data/use-teams', () => ({
   useScouting: () => ({
     slug: state.slug,
     search: state.search,
@@ -107,16 +106,11 @@ it('names the team with its region, then the page from the nav, and does not rep
   expect(scopeLine()).toBeNull()
 })
 
-it('takes the title from its props', () => {
-  render(<PageHead title="Scouting Cloud9 Kia" />)
-  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Scouting Cloud9 Kia')
-})
-
 it('says how many of the games have in-game detail, on a page that counts only those', () => {
   const answer = { window: '2026', games: 40 }
-  const { rerender } = render(<PageHead answer={answer} detail={31} />)
-  expect(scopeLine()?.textContent).toBe('31/40 games have in-game detail')
-  rerender(<PageHead answer={answer} detail={40} />)
+  const { rerender } = render(<PageHead sub="Start here" answer={answer} detail={31} />)
+  expect(scopeLine()?.textContent).toContain('31/40 games have in-game detail.')
+  rerender(<PageHead sub="Start here" answer={answer} detail={40} />)
   expect(scopeLine()).toBeNull()
 })
 
@@ -136,22 +130,6 @@ it('without a team: no team line and no KPIs', () => {
   expect(state.habits).not.toHaveBeenCalled()
 })
 
-it('sub: a page puts its sub line inside the head', () => {
-  const { container } = render(
-    <PageHead answer={{ window: '2026', games: 40 }} sub="Each list is tested." />,
-  )
-  const sub = screen.getByText('Each list is tested.')
-  expect(container.querySelector('[data-head]')?.contains(sub)).toBe(true)
-})
-
-it('filters: shows the page filters only when asked', () => {
-  const { unmount } = render(<PageHead filters={['window', 'side']} />)
-  expect(screen.getByRole('group', { name: 'Filters' })).toBeTruthy()
-  unmount()
-  render(<PageHead />)
-  expect(screen.queryByRole('group', { name: 'Filters' })).toBeNull()
-})
-
 it('filters: open on all games when the URL has no window', () => {
   render(<PageHead filters={['window']} />)
   expect(state.filters).toHaveBeenCalledWith(
@@ -159,10 +137,4 @@ it('filters: open on all games when the URL has no window', () => {
     { window: 'all' },
     { query: { enabled: true } },
   )
-})
-
-it('Status: a skeleton in the shape of a page while loading', () => {
-  render(<Status pending />)
-  const s = screen.getByRole('status', { name: 'Loading' })
-  expect(s.querySelectorAll('[data-slot=skeleton]')).toHaveLength(3)
 })

@@ -1,0 +1,73 @@
+name: lookout
+
+x-python: &python
+  image: lookout-backend
+  build:
+    context: .
+    dockerfile: backend/Dockerfile
+  environment: &settings
+    DATABASE_URL: postgresql://lookout@postgres/lookout-db
+    ASSETS_URL: https://assets-web.up.railway.app
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    shm_size: 256mb
+    environment:
+      POSTGRES_DB: lookout-db
+      POSTGRES_USER: lookout
+      POSTGRES_HOST_AUTH_METHOD: trust
+    ports:
+      - 127.0.0.1:5433:5432
+    volumes:
+      - postgres:/var/lib/postgresql
+    healthcheck:
+      test: pg_isready -h localhost -U lookout -d lookout-db
+      interval: 2s
+      retries: 30
+
+  migrate:
+    <<: *python
+    command: python -m lookout_database
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  backend:
+    <<: *python
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: python -c "import urllib.request as u; u.urlopen('http://localhost:8100/api/health')"
+      interval: 5s
+      start_period: 120s
+
+  frontend:
+    image: lookout-frontend
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    environment:
+      API_ADDRESS: backend:8100
+    ports:
+      - 127.0.0.1:8100:8080
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  grid_loader:
+    image: lookout-grid-loader
+    build:
+      context: .
+      dockerfile: grid_loader/Dockerfile
+    profiles: [load]
+    environment:
+      DATABASE_URL: postgresql://lookout@postgres/lookout-db
+      GRID_KEY: ${GRID_KEY:-}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  postgres:

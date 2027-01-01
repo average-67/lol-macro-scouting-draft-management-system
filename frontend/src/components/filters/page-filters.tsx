@@ -1,15 +1,15 @@
 import { useNavigate } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
-import type { FiltersOut } from '@/api/generated'
-import type { Answer } from '@/hooks/page-scope'
+import type { Answer } from '@/hooks/address/page-scope'
 import { useFilterValues } from '@/api/generated'
-import { FILL } from '@/components/draft/sides'
-import { usePageSearch, useRouteTeam } from '@/hooks/use-teams'
+import { FILL } from '@/components/draft/room/sides'
+import { usePageSearch, useRouteTeam } from '@/hooks/data/use-teams'
 import type { PageSearch } from '@/lib/nav/page-search'
-import { windowKey, WindowKind, windowLabel } from '@/lib/nav/window'
+import { windowKey, ALL_GAMES } from '@/lib/nav/window'
 import { ok } from '@/lib/query/api'
 import { cn } from '@/lib/utils'
-import { type Field, FilterPanel, type PanelProps, type WindowChoice } from './filter-panel'
+import { type Field, FilterPanel, type PanelProps } from './filter-panel'
+import { windowChoices } from './window-choices'
 
 export type FilterKey = 'window' | 'side' | 'game'
 
@@ -26,30 +26,26 @@ type Ctx = { search: PageSearch; set: (patch: Patch) => void }
 const sideField = (c: Ctx): Field => ({
   key: 'side',
   label: 'Side',
-  any: 'Both sides',
   values: c.search.side ? [c.search.side] : [],
   choices: (['blue', 'red'] as const).map((side) => ({
     value: side,
     label: side === 'blue' ? 'Blue' : 'Red',
     icon: <span className={cn('size-2 shrink-0 rounded-full', FILL[side])} />,
   })),
-  // the data is counted by side or by game in the series, so one choice takes the place of the other
-  onChange: (v) => c.set({ side: v[0] as PageSearch['side'], game: undefined }),
+  onChange: (v) => c.set({ side: v[0] as PageSearch['side'] }),
 })
 
 const gameField = (c: Ctx): Field => ({
   key: 'game',
   label: 'Game in series',
-  any: 'Any',
   segmented: true,
   group: 'games',
   values: c.search.game === undefined ? [] : [String(c.search.game)],
   choices: [1, 2, 3, 4, 5].map((n) => ({
     value: String(n),
     label: `Game ${n}`,
-    hint: c.search.side ? 'Shows both sides again' : undefined,
   })),
-  onChange: (v) => c.set({ game: v[0] === undefined ? undefined : Number(v[0]), side: undefined }),
+  onChange: (v) => c.set({ game: v[0] === undefined ? undefined : Number(v[0]) }),
 })
 
 const BUILD: Record<Exclude<FilterKey, 'window'>, (c: Ctx) => Field> = {
@@ -57,30 +53,11 @@ const BUILD: Record<Exclude<FilterKey, 'window'>, (c: Ctx) => Field> = {
   game: gameField,
 }
 
-const windowsOf = (f?: FiltersOut): WindowChoice[] => [
-  { value: 'all', label: windowLabel('all'), kind: WindowKind.all },
-  ...(f?.seasons ?? []).map((w) => ({
-    value: w.value,
-    label: windowLabel(w.value),
-    count: w.games,
-    kind: WindowKind.season,
-  })),
-  ...(f?.events ?? []).map((w) => ({
-    value: w.value,
-    label: windowLabel(w.value),
-    count: w.games,
-    kind: WindowKind.event,
-  })),
-]
-
-const patchesOf = (f?: FiltersOut) =>
-  (f?.patches ?? []).map((x) => ({ value: x.value, label: x.value, count: x.games }))
-
 function usePanel({ keys, answer }: FilterProps): PanelProps {
   const team = useRouteTeam() ?? ''
   const search = usePageSearch()
   const navigate = useNavigate()
-  const current = search.window ?? WindowKind.all
+  const current = search.window ?? ALL_GAMES
   const q = useFilterValues(team, { window: current }, { query: { enabled: !!team } })
   const f = ok(q.data)
   const base = ok(useFilterValues(team, undefined, { query: { enabled: !!team } }).data)
@@ -89,12 +66,10 @@ function usePanel({ keys, answer }: FilterProps): PanelProps {
   const fields = keys.flatMap((k) => (k === 'window' ? [] : [BUILD[k](c)]))
   const shown = answer ?? f
   return {
-    windows: windowsOf(base),
-    patches: patchesOf(base),
-    ranges: base?.ranges,
+    ...windowChoices(base, f),
     window: keys.includes('window') ? current : '',
     answer: shown ? { value: windowKey(shown.window), games: shown.games } : undefined,
-    onWindow: (w) => set({ window: w === WindowKind.all ? undefined : w }),
+    onWindow: (w) => set({ window: w === ALL_GAMES ? undefined : w }),
     fields,
     unit: 'games',
     loading: q.isLoading,

@@ -1,13 +1,14 @@
 import type { Player, PoolChampion, Share } from '@/api/generated'
-import { Dashes } from '@/components/shared/bars'
-import { ChampionIcon, TileArt, useSplash } from '@/components/shared/champion-icon'
-import { GoPicture } from '@/components/shared/go'
-import { Hero, type HeroStat, PictureTile } from '@/components/shared/hero'
-import { Hint } from '@/components/shared/hint'
-import { LaneLeaders } from '@/components/shared/lane-leaders'
-import { Block } from '@/components/shared/layout'
-import { ChampionName } from '@/components/shared/names'
-import { withCounts } from '@/components/shared/share'
+import { Dashes } from '@/components/shared/charts/bars'
+import { ChampionIcon, TileArt, useSplash } from '@/components/shared/pictures/champion-icon'
+import { GoPicture } from '@/components/shared/layout/go'
+import { Hero, type HeroStat, PictureTile } from '@/components/shared/cards/hero'
+import { Hint } from '@/components/shared/tips/hint'
+import { LaneLeaders } from '@/components/shared/cards/lane-leaders'
+import { Block } from '@/components/shared/layout/block'
+import { ChampionName } from '@/components/shared/layout/names'
+import { SortHead, useSort } from '@/components/shared/layout/sort-head'
+import { withCounts } from '@/components/shared/charts/share'
 import {
   Table,
   TableBody,
@@ -16,10 +17,10 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { useLinks } from '@/hooks/use-links'
+import { useLinks } from '@/hooks/address/use-links'
 import { isSmall, live, numberOf, pct, percentText, shareText } from '@/lib/stats/shapes'
 import { cn } from '@/lib/utils'
-import { tipOn } from '@/lib/app/tips'
+import { tipOn } from '@/lib/app/tips/tips'
 import { shareCard, shareRow } from '@/lib/stats/tip-cards'
 import { capitalise } from '@/lib/text/format'
 import { knownFor } from './known-for'
@@ -42,7 +43,16 @@ const COLUMNS: {
 type PoolProps = { player: string; list: PoolChampion[]; elsewhere?: boolean }
 
 function Pool({ player, list, elsewhere }: PoolProps) {
-  const rows = list.slice(0, ROWS)
+  const most = list.slice(0, ROWS)
+  const { sort, rows } = useSort(
+    'champion pool',
+    most,
+    (c, column) => {
+      const share = COLUMNS.find((x) => x.label === column)?.of(c)
+      return live(share) ? pct(share) : undefined
+    },
+    COLUMNS[0].label,
+  )
   const columns = COLUMNS.filter(({ of }) => rows.some((c) => live(of(c)))).map((x) => ({
     ...x,
     most: Math.max(1, ...rows.map((c) => pct(x.of(c) ?? NOTHING))),
@@ -56,7 +66,9 @@ function Pool({ player, list, elsewhere }: PoolProps) {
         <TableRow>
           <TableHead>Champion</TableHead>
           {columns.map((x) => (
-            <TableHead key={x.label}>{x.label}</TableHead>
+            <SortHead key={x.label} sort={sort} column={x.label}>
+              {x.label}
+            </SortHead>
           ))}
         </TableRow>
       </TableHeader>
@@ -102,7 +114,6 @@ function Pool({ player, list, elsewhere }: PoolProps) {
 
 type PlayerProps = { p: Player }
 
-/** The player picked, on the champion they play most: what they are known for, and how that champion goes. */
 export function PlayerHero({ p, main }: PlayerProps & { main?: PoolChampion }) {
   const links = useLinks()
   const known = knownFor(p)
@@ -178,7 +189,6 @@ export function PlayerHero({ p, main }: PlayerProps & { main?: PoolChampion }) {
   )
 }
 
-/** Another champion of theirs; it opens the page of that champion. */
 export function AlsoPlays({ c }: { c: PoolChampion }) {
   const links = useLinks()
   const won = numberOf(c.won, 'games won')

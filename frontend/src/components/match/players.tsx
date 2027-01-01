@@ -1,36 +1,74 @@
-import { WideArt } from '@/components/shared/champion-icon'
-import { GoLink } from '@/components/shared/go'
-import { Note } from '@/components/shared/layout'
-import { TeamName } from '@/components/shared/names'
-import { PhotoTile } from '@/components/shared/photo-tile'
+import { PlayerLabel } from '@/components/shared/pictures/player-flag'
+import { type OneGameOut, type Seat as Score, StepWho } from '@/api/generated'
+import { ShareBar } from '@/components/shared/charts/bars'
+import { WideArt } from '@/components/shared/pictures/champion-icon'
+import { GoLink } from '@/components/shared/layout/go'
+import { Note } from '@/components/shared/layout/block'
+import { TeamName } from '@/components/shared/layout/names'
+import { PhotoTile } from '@/components/shared/cards/photo-tile'
 import { TeamBadge } from '@/components/teams/team-badge'
-import { useLineup } from '@/hooks/use-lineup'
-import { useLinks } from '@/hooks/use-links'
-import { useTeamList } from '@/hooks/use-teams'
-import { useTheirMatch } from '@/hooks/use-their-match'
+import { useLineup } from '@/hooks/data/use-lineup'
+import { useLinks } from '@/hooks/address/use-links'
+import { useGame } from '@/hooks/data/use-one-game'
+import { useTeamList } from '@/hooks/data/use-teams'
+import { useTheirMatch } from '@/hooks/data/use-their-match'
 import type { MatchPartProps } from './part'
 
 const ROLES = ['Top', 'Jungle', 'Mid', 'Bot', 'Support']
+const thousands = (n: number) => `${(n / 1000).toFixed(1)}k`
 const LANE = 'grid grid-cols-2 gap-2 @2xl:row-span-2 @2xl:grid-cols-1 @2xl:grid-rows-subgrid'
 
-type SeatProps = { champion?: string; player?: string; role?: string; of: string }
+type ScoreProps = { score: Score; most: number }
 
-function Seat({ champion, player, role, of }: SeatProps) {
+const Final = ({ score, most }: ScoreProps) => (
+  <>
+    <span className="block font-label text-kpi-sm font-bold text-white tabular-nums">
+      {score.kills}/{score.deaths}/{score.assists}
+    </span>
+    <span className="flex flex-wrap gap-x-3 tabular-nums">
+      {score.cs !== null && <span>{score.cs} creeps</span>}
+      {score.gold !== null && <span>{thousands(score.gold)} gold</span>}
+      {score.vision !== null && <span>{score.vision} vision</span>}
+    </span>
+    {score.damage !== null && (
+      <span className="block tabular-nums">
+        {thousands(score.damage)} damage
+        <ShareBar share={{ count: score.damage, total: most }} sm className="mt-1 bg-white/25" />
+      </span>
+    )}
+  </>
+)
+
+type SeatProps = {
+  champion?: string
+  player?: string
+  role?: string
+  of: string
+  who: StepWho
+  one?: OneGameOut
+}
+
+function Seat({ champion, player, role, of, who, one }: SeatProps) {
   const links = useLinks(of)
   const lineup = useLineup(of)
   if (!champion) return <Note>No pick in the data.</Note>
   const go = links.champion(champion)
+  const score = one?.seats.find((x) => x.who === who && x.champion === champion)
+  const most = Math.max(0, ...(one?.seats ?? []).map((x) => x.damage ?? 0))
   return (
     <PhotoTile
       art={<WideArt name={champion} />}
       above={role}
-      name={player ?? champion}
+      name={player ? <PlayerLabel name={player} /> : champion}
       note={
-        player && (
-          <GoLink go={go} className="z-2">
-            {champion}
-          </GoLink>
-        )
+        <>
+          {player && (
+            <GoLink go={go} className="z-2">
+              {champion}
+            </GoLink>
+          )}
+          {score && <Final score={score} most={most} />}
+        </>
       }
       go={player ? lineup.player(player) : go}
       className="min-h-36"
@@ -41,6 +79,7 @@ function Seat({ champion, player, role, of }: SeatProps) {
 export function Players({ s, game, team }: MatchPartProps) {
   const { name, options } = useTeamList()
   const theirs = useTheirMatch(s, team)
+  const { one } = useGame(team, s.key, game.game_number)
   const other = theirs.s?.games.find((g) => g.game_number === game.game_number)
   const { picks, players, their_picks } = game
   const roles = picks.length === ROLES.length && their_picks.length === ROLES.length
@@ -70,12 +109,21 @@ export function Players({ s, game, team }: MatchPartProps) {
           const role = roles ? ROLES[i] : undefined
           return (
             <li key={i} className={LANE}>
-              <Seat champion={picks[i]} player={players[i]} role={role} of={team} />
+              <Seat
+                champion={picks[i]}
+                player={players[i]}
+                role={role}
+                of={team}
+                who={StepWho.team}
+                one={one}
+              />
               <Seat
                 champion={their_picks[i]}
                 player={other?.players[other.picks.indexOf(their_picks[i])]}
                 role={role}
                 of={s.opponent}
+                who={StepWho.opponent}
+                one={one}
               />
             </li>
           )

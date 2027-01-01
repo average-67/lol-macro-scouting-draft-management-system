@@ -1,10 +1,10 @@
 from collections import Counter
 
-from lol_draft.dao.counters import CounterDao
+from lol_draft.services.draft.lists.counters import Counters
 
 
 def test_from_rows_groups_rows_by_key_and_keeps_missing_keys_out() -> None:
-    dao = CounterDao.from_rows(
+    dao = Counters.from_rows(
         {
             "pairs": [
                 {"mate": "a", "role": "top", "champion": "Ahri", "k": 3},

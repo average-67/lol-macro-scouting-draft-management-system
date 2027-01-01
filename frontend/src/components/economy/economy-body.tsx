@@ -1,26 +1,28 @@
+import { Flagged, PlayerFlag } from '@/components/shared/pictures/player-flag'
 import { Coins, UserRound } from 'lucide-react'
 import type { EconomyOut, Share } from '@/api/generated'
-import { GapChart, type GapStep } from '@/components/shared/gap-chart'
-import { GapList, type GapItem } from '@/components/shared/gap-list'
-import { GoLink } from '@/components/shared/go'
-import { useSplash } from '@/components/shared/champion-icon'
-import { Hero } from '@/components/shared/hero'
-import { Holds } from '@/components/shared/holds'
-import { Bento, Tile } from '@/components/shared/bento'
-import { Block } from '@/components/shared/layout'
-import { LevelTimes } from '@/components/shared/level-times'
+import { GapChart, type GapStep } from '@/components/shared/charts/gap-chart'
+import { GapList, type GapItem } from '@/components/shared/charts/gap-list'
+import { GoLink } from '@/components/shared/layout/go'
+import { useSplash } from '@/components/shared/pictures/champion-icon'
+import { Hero } from '@/components/shared/cards/hero'
+import { Holds } from '@/components/shared/cards/holds'
+import { Bento, Tile } from '@/components/shared/layout/bento'
+import { Block } from '@/components/shared/layout/block'
+import { LevelTimes } from '@/components/shared/charts/level-times'
 import { GREY_UNDER, isSmall, numberOf, percent, solid } from '@/lib/stats/shapes'
 import type { TipCard } from '@/lib/stats/tip'
 import { valueCard } from '@/lib/stats/tip-cards'
 import { rankRow } from '@/lib/stats/tip-rows'
 import { capitalise, sampleText } from '@/lib/text/format'
-import { ChampionIcon } from '@/components/shared/champion-icon'
-import { mainOf, useFive } from '@/hooks/use-five'
-import { useLineup } from '@/hooks/use-lineup'
+import { ChampionIcon } from '@/components/shared/pictures/champion-icon'
+import { mainOf, useFive } from '@/hooks/data/use-five'
+import { useLineup } from '@/hooks/data/use-lineup'
+import { WonWhenBlock } from './won-when'
 import { gapInThousands, signedText, unitCount } from '@/lib/text/units'
 
 const two = (v: number) => v.toFixed(2)
-const EVEN = 5 // percentage points either side of half
+const EVEN = 5
 
 function aheadLine(ahead?: Share) {
   if (!solid(ahead)) return 'Too few games for a verdict on their early gold.'
@@ -36,7 +38,6 @@ const IN_GOLD = (
   </>
 )
 
-/** Their gold at 15:00, on the champion of the lane that wins the most. */
 function GoldHero({ e }: { e: EconomyOut }) {
   const { gd15, control_wards: wards, outer_plates: plates } = e
   const five = useFive()
@@ -147,16 +148,18 @@ const RoleName = ({ name, role }: RoleNameProps) => (
 type Lineup = ReturnType<typeof useLineup>
 type Five = ReturnType<typeof useFive>
 
-const pictureOf = (champion?: string) =>
+const pictureOf = (champion?: string, player?: string) =>
   champion ? (
-    <ChampionIcon name={champion} size={40} className="rounded-full" />
+    <ChampionIcon name={champion} player={player} size={40} className="rounded-full" />
   ) : (
-    <span
-      aria-hidden
-      className="grid size-10 shrink-0 place-items-center rounded-full bg-track text-muted-foreground"
-    >
-      <UserRound className="size-5" />
-    </span>
+    <Flagged player={player} size={40}>
+      <span
+        aria-hidden
+        className="grid size-10 shrink-0 place-items-center rounded-full bg-track text-muted-foreground"
+      >
+        <UserRound className="size-5" />
+      </span>
+    </Flagged>
   )
 
 const traitOf = (five: Five, name: string | undefined, trait: string) =>
@@ -210,7 +213,7 @@ const laneGaps = (
           {
             key: r.role,
             link: laner && player(laner.name),
-            icon: pictureOf(mainOf(five, r.role)),
+            icon: pictureOf(mainOf(five, r.role), laner?.name),
             label: laner ? (
               <RoleName name={laner.name} role={r.role} />
             ) : (
@@ -234,7 +237,7 @@ const farmGaps = (players: EconomyOut['players'], to: Lineup['player'], five: Fi
       {
         key: p.role,
         link: to(p.name),
-        icon: pictureOf(mainOf(five, p.name)),
+        icon: pictureOf(mainOf(five, p.name), p.name),
         label: <RoleName name={p.name} role={p.role} />,
         value: own,
         league,
@@ -285,13 +288,13 @@ export function EconomyBody({ e }: { e: EconomyOut }) {
             lead="Dot above the line: ahead."
             sub="Mean gold lead at each checkpoint. Checkpoints under 2 games are left out."
           >
-            <GapChart
-              steps={goldSteps(e.ladder)}
-              least={400}
-              axis="Minute of the game"
-              few="games"
-            />
+            <GapChart steps={goldSteps(e.ladder)} least={400} axis="Minute of the game" />
           </Block>
+        </Tile>
+      )}
+      {e.won_when.length > 0 && (
+        <Tile id="won-when" span={12}>
+          <WonWhenBlock list={e.won_when} />
         </Tile>
       )}
       {e.players.some((p) => p.levels?.length) && (
@@ -309,6 +312,7 @@ export function EconomyBody({ e }: { e: EconomyOut }) {
                 name: (
                   <>
                     <span className="font-medium">
+                      <PlayerFlag handle={p.name} />
                       <GoLink go={player(p.name)}>{p.name}</GoLink>
                     </span>{' '}
                     <span className="text-caption text-muted-foreground capitalize @md:block">

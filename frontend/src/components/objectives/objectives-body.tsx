@@ -1,15 +1,15 @@
 import { unitCount } from '@/lib/text/units'
 import type { ObjectivesOut } from '@/api/generated'
-import { BarList } from '@/components/shared/bars'
-import { Bento, Tile } from '@/components/shared/bento'
-import { GapList, type GapItem } from '@/components/shared/gap-list'
-import { Holds } from '@/components/shared/holds'
-import { Block } from '@/components/shared/layout'
-import { Against } from '@/components/shared/row'
-import { Stat, Stats } from '@/components/shared/stat'
-import { TimeDots, type TimeRow } from '@/components/shared/time-dots'
-import { useAccuracyRow } from '@/hooks/use-accuracy'
-import { useTeamName } from '@/hooks/use-teams'
+import { BarList } from '@/components/shared/charts/bars'
+import { Bento, Tile } from '@/components/shared/layout/bento'
+import { GapList, type GapItem } from '@/components/shared/charts/gap-list'
+import { Holds } from '@/components/shared/cards/holds'
+import { Block } from '@/components/shared/layout/block'
+import { Against } from '@/components/shared/layout/row'
+import { Stat, Stats } from '@/components/shared/cards/stat'
+import { TimeDots, type TimeRow } from '@/components/shared/charts/time-dots'
+import { useAccuracyRow } from '@/hooks/data/use-accuracy'
+import { useTeamName } from '@/hooks/data/use-teams'
 import { isSmall, xOfN } from '@/lib/stats/shapes'
 import { firstCard } from '@/lib/stats/tip-rows'
 import { clock, sampleText } from '@/lib/text/format'
@@ -20,9 +20,10 @@ import {
   type MacroLine,
   macroLines,
 } from './objective-data'
-import { Glyph } from '@/components/shared/glyph'
+import { Glyph } from '@/components/shared/pictures/glyph'
 import { TONE } from '@/lib/game/tones'
-import { EarlyGoals } from './early-goals'
+import { BigOnes } from './big-ones'
+import { EarlyGoals } from '@/components/objectives/early/early-goals'
 import { FirstHero, firstsOf, FirstTile } from './firsts'
 import { VisionBeforeBlock } from './vision-before'
 import { FirstInhibitor } from './first-inhibitor'
@@ -122,7 +123,6 @@ export function Body({ o }: { o: ObjectivesOut }) {
             <TimeDots
               label="Median time of each first objective"
               format={clock}
-              few="games"
               marks={[
                 { key: 'team', name: team, look: 'bg-bar' },
                 { key: 'league', name: 'League', look: 'bg-muted-foreground' },
@@ -139,7 +139,7 @@ export function Body({ o }: { o: ObjectivesOut }) {
           lead="Bar past the line: more often than the league."
           sub="Out of the games where one fell. The line is the league for their mix of sides."
         >
-          <Stats label="Other first objectives">
+          <Stats stacked label="Other first objectives">
             {rest.map(({ name, mark, side, clock_s, league_clock_s }) => (
               <Stat
                 key={name}
@@ -157,6 +157,9 @@ export function Body({ o }: { o: ObjectivesOut }) {
             />
           </Stats>
         </Block>
+      </Tile>
+      <Tile id="big-ones" span={12}>
+        <BigOnes o={o} />
       </Tile>
       <Tile id="early" span={12}>
         <EarlyGoals />

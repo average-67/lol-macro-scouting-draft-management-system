@@ -3,7 +3,6 @@ import type { AccuracyRow } from '@/lib/stats/shapes'
 
 export type CallRow = AccuracyRow
 
-/** What a test counted, after its number. */
 export const unitOf = (r: CallRow, on?: string) => on ?? r.sample_unit ?? 'tries'
 
 export const shown = (r: AccuracyRow) => r.result !== 'too_few_games'
@@ -26,13 +25,19 @@ const TAB_OF: Partial<Record<AccuracyKind, TabKey>> = {
   level_11: 'players',
   level_16: 'players',
   ultimates_per_game: 'players',
-  champion_habits: 'champions',
   first_item_clock: 'items',
   first_item_by_12: 'items',
   gd15: 'economy',
   cs15: 'economy',
   dragon_share: 'objectives',
+  turret_share: 'objectives',
+  first_takes: 'objectives',
+  jungle_start: 'objectives',
+  turrets: 'objectives',
   outer_plates: 'objectives',
+  maps_kills: 'maps',
+  maps_deaths: 'maps',
+  match_history: 'matchup',
   vision: 'maps',
   wards_cleared: 'maps',
   control_wards: 'maps',
@@ -48,19 +53,24 @@ export const tabOfKind = (kind: AccuracyKind): TabKey =>
   TAB_OF[kind] ?? (kind.startsWith('trait_') ? 'players' : 'draft')
 
 export function verdictOf(r: AccuracyRow): { text: string; good: boolean } {
-  if (r.better) return { text: 'Better than a guess', good: true }
-  if (!r.ours || !r.guess) return { text: 'Not proven', good: false }
-  const gap = r.ours.count / r.ours.total - r.guess.count / r.guess.total
+  const gap = r.ours && r.guess ? r.ours.count / r.ours.total - r.guess.count / r.guess.total : null
+  if (r.better) {
+    const little = gap !== null && Math.abs(gap) < 0.03
+    return { text: little ? 'A little better than a guess' : 'Better than a guess', good: true }
+  }
+  if (gap === null) return { text: 'Not proven', good: false }
   const text =
     gap < -0.03 ? 'Worse than a guess' : gap > 0.03 ? 'Better, but not proven' : 'Same as a guess'
   return { text, good: false }
 }
 
-/** The calls of a tab, the ones that beat the guess first. */
 export const callsOf = (rows: AccuracyRow[]) =>
   rows.toSorted((a, b) => Number(b.better) - Number(a.better))
 
+export const usedAs = (rows: AccuracyRow[], use: AccuracyRow['use']) =>
+  rows.filter((r) => r.use === use)
+
 export const tally = (rows: AccuracyRow[]) => {
-  const calls = callsOf(rows)
+  const calls = callsOf(usedAs(rows, 'call'))
   return { good: calls.filter((r) => r.better).length, total: calls.length }
 }

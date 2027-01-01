@@ -1,14 +1,13 @@
 import { useHistory } from '@/api/generated'
-import { PairBars } from '@/components/shared/bars'
-import { ChampionIcon } from '@/components/shared/champion-icon'
-import { Block } from '@/components/shared/layout'
-import { useLinks } from '@/hooks/use-links'
-import { usePick } from '@/hooks/use-pick'
-import { usePageSearch } from '@/hooks/use-teams'
+import { PairBars } from '@/components/shared/charts/bars'
+import { ChampionIcon } from '@/components/shared/pictures/champion-icon'
+import { Block } from '@/components/shared/layout/block'
+import { useLinks } from '@/hooks/address/use-links'
+import { usePick } from '@/hooks/address/use-pick'
+import { usePageSearch } from '@/hooks/data/use-teams'
 import { ok } from '@/lib/query/api'
 import { patchMoves } from '@/lib/stats/patch-moves'
 
-/** What they pick more or less than on the patch before. */
 export function PatchMoves({ team }: { team: string }) {
   const { window } = usePageSearch()
   const { pick } = usePick()

@@ -12,7 +12,7 @@ const state = vi.hoisted(() => ({
   team: 'c9',
 }))
 
-vi.mock('@/lib/app/kept', () => ({
+vi.mock('@/lib/app/kept/kept', () => ({
   keep: () => undefined,
   keptHere: (name: string) => (name === 'opponent list' ? state.cameBack : undefined),
 }))
@@ -46,10 +46,10 @@ vi.mock('@tanstack/react-router', () => ({
     return state.navigate
   },
 }))
-vi.mock('@/hooks/use-media', () => ({ useMedia: () => false }))
+vi.mock('@/hooks/screen/use-media', () => ({ useMedia: () => false }))
 vi.mock('@/api/generated', () => ({ useTeams: () => ({ data: undefined }) }))
-vi.mock('@/hooks/use-stuck', () => ({ useStuck: () => false }))
-vi.mock('@/hooks/use-teams', () => ({
+vi.mock('@/hooks/screen/use-stuck', () => ({ useStuck: () => false }))
+vi.mock('@/hooks/data/use-teams', () => ({
   useRouteTeam: () => state.team,
   usePageSearch: () => ({ window: 'all' }),
   useTeamList: () => ({

@@ -19,7 +19,7 @@ GET {{host}}/api/teams/{{team}}/filters
 
 > {%
   client.test("status", () => client.assert(response.status === 200));
-  client.test("value", () => client.assert(response.body.windows.length > 0));
+  client.test("value", () => client.assert(response.body.seasons.length > 0));
 %}
 
 ### Champions with Data Dragon icon keys
@@ -30,12 +30,12 @@ GET {{host}}/api/champions
   client.test("value", () => client.assert(response.body.length > 0));
 %}
 
-### Tests, notes, win gate and list test
-GET {{host}}/api/reference
+### Accuracy: every call and how often it came true
+GET {{host}}/api/accuracy
 
 > {%
   client.test("status", () => client.assert(response.status === 200));
-  client.test("value", () => client.assert(response.body.tests.length > 0));
+  client.test("value", () => client.assert(response.body.rows.length > 0));
 %}
 
 ### Champions expected to win a lane by 250+ gold at 15:00
@@ -44,4 +44,28 @@ GET {{host}}/api/champions/Rumble/lane-counters?role=top
 > {%
   client.test("status", () => client.assert(response.status === 200));
   client.test("value", () => client.assert(response.body.champion === "Rumble"));
+%}
+
+### Matches still to be played
+GET {{host}}/api/planned
+
+> {%
+  client.test("status", () => client.assert(response.status === 200));
+  client.test("value", () => client.assert(response.body.every((m) => m.teams.length === 2)));
+%}
+
+### Players' countries and regions
+GET {{host}}/api/players
+
+> {%
+  client.test("status", () => client.assert(response.status === 200));
+  client.test("value", () => client.assert(Object.keys(response.body.players).length > 0));
+%}
+
+### Picks and bans of the whole league
+GET {{host}}/api/champions/presence
+
+> {%
+  client.test("status", () => client.assert(response.status === 200));
+  client.test("value", () => client.assert(response.body.champions.length > 0));
 %}

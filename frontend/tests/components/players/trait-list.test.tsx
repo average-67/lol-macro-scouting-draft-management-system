@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { Trait } from '@/api/generated'
 import { TraitList } from '@/components/players/trait-list'
 
-vi.mock('@/components/shared/holds', () => ({
+vi.mock('@/components/shared/cards/holds', () => ({
   Holds: ({ kind }: { kind: string }) => <span>holds {kind}</span>,
 }))
 

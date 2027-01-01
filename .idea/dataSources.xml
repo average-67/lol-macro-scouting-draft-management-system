@@ -1,15 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <project version="4">
   <component name="DataSourceManagerImpl" format="xml" multifile-model="true">
-    <data-source source="LOCAL" name="app.duckdb (aggregates, read-only)" read-only="true" uuid="49b7a853-8f95-4d81-b596-dd43826d799c">
-      <driver-ref>duckdb</driver-ref>
+    <data-source source="LOCAL" name="lookout-db (local, read-only)" read-only="true" uuid="123d2a23-fa0a-40ec-bf20-477cd61d09c9">
+      <driver-ref>postgresql</driver-ref>
       <synchronize>true</synchronize>
-      <jdbc-driver>org.duckdb.DuckDBDriver</jdbc-driver>
-      <jdbc-url>jdbc:duckdb:$PROJECT_DIR$/backend/data/app.duckdb</jdbc-url>
+      <jdbc-driver>org.postgresql.Driver</jdbc-driver>
+      <jdbc-url>jdbc:postgresql://127.0.0.1:5433/lookout-db?user=lookout</jdbc-url>
       <working-dir>$ProjectFileDir$</working-dir>
-      <driver-properties>
-        <property name="duckdb.read_only" value="true" />
-      </driver-properties>
     </data-source>
   </component>
 </project>

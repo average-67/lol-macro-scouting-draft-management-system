@@ -1,10 +1,10 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { IconShares } from '@/components/shared/icon-shares'
+import { IconShares } from '@/components/shared/charts/icon-shares'
 import { championShare } from '@/components/start/champion-share'
 
-vi.mock('@tanstack/react-router', async () => (await import('../links-mock')).router)
-vi.mock('@/components/shared/champion-icon', () => ({ ChampionIcon: () => null }))
+vi.mock('@tanstack/react-router', async () => (await import('../../helpers/links-mock')).router)
+vi.mock('@/components/shared/pictures/champion-icon', () => ({ ChampionIcon: () => null }))
 
 describe('championShare', () => {
   it('links the picture to its champion, shows x/n and the league line per champion; greys under 8 games', () => {

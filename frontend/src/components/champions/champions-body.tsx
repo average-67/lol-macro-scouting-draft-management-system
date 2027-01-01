@@ -1,18 +1,18 @@
 import type { ChampionsOut, TeamChampion } from '@/api/generated'
-import { Glyph } from '@/components/shared/glyph'
-import { ChampionIcon } from '@/components/shared/champion-icon'
-import { Bento, Tile } from '@/components/shared/bento'
-import { PictureTile } from '@/components/shared/hero'
-import { PickTiles } from '@/components/shared/pick-tiles'
-import { Block, SubHead } from '@/components/shared/layout'
-import { EmptyState } from '@/components/shared/section'
-import { useTop } from '@/components/shared/use-top'
+import { ChampionIcon } from '@/components/shared/pictures/champion-icon'
+import { Bento, Tile } from '@/components/shared/layout/bento'
+import { PictureTile } from '@/components/shared/cards/hero'
+import { PickTiles } from '@/components/shared/cards/pick-tiles'
+import { Block, SubHead } from '@/components/shared/layout/block'
+import { EmptyState } from '@/components/shared/layout/section'
+import { useTop } from '@/components/shared/layout/use-top'
 import { Skeleton } from '@/components/ui/skeleton'
-import { useArrival } from '@/hooks/use-arrival'
-import { usePick } from '@/hooks/use-pick'
-import { useTeamList } from '@/hooks/use-teams'
+import { useArrival } from '@/hooks/screen/use-arrival'
+import { usePick } from '@/hooks/address/use-pick'
+import { tipOn } from '@/lib/app/tips/tips'
+import { useTeamList } from '@/hooks/data/use-teams'
 import { FLEX_GAMES, flexPicks } from '@/lib/draft/flex'
-import { countText, type Share, xOfN } from '@/lib/stats/shapes'
+import { countText, isRare, RARE_UNDER, type Share, xOfN } from '@/lib/stats/shapes'
 import type { TipCard } from '@/lib/stats/tip'
 import { partsCard, shareCard } from '@/lib/stats/tip-cards'
 import { capitalise } from '@/lib/text/format'
@@ -44,18 +44,32 @@ function pickTip(champion: string, picked: Share, roles?: TeamChampion[]): TipCa
     look: ROLE_LOOKS[i],
   }))
   const all = parts.reduce((sum, p) => sum + p.size, 0)
-  return partsCard(champion, parts, { sub: 'All roles', count: unitCount(all) })
+  return partsCard(champion, parts, { value: unitCount(all) })
 }
 
 function RolePool({ role, list, flex, open, onPick }: RolePoolProps) {
-  const top = useTop(role, list, SHOWN)
+  const usual = list.filter((x) => !isRare(x.picked))
+  const top = useTop(role, usual.length ? usual : list, SHOWN)
   const chosen = list.find((x) => x.champion === open)
+  const rare = usual.length ? list.filter((x) => isRare(x.picked) && x !== chosen) : []
   const rows = chosen && !top.rows.includes(chosen) ? [...top.rows, chosen] : top.rows
   return (
-    <section aria-label={role} className="min-w-0">
-      <div className="mb-2 flex min-h-7 items-center justify-between gap-2 capitalize [&>h3]:mb-0">
+    <section
+      aria-label={role}
+      className="grid min-w-0 content-start gap-2 @4xl:grid-cols-[6.5rem_minmax(0,1fr)] @4xl:gap-4"
+    >
+      <div className="flex min-h-7 items-center justify-between gap-2 @4xl:flex-col @4xl:items-start @4xl:justify-center @4xl:gap-0.5 [&>h3]:mb-0 [&>h3]:capitalize">
         <SubHead>{role}</SubHead>
-        <span className="normal-case pointer-fine:[&>button]:min-h-7 pointer-fine:[&>button]:px-2 pointer-fine:[&>button]:py-0.5 [&>button]:text-caption">
+        {rare.length > 0 && (
+          <p
+            {...tipOn(rare.map((x) => x.champion).join(', '))}
+            tabIndex={0}
+            className="w-fit rounded-sm text-label text-faint focus-visible:outline-2 focus-visible:outline-ring"
+          >
+            {rare.length} under {RARE_UNDER}%
+          </p>
+        )}
+        <span className="pointer-fine:[&>button]:min-h-6 pointer-fine:[&>button]:px-2 pointer-fine:[&>button]:py-0 [&>button]:text-caption">
           {top.button}
         </span>
       </div>
@@ -69,12 +83,15 @@ function RolePool({ role, list, flex, open, onPick }: RolePoolProps) {
           return {
             key: champion,
             name: champion,
-            image: <ChampionIcon name={champion} size={72} />,
+            image: <ChampionIcon name={champion} size={64} />,
             mark: roles && (
-              <>
-                <Glyph name="star" className="size-4.5 text-(--tone-violet)" />
-                <span className="sr-only">Flex</span>
-              </>
+              <span className="whitespace-nowrap text-foreground">
+                also{' '}
+                {roles
+                  .filter((x) => x.role !== role)
+                  .map((x) => x.role)
+                  .join(', ')}
+              </span>
             ),
             share: picked,
             tip: pickTip(champion, picked, roles),
@@ -126,9 +143,9 @@ export function ChampionsBody({ c, team }: ChampionsBodyProps) {
           mark="crown"
           title="Champion pool"
           lead="Press a champion to see it above and below."
-          sub={`${unitCount(c.games)}. Under each name: how often they pick it.${flex.size > 0 ? ` Star: played in two roles or more, at least ${FLEX_GAMES} games in each.` : ''}`}
+          sub={`${unitCount(c.games)}. Under each name: how often they pick it.${flex.size > 0 ? ` Also: another role with at least ${FLEX_GAMES} games.` : ''}`}
         >
-          <div className="grid gap-4">
+          <div className="grid gap-4 @4xl:gap-3">
             {groups.map((g) => (
               <RolePool
                 key={g.role}

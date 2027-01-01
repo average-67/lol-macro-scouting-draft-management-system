@@ -1,3 +1,4 @@
+import { PlayerLabel } from '@/components/shared/pictures/player-flag'
 import {
   type FirstThing,
   type HabitsOut,
@@ -7,15 +8,15 @@ import {
   useObjectives,
   usePlayers,
 } from '@/api/generated'
-import { ChampionIcon, LoadingArt } from '@/components/shared/champion-icon'
-import { Block, Note } from '@/components/shared/layout'
-import { WonRate } from '@/components/shared/won-rate'
-import { GapList } from '@/components/shared/gap-list'
-import { GoLink } from '@/components/shared/go'
-import { PhotoTile } from '@/components/shared/photo-tile'
-import { Plot } from '@/components/shared/plots'
-import { Stat, Stats } from '@/components/shared/stat'
-import { useLinks } from '@/hooks/use-links'
+import { ChampionIcon, LoadingArt } from '@/components/shared/pictures/champion-icon'
+import { Block, Note } from '@/components/shared/layout/block'
+import { WonRate } from '@/components/shared/charts/won-rate'
+import { GapList } from '@/components/shared/charts/gap-list'
+import { GoLink } from '@/components/shared/layout/go'
+import { PhotoTile } from '@/components/shared/cards/photo-tile'
+import { Plot } from '@/components/shared/charts/plot'
+import { Stat, Stats } from '@/components/shared/cards/stat'
+import { useLinks } from '@/hooks/address/use-links'
 import type { GlyphName } from '@/lib/game/glyphs'
 import { teamTarget } from '@/lib/nav/nav'
 import { ok } from '@/lib/query/api'
@@ -26,12 +27,10 @@ import { capitalise, sampleText } from '@/lib/text/format'
 import { signedText, unitCount } from '@/lib/text/units'
 import { isSmall, live } from '@/lib/stats/shapes'
 
-/** The filters of the page, as the endpoints take them. */
 type Cut = PlayersParams
 type OverviewProps = { h: HabitsOut; team: string }
 type FirstsProps = OverviewProps & Pick<Cut, 'side'> & { everyGame?: boolean }
 
-/** The first objectives of the game, each a way into Objectives; how often they win stands in the page head. */
 export function Firsts({ h, team, side, everyGame }: FirstsProps) {
   const window = h.window.key
   const o = ok(useObjectives(team, { window, side }).data)
@@ -102,7 +101,6 @@ const COUNTS = [
 ]
 const CHAMPIONS = 8
 
-/** The champions they pick most, in games: picked, won, and banned against them. */
 export function Champions({ h, team, cut }: OverviewProps & TeamProps) {
   const links = useLinks(team)
   const five = ok(usePlayers(team, cut).data)?.players ?? []
@@ -144,7 +142,6 @@ export function Champions({ h, team, cut }: OverviewProps & TeamProps) {
 
 type TeamProps = { team: string; cut: Cut }
 
-/** The five as pictures: each on the champion they play most. */
 export function Five({ team, cut }: TeamProps) {
   const links = useLinks(team)
   const data = ok(usePlayers(team, cut).data)
@@ -168,7 +165,7 @@ export function Five({ team, cut }: TeamProps) {
                   />
                 }
                 above={role}
-                name={p.name}
+                name={<PlayerLabel name={p.name} />}
                 note={champion}
                 share={games}
                 className="min-h-61"
@@ -200,7 +197,6 @@ function goldCard({ name, traits = [] }: Player, at: Trait) {
   })
 }
 
-/** Gold against the lane opponent at 15 minutes: to the right is ahead. */
 export function GoldAt15({ team, cut }: TeamProps) {
   const links = useLinks(team)
   const data = ok(usePlayers(team, cut).data)
@@ -214,7 +210,7 @@ export function GoldAt15({ team, cut }: TeamProps) {
         key: p.name,
         label: p.name,
         icon: p.champions[0] && (
-          <ChampionIcon name={p.champions[0].champion} size={40} className="rounded-full" />
+          <ChampionIcon name={p.champions[0].champion} player={p.name} size={40} />
         ),
         value: t.value,
         league: 0,

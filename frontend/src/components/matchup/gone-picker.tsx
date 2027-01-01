@@ -3,8 +3,8 @@ import { useNavigate } from '@tanstack/react-router'
 import { useChampions } from '@/api/generated'
 import { X } from 'lucide-react'
 import { Select } from '@/components/filters/select'
-import { ChampionIcon } from '@/components/shared/champion-icon'
-import { usePageSearch } from '@/hooks/use-teams'
+import { ChampionIcon } from '@/components/shared/pictures/champion-icon'
+import { usePageSearch } from '@/hooks/data/use-teams'
 import { ok } from '@/lib/query/api'
 
 export function GonePicker({ gone }: { gone: string[] }) {
@@ -22,6 +22,7 @@ export function GonePicker({ gone }: { gone: string[] }) {
       <Select
         label="Already gone in this series"
         value=""
+        idle="Add"
         options={names.filter((n) => !gone.includes(n)).map((n) => ({ value: n, label: n }))}
         onChange={(n) => n && set([...gone, n])}
       />

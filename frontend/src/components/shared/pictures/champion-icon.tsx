@@ -1,0 +1,150 @@
+import { Flagged } from '@/components/shared/pictures/player-flag'
+import { once } from '@/lib/query/query'
+import { useQuery } from '@tanstack/react-query'
+import { X } from 'lucide-react'
+import { useChampions } from '@/api/generated'
+import { CDN } from '@/lib/game/ddragon'
+import { sliceOf, splashOf, tileOf } from '@/lib/game/head-art'
+import { tipOn } from '@/lib/app/tips/tips'
+import { cn } from '@/lib/utils'
+
+export const DDRAGON = `${CDN}/img/champion`
+export const MAP_IMAGE = `${CDN}/img/map/map11.png`
+
+export function ChampionIcon({
+  name,
+  player,
+  size = 24,
+  banned,
+  quiet,
+  bare,
+  className,
+}: {
+  name: string
+  player?: string
+  size?: number
+  banned?: boolean
+  quiet?: boolean
+  bare?: boolean
+  className?: string
+}) {
+  const { data } = useChampions(once)
+  const icon = data?.status === 200 ? data.data.find((c) => c.name === name)?.icon : undefined
+  const state = quiet ? 'Locked' : banned ? 'Banned' : undefined
+  return (
+    <Flagged player={player} size={size}>
+      <span
+        data-face
+        className={cn(
+          'relative inline-block shrink-0 overflow-hidden rounded-sm bg-secondary',
+          player && 'rounded-full',
+          className,
+        )}
+        style={{ width: size, height: size }}
+        {...tipOn(bare ? undefined : { title: name, sub: state, quiet: !state })}
+      >
+        {icon && (
+          <img
+            src={`${DDRAGON}/${icon}.png`}
+            srcSet={size > 64 ? `${tileOf(icon)} 2x` : undefined}
+            alt={name}
+            className={cn(
+              'size-full',
+              quiet ? 'opacity-45 grayscale' : banned && 'grayscale-[60%]',
+            )}
+          />
+        )}
+        {banned && !quiet && (
+          <span
+            aria-hidden
+            className="absolute right-0 bottom-0 grid size-[45%] min-h-2.5 min-w-2.5 place-items-center rounded-tl-sm bg-background text-negative"
+          >
+            <X strokeWidth={4} className="size-3/4" />
+          </span>
+        )}
+      </span>
+    </Flagged>
+  )
+}
+
+function useIconId(name?: string) {
+  const { data } = useChampions(once)
+  return data?.status === 200 ? data.data.find((c) => c.name === name)?.icon : undefined
+}
+
+export function useSplash(name?: string) {
+  const id = useIconId(name)
+  return id && splashOf(id)
+}
+
+export function LoadingArt({ name, className }: { name: string; className?: string }) {
+  const id = useIconId(name)
+  if (!id) return null
+  return <img src={sliceOf(id)} alt="" className={className} />
+}
+
+export function WideArt({ name }: { name: string }) {
+  const src = useSplash(name)
+  return (
+    src && (
+      <img
+        src={src}
+        alt=""
+        loading="lazy"
+        className="turn absolute inset-0 -z-10 size-full object-cover object-[50%_20%] [--by:0deg]"
+      />
+    )
+  )
+}
+
+export const TileArt = ({ name }: { name: string }) => (
+  <LoadingArt
+    name={name}
+    className="turn absolute inset-0 size-full object-cover object-[50%_18%] [--by:0deg]"
+  />
+)
+
+type Spell = { name: string; image: { full: string } }
+
+const PASSIVE = 'Passive'
+
+function useSpells(name: string) {
+  const id = useIconId(name)
+  return useQuery({
+    queryKey: ['ddragon-champion', id],
+    enabled: !!id,
+    staleTime: Infinity,
+    queryFn: async () => {
+      const r = await fetch(`${CDN}/data/en_US/champion/${id}.json`)
+      const d = (await r.json()).data[id!] as { passive: Spell; spells: Spell[] }
+      return [
+        { ...d.passive, src: `${CDN}/img/passive/${d.passive.image.full}` },
+        ...d.spells.map((s) => ({ ...s, src: `${CDN}/img/spell/${s.image.full}` })),
+      ]
+    },
+  }).data
+}
+
+type SpellsProps = { name: string; size?: number; ultimate?: boolean }
+
+export function Spells({ name, size = 28, ultimate }: SpellsProps) {
+  const spells = useSpells(name)?.map((s, i) => ({
+    ...s,
+    key: [PASSIVE, 'Q', 'W', 'E', 'R'][i]!,
+  }))
+  return (
+    <span className="flex gap-1">
+      {(ultimate ? spells?.slice(-1) : spells)?.map((s) => (
+        <img
+          key={s.src}
+          src={s.src}
+          alt={s.name}
+          {...tipOn({ title: s.name, [s.key === PASSIVE ? 'sub' : 'keys']: s.key, quiet: true })}
+          width={size}
+          height={size}
+          className="rounded-sm"
+        />
+      ))}
+    </span>
+  )
+}

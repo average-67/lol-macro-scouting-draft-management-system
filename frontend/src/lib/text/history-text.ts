@@ -1,12 +1,20 @@
 import type { HistorySeries } from '@/api/generated'
 
-export type HistoryOptions = { opponents: string[]; champions: string[] }
+type Counted = { value: string; count: number }[]
 
-const sorted = (set: Set<string>) => [...set].sort((a, b) => a.localeCompare(b))
+const mostFirst = (names: string[]): Counted => {
+  const found = new Map<string, number>()
+  names.forEach((name) => found.set(name, (found.get(name) ?? 0) + 1))
+  return [...found]
+    .map(([value, count]) => ({ value, count }))
+    .sort((a, b) => b.count - a.count || a.value.localeCompare(b.value))
+}
+
+export type HistoryOptions = { opponents: Counted; champions: Counted }
 
 export const historyOptions = (matches: HistorySeries[]): HistoryOptions => ({
-  opponents: sorted(new Set(matches.map((s) => s.opponent))),
-  champions: sorted(new Set(matches.flatMap((s) => s.games.flatMap((g) => g.picks)))),
+  opponents: mostFirst(matches.map((s) => s.opponent)),
+  champions: mostFirst(matches.flatMap((s) => s.games.flatMap((g) => g.picks))),
 })
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']

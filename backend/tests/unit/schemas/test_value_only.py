@@ -2,25 +2,23 @@ from typing import get_args
 
 from pydantic import BaseModel
 
-from lol_draft.schemas.accuracy import AccuracyOut
-from lol_draft.schemas.board import Board, Forecast
-from lol_draft.schemas.champions import ChampionsOut
-from lol_draft.schemas.counters import LaneCounters
-from lol_draft.schemas.draft_habits import HabitsOut
-from lol_draft.schemas.economy import EconomyOut
-from lol_draft.schemas.items import ItemsOut
-from lol_draft.schemas.ledger import Ledger
-from lol_draft.schemas.maps import MapOut
-from lol_draft.schemas.matchup import MatchupOut
-from lol_draft.schemas.objectives import ObjectivesOut
+from lol_draft.schemas.champions.champions import ChampionsOut
+from lol_draft.schemas.champions.draft_habits import HabitsOut
+from lol_draft.schemas.champions.items import ItemsOut
+from lol_draft.schemas.checks.accuracy import AccuracyOut
+from lol_draft.schemas.draft.board import Board, Forecast
+from lol_draft.schemas.draft.counters import LaneCounters
+from lol_draft.schemas.draft.ledger import Ledger
+from lol_draft.schemas.game.economy import EconomyOut
+from lol_draft.schemas.game.maps import MapOut
+from lol_draft.schemas.game.objectives import ObjectivesOut
+from lol_draft.schemas.matchup.matchup import MatchupOut
+from lol_draft.schemas.matchup.sheet import SheetOut
 from lol_draft.schemas.players import PlayersOut
-from lol_draft.schemas.sheet import SheetOut
 
 PROSE = {"text", "label", "word", "note", "why", "verdict_text"}
-# what names one game, a date or a GRID ID
 PER_GAME = {"game_id", "series_id", "started_at", "date", "player_id", "team_id"}
-# a raw position or moment: the map views carry cells only
-RAW = {"y", "t", "round"}  # x is also a Share count; `evidence` is the marker
+RAW = {"y", "t", "round"}
 
 
 def walk_field_names(model: type[BaseModel], seen: set[type] | None = None) -> set[str]:
@@ -52,12 +50,10 @@ def test_no_prose_fields() -> None:
     ):
         assert not PROSE & walk_field_names(model), model
     assert "record" in walk_field_names(HabitsOut)
-    # the strength word is a code (StrengthWord), not words; a suggestion's `why` is a WhyCode
     assert not (PROSE - {"word", "why"}) & walk_field_names(MatchupOut)
     assert not (PROSE - {"why"}) & walk_field_names(SheetOut)
 
 
-# a draft option's `why` is a list of codes with their counts, never words
 def test_no_prose_in_the_draft() -> None:
     for model in (Board, Forecast, Ledger, LaneCounters):
         assert not (PROSE - {"why"}) & walk_field_names(model), model

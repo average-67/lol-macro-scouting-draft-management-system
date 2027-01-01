@@ -1,22 +1,22 @@
 import {
   type Line,
-  type Option,
   useChampions,
   useForecastRoute,
   useLines,
+  type Option,
   WhyCode,
 } from '@/api/generated'
-import type { Call } from '@/components/shared/call-cards'
-import { Hero } from '@/components/shared/hero'
-import { Holds } from '@/components/shared/holds'
-import { ChampionName, PlayerName } from '@/components/shared/names'
-import { ShareIcon } from '@/components/shared/share'
+import type { Call } from '@/components/shared/cards/call-cards'
+import { Hero } from '@/components/shared/cards/hero'
+import { Holds } from '@/components/shared/cards/holds'
+import { ChampionName, PlayerName } from '@/components/shared/layout/names'
+import { ShareIcon } from '@/components/shared/charts/share'
 import { Skeleton } from '@/components/ui/skeleton'
-import { useTeamList } from '@/hooks/use-teams'
+import { useTeamList } from '@/hooks/data/use-teams'
 import { planCalls } from '@/lib/draft/plan-calls'
 import { splashOf } from '@/lib/game/head-art'
 import { BANS_FIRST, teamTarget } from '@/lib/nav/nav'
-import { WindowKind } from '@/lib/nav/window'
+import { ALL_GAMES } from '@/lib/nav/window'
 import { once } from '@/lib/query/query'
 import { ok } from '@/lib/query/api'
 import { isSmall, numberOf, shareText } from '@/lib/stats/shapes'
@@ -44,7 +44,6 @@ export function banWords({ why }: Pick<Option, 'why'>, against: string, by: stri
 
 type AnswerProps = { team: string; window: string; games: number }
 
-/** The first thing on Start: what to do about this opponent, in one name and one sentence. */
 export function Answer({ team, window, games }: AnswerProps) {
   const us = useUs(team)
   return us ? (
@@ -52,7 +51,6 @@ export function Answer({ team, window, games }: AnswerProps) {
   ) : null
 }
 
-/** The names of both first bans, and what they ban against us; `gone`: champions no longer free. */
 export function usePlan(them: string, us: string, window: string, gone?: string[]) {
   const theirs = useForecastRoute(them, { opponent: us, gone })
   const ours = useForecastRoute(us, { opponent: them, gone })
@@ -66,7 +64,6 @@ export function usePlan(them: string, us: string, window: string, gone?: string[
   return plan.expect.length < 2 ? planCalls([], [], []) : plan
 }
 
-/** What to expect from them, and who to have ready or else ban next; undefined while they load. */
 export function useWaits(them: string, window: string) {
   const us = useUs(them) ?? ''
   const plan = usePlan(them, us, window)
@@ -139,7 +136,7 @@ function Plan({ them, us, window, games }: PlanProps) {
       title={`Draft plan vs ${name(them)}`}
       lead="From both teams' latest drafts."
       sub="Names to expect and names to have ready, not a promise: the badge opens its test on later games."
-      aside={window === WindowKind.all ? undefined : 'Latest drafts'}
+      aside={window === ALL_GAMES ? undefined : 'Latest drafts'}
       name={
         <>
           {ban && 'Ban '}

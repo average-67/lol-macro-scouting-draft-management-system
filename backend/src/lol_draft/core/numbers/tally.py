@@ -1,0 +1,168 @@
+from collections import defaultdict
+from dataclasses import dataclass, field
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable, Mapping
+
+type TallyKey = tuple[str, str, int]
+
+LONG = 1e9
+HALF_LIVES: dict[str, tuple[float, float]] = {
+    "own": (25, 5),
+    "picks": (20, 8),
+    "bans": (20, 8),
+    "against": (20, 8),
+    "side": (20, 4),
+}
+EVERY_LEAGUE = (80, 12)
+DAY = 86400
+
+
+@dataclass(slots=True)
+class Cell:
+    slow: float = 0.0
+    shut: float = 0.0
+    fast: float = 0.0
+    fast_shut: float = 0.0
+    games: int = 0
+    at: float = 0.0
+
+
+NONE = Cell()
+
+
+class Tally:
+    __slots__ = ("_read", "at", "cells", "fast_keep", "fast_n", "keep", "n", "total")
+
+    def __init__(self, half_lives: tuple[float, float]) -> None:
+        slow, fast = half_lives
+        self.keep, self.fast_keep = 0.5 ** (1 / slow), 0.5 ** (1 / fast)
+        self.cells: dict[str, Cell] = {}
+        self.at = self._read = 0.0
+        self.total = 0
+        self.n = self.fast_n = 0.0
+
+    def add(self, taken: Iterable[str], shut: Mapping[str, float], at: float | None = None) -> None:
+        before, self.at = self.at, self.at + 1 if at is None else at
+        self.n = self.n * self.keep ** (self.at - before) + 1
+        self.fast_n = self.fast_n * self.fast_keep ** (self.at - before) + 1
+        for champion in taken:
+            cell = self._now(self.cells.setdefault(champion, Cell(at=self.at)))
+            cell.slow += 1
+            cell.fast += 1
+            cell.games += 1
+            self.total += 1
+        for champion, weight in shut.items():
+            if cell := self.cells.get(champion):
+                self._now(cell)
+                cell.shut += weight
+                cell.fast_shut += weight
+
+    def _now(self, cell: Cell) -> Cell:
+        if back := self.at - cell.at:
+            slow, fast = self.keep**back, self.fast_keep**back
+            cell.slow *= slow
+            cell.shut *= slow
+            cell.fast *= fast
+            cell.fast_shut *= fast
+            cell.at = self.at
+        return cell
+
+    def read(self) -> dict[str, Cell]:
+        if self._read != self.at:
+            for cell in self.cells.values():
+                self._now(cell)
+            self._read = self.at
+        return self.cells
+
+
+EMPTY = Tally((LONG, LONG))
+
+
+class Tallies:
+    def __init__(self) -> None:
+        self.held: dict[TallyKey, Tally] = {}
+        self.day = 0.0
+
+    def of(self, kind: str, key: str = "", slot: int = 0) -> Tally:
+        return self.held.get((kind, key, slot), EMPTY)
+
+    def _add(
+        self, kind: str, key: str, slot: int, taken: Iterable[str], shut: Mapping[str, float]
+    ) -> None:
+        if (at := (kind, key, slot)) not in self.held:
+            self.held[at] = Tally(HALF_LIVES[kind] if key else EVERY_LEAGUE)
+        self.held[at].add(taken, shut, None if key else self.day)
+
+    def add(
+        self,
+        draft: list[dict],
+        players: Mapping[tuple[str, str], str],
+        locked: Iterable[str],
+        roles: tuple[str, ...],
+    ) -> None:
+        draft = [a for a in draft if a["phase"]]
+        if not draft:
+            return
+        self.day = draft[0]["started_at"].timestamp() / DAY
+        game = _Game(dict.fromkeys(locked, 1.0), [defaultdict(float) for _ in roles])
+        for a in draft:
+            if a["kind"] == "ban":
+                game.ban(a)
+            elif a["champion"] and a["role"]:
+                game.pick(a, roles.index(a["role"]))
+                if player := players.get((a["team"], a["champion"])):
+                    self._add("own", player, 0, [a["champion"]], game.shut)
+            if a["champion"]:
+                game.shut[a["champion"]] = 1.0
+        self._leagues(game)
+        for team in (teams := list(dict.fromkeys(a["team"] for a in draft))):
+            for phase in (1, 2):
+                self._team(game, team, phase, [x for x in teams if x != team])
+
+    def _leagues(self, game: _Game) -> None:
+        for role, shut in enumerate(game.role_shut):
+            self._add("pick", "", role, game.in_role[role], shut)
+        for phase in (1, 2):
+            self._add("ban", "", phase, game.bans["", phase], game.opened["", phase])
+
+    def _team(self, game: _Game, team: str, phase: int, others: list[str]) -> None:
+        taken, shut = game.bans[team, phase], game.opened[team, phase]
+        self._add("bans", team, phase, taken, shut)
+        self._add("picks", team, phase, game.picks[team, phase], {})
+        if (team, phase) in game.side:
+            self._add("side", team, game.side[team, phase], taken, shut)
+        for other in others:
+            self._add("against", other, phase, taken, shut)
+
+
+@dataclass(slots=True)
+class _Game:
+    shut: dict[str, float]
+    role_shut: list[dict[str, float]]
+    in_role: dict[int, list[str]] = field(default_factory=lambda: defaultdict(list))
+    bans: dict[tuple[str, int], list[str]] = field(default_factory=lambda: defaultdict(list))
+    opened: dict[tuple[str, int], dict[str, float]] = field(
+        default_factory=lambda: defaultdict(dict)
+    )
+    picks: dict[tuple[str, int], list[str]] = field(default_factory=lambda: defaultdict(list))
+    side: dict[tuple[str, int], int] = field(default_factory=dict)
+
+    def ban(self, a: dict) -> None:
+        for who in ("", a["team"]):
+            if (who, a["phase"]) not in self.opened:
+                self.opened[who, a["phase"]] = dict(self.shut)
+            if a["champion"]:
+                self.bans[who, a["phase"]].append(a["champion"])
+        self.side[a["team"], a["phase"]] = side_of(a["seq"], a["phase"])
+
+    def pick(self, a: dict, role: int) -> None:
+        self.in_role[role].append(a["champion"])
+        self.picks[a["team"], a["phase"]].append(a["champion"])
+        for gone in self.shut:
+            self.role_shut[role][gone] += 0.5
+
+
+def side_of(seq: int, phase: int) -> int:
+    return seq % 2 + 2 * (phase - 1)

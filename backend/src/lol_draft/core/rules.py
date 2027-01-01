@@ -1,55 +1,55 @@
-from lol_draft.core.evidence import Evidence
-from lol_draft.core.settings import OPEN_ACCESS
-from lol_draft.schemas.enums import AccuracyKind, CheckKey, HistoryKind, TraitKey
+from lol_draft.core.numbers.evidence import Evidence
+from lol_draft.schemas.enums import AccuracyKind, CheckKey, TraitKey
 
-# raise when an exported table or answer changes: an older database then stops at start
-EXPORT_VERSION = 100
-
-# The evidence the answers state for a block with a test of its own. `lol-draft evaluate` recomputes
-# each test, and the export refuses a database whose test evidence differs from this.
 SERVED = {
-    CheckKey.macro_cs15: Evidence.repeats,  # the ungated line (the gated flag: too few games)
+    CheckKey.ban_in_list: Evidence.repeats,
+    CheckKey.ban_names_gone: Evidence.repeats,
+    CheckKey.pick_in_list: Evidence.repeats,
+    CheckKey.pick_first: Evidence.repeats,
+    CheckKey.next_game_in_list: Evidence.repeats,
+    CheckKey.instead_in_list: Evidence.repeats,
+    CheckKey.team_bans: Evidence.history,
+    CheckKey.macro_cs15: Evidence.repeats,
     CheckKey.macro_gd15: Evidence.repeats,
-    CheckKey.macro_dragon_share: Evidence.history,  # holds in an event's halves, not across events
-    CheckKey.fresh_picks: Evidence.history,  # a count by game, not a forecast
+    CheckKey.macro_dragon_share: Evidence.repeats,
+    CheckKey.fresh_picks: Evidence.repeats,
     CheckKey.macro_vision: Evidence.repeats,
     CheckKey.macro_wards_cleared: Evidence.repeats,
     CheckKey.macro_outer_plates: Evidence.history,
-    CheckKey.champion_shrink: Evidence.estimated,  # shrunk, not read
-    CheckKey.macro_control_wards: Evidence.history,  # purchases per minute: no repeat beyond wins
+    CheckKey.champion_shrink: Evidence.estimated,
+    CheckKey.macro_control_wards: Evidence.repeats,
     CheckKey.lane_flag: Evidence.repeats,
-    CheckKey.win_estimate: Evidence.estimated,
+    CheckKey.win_estimate: Evidence.history,
     CheckKey.win_draft: Evidence.history,
     CheckKey.proven_bans: Evidence.history,
-    CheckKey.ban_impact: Evidence.history,
-    CheckKey.win_gate: Evidence.repeats,  # the clear edge word; close stays history
-    CheckKey.after_win_red: Evidence.repeats,  # only red after a win; the rest stays history
-    CheckKey.maps_wards: Evidence.estimated,
-    CheckKey.protect: Evidence.history,  # failed on the main leagues (-13.1 pts); a record
-    CheckKey.ban_flags: Evidence.history,  # failed with protect on the main leagues; a record
-    # a player's first item, levels and ultimates (against the champion's other players)
-    CheckKey.first_item_clock: Evidence.repeats,
-    CheckKey.first_item_by_12: Evidence.repeats,
-    CheckKey.level_6: Evidence.repeats,
-    CheckKey.level_11: Evidence.repeats,
+    CheckKey.ban_impact: Evidence.repeats,
+    CheckKey.win_gate: Evidence.repeats,
+    CheckKey.after_loss_first_pick: Evidence.repeats,
+    CheckKey.maps_wards: Evidence.repeats,
+    CheckKey.maps_kills: Evidence.repeats,
+    CheckKey.maps_deaths: Evidence.repeats,
+    CheckKey.turret_share: Evidence.repeats,
+    CheckKey.first_takes: Evidence.repeats,
+    CheckKey.jungle_start: Evidence.history,
+    CheckKey.turrets: Evidence.history,
+    CheckKey.side_by_game: Evidence.history,
+    CheckKey.last_games: Evidence.history,
+    CheckKey.match_history: Evidence.history,
+    CheckKey.protect: Evidence.repeats,
+    CheckKey.ban_flags: Evidence.repeats,
+    CheckKey.pick_reply: Evidence.repeats,
+    CheckKey.ban_shield: Evidence.repeats,
+    CheckKey.player_pools: Evidence.repeats,
+    CheckKey.head_to_head: Evidence.history,
+    CheckKey.first_item_clock: Evidence.history,
+    CheckKey.first_item_by_12: Evidence.history,
+    CheckKey.level_6: Evidence.history,
+    CheckKey.level_11: Evidence.history,
     CheckKey.level_16: Evidence.repeats,
     CheckKey.ultimates_per_game: Evidence.repeats,
     **{CheckKey(f"trait_{k}"): Evidence.repeats for k in TraitKey},
 }
 
-SERVED_WITH_OPEN_ACCESS = SERVED | {
-    CheckKey.win_draft: Evidence.repeats,  # the drafts' strength gap adds to rating and side
-    CheckKey.proven_bans: Evidence.repeats,  # with Open Access games the share repeats
-    CheckKey.ban_impact: Evidence.repeats,  # a small drop when banned, below 0 over series
-    CheckKey.maps_wards: Evidence.history,  # inferred wards; the map's repeat holds 0 in 2026
-}
-
-
-def served(sources: tuple[str, ...]) -> dict[CheckKey, Evidence]:
-    return SERVED_WITH_OPEN_ACCESS if OPEN_ACCESS in sources else SERVED
-
-
-# the accuracy kind of each test; a test without one (champion_shrink) has no row
 ACCURACY_OF = {
     CheckKey.ban_flags: AccuracyKind.ban_line,
     CheckKey.macro_gd15: AccuracyKind.gd15,
@@ -62,28 +62,33 @@ ACCURACY_OF = {
     **{k: AccuracyKind(k.value) for k in CheckKey if k.value in AccuracyKind.__members__},
 }
 
-# served numbers shown as a record only (no test, no claim): the /accuracy `history_only` list
-HISTORY_ONLY = tuple(HistoryKind)
-
-# The evidence of the draft lists, from the latest season of the evaluation: each row that has a
-# plain list to beat is above it with a 95% interval over 0. The export refuses an
-# evaluation that says otherwise.
-DRAFT_LISTS = {
-    CheckKey.draft_lists: Evidence.repeats,
-    CheckKey.next_game: Evidence.repeats,
-    CheckKey.instead: Evidence.repeats,
+RECORDS = {
+    CheckKey.proven_bans,
+    CheckKey.team_bans,
+    CheckKey.macro_outer_plates,
+    CheckKey.win_draft,
+    CheckKey.head_to_head,
+    CheckKey.side_by_game,
+    CheckKey.last_games,
+    CheckKey.jungle_start,
+    CheckKey.turrets,
+    CheckKey.first_item_clock,
+    CheckKey.first_item_by_12,
+    CheckKey.level_6,
+    CheckKey.level_11,
 }
 
-# the evidence of the draft lists against the team's own last 15 games (`team_gain` of the rows)
+CHECKS = {CheckKey.match_history}
+
 TEAM_LIST = Evidence.repeats
 
-# pseudo-games of the league's pick share pulled into a team's share (`shrunk`): chosen on the
-# 2025 games, scored on 2026 by `lol-draft evaluate` (test `champion_shrink`)
 SHRINK_K = 80
 
-# a team needs this many games in scope before `/habits` lists what it repeats
-REPEATS_MIN_GAMES = 8
-REPEATS_MIN_COUNT = 2  # a champion taken once is no repeat
+AFTER_LOSS_MIN = 5
+AFTER_LOSS_LAST = 20
 
-POOL_HALF_LIFE = 20.0  # games of the player
+REPEATS_MIN_GAMES = 8
+REPEATS_MIN_COUNT = 2
+
+POOL_HALF_LIFE = 20.0
 POOL_SCORE = 1.5

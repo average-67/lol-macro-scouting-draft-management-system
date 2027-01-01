@@ -3,13 +3,13 @@ import type { GlyphName } from './glyphs'
 export const TONES = ['gold', 'orange', 'pink', 'violet', 'blue', 'cyan', 'green'] as const
 export type Tone = (typeof TONES)[number]
 
-/** The colour of a tile comes from its mark, so one subject has one colour on every page. */
 export const TONE: Record<GlyphName, Tone> = {
   turret: 'blue',
   dragon: 'orange',
   herald: 'violet',
   grubs: 'violet',
   inhibitor: 'blue',
+  rubble: 'blue',
   nexus: 'gold',
   baron: 'violet',
   ward: 'cyan',

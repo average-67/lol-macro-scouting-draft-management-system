@@ -11,9 +11,8 @@ vi.mock('@tanstack/react-router', () => ({
   Link: ({ params, children }: LinkProps) => <a href={params.team}>{children}</a>,
 }))
 vi.mock('@/components/teams/team-badge', () => ({ TeamBadge: () => null }))
-vi.mock('@/hooks/use-stagger', () => ({ useStagger: () => undefined }))
-vi.mock('@/hooks/use-stuck', () => ({ useStuck: () => false }))
-vi.mock('@/hooks/use-media', () => ({ useMedia: () => false }))
+vi.mock('@/hooks/screen/use-stuck', () => ({ useStuck: () => false }))
+vi.mock('@/hooks/screen/use-media', () => ({ useMedia: () => false }))
 
 const team = (slug: string, group: string, region: string, country: string): TeamOption => ({
   slug,

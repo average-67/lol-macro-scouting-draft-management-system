@@ -1,14 +1,13 @@
 import type { HabitsOut } from '@/api/generated'
-import { useAccuracyRow } from '@/hooks/use-accuracy'
+import { useAccuracyRow } from '@/hooks/data/use-accuracy'
 import { shareRow } from '@/lib/stats/tip-cards'
-import { BarList } from '../shared/bars'
-import { Block, Note, Part } from '../shared/layout'
-import type { TestedCall } from '../shared/holds-up'
+import { BarList } from '@/components/shared/charts/bars'
+import { Block, Note, Part } from '@/components/shared/layout/block'
+import type { TestedCall } from '@/components/shared/cards/holds-up'
 
 const START = (s: HabitsOut['starts'][number]) =>
   `${s.side === 'blue' ? 'Blue' : 'Red'}, ${s.first_pick ? 'first pick' : 'second pick'}`
 
-/** Side and pick order at the start of their games. */
 export function StartsBlock({ h }: { h: HabitsOut }) {
   return (
     <Block
@@ -41,7 +40,6 @@ const afterItems = ({ when, s }: After, tested?: TestedCall) => [
     label: 'Play red side',
     share: s.red,
     ref: s.league_red ?? undefined,
-    test: when === 'win' ? { row: tested } : undefined,
   },
   {
     key: `${when} first`,
@@ -49,12 +47,12 @@ const afterItems = ({ when, s }: After, tested?: TestedCall) => [
     label: 'Pick first',
     share: s.first_pick,
     ref: s.league_first_pick ?? undefined,
+    test: when === 'loss' ? { row: tested } : undefined,
   },
 ]
 
-/** Side and pick order in the game after a win, and after a loss. */
 export function SwitchBlock({ h }: { h: HabitsOut }) {
-  const tested = useAccuracyRow('after_win_red')
+  const tested = useAccuracyRow('after_loss_first_pick')
   const after = [
     { when: 'win' as const, s: h.after_win },
     { when: 'loss' as const, s: h.after_loss },

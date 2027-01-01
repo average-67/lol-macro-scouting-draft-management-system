@@ -1,8 +1,8 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, render } from '@testing-library/react'
 import { afterEach, expect, it } from 'vitest'
-import { ChampionIcon } from '@/components/shared/champion-icon'
-import { cardOf } from '@/lib/app/tips'
+import { ChampionIcon } from '@/components/shared/pictures/champion-icon'
+import { cardOf } from '@/lib/app/tips/tips'
 
 afterEach(cleanup)
 

@@ -17,15 +17,12 @@ export type PageSearch = {
   area?: Area
   cell?: string
   chosen?: string
-  /** on Draft: the opponent takes its steps from our lists */
   auto?: true
   show?: string
   league?: string
   patch?: string
-  /** the past series to call */
   series?: string
   match?: string
-  /** on Match: what we called instead of what happened */
   tab?: 'calls'
   matchVs?: string
   matchPick?: string
@@ -34,6 +31,8 @@ export type PageSearch = {
 const text = (v: unknown) => (typeof v === 'string' ? v : undefined)
 const textOrNumber = (v: unknown) =>
   (typeof v === 'string' || typeof v === 'number') && String(v) ? String(v) : undefined
+
+const isKind = (v: unknown): v is MapKind => Object.values(MapKind).some((kind) => kind === v)
 
 const READ: { [K in keyof PageSearch]-?: (v: unknown) => PageSearch[K] } = {
   window: textOrNumber,
@@ -44,7 +43,7 @@ const READ: { [K in keyof PageSearch]-?: (v: unknown) => PageSearch[K] } = {
   pick: text,
   item: text,
   player: text,
-  kind: (v) => (v === MapKind.kills || v === MapKind.deaths ? v : undefined),
+  kind: (v) => (v === MapKind.wards || !isKind(v) ? undefined : v),
   view: (v) => (v === 'difference' ? v : undefined),
   phase: (v) => (typeof v === 'string' && Object.hasOwn(MapPhase, v) ? (v as MapPhase) : undefined),
   area: (v) => AREAS.find((a) => a === v),
@@ -66,7 +65,7 @@ export const PAGE_KEYS = {
   draft: ['window', 'vs', 'auto', 'show'],
   players: ['window', 'side', 'game', 'player'],
   champions: ['window', 'pick', 'league', 'patch'],
-  items: ['window', 'item'],
+  items: ['window', 'item', 'player'],
   jungle: ['window'],
   objectives: ['window', 'side'],
   maps: ['window', 'kind', 'side', 'view', 'phase', 'area', 'cell'],

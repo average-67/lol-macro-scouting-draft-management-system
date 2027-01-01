@@ -5,7 +5,8 @@ import type { MatchPartProps } from '@/components/match/part'
 
 const theirs = vi.hoisted(() => ({ now: {} as Record<string, unknown> }))
 
-vi.mock('@/components/shared/names', () => {
+vi.mock('@/hooks/address/use-place', () => ({ useCountry: () => undefined }))
+vi.mock('@/components/shared/layout/names', () => {
   const text = ({ name, of }: { name?: string; of?: string }) => (
     <span data-of={of}>{name ?? '—'}</span>
   )
@@ -15,7 +16,7 @@ vi.mock('@/components/shared/names', () => {
     TeamName: ({ slug }: { slug: string }): ReactNode => slug,
   }
 })
-vi.mock('@/components/shared/champion-icon', () => ({
+vi.mock('@/components/shared/pictures/champion-icon', () => ({
   ChampionIcon: () => null,
   WideArt: () => null,
   useSplash: (name?: string) => name && `/splash/${name}`,
@@ -28,16 +29,18 @@ vi.mock('@tanstack/react-router', () => ({
     </a>
   ),
 }))
-vi.mock('@/hooks/use-links', () => ({
+vi.mock('@/hooks/address/use-links', () => ({
   useLinks: (of?: string) => ({ champion: (name: string) => ({ to: `/${of}/champion/${name}` }) }),
 }))
-vi.mock('@/hooks/use-lineup', () => ({
+vi.mock('@/hooks/data/use-lineup', () => ({
   useLineup: (of: string) => ({
     player: (name: string) => (name === 'sub' ? undefined : { to: `/${of}/player/${name}` }),
   }),
 }))
-vi.mock('@/hooks/use-their-match', () => ({ useTheirMatch: () => theirs.now }))
-vi.mock('@/hooks/use-teams', () => ({
+vi.mock('@/hooks/data/use-their-match', () => ({ useTheirMatch: () => theirs.now }))
+const played = vi.hoisted(() => ({ one: undefined as unknown }))
+vi.mock('@/hooks/data/use-one-game', () => ({ useGame: () => played }))
+vi.mock('@/hooks/data/use-teams', () => ({
   useTeamList: () => ({ name: (s: string) => s, options: [] }),
 }))
 
@@ -50,7 +53,7 @@ import { OurCalls } from '@/components/match/calls'
 import { GameNames, useGameLook } from '@/components/match/parts'
 import { Players } from '@/components/match/players'
 import { Timeline } from '@/components/match/timeline'
-import { Hero } from '@/components/shared/hero'
+import { Hero } from '@/components/shared/cards/hero'
 
 const picks = ['Gnar', 'Vi', 'Azir', 'Jinx', 'Lulu']
 const game = {
@@ -81,6 +84,22 @@ it('pairs each of their players with their champion, not with a seat', () => {
   expect(href('Ivern')).toBe('/lyon/champion/Ivern')
   expect(href('top')).toBe('/lyon/player/top')
   expect(screen.queryByRole('link', { name: 'sub' })).toBeNull()
+})
+
+it('puts the score of the game on the seat with the champion', () => {
+  theirs.now = { pending: false }
+  const score = { kills: 5, deaths: 1, assists: 6, cs: 293, gold: 13097, vision: null }
+  played.one = {
+    seats: [
+      { ...score, who: 'team', champion: 'Gnar', damage: null },
+      { ...score, who: 'opponent', champion: 'Ashe', kills: 0, damage: 9000 },
+    ],
+  }
+  render(<Players {...props} />)
+  expect(screen.getByText('5/1/6').nextSibling!.textContent).toBe('293 creeps13.1k gold')
+  expect(screen.getByText('0/1/6').closest('li')!.textContent).toContain('9.0k damage')
+  expect(screen.getAllByText(/damage/)).toHaveLength(1)
+  played.one = undefined
 })
 
 it('leaves the roles out when a pick is missing, and says when their players are unknown', () => {
@@ -131,7 +150,7 @@ it('puts the chosen game and the champion picked first in the hero', () => {
   render(<Look />)
   const under = (label: string) => screen.getByText(label).nextSibling!.textContent
   expect(under('Game 1')).toBe('Lostred side, first pick')
-  expect(under('First objectives')).toBe('67%herald and grubs')
+  expect(under('First objectives')).toBe('2/3herald and grubs')
   expect(under('Patch')).toBe('16.17')
   expect(screen.getByText('Picked first:').parentElement!.textContent).toBe('Picked first: Jinx')
   expect(document.querySelector('img')!.getAttribute('src')).toBe('/splash/Jinx')

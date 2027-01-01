@@ -2,11 +2,11 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { beforeEach, expect, it, vi } from 'vitest'
 import type { ItemsOut, PlayerItems } from '@/api/generated'
-import type { HeroStat } from '@/components/shared/hero'
+import type { HeroStat } from '@/components/shared/cards/hero'
 
 const state = vi.hoisted(() => ({ search: {} as { item?: string }, navigate: vi.fn() }))
-vi.mock('@/hooks/use-links', () => ({ useLinks: () => ({}) }))
-vi.mock('@/hooks/use-lineup', () => ({
+vi.mock('@/hooks/address/use-links', () => ({ useLinks: () => ({}) }))
+vi.mock('@/hooks/data/use-lineup', () => ({
   useLineup: () => ({
     lineup: [],
     player: (name: string) => (name === 'B' ? { to: `/players/${name}` } : undefined),
@@ -18,9 +18,12 @@ vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => state.navigate,
   useParams: () => ({ team: 'cloud9' }),
 }))
-vi.mock('@/hooks/use-five', () => ({ useFive: () => [{ name: 'B' }], mainOf: () => undefined }))
-vi.mock('@/components/shared/champion-icon', () => ({ useSplash: () => undefined }))
-vi.mock('@/components/shared/hero', () => ({
+vi.mock('@/hooks/data/use-five', () => ({
+  useFive: () => [{ name: 'B' }],
+  mainOf: () => undefined,
+}))
+vi.mock('@/components/shared/pictures/champion-icon', () => ({ useSplash: () => undefined }))
+vi.mock('@/components/shared/cards/hero', () => ({
   PictureTile: () => null,
   Hero: ({ children, stats = [] }: { children: string; stats?: HeroStat[] }) => (
     <p>
@@ -28,9 +31,9 @@ vi.mock('@/components/shared/hero', () => ({
     </p>
   ),
 }))
-vi.mock('@/components/shared/holds', () => ({ Holds: () => null }))
+vi.mock('@/components/shared/cards/holds', () => ({ Holds: () => null }))
 vi.mock('@/components/items/first-item-strip', () => ({ FirstItemStrip: () => null }))
-vi.mock('@/components/shared/player-flag', () => ({ PlayerFlag: () => null }))
+vi.mock('@/hooks/address/use-place', () => ({ useCountry: () => undefined }))
 
 import { gapsOf } from '@/components/items/items-answer'
 import { ItemsBody } from '@/components/items/items-body'
@@ -55,6 +58,7 @@ const player = (name: string, first: number, two: number) => ({
     },
   ],
   runes: [],
+  later: [],
 })
 const items = { players: [player('A', 0, 10), player('B', 20, 10)] } as unknown as ItemsOut
 const text = () => document.body.textContent
@@ -68,12 +72,6 @@ it('a click on an item puts it in the address', () => {
   render(<ItemsBody i={items} />)
   fireEvent.click(screen.getAllByRole('button', { name: 'Eclipse' })[0])
   expect(state.navigate.mock.calls[0][0].search).toEqual({ item: 'Eclipse' })
-})
-
-it('the player of a build card opens Players', () => {
-  render(<ItemsBody i={items} />)
-  expect(screen.getAllByRole('link', { name: 'B' })[0].getAttribute('href')).toBe('/players/B')
-  expect(screen.queryByRole('link', { name: 'A' })).toBeNull()
 })
 
 it('a picked item names its builders, the most often first, and is marked everywhere', () => {

@@ -1,10 +1,10 @@
 import { useMatch } from '@tanstack/react-router'
 import { type ReactNode, useEffect, useState } from 'react'
-import type { Answer } from '@/hooks/page-scope'
+import type { Answer } from '@/hooks/address/page-scope'
 import { TABS, tabOf, USES } from '@/lib/nav/nav'
-import { useCarriedSearch } from '@/hooks/use-carried-search'
-import { useLinks } from '@/hooks/use-links'
-import { useTeamList } from '@/hooks/use-teams'
+import { useCarriedSearch } from '@/hooks/address/use-carried-search'
+import { useLinks } from '@/hooks/address/use-links'
+import { useTeamList } from '@/hooks/data/use-teams'
 import { errorOf } from '@/lib/query/api'
 import { ErrorNotice } from '@/components/errors/error-notice'
 import { PageFilters } from '@/components/filters/page-filters'
@@ -14,25 +14,24 @@ import { HeadArt } from './head-art'
 import { lastHeading, lastTeam, rememberTeam } from './heading-state'
 import { ScopeLines } from './scope-lines'
 import { TeamKpis } from './team-kpis'
-import { useScouting } from '@/hooks/use-teams'
+import { useScouting } from '@/hooks/data/use-teams'
 import { Skeleton } from '@/components/ui/skeleton'
 import { windowKey } from '@/lib/nav/window'
-import { GoLink } from '@/components/shared/go'
+import { GoLink } from '@/components/shared/layout/go'
+import { cn } from '@/lib/utils'
 import { Card } from '@/components/ui/card'
-import { HeadWinter } from '@/components/app/winter/scenes'
+import { LyingSnow } from '@/components/app/winter/lying-snow'
 
 type PageHeadProps = {
   answer?: Answer | null
-  /** Of the games, those with in-game detail, on a page that counts only them. */
   detail?: number
   children?: ReactNode
   filters?: FilterKey[]
   title?: string
   sub?: ReactNode
-  scrim?: boolean
 }
 
-export function PageHead({ answer, detail, children, filters, title, sub, scrim }: PageHeadProps) {
+export function PageHead({ answer, detail, children, filters, title, sub }: PageHeadProps) {
   const { slug, team, window } = useScouting()
   const path: string = useMatch({ strict: false }).fullPath
   const tab = TABS.find((t) => t.to === path.replace(/(.)\/$/, '$1'))
@@ -53,20 +52,21 @@ export function PageHead({ answer, detail, children, filters, title, sub, scrim 
       <div data-page-head className="relative">
         <Card
           data-head={shownBefore ? 'still' : ''}
-          className={`${shownBefore ? 'in ' : ''}relative flex overflow-hidden px-(--g) ${start ? 'py-(--g) lg:min-h-[188px]' : 'py-5'}`}
+          className={cn(
+            'relative flex overflow-hidden px-(--g)',
+            shownBefore && 'in',
+            'py-5 lg:min-h-34',
+          )}
         >
           <HeadArt />
-          <div
-            className={
-              scrim
-                ? 'relative w-fit max-w-full self-start rounded-md bg-card/85 p-3 -m-3'
-                : 'pointer-events-none relative flex w-full flex-wrap items-center justify-between gap-x-8 gap-y-5 [&_:is(span,dl)]:pointer-events-auto'
-            }
-          >
+          <div className="pointer-events-none relative flex w-full flex-wrap items-center justify-between gap-x-8 gap-y-5 [&_:is(span,dl)]:pointer-events-auto">
             <div className="min-w-0 flex-[1_1_22rem] self-start">
               {scouted && (
                 <p
-                  className={`${teamIn}mb-2.5 ml-1.5 font-label text-label font-medium text-muted-foreground [--hd:120ms]`}
+                  className={cn(
+                    teamIn,
+                    'mb-2.5 ml-1.5 font-label text-label font-medium text-muted-foreground [--hd:120ms]',
+                  )}
                 >
                   <span className="-mx-1 rounded-sm bg-card/90 box-decoration-clone px-1 py-0.5">
                     <span className="text-brand">{'{'}</span>{' '}
@@ -84,17 +84,17 @@ export function PageHead({ answer, detail, children, filters, title, sub, scrim 
                 <Heading key={heading} text={heading} />
               </h1>
               {sub && (
-                <p className="head-sub mt-2.5 max-w-[65ch] text-foreground/90">
+                <p className="head-sub mt-2.5 text-foreground/90">
                   <span className="-mx-1 rounded-sm bg-card/90 box-decoration-clone px-1 py-0.5">
                     {sub}
+                    {answer && !!detail && detail < answer.games && (
+                      <ScopeLines detail={detail} games={answer.games} />
+                    )}
                   </span>
                 </p>
               )}
-              {answer && !!detail && detail < answer.games && (
-                <ScopeLines detail={detail} games={answer.games} />
-              )}
             </div>
-            {slug && !scrim && start && (
+            {slug && start && (
               <TeamKpis
                 team={slug}
                 window={answer ? windowKey(answer.window) : window}
@@ -103,7 +103,8 @@ export function PageHead({ answer, detail, children, filters, title, sub, scrim 
             )}
           </div>
         </Card>
-        <HeadWinter />
+        <LyingSnow place="head-left" size="big" corner="left" />
+        <LyingSnow place="head-right" size="big" corner="right" />
       </div>
       {filters && <PageFilters keys={filters} answer={answer} actions={children} />}
       {children && !filters && (
@@ -121,7 +122,6 @@ type StatusProps = {
 export function Status({ pending, res }: StatusProps) {
   if (pending)
     return (
-      // the shape of the page to come: its answer, and two tiles beside it
       <div
         role="status"
         aria-label="Loading"

@@ -1,55 +1,41 @@
-# Two sources: Open Access games are result-only (no objectives, wards, vision, gold, creep score),
-# so every in-game detail feature counts the GRID games alone and the records count both.
-
 from typing import TYPE_CHECKING
 
-import pytest
-
-from lol_draft.core.part import WHOLE
-from lol_draft.dao.build_reads.results import results
-from lol_draft.dao.build_reads.sources import Sources
-from lol_draft.dao.build_reads.units import detail_team_rows, team_rows
+from lol_draft.core.numbers.part import WHOLE
+from lol_draft.dao.reads.results import results
+from lol_draft.dao.reads.seats import detail_team_rows, team_rows
 from lol_draft.schemas.enums import FirstThing, MapKind
-from lol_draft.services import economy, history, jungle, maps, objectives, players
-from support.build_db import BuildDb, Side
+from lol_draft.services.game import economy, jungle, maps, objectives
+from lol_draft.services.matches import history
+from lol_draft.services.players import players
+from support.world import Side, World
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from support.world import Open
 
-    from support.build_db import Connect
-
-GRID_GAMES, OA_GAMES = 6, 4  # OA_GAMES result-only games sit beside them
-KEEP = {"game", "team", "side", "minutes", "started_at", "win", "source"}
+GRID_GAMES, OA_GAMES = 6, 4
+KEEP = {"game", "team", "side", "minutes", "started_at", "win", "detail"}
 PLAYER_KEEP = {"game", "team", "player", "name", "champion", "started_at", "win", "placeholder"}
-PLAYER_KEEP |= {"role", "position", "source"}
+PLAYER_KEEP |= {"role", "detail", "kills", "deaths", "assists", "team_kills"}
 
 
-@pytest.fixture(autouse=True)
-def both_sources() -> Iterator[None]:
-    Sources.use(("grid", "open_access"))
-    yield
-    Sources.use(("grid",))
-
-
-def _result_only(db: BuildDb, first: int) -> None:
-    ids = {f"g{i}" for i in range(first, len(db.games))}
+def _result_only(db: World, first: int) -> None:
+    ids = set(range(first + 1, len(db.games) + 1))
     for table in (db.games, db.draft, db.teams, db.players):
         for r in table:
             if r["game"] in ids:
-                r["source"] = "open_access"
+                r["detail"] = False
     for r in db.teams:
         if r["game"] in ids:
             r.update({k: None for k in r if k not in KEEP})
     for r in db.players:
         if r["game"] in ids:
             r.update({k: None for k in r if k not in PLAYER_KEEP})
-    db.checkpoints = [r for r in db.checkpoints if r["game"] not in ids]
-    db.takes = [r for r in db.takes if r["game"] not in ids]
-    db.wards = [r for r in db.wards if r["game"] not in ids]
+    for table in (db.gold_leads, db.takes, db.wards, db.spots):
+        table[:] = [r for r in table if r["game"] not in ids]
 
 
-def world() -> BuildDb:
-    db = BuildDb()
+def world() -> World:
+    db = World()
     for _ in range(GRID_GAMES):
         db.game(
             Side(
@@ -67,8 +53,8 @@ def world() -> BuildDb:
     return db
 
 
-def test_a_result_only_game_counts_in_the_record_and_in_no_detail_total(connect: Connect) -> None:
-    conn = connect(world())
+def test_a_result_only_game_counts_in_the_record_and_in_no_detail_total(store: Open) -> None:
+    conn = store(world())
     assert len(results(conn)) == GRID_GAMES + OA_GAMES
     assert len(team_rows(conn, "2026")) == 2 * (GRID_GAMES + OA_GAMES)
     assert len(detail_team_rows(conn, "2026")) == 2 * GRID_GAMES
@@ -99,11 +85,11 @@ def test_a_result_only_game_counts_in_the_record_and_in_no_detail_total(connect:
     assert (wards.team_games, wards.league_games) == (GRID_GAMES, 2 * GRID_GAMES)
 
 
-def test_jungle_and_player_traits_count_games_with_detail_only(connect: Connect) -> None:
+def test_jungle_and_player_traits_count_games_with_detail_only(store: Open) -> None:
     db = world()
-    for _ in range(GRID_GAMES):  # a third pair of teams, so the league of c9's roles is not empty
+    for _ in range(GRID_GAMES):
         db.game(Side("a", list("ABCDE")), Side("b", list("FGHIJ")))
-    conn = connect(db)
+    conn = store(db)
     found = jungle.build(conn, "c9", "2026")
     assert found is not None
     assert found.team.total == GRID_GAMES
@@ -113,19 +99,19 @@ def test_jungle_and_player_traits_count_games_with_detail_only(connect: Connect)
     assert all(t.played.total == GRID_GAMES for t in traits)
 
 
-def test_the_early_goals_before_a_game_skip_result_only_games(connect: Connect) -> None:
-    conn = connect(world())
+def test_the_early_goals_before_a_game_skip_result_only_games(store: Open) -> None:
+    conn = store(world())
     early = history._early(conn, "c9", "2026")  # noqa: SLF001
     assert len(early) == GRID_GAMES
     assert max(g.before.total for goals in early.values() for g in goals) <= history.LAST
 
 
-def test_a_window_with_no_detail_game_has_no_detail_answer(connect: Connect) -> None:
-    db = BuildDb()
+def test_a_window_with_no_detail_game_has_no_detail_answer(store: Open) -> None:
+    db = World()
     for _ in range(3):
         db.game(Side("c9", list("ABCDE")), Side("tl", list("FGHIJ")))
     _result_only(db, 0)
-    conn = connect(db)
+    conn = store(db)
     assert objectives.build(conn, "c9", "2026") is None
     assert economy.build(conn, "c9", "2026") is None
     assert maps.build(conn, "c9", "2026", MapKind.kills) is None

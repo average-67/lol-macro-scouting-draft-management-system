@@ -1,11 +1,18 @@
-import type { AccuracyKind, Flag, Player } from '@/api/generated'
-import { useChampions, useFlags, usePlayers } from '@/api/generated'
-import { type Call, CallCards, type CallPage, pictured } from '@/components/shared/call-cards'
-import { Holds } from '@/components/shared/holds'
-import { Block, Note } from '@/components/shared/layout'
+import { PlayerFlag } from '@/components/shared/pictures/player-flag'
+import {
+  type AccuracyKind,
+  type Flag,
+  type Player,
+  useChampions,
+  useFlags,
+  usePlayers,
+} from '@/api/generated'
+import { type Call, CallCards, type CallPage, pictured } from '@/components/shared/cards/call-cards'
+import { Holds } from '@/components/shared/cards/holds'
+import { Block, Note } from '@/components/shared/layout/block'
 import { Skeleton } from '@/components/ui/skeleton'
 import { stripes } from './stripes'
-import { useAccuracyTable } from '@/hooks/use-accuracy'
+import { useAccuracyTable } from '@/hooks/data/use-accuracy'
 import { splashOf } from '@/lib/game/head-art'
 import { teamTarget } from '@/lib/nav/nav'
 import { ok } from '@/lib/query/api'
@@ -24,8 +31,7 @@ import {
 } from '@/lib/text/flags'
 
 const GAP = 0.03
-// "Gold lead at 15:00" and "Choice after a win or loss" show these on the same page
-const TOLD = new Set<AccuracyKind>(['gd15', 'after_win_red', 'trait_gold_diff_15'])
+const TOLD = new Set<AccuracyKind>(['gd15', 'after_loss_first_pick', 'trait_gold_diff_15'])
 
 const NOTE: Partial<Record<AccuracyKind, string>> = {
   vision: 'All five players',
@@ -62,11 +68,13 @@ const playerCall = (
     page,
     ...(icon ? pictured(splashOf(icon)) : {}),
     title: flag.subject ?? '',
+    mark: <PlayerFlag handle={flag.subject} />,
     note: trait ? (
       <>
         {label}
         <span className="ml-2 whitespace-nowrap">
-          #<span className="text-sm leading-none font-semibold">{trait.rank}</span>/{fieldOf(trait)}
+          #<span className="text-body leading-none font-semibold">{trait.rank}</span>/
+          {fieldOf(trait)}
         </span>
       </>
     ) : (

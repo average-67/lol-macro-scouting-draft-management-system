@@ -12,7 +12,6 @@ export const FIRST = {
 export const TURRET = (t: string) =>
   `${t.slice(0, -1) === 'bot' ? 'Bot' : t.startsWith('top') ? 'Top' : 'Mid'} lane, ${['outer', 'inner', 'inhibitor'][Number(t.slice(-1)) - 1]} turret`
 
-/** One measure of the objectives page beside the league's, in its own unit over the games it counts; null: too few games. */
 export type MacroLine = {
   name: string
   kind: AccuracyKind
@@ -55,7 +54,6 @@ export type EarlyMark = {
   all: FirstSide['league']
 }
 
-/** First turret, herald, dragon and grubs with the league's median beside; each needs 2 takes for a clock. */
 export const earlyMarks = (o: ObjectivesOut): EarlyMark[] =>
   [
     { label: 'First turret', mark: 'turret' as GlyphName, ...o.first_turret },

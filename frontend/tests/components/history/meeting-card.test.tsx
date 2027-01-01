@@ -10,10 +10,10 @@ vi.mock('@tanstack/react-router', () => ({
     </a>
   ),
 }))
-vi.mock('@/hooks/use-teams', () => ({
+vi.mock('@/hooks/data/use-teams', () => ({
   useTeamList: () => ({ name: (slug: string) => slug.toUpperCase(), options: [] }),
 }))
-vi.mock('@/components/shared/champion-icon', () => ({
+vi.mock('@/components/shared/pictures/champion-icon', () => ({
   ChampionIcon: () => null,
   WideArt: ({ name }: { name: string }) => <img src={name} alt="" />,
 }))
@@ -52,7 +52,7 @@ it('opens the match and has a square for each game, on the picture of their firs
   const { container } = render(
     <MeetingCard s={series([played(1, true, steps), played(2, false)])} go={GO} team="c9" />,
   )
-  const link = screen.getByRole('link', { name: 'Won 2:1, 2 Jan 2026, Cup' })
+  const link = screen.getByRole('link', { name: /^2:1\s*Won\s*, 2 Jan 2026, Cup/ })
   expect(link.getAttribute('href')).toBe('/match')
   expect(screen.getByRole('list', { name: 'Games' })).toBeTruthy()
   expect(squares().map((square) => square.textContent)).toEqual(['W', 'L'])

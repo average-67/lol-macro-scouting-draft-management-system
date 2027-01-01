@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { rangeKey, splitWindow, windowLabel } from '@/lib/nav/window'
+import { ALL_GAMES, joinWindow, splitWindow, windowLabel } from '@/lib/nav/window'
 
 describe('windowLabel', () => {
   it('keeps existing labels', () => {
     expect(windowLabel('all')).toBe('All games')
     expect(windowLabel('2026')).toBe('Season 2026')
+    expect(windowLabel('2025,2026')).toBe('Season 2025, Season 2026')
     expect(windowLabel('patches-16.14-16.16')).toBe('Patches 16.14–16.16')
     expect(windowLabel('patches-16.17-16.17')).toBe('Patch 16.17')
     expect(windowLabel('mid-season-invitational')).toBe('Mid Season Invitational')
@@ -27,41 +28,29 @@ describe('windowLabel', () => {
   })
 
   it('does not throw on an empty window', () => {
-    expect(windowLabel('')).toBe('')
+    expect(windowLabel('')).toBe('All games')
   })
 })
 
-describe('splitWindow and rangeKey', () => {
-  it('splits a window into its scope and patch range', () => {
-    expect(splitWindow('2026~patches-16.2-16.4')).toEqual({
-      scope: '2026',
+describe('splitWindow and joinWindow', () => {
+  it('reads seasons, events and a patch range, and writes them back in one order', () => {
+    const key = '2025,2026~patches-16.2-16.4'
+    expect(splitWindow(key)).toEqual({
+      scopes: ['2025', '2026'],
       from: '16.2',
       to: '16.4',
     })
-    expect(splitWindow('patches-16.17-16.17')).toEqual({ scope: 'all', from: '16.17', to: '16.17' })
-    expect(splitWindow('2026')).toEqual({ scope: '2026', from: undefined, to: undefined })
+    expect(joinWindow({ ...splitWindow(key), scopes: ['2026', '2025'] })).toBe(key)
   })
 
-  it('builds the key back, with no scope for all games', () => {
-    expect(rangeKey('all', '16.2', '16.4')).toBe('patches-16.2-16.4')
-    expect(rangeKey('msi', '16.2', '16.4')).toBe('msi~patches-16.2-16.4')
-    const { scope, from, to } = splitWindow('2026~patches-16.2-16.4')
-    expect(rangeKey(scope, from!, to!)).toBe('2026~patches-16.2-16.4')
-  })
-})
-
-describe('windowLabel of an answer window', () => {
-  it('names season, event and patches', () => {
-    const w = {
-      key: 'k',
-      kind: 'season_range',
-      season: '2026',
-      patches: ['16.14', '16.16'],
-    } as const
-    expect(windowLabel({ ...w, patches: [...w.patches] })).toBe('Season 2026, Patches 16.14–16.16')
-    expect(windowLabel({ key: 'lec-spring-2026', kind: 'event', event: 'lec-spring-2026' })).toBe(
-      'LEC Spring 2026',
-    )
-    expect(windowLabel({ key: 'all', kind: 'all' })).toBe('All games')
+  it('needs no season for a range, and no range for a season', () => {
+    expect(splitWindow('patches-16.17-16.17')).toEqual({
+      scopes: [],
+      from: '16.17',
+      to: '16.17',
+    })
+    expect(joinWindow({ scopes: [], from: '16.2', to: '16.4' })).toBe('patches-16.2-16.4')
+    expect(joinWindow({ scopes: ['2026'] })).toBe('2026')
+    expect(joinWindow({ scopes: [] })).toBe(ALL_GAMES)
   })
 })

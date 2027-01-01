@@ -1,5 +1,3 @@
-# The routes the e2e and API tests call.
-
 GETS = [
     "/api/health",
     "/api/teams",

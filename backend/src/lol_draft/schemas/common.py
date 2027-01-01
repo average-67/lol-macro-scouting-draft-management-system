@@ -1,8 +1,17 @@
 from pydantic import Field
 
-from lol_draft.core.evidence import Share
+from lol_draft.core.numbers.evidence import Share
 from lol_draft.schemas.base import Out
 from lol_draft.schemas.enums import Side, SuggestionAction, WhyCode
+
+
+class Compared(Out):
+    """One share of the team beside the league's."""
+
+    team: Share = Field(description="The team's count over its chances in scope.")
+    league: Share = Field(
+        description="The same over the same leagues' games the team did not play, both sides."
+    )
 
 
 class LevelClock(Out):
@@ -34,7 +43,7 @@ class Suggestion(Out):
     elsewhere: Share | None = Field(
         default=None,
         description="The same count over the team's games against every other opponent, in the "
-        "same unit (not the league's); null where no baseline is stored for it.",
+        "same unit (not the league's); null where there is no baseline for it.",
     )
     league: Share | None = Field(
         default=None,

@@ -1,6 +1,6 @@
 import { type HistorySeries, StepKind, StepWho } from '@/api/generated'
-import { FILL } from '@/components/draft/sides'
-import { ChampionIcon, WideArt } from '@/components/shared/champion-icon'
+import { FILL } from '@/components/draft/room/sides'
+import { ChampionIcon, WideArt } from '@/components/shared/pictures/champion-icon'
 import type { GameCard } from './meeting-card'
 
 const firstPick = ({ games: [game] }: HistorySeries) =>

@@ -4,10 +4,10 @@ import { RepeatsList } from '@/components/start/repeats'
 import { leaguesOf } from '@/components/champions/league-presence'
 import type { HabitsOut } from '@/api/generated'
 
-vi.mock('@/components/shared/holds', () => ({ Holds: () => null }))
-vi.mock('@/components/shared/champion-icon', () => ({ ChampionIcon: () => null }))
-vi.mock('@/hooks/use-links', async () => (await import('../links-mock')).links)
-vi.mock('@tanstack/react-router', async () => (await import('../links-mock')).router)
+vi.mock('@/components/shared/cards/holds', () => ({ Holds: () => null }))
+vi.mock('@/components/shared/pictures/champion-icon', () => ({ ChampionIcon: () => null }))
+vi.mock('@/hooks/address/use-links', async () => (await import('../../helpers/links-mock')).links)
+vi.mock('@tanstack/react-router', async () => (await import('../../helpers/links-mock')).router)
 
 const r = (champion: string, count: number) => ({
   champion,

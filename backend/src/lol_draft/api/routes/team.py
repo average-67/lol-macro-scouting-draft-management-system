@@ -3,10 +3,8 @@ from typing import Annotated
 from fastapi import APIRouter, Path, Query
 
 from lol_draft.api.deps import (
-    Answers,
     Applicable,
-    Counters,
-    DetailFilters,
+    Data,
     HistoryCutFilter,
     HistoryFilters,
     MatchupFilters,
@@ -17,40 +15,55 @@ from lol_draft.api.deps import (
     SidePartFilter,
     TeamFilters,
 )
-from lol_draft.api.params import Gone, Team
+from lol_draft.api.params import Gone, SeriesKey, Team
 from lol_draft.api.policy import Filters, Matchup
 from lol_draft.api.responses import problem
 from lol_draft.core.errors import NotFound
-from lol_draft.core.evidence import HISTORY_NOTE
-from lol_draft.core.part import WHOLE, Part
-from lol_draft.dao.answers import AnswerDao, AnswerKey
-from lol_draft.schemas.champions import ChampionsOut
-from lol_draft.schemas.draft_habits import HabitsOut
-from lol_draft.schemas.economy import EconomyOut
-from lol_draft.schemas.enums import ErrorCode, Feature, MapKind, MapPhase
-from lol_draft.schemas.flags import FlagsOut
-from lol_draft.schemas.history import HistoryOut
-from lol_draft.schemas.items import ItemsOut
+from lol_draft.core.numbers.evidence import HISTORY_NOTE
+from lol_draft.core.numbers.part import WHOLE, Part
+from lol_draft.schemas.champions.champions import ChampionsOut
+from lol_draft.schemas.champions.draft_habits import HabitsOut
+from lol_draft.schemas.champions.items import ItemsOut
+from lol_draft.schemas.enums import ErrorCode, MapKind, MapPhase
+from lol_draft.schemas.game.economy import EconomyOut
+from lol_draft.schemas.game.maps import MapOut
+from lol_draft.schemas.game.objectives import ObjectivesOut
 from lol_draft.schemas.lines import LinesOut
-from lol_draft.schemas.maps import MapOut
-from lol_draft.schemas.matchup import MatchupOut
-from lol_draft.schemas.objectives import ObjectivesOut
+from lol_draft.schemas.matches.history import HistoryOut
+from lol_draft.schemas.matches.one_game import OneGameOut
+from lol_draft.schemas.matches.replay import ReplayOut
+from lol_draft.schemas.matchup.flags import FlagsOut
+from lol_draft.schemas.matchup.matchup import MatchupOut
+from lol_draft.schemas.matchup.sheet import SheetOut
 from lol_draft.schemas.players import PlayersOut
-from lol_draft.schemas.replay import ReplayOut
-from lol_draft.schemas.sheet import SheetOut
 from lol_draft.schemas.window import Windowed
-from lol_draft.services import champions as champions_service
-from lol_draft.services import economy as economy_service
-from lol_draft.services import flags as flags_service
-from lol_draft.services import history as history_service
-from lol_draft.services import items as items_service
-from lol_draft.services import lines as lines_service
-from lol_draft.services import players as players_service
-from lol_draft.services import sheet as sheet_service
+from lol_draft.services.champions import champions as champions_service
+from lol_draft.services.champions import items as items_service
+from lol_draft.services.game import economy as economy_service
+from lol_draft.services.live.answers import (
+    CHAMPIONS,
+    ECONOMY,
+    HABITS,
+    HISTORY,
+    ITEMS,
+    MAPS,
+    MATCHUP,
+    OBJECTIVES,
+    PLAYERS,
+    Question,
+    Topic,
+)
+from lol_draft.services.live.dataset import Dataset
+from lol_draft.services.matches import history as history_service
+from lol_draft.services.matches.rows import team_games
+from lol_draft.services.matchup import flags as flags_service
+from lol_draft.services.matchup import lines as lines_service
+from lol_draft.services.matchup import sheet as sheet_service
+from lol_draft.services.players import players as players_service
 
 ERRORS = problem(
     404,
-    "unknown team or window, or nothing stored for it (`no_games_in_window`: the cut that "
+    "unknown team or window, or no game for it (`no_games_in_window`: the cut that "
     "emptied the answer is named: `side`, `game_number`, `opponent` or `phase` when sent; "
     "`no_round_detail`: the team has games in the window but none with in-game detail, as "
     "objectives, economy, items and the maps need).",
@@ -60,7 +73,7 @@ ERRORS = problem(
     ErrorCode.no_round_detail,
 ) | problem(
     422,
-    "both game_number and side, a filter the route cannot apply (`invalid_request`, params "
+    "a filter the route cannot apply (`invalid_request`, params "
     "field, reason `filter_not_applicable`), the opponent is the team (`same_team`), an "
     "opponent without games in the window (`invalid_opponent`, params team, window, reason), or "
     "a value over its length limit",
@@ -70,31 +83,34 @@ ERRORS = problem(
 )
 
 
-# a stored answer with what it counted; the one place a team route reads an answer. `cut` is the
-# game number or side of players, draft habits, objectives and economy, or a map layer's phase
 def served[T: Windowed](
-    answers: AnswerDao,
-    feature: Feature,
-    model: type[T],
+    data: Dataset,
+    topic: Topic[T],
     f: Filters | Matchup,
     cut: Part | MapPhase | None = WHOLE,
 ) -> T:
     part, phase = (cut, None) if isinstance(cut, Part) else (WHOLE, cut)
-    # the matchup is the only answer stored per opponent
-    opponent = f.opponent if feature == Feature.matchup else None
-    key = AnswerKey.of(f.team, f.window, opponent=opponent, part=part, phase=phase)
-    return model.model_validate(answers.read(feature, key)).model_copy(
+    opponent = f.opponent if topic is MATCHUP else None
+    found = data.answers.read(topic, Question(f.team, f.window, opponent, part, phase))
+    return found.model_copy(update={"window": f.named, "games": f.games})
+
+
+def flags_of(data: Dataset, f: Filters | Matchup) -> FlagsOut:
+    q = Question(f.team, f.window)
+    found = flags_service.build(
+        data.answers.read(HABITS, q),
+        data.answers.find(ECONOMY, q),
+        data.answers.find(OBJECTIVES, q),
+        data.answers.read(PLAYERS, q),
+        [
+            r.first_pick
+            for r in team_games(data.answers.store, f.window)
+            if r.team == f.team and r.after_loss
+        ],
+    )
+    return flags_service.only_tested(found, data.accuracy.rows).model_copy(
         update={"window": f.named, "games": f.games}
     )
-
-
-# the team's flags, composed from its stored whole-window answers
-def flags_of(answers: AnswerDao, f: Filters | Matchup) -> FlagsOut:
-    key = AnswerKey.of(f.team, f.window)
-    found = flags_service.from_answers(lambda feature: answers.find(feature, key))
-    if found is None:
-        raise NotFound(ErrorCode.no_games_in_window, team=f.team, window=f.window)
-    return found.model_copy(update={"window": f.named, "games": f.games})
 
 
 def router() -> APIRouter:
@@ -109,7 +125,7 @@ def router() -> APIRouter:
         "Per role the player of the team's latest game in the window, with each champion's "
         "games and wins, the rookie flag, their traits and when they reached level 6, 11 and 16; "
         "players of the last five games outside the lineup. With game_number "
-        "or side the pools count only those games. With `player`, `role` or `champion` only those "
+        "and side the pools count only those games. With `player`, `role` or `champion` only those "
         "rows come back (`champion`: the pool rows on it); `event` "
         "is then null.",
         response_description="The lineup and pools.",
@@ -117,10 +133,10 @@ def router() -> APIRouter:
     def players(
         f: TeamFilters,
         part: PartFilter,
-        answers: Answers,
+        data: Data,
         cuts: RowCutFilter,
     ) -> PlayersOut:
-        out = served(answers, Feature.players, PlayersOut, f, part)
+        out = served(data, PLAYERS, f, part)
         return players_service.cut(out, cuts.player, cuts.role, cuts.champion)
 
     @r.get(
@@ -130,28 +146,28 @@ def router() -> APIRouter:
         "Record, champions picked, banned and banned against them, first bans and picks, side and "
         "pick order choices, and how the main champions "
         "hold up by game of a Fearless series (`fearless`, the whole window only), beside "
-        f"the window's games the team did not play. {HISTORY_NOTE} With game_number or side, the "
+        f"the window's games the team did not play. {HISTORY_NOTE} With game_number and side, the "
         "answer is over those games only. The bans against one opponent are in `/matchup`.",
         response_description="The draft habits.",
     )
-    def habits(f: TeamFilters, part: PartFilter, answers: Answers) -> HabitsOut:
-        return served(answers, Feature.habits, HabitsOut, f, part)
+    def habits(f: TeamFilters, part: PartFilter, data: Data) -> HabitsOut:
+        return served(data, HABITS, f, part)
 
     @r.get(
         "/flags",
         summary="Show the calls about one team that held up",
         description="Decision: which champions to ban or protect and which strengths to play "
         "around, from calls whose held-out test passed.\n\n"
-        "Every call of the team that held up on games its rule never saw: red side after a win "
-        "(`after_win_red`), gold at 15:00 (`gd15`), vision and wards cleared, and a player's "
-        "traits (`trait_*`) when he is in the top or bottom three of his role. Each flag has the "
-        "numbers behind it, the league's beside them; `kind` is the row of /api/accuracy that says "
-        "how sure the call is. "
+        "Every call of the team that held up on games its rule never saw: first pick after a "
+        "loss (`after_loss_first_pick`), gold at 15:00 (`gd15`), vision and wards cleared, and "
+        "a player's traits (`trait_*`) when he is in the top or bottom three of his role. Each "
+        "flag has the numbers behind it, the league's beside them; `kind` is the row of "
+        "/api/accuracy that says how sure the call is. "
         "Records that did not hold up are in the other answers, never here.",
         response_description="The flags, in the fixed order of `kind`.",
     )
-    def flags(f: TeamFilters, answers: Answers) -> FlagsOut:
-        return flags_of(answers, f)
+    def flags(f: TeamFilters, data: Data) -> FlagsOut:
+        return flags_of(data, f)
 
     @r.get(
         "/objectives",
@@ -164,8 +180,8 @@ def router() -> APIRouter:
         "side the team's rows count only its games on that side; the leagues stay whole.",
         response_description="The objectives.",
     )
-    def objectives(f: DetailFilters, part: SidePartFilter, answers: Answers) -> ObjectivesOut:
-        return served(answers, Feature.objectives, ObjectivesOut, f, part)
+    def objectives(f: TeamFilters, part: SidePartFilter, data: Data) -> ObjectivesOut:
+        return served(data, OBJECTIVES, f, part)
 
     @r.get(
         "/economy",
@@ -181,30 +197,31 @@ def router() -> APIRouter:
         response_description="The economy.",
     )
     def economy(
-        f: DetailFilters,
+        f: TeamFilters,
         part: SidePartFilter,
-        answers: Answers,
+        data: Data,
         cuts: RoleCutFilter,
     ) -> EconomyOut:
-        out = served(answers, Feature.economy, EconomyOut, f, part)
+        out = served(data, ECONOMY, f, part)
         return economy_service.cut(out, cuts.player, cuts.role)
 
     @r.get(
         "/maps/{kind}",
-        summary="Show where one team's wards, kills or deaths fall",
+        summary="Show where one team's wards, kills, deaths or jungler are",
         description="Decision: where to ward, contest and pressure on the map against this "
         "team.\n\n"
-        "Spots per map cell on a 20 x 20 grid of the map image, every cell with a spot, beside "
+        "Spots per map cell of the map image, every cell with a spot, beside "
         "every team-game of its own leagues in the window. "
         "With `phase` the cells count only the spots of that part of the game; `phases` and "
         "`minutes` are the same in every phase. A ward map counts only the games outside 2026-01 "
-        "to 2026-06 (undercounted placements): `team_games` counts them, `no_data_games` the rest.",
+        "to 2026-06 (undercounted placements): `team_games` counts them, `no_data_games` the rest. "
+        "`jungler`: where the jungler stands, one place every 15 s outside the base.",
         response_description="The map layer.",
     )
     def maps(
-        kind: Annotated[MapKind, Path(description="wards, kills or deaths.")],
-        f: DetailFilters,
-        answers: Answers,
+        kind: Annotated[MapKind, Path(description="wards, kills, deaths or jungler.")],
+        f: TeamFilters,
+        data: Data,
         phase: Annotated[
             MapPhase | None,
             Query(
@@ -213,7 +230,7 @@ def router() -> APIRouter:
             ),
         ] = None,
     ) -> MapOut:
-        return served(answers, Feature(f"maps_{kind}"), MapOut, f, phase)
+        return served(data, MAPS[kind], f, phase)
 
     _build_routes(r)
     _record_routes(r)
@@ -232,8 +249,8 @@ def _build_routes(r: APIRouter) -> None:
         f"(`detail_games`). {HISTORY_NOTE} `player`, `role` and `champion` keep only those rows.",
         response_description="The champions, most games first.",
     )
-    def team_champions(f: TeamFilters, answers: Answers, cuts: RowCutFilter) -> ChampionsOut:
-        out = served(answers, Feature.champions, ChampionsOut, f)
+    def team_champions(f: TeamFilters, data: Data, cuts: RowCutFilter) -> ChampionsOut:
+        out = served(data, CHAMPIONS, f)
         return champions_service.cut(out, cuts.player, cuts.role, cuts.champion)
 
     @r.get(
@@ -247,8 +264,8 @@ def _build_routes(r: APIRouter) -> None:
         "only those rows.",
         response_description="The items per role and player.",
     )
-    def items(f: DetailFilters, answers: Answers, cuts: RoleCutFilter) -> ItemsOut:
-        out = served(answers, Feature.items, ItemsOut, f)
+    def items(f: TeamFilters, data: Data, cuts: RoleCutFilter) -> ItemsOut:
+        out = served(data, ITEMS, f)
         return items_service.cut(out, cuts.player, cuts.role)
 
 
@@ -267,8 +284,8 @@ def _pair_routes(r: APIRouter) -> None:
         "The opponent's first picks are `first_picks` of its /habits.",
         response_description="The matchup.",
     )
-    def matchup(f: MatchupFilters, answers: Answers) -> MatchupOut:
-        return served(answers, Feature.matchup, MatchupOut, f)
+    def matchup(f: MatchupFilters, data: Data) -> MatchupOut:
+        return served(data, MATCHUP, f)
 
     @r.get(
         "/lines",
@@ -279,14 +296,14 @@ def _pair_routes(r: APIRouter) -> None:
         "most frequent bans against the opponent (the `opponent_bans` and `team_bans` of "
         "/matchup). Each champion has the player of the current lineup whose pool holds it and "
         "his 3 likeliest open picks without it and without `gone` (`instead`). A record of past "
-        "bans, never a forecast; the accuracy row `protect` is record_only.",
+        "bans, never a forecast.",
         response_description="The two ban lists with their replacements.",
     )
-    def lines(
-        f: MatchupFilters, answers: Answers, counters: Counters, gone: Gone = None
-    ) -> LinesOut:
-        pair = served(answers, Feature.matchup, MatchupOut, f)
-        return lines_service.build_lines(counters, pair, f.team, f.opponent, frozenset(gone or []))
+    def lines(f: MatchupFilters, data: Data, gone: Gone = None) -> LinesOut:
+        pair = served(data, MATCHUP, f)
+        return lines_service.build_lines(
+            data.counters, pair, f.team, f.opponent, frozenset(gone or [])
+        )
 
     @r.get(
         "/sheet",
@@ -298,13 +315,13 @@ def _pair_routes(r: APIRouter) -> None:
         "counted anew; the other answers carry the rest.",
         response_description="The draft sheet.",
     )
-    def sheet(f: MatchupFilters, answers: Answers) -> SheetOut:
-        pair = served(answers, Feature.matchup, MatchupOut, f)
+    def sheet(f: MatchupFilters, data: Data) -> SheetOut:
+        pair = served(data, MATCHUP, f)
         return sheet_service.compose(
-            served(answers, Feature.players, PlayersOut, f),
-            served(answers, Feature.habits, HabitsOut, f),
+            served(data, PLAYERS, f),
+            served(data, HABITS, f),
             pair,
-            flags_of(answers, f),
+            flags_of(data, f),
         ).model_copy(update={"window": pair.window, "games": pair.games})
 
 
@@ -326,9 +343,34 @@ def _record_routes(r: APIRouter) -> None:
         f"{HISTORY_NOTE}",
         response_description="The series, newest first.",
     )
-    def history(f: HistoryFilters, found: HistoryCutFilter, answers: Answers) -> HistoryOut:
-        out = served(answers, Feature.history, HistoryOut, f)
+    def history(f: HistoryFilters, found: HistoryCutFilter, data: Data) -> HistoryOut:
+        out = served(data, HISTORY, f)
         return history_service.cut(out, history_service.Cut(*found))
+
+    @r.get(
+        "/matches/{series}/{game_number}",
+        summary="Show one game: score, gold, objectives and the map",
+        description="Decision: how did this game go, and where was it won?\n\n"
+        "`series` is the `key` of a /history row and `game_number` one of its games. The final "
+        "score of the ten players, the gold lead by minute, every objective with its time, the "
+        "kills and where the players went. Places are rounded to a coarse grid of the map. A "
+        "game without in-game detail has the score only. An unknown key or game: 404.",
+        response_description="The game.",
+    )
+    def one_game(
+        team: Team,
+        policy: Policy,
+        data: Data,
+        series: SeriesKey,
+        game_number: Annotated[int, Path(ge=1, le=5, description="Game of the series, 1-5.")],
+    ) -> OneGameOut:
+        policy.team(team)
+        found = data.answers.game(team, series, game_number)
+        if found is None:
+            raise NotFound(
+                ErrorCode.no_games_in_window, team=team, series=series, game_number=game_number
+            )
+        return found
 
     @r.get(
         "/replay/{series}",
@@ -344,17 +386,11 @@ def _record_routes(r: APIRouter) -> None:
     def replay(
         team: Team,
         policy: Policy,
-        answers: Answers,
-        series: Annotated[
-            str,
-            Path(
-                max_length=80,
-                description="A series key from /history, `date-team-team`.",
-                examples=["2026-03-12-example-esports-sample-gaming"],
-            ),
-        ],
+        data: Data,
+        series: SeriesKey,
     ) -> ReplayOut:
         policy.team(team)
-        return ReplayOut.model_validate(
-            answers.read(Feature.replay, AnswerKey.for_series(team, series))
-        )
+        found = data.replays.find(team, series)
+        if found is None:
+            raise NotFound(ErrorCode.no_games_in_window, team=team, series=series)
+        return found

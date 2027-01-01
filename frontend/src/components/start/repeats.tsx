@@ -1,15 +1,15 @@
 import type { HabitsOut } from '@/api/generated'
-import { Block, Note, SubHead } from '../shared/layout'
-import { Holds } from '../shared/holds'
-import { ShareBar } from '@/components/shared/bars'
-import { ChampionIcon } from '@/components/shared/champion-icon'
-import { GoLink } from '@/components/shared/go'
-import { Share as ShareText } from '@/components/shared/share'
+import { Block, Note, SubHead } from '@/components/shared/layout/block'
+import { Holds } from '@/components/shared/cards/holds'
+import { ShareBar } from '@/components/shared/charts/bars'
+import { ChampionIcon } from '@/components/shared/pictures/champion-icon'
+import { GoLink } from '@/components/shared/layout/go'
+import { Share as ShareText } from '@/components/shared/charts/share'
 import type { Go } from '@/lib/nav/go'
-import { tipOn } from '@/lib/app/tips'
+import { tipOn } from '@/lib/app/tips/tips'
 import { shareCard } from '@/lib/stats/tip-cards'
-import { useLinks } from '@/hooks/use-links'
-import { windowKey, WindowKind, windowLabel } from '@/lib/nav/window'
+import { useLinks } from '@/hooks/address/use-links'
+import { windowKey, ALL_GAMES, windowLabel } from '@/lib/nav/window'
 import { unitCount } from '@/lib/text/units'
 import { topRepeats } from '@/lib/draft/repeats'
 
@@ -22,7 +22,7 @@ const RepeatTile = ({ r, how, link }: RepeatTileProps) => (
     {...tipOn(shareCard(r.champion, r.rate, { sub: how, league: r.league }))}
     className="relative flex items-center gap-2.5 overflow-hidden rounded-md bg-raised pr-2"
   >
-    <ChampionIcon name={r.champion} size={52} />
+    <ChampionIcon name={r.champion} size={48} />
     <span className="min-w-0">
       <GoLink go={link} whole className="block truncate leading-5 font-medium">
         {r.champion}
@@ -42,7 +42,6 @@ const RepeatTile = ({ r, how, link }: RepeatTileProps) => (
 
 type RepeatsListProps = { h: HabitsOut }
 
-/** Bans and first picks that repeat; what they pick most is in `Champions`. */
 export function RepeatsList({ h }: RepeatsListProps) {
   const links = useLinks()
   const tiles = (kind: keyof typeof HOW) =>
@@ -57,7 +56,7 @@ export function RepeatsList({ h }: RepeatsListProps) {
     <Block
       mark="ban"
       title="Bans and first picks"
-      aside={windowKey(h.window) === WindowKind.all ? undefined : windowLabel(h.window)}
+      aside={windowKey(h.window) === ALL_GAMES ? undefined : windowLabel(h.window)}
       lead="Bar past the line: more often than the league."
       sub={`In at least 2 games, of ${unitCount(h.games)}. Press one to see how they play it.`}
     >

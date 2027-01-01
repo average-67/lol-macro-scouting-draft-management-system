@@ -21,17 +21,17 @@ vi.mock('@/api/generated', async (orig) => ({
   }),
 }))
 
-vi.mock('@/components/shared/holds', () => ({
+vi.mock('@/components/shared/cards/holds', () => ({
   Holds: ({ kind }: { kind: string }) => <span>{kind}</span>,
 }))
-vi.mock('@/hooks/use-teams', async () => ({
-  ...(await import('../links-mock')).teams,
+vi.mock('@/hooks/data/use-teams', async () => ({
+  ...(await import('../../helpers/links-mock')).teams,
   usePageSearch: () => ({}),
 }))
-vi.mock('@/hooks/use-lineup', async () => (await import('../lineup-mock')).everyone)
-vi.mock('@/hooks/use-links', async () => (await import('../links-mock')).links)
-vi.mock('@tanstack/react-router', async () => (await import('../links-mock')).router)
-vi.mock('@/components/shared/champion-icon', () => ({
+vi.mock('@/hooks/data/use-lineup', async () => (await import('../../helpers/lineup-mock')).everyone)
+vi.mock('@/hooks/address/use-links', async () => (await import('../../helpers/links-mock')).links)
+vi.mock('@tanstack/react-router', async () => (await import('../../helpers/links-mock')).router)
+vi.mock('@/components/shared/pictures/champion-icon', () => ({
   ChampionIcon: ({ name }: { name: string }) => <i>{name}</i>,
 }))
 
@@ -53,8 +53,7 @@ describe('LinesBlock', () => {
     show('protect')
     expect(screen.getAllByText('Azir')[0]).toBeTruthy()
     expect(screen.getByText(/3\/4/)).toBeTruthy()
-    expect(document.body.textContent).toContain("In Faker's pool")
-    expect(document.body.textContent).toMatch(/Likeliest instead:.*Ahri.*Orianna.*Syndra/)
+    expect(document.body.textContent).toMatch(/Faker plays it, or:.*Ahri.*Orianna.*Syndra/)
     expect(screen.getAllByText('instead_in_list')).toHaveLength(1)
   })
 

@@ -22,9 +22,13 @@ vi.mock('@/api/generated', async (original) => ({
   useLines: () => answer({ target: [] }),
 }))
 vi.mock('@/components/start/use-us', () => ({ useUs: () => 'cloud9' }))
-vi.mock('@/hooks/use-teams', async () => (await import('../links-mock')).teams)
-vi.mock('@/components/shared/holds', () => ({ Holds: () => null }))
-vi.mock('@/components/shared/names', () => ({ ChampionName: () => null, PlayerName: () => null }))
+vi.mock('@/hooks/data/use-teams', async () => (await import('../../helpers/links-mock')).teams)
+vi.mock('@/hooks/data/use-accuracy', () => ({ useAccuracyRow: () => undefined }))
+vi.mock('@/components/shared/cards/holds', () => ({ Holds: () => null }))
+vi.mock('@/components/shared/layout/names', () => ({
+  ChampionName: () => null,
+  PlayerName: () => null,
+}))
 
 it('keeps the chosen games on the way to Draft and Head to head', () => {
   render(<Answer team="lyon" window="2026" games={40} />)

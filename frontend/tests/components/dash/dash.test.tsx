@@ -2,28 +2,28 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
 import type { HistorySeries } from '@/api/generated'
 
-vi.mock('@/hooks/use-teams', () => ({
+vi.mock('@/hooks/data/use-teams', () => ({
   useTeamList: () => ({ name: (slug: string) => `Team ${slug}`, options: [] }),
 }))
-vi.mock('@/hooks/use-links', () => ({
+vi.mock('@/hooks/address/use-links', () => ({
   useLinks: () => ({ match: (key: string) => ({ to: `/match/${key}` }) }),
 }))
-vi.mock('@tanstack/react-router', async () => (await import('../links-mock')).router)
+vi.mock('@tanstack/react-router', async () => (await import('../../helpers/links-mock')).router)
 vi.mock('@/components/teams/team-badge', () => ({ TeamBadge: () => null }))
 
 import { LastMatches } from '@/components/dash/last-matches'
 
 const turn = (name: string) => screen.getByRole<HTMLButtonElement>('button', { name })
 
-// newest first, every third one lost
 const matches = Array.from({ length: 12 }, (_, i) => ({
   key: `s${i}`,
   opponent: `${i}`,
+  games: [],
   date: '2026-10-01',
   event: 'Cup',
   won: i % 3 !== 0,
   score: { count: i % 3 ? 2 : 1, total: 3 },
-})) as HistorySeries[]
+})) as unknown as HistorySeries[]
 
 it('counts the latest ten and opens the one you pick', () => {
   const open = vi.fn()
@@ -40,7 +40,6 @@ it('shows the form as ten squares, each a way to its match', () => {
   expect(form.getAllByRole('button').map((b) => b.textContent)).toEqual([...'LWWLWWLWWL'])
   fireEvent.click(form.getByRole('button', { name: 'Won against Team 7' }))
   expect(open).toHaveBeenCalledWith('s7')
-  // the list turns to the page of that match
   expect(screen.queryByText('Team 7')).not.toBeNull()
 })
 

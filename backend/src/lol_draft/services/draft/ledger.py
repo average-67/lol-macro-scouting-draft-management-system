@@ -1,8 +1,7 @@
 from typing import TYPE_CHECKING
 
-from lol_draft.core.evidence import Share
-from lol_draft.schemas.enums import Role
-from lol_draft.schemas.ledger import (
+from lol_draft.core.numbers.evidence import Share
+from lol_draft.schemas.draft.ledger import (
     AnswersLeft,
     ComfortLeft,
     Coverage,
@@ -14,20 +13,20 @@ from lol_draft.schemas.ledger import (
     SeriesStatus,
     StageSummary,
 )
-from lol_draft.services.draft.lanes import lane_answers
+from lol_draft.schemas.enums import Role
+from lol_draft.services.draft.lists.lanes import lane_answers
+from lol_draft.services.draft.lists.pool_mark import team_pools
 from lol_draft.services.draft.next_game import INSTEAD, next_game, open_picks
 from lol_draft.services.draft.plan import build_plan
-from lol_draft.services.draft.pool_mark import team_pools
-from lol_draft.services.rules import is_complete, series_state
+from lol_draft.services.draft.rules import is_complete, series_state
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from lol_draft.dao.counters import CounterDao
-    from lol_draft.schemas.rules import GameIn, SeriesIn, SeriesState
+    from lol_draft.schemas.draft.rules import GameIn, SeriesIn, SeriesState
+    from lol_draft.services.draft.lists.counters import Counters
 
 
-# Kuhn matching of player x remaining-game slots to open comfort champions, each once
 def cover(pools: dict[str, set[str]], games_left: int) -> Coverage:
     players = sorted(pools)
     slots = [p for _ in range(games_left) for p in players]
@@ -69,13 +68,12 @@ def comfort_left(
     return out
 
 
-# the open picks of a seat's player, by the rule `lol-draft evaluate` scores as `instead`
-def _instead(counts: CounterDao, team: str, gone: set[str]) -> Callable[[str], list[str]]:
+def _instead(counts: Counters, team: str, gone: set[str]) -> Callable[[str], list[str]]:
     roles = {player: role for role, player in counts.lineup(team).items()}
     return lambda player: open_picks(counts, player, roles[player], gone, INSTEAD)
 
 
-def _new_on_stage(counts: CounterDao, s: SeriesIn, done: list[GameIn]) -> list[StageSummary]:
+def _new_on_stage(counts: Counters, s: SeriesIn, done: list[GameIn]) -> list[StageSummary]:
     played = {team: set(counts.team_champions(team, "played").get("", [])) for team in s.teams}
     out = []
     for number, g in enumerate(done, start=1):
@@ -94,7 +92,7 @@ def _new_on_stage(counts: CounterDao, s: SeriesIn, done: list[GameIn]) -> list[S
     return out
 
 
-def _answers(counts: CounterDao, current: GameIn, state: SeriesState) -> list[AnswersLeft]:
+def _answers(counts: Counters, current: GameIn, state: SeriesState) -> list[AnswersLeft]:
     unavailable = {*state.locked, *state.banned_now}
     unavailable |= {c for picks in state.picked_now.values() for c in picks}
     out = []
@@ -116,7 +114,7 @@ def _answers(counts: CounterDao, current: GameIn, state: SeriesState) -> list[An
     return out
 
 
-def _next_game(counts: CounterDao, s: SeriesIn, state: SeriesState) -> NextGame:
+def _next_game(counts: Counters, s: SeriesIn, state: SeriesState) -> NextGame:
     if not s.games or state.over:
         return NextGame(teams={})
     taken = {*state.locked, *(c for picks in state.picked_now.values() for c in picks)}
@@ -126,7 +124,7 @@ def _next_game(counts: CounterDao, s: SeriesIn, state: SeriesState) -> NextGame:
 
 
 def _plan(
-    counts: CounterDao,
+    counts: Counters,
     s: SeriesIn,
     state: SeriesState,
     comfort: dict[str, dict[str, list[str]]],
@@ -141,7 +139,6 @@ def _plan(
     return build_plan(counts, list(s.teams), range(len(s.games) + 1, s.best_of + 1), taken, open_)
 
 
-# comfort champions still open at the start of each game played or in progress
 def _pool_by_game(s: SeriesIn, comfort: dict[str, dict[str, list[str]]]) -> list[PoolGame]:
     out = []
     locked: set[str] = set()
@@ -178,7 +175,7 @@ def _side_by_game(s: SeriesIn) -> list[GameStart]:
     return out
 
 
-def build_ledger(counts: CounterDao, s: SeriesIn) -> Ledger:
+def build_ledger(counts: Counters, s: SeriesIn) -> Ledger:
     state = series_state(s)
     done = [g for g in s.games if is_complete(g)]
     current = s.games[-1] if s.games and not is_complete(s.games[-1]) else None

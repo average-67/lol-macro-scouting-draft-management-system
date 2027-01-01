@@ -2,12 +2,12 @@ from typing import Annotated
 
 from fastapi import APIRouter, Path, Query
 
-from lol_draft.api.deps import CatalogDep, Counters
+from lol_draft.api.deps import Data
 from lol_draft.api.responses import problem
-from lol_draft.schemas.counters import LaneCounters
+from lol_draft.schemas.champions.presence import ChampionPresenceOut
+from lol_draft.schemas.draft.counters import LaneCounters
 from lol_draft.schemas.enums import ErrorCode, Role
-from lol_draft.schemas.presence import ChampionPresenceOut
-from lol_draft.services.draft.lanes import champion_lanes
+from lol_draft.services.draft.lists.lanes import champion_lanes
 
 
 def router() -> APIRouter:
@@ -18,7 +18,7 @@ def router() -> APIRouter:
         summary="List league-wide picks and bans in a league and patch",
         description="Decision: which champions a league picks and bans on a patch, before "
         "scouting a team from it.\n\n"
-        "Plain counts over every game of the league and patch in the exported data: `games` "
+        "Plain counts over every game of the league and patch in the data: `games` "
         "once at the top, then each champion's `picked` and `banned` games. No team and no "
         "rate. A champion can be both picked and banned in a game, so the counts do not sum "
         "to `games`.",
@@ -32,7 +32,7 @@ def router() -> APIRouter:
         ),
     )
     def presence(
-        catalog: CatalogDep,
+        data: Data,
         league: Annotated[
             str | None,
             Query(max_length=40, description="League name; none: all leagues.", examples=["LEC"]),
@@ -44,7 +44,7 @@ def router() -> APIRouter:
             ),
         ] = None,
     ) -> ChampionPresenceOut:
-        return catalog.presence(league, patch)
+        return data.catalog.presence(league, patch)
 
     @r.get(
         "/{champion}/lane-counters",
@@ -66,7 +66,7 @@ def router() -> APIRouter:
                 max_length=40, description="Champion name from /api/champions.", examples=["Ahri"]
             ),
         ],
-        counters: Counters,
+        data: Data,
         role: Annotated[
             Role | None,
             Query(
@@ -76,6 +76,6 @@ def router() -> APIRouter:
             ),
         ] = None,
     ) -> LaneCounters:
-        return champion_lanes(counters, champion, role)
+        return champion_lanes(data.counters, champion, role)
 
     return r

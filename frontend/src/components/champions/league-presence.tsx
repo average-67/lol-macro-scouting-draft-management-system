@@ -1,24 +1,22 @@
-import { useLinks } from '@/hooks/use-links'
+import { useLinks } from '@/hooks/address/use-links'
 import { useFilterValues, usePresence } from '@/api/generated'
 import { ok } from '@/lib/query/api'
-import { BarList } from '../shared/bars'
-import { Share } from '../shared/share'
-import { ChampionIcon } from '../shared/champion-icon'
-import { Block, Note } from '../shared/layout'
+import { BarList } from '@/components/shared/charts/bars'
+import { Share } from '@/components/shared/charts/share'
+import { ChampionIcon } from '@/components/shared/pictures/champion-icon'
+import { Block, Note } from '@/components/shared/layout/block'
 import { Select } from '@/components/filters/select'
 import { Skeleton } from '@/components/ui/skeleton'
-import { usePick } from '@/hooks/use-pick'
+import { usePick } from '@/hooks/address/use-pick'
 import { NONE } from '@/lib/stats/shapes'
 
 const EVERY = 'all'
 
-/** The team's leagues from /filters, most games first; only when it has none, the first word of its events' slugs ("lec-spring-2026"), upper case. */
 export const leaguesOf = (leagues: { value: string }[], events: { value: string }[] = []) =>
   leagues.length > 0
     ? leagues.map((l) => l.value)
     : [...new Set(events.map((e) => e.value.split('-')[0].toUpperCase()))]
 
-/** What the whole league picks and bans in one league and patch: a context for the team's own numbers. */
 export function LeaguePresence({ team }: { team: string }) {
   const links = useLinks()
   const { pick: league, setPick: setLeague } = usePick('league')

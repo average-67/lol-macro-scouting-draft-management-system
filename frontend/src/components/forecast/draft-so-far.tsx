@@ -1,5 +1,5 @@
 import type { HistoryStep } from '@/api/generated'
-import { ChampionIcon } from '@/components/shared/champion-icon'
+import { ChampionIcon } from '@/components/shared/pictures/champion-icon'
 import { cn } from '@/lib/utils'
 
 type SlotsProps = { steps: HistoryStep[]; kind: 'ban' | 'pick'; open: boolean }
@@ -40,12 +40,10 @@ function Slots({ steps, kind, open }: SlotsProps) {
 
 type DraftSoFarProps = {
   steps: HistoryStep[]
-  /** the kind of step the team is about to take, marked with a question mark */
   asks?: 'ban' | 'pick'
   teams: readonly [string, string]
 }
 
-/** Bans and picks of both teams so far. */
 export function DraftSoFar({ steps, asks, teams }: DraftSoFarProps) {
   return (
     <div className="flex flex-wrap justify-between gap-x-8 gap-y-4">

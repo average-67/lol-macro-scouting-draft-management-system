@@ -2,14 +2,14 @@ import type { MatchupOut } from '@/api/generated'
 import { useForecastRoute, useHabits, useLines } from '@/api/generated'
 import { FailedNote } from '@/components/errors/failed-note'
 import { HistoryList } from '@/components/history/history-list'
-import { BanImpact } from '@/components/shared/ban-impact'
-import { Bento, Tile } from '@/components/shared/bento'
-import { Block } from '@/components/shared/layout'
-import { Holds } from '@/components/shared/holds'
+import { BanImpact } from '@/components/shared/cards/ban-impact'
+import { Bento, Tile } from '@/components/shared/layout/bento'
+import { Block } from '@/components/shared/layout/block'
+import { Holds } from '@/components/shared/cards/holds'
 import { usePlan } from '@/components/start/answer'
 import { Skeleton } from '@/components/ui/skeleton'
 import { BANS_FIRST } from '@/lib/nav/nav'
-import { WindowKind } from '@/lib/nav/window'
+import { ALL_GAMES } from '@/lib/nav/window'
 import { ok } from '@/lib/query/api'
 import { LinesBlock } from './lines-block'
 import { BanTile, MatchupHero, ReadyTile, type Slugs } from './matchup-answer'
@@ -46,7 +46,7 @@ export function MatchupBody({ m, team, opponent, slugs, window, gone }: BodyProp
   const beside = plan && [plan.ban, plan.ready ?? plan.next].filter(Boolean).length
   const met = !against || against.protect.length + against.target.length > 0
   const acting = { of: slugs.team, vs: slugs.opponent }
-  const latest = window === WindowKind.all ? undefined : 'Latest drafts'
+  const latest = window === ALL_GAMES ? undefined : 'Latest drafts'
   return (
     <Bento page="matchup">
       <Tile id="answer" span={beside === 0 ? 12 : 8} tall narrow="row">

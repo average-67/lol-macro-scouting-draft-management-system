@@ -1,14 +1,14 @@
 import type { FirstSide, ObjectivesOut } from '@/api/generated'
-import { MAP_IMAGE } from '@/components/shared/champion-icon'
-import { MarkArt } from '@/components/shared/glyph'
-import { Hero, PictureTile } from '@/components/shared/hero'
+import { MAP_IMAGE } from '@/components/shared/pictures/champion-icon'
+import { MarkArt } from '@/components/shared/pictures/glyph'
+import { Hero, PictureTile } from '@/components/shared/cards/hero'
 import type { GlyphName } from '@/lib/game/glyphs'
 import { numberOf, percent, solid, wholePercent } from '@/lib/stats/shapes'
 import { firstCard } from '@/lib/stats/tip-rows'
 import { clock } from '@/lib/text/format'
 import { FIRST } from './objective-data'
 
-const THRESHOLD = 10 // points from the league that say something
+const THRESHOLD = 10
 
 type First = {
   name: string
@@ -31,7 +31,6 @@ const takeTip = ({ name, side }: First) =>
     ? firstCard(`First ${name}`, { ...side, clock_s: null, league_clock_s: null })
     : undefined
 
-/** Every first of the game, the widest gap to the league first. */
 export const firstsOf = (o: ObjectivesOut): First[] =>
   [
     { name: FIRST.tower, mark: 'turret' as const, side: o.first_turret, ...o.first_turret },
@@ -45,7 +44,6 @@ export const firstsOf = (o: ObjectivesOut): First[] =>
     (a, b) => Number(compared(b)) - Number(compared(a)) || Math.abs(gapOf(b)) - Math.abs(gapOf(a)),
   )
 
-/** The mark of an objective, large, over the map. */
 const OnMap = ({ mark, size }: { mark: GlyphName; size?: string }) => (
   <>
     <img src={MAP_IMAGE} alt="" className="absolute inset-0 size-full object-cover opacity-35" />

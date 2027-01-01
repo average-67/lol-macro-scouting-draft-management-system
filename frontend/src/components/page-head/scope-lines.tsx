@@ -1,9 +1,8 @@
 type ScopeLinesProps = { detail: number; games: number }
 
 export const ScopeLines = ({ detail, games }: ScopeLinesProps) => (
-  <p data-scope className="head-sub mt-2 text-label text-muted-foreground">
-    <span className="-mx-1 rounded-sm bg-card/90 box-decoration-clone px-1 py-0.5">
-      {detail}/{games} games have in-game detail
-    </span>
-  </p>
+  <span data-scope className="text-label text-muted-foreground">
+    {' '}
+    {detail}/{games} games have in-game detail.
+  </span>
 )

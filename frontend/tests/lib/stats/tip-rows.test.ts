@@ -15,7 +15,7 @@ it('writes the league of a first objective with its games', () => {
   const side = { count: 40, total: 80 }
   const card = firstCard('First turret', {
     took: { count: 7, total: 10 },
-    league: { share: 0.5, blue: side, red: side, their_blue: 1, their_red: 1 },
+    league: { share: 0.5, blue: side, red: side },
     clock_s: null,
     league_clock_s: null,
   })

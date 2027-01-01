@@ -2,7 +2,7 @@ import { expect, test } from 'vitest'
 import { entryRows, planData } from '@/lib/report/adapters'
 import { cell, sheetCsv, toCsv } from '@/lib/report/csv'
 import { emptyDraft } from '@/lib/report/report-store'
-import { BLOCKS } from '@/components/report/sheet-sections'
+import { BLOCKS } from '@/components/report/sheet/sheet-sections'
 import type { SheetOut } from '@/api/generated'
 
 const rate = (count: number, total: number) => ({ count, total })

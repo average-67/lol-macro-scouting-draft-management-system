@@ -15,8 +15,8 @@ vi.mock('@tanstack/react-router', () => ({
   useRouter: () => ({}),
   useSearch: () => search,
 }))
-vi.mock('@/hooks/use-teams', async (orig) => ({
-  ...(await orig<typeof import('@/hooks/use-teams')>()),
+vi.mock('@/hooks/data/use-teams', async (orig) => ({
+  ...(await orig<typeof import('@/hooks/data/use-teams')>()),
   useTeamList: () => ({ name: (slug: string) => ({ a: 'Alpha', b: 'Beta' })[slug] ?? slug }),
 }))
 
@@ -60,11 +60,18 @@ it('offers every game when the window is empty', () => {
 
 it('says the window has no in-game detail, whatever cut came with it', () => {
   search = { side: 'blue' }
-  show('no_round_detail', { team: 'a', window: 'all', feature: 'objectives', side: 'blue' })
-  expect(
-    screen.getByText(
-      'No in-game detail yet for this window: these games come from result-only data. Pick another window.',
-    ),
-  ).toBeTruthy()
+  show('no_round_detail', {
+    team: 'a',
+    window: 'all',
+    feature: 'objectives',
+    side: 'blue',
+  })
+  expect(screen.getByText(/GRID gives only the results of these games/)).toBeTruthy()
   expect(screen.getByRole('button', { name: 'Show all games' })).toBeTruthy()
+})
+
+it('offers all games alone when the chosen season has results only', () => {
+  search = { side: 'blue', window: '2026' }
+  show('no_round_detail', { team: 'a', side: 'blue', window: '2026' })
+  expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Show all games'])
 })

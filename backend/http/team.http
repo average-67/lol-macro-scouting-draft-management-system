@@ -20,7 +20,7 @@ GET {{host}}/api/teams/{{team}}/objectives
 > {%
   client.test("status", () => client.assert(response.status === 200));
   client.test("value", () => client.assert(response.body.turrets.length === 9));
-  client.test("jungle", () => client.assert(response.body.jungle.team.n > 0));
+  client.test("jungle", () => client.assert(response.body.jungle.team.total > 0));
 %}
 
 ### Gold, lane gold, creep score and plates
@@ -61,4 +61,36 @@ GET {{host}}/api/teams/{{team}}/forecast?opponent={{opponent}}
 > {%
   client.test("status", () => client.assert(response.status === 200));
   client.test("value", () => client.assert(response.body.bans.length > 0));
+%}
+
+### How they play each champion
+GET {{host}}/api/teams/{{team}}/champions
+
+> {%
+  client.test("status", () => client.assert(response.status === 200));
+  client.test("value", () => client.assert(response.body.champions.length > 0));
+%}
+
+### What each player builds, and when
+GET {{host}}/api/teams/{{team}}/items
+
+> {%
+  client.test("status", () => client.assert(response.status === 200));
+  client.test("value", () => client.assert(response.body.players.length === 5));
+%}
+
+### Calls about the team that held up
+GET {{host}}/api/teams/{{team}}/flags
+
+> {%
+  client.test("status", () => client.assert(response.status === 200));
+  client.test("value", () => client.assert(response.body.games > 0));
+%}
+
+### Bans they aim at each other, with the replacements
+GET {{host}}/api/teams/{{team}}/lines?opponent={{opponent}}
+
+> {%
+  client.test("status", () => client.assert(response.status === 200));
+  client.test("value", () => client.assert(response.body.games > 0));
 %}

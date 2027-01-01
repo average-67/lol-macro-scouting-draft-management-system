@@ -1,18 +1,16 @@
 export type RiftSide = 'blue' | 'red'
-export type Lane = 'top' | 'mid' | 'bot'
+type Lane = 'top' | 'mid' | 'bot'
 export type Landmark = {
-  kind: 'turret' | 'inhibitor' | 'nexus' | 'dragon' | 'baron'
+  kind: 'turret' | 'inhibitor' | 'nexus' | 'dragon' | 'baron' | 'buff' | 'camp' | 'scuttle'
   u: number
   v: number
   side?: RiftSide
-  /** Lane and tier of a turret (top1 is the outer one), the lane of an inhibitor. */
   id?: string
 }
 
 type Spot = [x: number, y: number]
 
-/** Game units to the map image: u from the left edge, v from the top. */
-export const riftUv = ([x, y]: Spot) => ({ u: (x + 120) / 14990, v: 1 - (y + 120) / 15100 })
+const riftUv = ([x, y]: Spot) => ({ u: (x + 120) / 14990, v: 1 - (y + 120) / 15100 })
 
 type Base = Record<Lane, { turrets: Spot[]; inhibitor: Spot }> & { last: Spot[]; nexus: Spot }
 
@@ -81,11 +79,34 @@ const BASES: Record<RiftSide, Base> = {
   },
 }
 
-export const LANES: readonly Lane[] = ['top', 'mid', 'bot']
+const LANES: readonly Lane[] = ['top', 'mid', 'bot']
 
 export const PITS: readonly Landmark[] = [
   { kind: 'dragon', ...riftUv([9866, 4414]) },
   { kind: 'baron', ...riftUv([5007, 10471]) },
+]
+
+const camp = (kind: Landmark['kind'], id: string, spot: Spot): Landmark => ({
+  kind,
+  id,
+  ...riftUv(spot),
+})
+
+export const CAMPS: readonly Landmark[] = [
+  camp('buff', 'Blue buff', [3821, 7901]),
+  camp('camp', 'Gromp', [2110, 8450]),
+  camp('camp', 'Wolves', [3780, 6443]),
+  camp('camp', 'Raptors', [6823, 5508]),
+  camp('buff', 'Red buff', [7765, 4019]),
+  camp('camp', 'Krugs', [8482, 2705]),
+  camp('buff', 'Blue buff', [11031, 6990]),
+  camp('camp', 'Gromp', [12671, 6306]),
+  camp('camp', 'Wolves', [11008, 8387]),
+  camp('camp', 'Raptors', [7986, 9471]),
+  camp('buff', 'Red buff', [7101, 10900]),
+  camp('camp', 'Krugs', [6317, 12146]),
+  camp('scuttle', 'Scuttle crab', [10500, 5170]),
+  camp('scuttle', 'Scuttle crab', [4400, 9600]),
 ]
 
 export const STRUCTURES: readonly Landmark[] = (['blue', 'red'] as const).flatMap((side) => {
@@ -104,3 +125,21 @@ export const STRUCTURES: readonly Landmark[] = (['blue', 'red'] as const).flatMa
     { kind: 'nexus' as const, side, ...riftUv(b.nexus) },
   ]
 })
+
+const TURRET = ['turret', 'inner turret', 'inhibitor turret']
+
+const saidOf = ({ kind, id, side }: Landmark) => {
+  if (kind === 'baron') return 'Baron'
+  if (kind === 'dragon') return 'Dragon'
+  const whose = side === 'blue' ? 'their' : 'enemy'
+  if (kind === 'nexus' || !id) return `${whose} base`
+  if (kind === 'inhibitor') return `${whose} ${id} inhibitor`
+  return `${whose} ${id.slice(0, -1)} ${TURRET[Number(id.slice(-1)) - 1]}`
+}
+
+const LANDMARKS = [...PITS, ...STRUCTURES]
+
+export function landmarkAt(u: number, v: number) {
+  const far = (l: Landmark) => Math.hypot(l.u - u, l.v - v)
+  return `Near ${saidOf(LANDMARKS.reduce((a, b) => (far(b) < far(a) ? b : a)))}`
+}

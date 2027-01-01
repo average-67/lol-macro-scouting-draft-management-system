@@ -1,12 +1,14 @@
 import { StepKind, StepWho } from '@/api/generated'
-import { earlyRows } from '@/components/objectives/early-rows'
+import { earlyRows } from '@/components/objectives/early/early-rows'
 import { FIRST } from '@/components/objectives/objective-data'
-import { ChampionIcon, useSplash } from '@/components/shared/champion-icon'
-import { ChampionName } from '@/components/shared/names'
-import type { PickTile } from '@/components/shared/pick-tiles'
-import { numberOf, unitOf } from '@/lib/stats/shapes'
+import { ReplayMark } from '@/components/history/replay-mark'
+import { ChampionIcon, useSplash } from '@/components/shared/pictures/champion-icon'
+import { ChampionName } from '@/components/shared/layout/names'
+import type { PickTile } from '@/components/shared/cards/pick-tiles'
+import { unitOf } from '@/lib/stats/shapes'
 import { Draft } from './draft'
 import type { GameLook, MatchGame, MatchPartProps, MatchParts } from './part'
+import { GameMap } from './game-map'
 import { Players } from './players'
 import { Timeline } from './timeline'
 
@@ -18,11 +20,12 @@ export const tileOf = (g: MatchGame): PickTile => ({
   image: (
     <span className="flex gap-0.5">
       {g.picks.map((c) => (
-        <ChampionIcon key={c} name={c} size={18} />
+        <ChampionIcon key={c} name={c} size={20} />
       ))}
     </span>
   ),
   note: `${g.won ? 'Won' : 'Lost'}, ${g.side} side`,
+  mark: g.detail && <ReplayMark />,
 })
 
 export const RESULT = {
@@ -70,7 +73,7 @@ export function useGameLook({ game, team }: GameLookProps): GameLook {
         ? [
             {
               label: 'First objectives',
-              ...numberOf({ count: taken.length, total: game.early.length }),
+              value: `${taken.length}/${game.early.length}`,
               sample: taken.length ? LIST.format(taken) : 'none of them',
               tip: { title: 'First objectives', rows: earlyRows(game.early) },
             },
@@ -93,17 +96,25 @@ export const PARTS: MatchParts = {
   players: {
     mark: 'crown',
     span: 12,
-    lead: 'Who played which champion, and who played against it.',
-    sub: 'From the picks of this game.',
+    lead: 'Who played which champion, with the final score of each player.',
+    sub: 'Kills/deaths/assists. The bar is all damage dealt against the highest of the ten.',
     ofGame: true,
     Body: Players,
   },
   timeline: {
     mark: 'dragon',
     span: 12,
-    lead: 'Who took the first herald, dragon and grubs. A lit mark: the scouted team.',
-    sub: 'From the objective record of this game.',
+    lead: 'The gold lead by minute, with every objective on the same clock.',
+    sub: 'Above the middle: the scouted team. A number on a mark: that many within a minute of each other.',
     ofGame: true,
     Body: Timeline,
+  },
+  map: {
+    mark: 'camp',
+    span: 12,
+    lead: 'The whole game on the map. Press a mark on the time bar or a player.',
+    sub: 'A place every 15 seconds, rounded to a coarse grid; between two places the dot moves in a straight line. A control ward fades after 90 seconds: the data does not say when it was destroyed. Jungle camps other than the scuttle crab are not in the data.',
+    ofGame: true,
+    Body: GameMap,
   },
 }

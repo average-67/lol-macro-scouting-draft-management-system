@@ -1,0 +1,21 @@
+from dataclasses import dataclass, field
+
+
+@dataclass(frozen=True)
+class Past:
+    handle: str
+    history: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class Played:
+    draft: list[dict]
+    lineup: dict[tuple[str, str], str]
+    locked: set[str]
+    bans: dict[tuple[int, str], set[str]]
+    series: int
+    season: int
+    previous: dict[str, dict[str, Past]] = field(default_factory=dict)
+    history: dict[str, tuple[str, ...]] = field(default_factory=dict)
+    number: int = 0
+    before: tuple[tuple[str, str | None], ...] = ()

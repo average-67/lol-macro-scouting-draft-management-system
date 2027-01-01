@@ -1,11 +1,13 @@
 import type { PlayerPlacesOutPlayers } from '@/api/generated'
 
-/** Countries whose flag is never shown (ISO 3166-1 alpha-2, lowercase). Change here only. */
+const FLAGS = 'https://assets-web.up.railway.app/flags'
+
+export const flagOf = (place: string) => `${FLAGS}/${place}.avif`
+
 export const HIDDEN_COUNTRIES: string[] = ['ru', 'by']
 
 const names = new Intl.DisplayNames('en', { type: 'region' })
 
-/** Lowercase ISO2 of a player's country, or undefined when unknown or hidden. */
 export function playerCountry(
   places: PlayerPlacesOutPlayers | undefined,
   handle?: string | null,

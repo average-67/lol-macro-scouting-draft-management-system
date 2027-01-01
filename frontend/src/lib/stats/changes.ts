@@ -1,6 +1,5 @@
 import type { Marker } from '@/api/generated'
 
-/** What was new for the team, by the day of its first game after the change: "patch 16.14, first game of Loki". */
 export function changesByDay(markers: Marker[]) {
   const line = (day: string) => {
     const named = (kind: Marker['kind']) => [

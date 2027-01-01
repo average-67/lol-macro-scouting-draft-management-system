@@ -1,17 +1,18 @@
+import { PlayerLabel } from '@/components/shared/pictures/player-flag'
 import type { MatchupOut, Option, Why } from '@/api/generated'
 import { FailedNote } from '@/components/errors/failed-note'
-import { LaneLeaders } from '@/components/shared/lane-leaders'
-import { Holds } from '@/components/shared/holds'
-import { BarList } from '@/components/shared/bars'
-import { Block, Note, SubHead } from '@/components/shared/layout'
-import { Stat, Stats } from '@/components/shared/stat'
-import { WideArt } from '@/components/shared/champion-icon'
-import { Share } from '@/components/shared/share'
-import { ChampionName, TeamName } from '@/components/shared/names'
-import { tipOn } from '@/lib/app/tips'
-import { isLeague, moreWhy, type Teams, WhyShort } from '@/components/shared/why-text'
+import { LaneLeaders } from '@/components/shared/cards/lane-leaders'
+import { Holds } from '@/components/shared/cards/holds'
+import { BarList } from '@/components/shared/charts/bars'
+import { Block, Note, SubHead } from '@/components/shared/layout/block'
+import { Stat, Stats } from '@/components/shared/cards/stat'
+import { WideArt } from '@/components/shared/pictures/champion-icon'
+import { Share } from '@/components/shared/charts/share'
+import { ChampionName, TeamName } from '@/components/shared/layout/names'
+import { tipOn } from '@/lib/app/tips/tips'
+import { isLeague, moreWhy, type Teams, WhyShort } from '@/components/shared/cards/why-text'
 import { Skeleton } from '@/components/ui/skeleton'
-import { useLineup } from '@/hooks/use-lineup'
+import { useLineup } from '@/hooks/data/use-lineup'
 import { Counts } from './champion-lists'
 import { EmptyPoolRow } from './player-pools'
 
@@ -90,7 +91,8 @@ export function ComfortPools({ m, opponent, slugs, gone }: ComfortPoolsProps) {
   const { player } = useLineup(slugs.opponent)
   const bans = m.bans_on_player.map((p) => ({
     key: p.player,
-    label: p.player,
+    label: <PlayerLabel name={p.player} />,
+    name: p.player,
     share: p.rate,
     link: player(p.player),
   }))

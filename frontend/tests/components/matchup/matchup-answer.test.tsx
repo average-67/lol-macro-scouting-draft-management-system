@@ -3,11 +3,11 @@ import { expect, it, vi } from 'vitest'
 import { BanTile, ReadyTile } from '@/components/matchup/matchup-answer'
 import type { usePlan } from '@/components/start/answer'
 
-vi.mock('@/hooks/use-links', async () => (await import('../links-mock')).links)
-vi.mock('@tanstack/react-router', async () => (await import('../links-mock')).router)
-vi.mock('@/hooks/use-teams', async () => (await import('../links-mock')).teams)
-vi.mock('@/components/shared/holds', () => ({ Holds: () => null }))
-vi.mock('@/components/shared/champion-icon', () => ({ TileArt: () => null }))
+vi.mock('@/hooks/address/use-links', async () => (await import('../../helpers/links-mock')).links)
+vi.mock('@tanstack/react-router', async () => (await import('../../helpers/links-mock')).router)
+vi.mock('@/hooks/data/use-teams', async () => (await import('../../helpers/links-mock')).teams)
+vi.mock('@/components/shared/cards/holds', () => ({ Holds: () => null }))
+vi.mock('@/components/shared/pictures/champion-icon', () => ({ TileArt: () => null }))
 vi.mock('@/components/shared/bento', () => ({ TileTools: () => null }))
 
 it('tells the other team what to ban and whom to have ready', () => {

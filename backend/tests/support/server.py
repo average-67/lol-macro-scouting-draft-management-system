@@ -1,11 +1,9 @@
-# the real `lol-draft serve` in a subprocess, for the e2e tier
 import os
 import socket
 import subprocess
 import sys
 import time
 from contextlib import contextmanager
-from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 import httpx2 as httpx
@@ -16,8 +14,8 @@ from support.urls import GETS, POSTS, SERIES
 if TYPE_CHECKING:
     from collections.abc import Generator
 
-CONTRACT = Path(__file__).parents[3] / "contract" / "openapi.json"
 STARTUP_S = 60
+OURS = {"CLIENT_IP_HEADER", "ASSETS_URL", "RATE_LIMIT"}
 
 
 def _free_port() -> int:
@@ -27,15 +25,12 @@ def _free_port() -> int:
 
 
 @contextmanager
-def server(app_db: Path, seed: str, password: str | None = None) -> Generator[str]:
+def server(database_url: str, seed: str) -> Generator[str]:
     port = _free_port()
-    env = {**os.environ, "PYTHONHASHSEED": seed}
-    for name in ("LOL_DRAFT_PASSWORD", "LOL_DRAFT_APP_DB", "LOL_DRAFT_RATE_LIMIT"):
-        env.pop(name, None)
-    if password:
-        env["LOL_DRAFT_PASSWORD"] = password
+    env = {k: v for k, v in os.environ.items() if k not in OURS}
+    env |= {"PYTHONHASHSEED": seed, "DATABASE_URL": database_url}
     command = [sys.executable, "-c", "from lol_draft.cli import main; main()"]
-    args = ["serve", "--data", str(app_db), "--port", str(port)]
+    args = ["serve", "--port", str(port)]
     process = subprocess.Popen([*command, *args], env=env)  # noqa: S603
     url = f"http://127.0.0.1:{port}"
     try:

@@ -1,4 +1,3 @@
-/** Our own pixel marks for things in the game, 9 by 9: they mark the cards, tiles and rows that are about them. */
 export const GLYPHS = {
   turret:
     '##.###.## ######### .#######. ..#####.. ..##.##.. ..##.##.. ..#####.. .#######. #########',
@@ -10,6 +9,8 @@ export const GLYPHS = {
     '.#.....#. ..#...#.. ..#####.. .##.#.##. ######### #.#####.# ..#####.. .#.#.#.#. #..#.#..#',
   inhibitor:
     '....#.... ...###... ..#####.. .###.###. ###...### .###.###. ..#####.. ...###... ....#....',
+  rubble:
+    '......... ...#..... ..##..... ..#...#.. ......##. .#....#.. .##.#.##. ####.#### #########',
   nexus:
     '....#.... ...###... ..##.##.. ..#...#.. ..##.##.. ...###... #...#...# ##.###.## #########',
   baron:
@@ -38,7 +39,6 @@ export const GLYPHS = {
 
 export type GlyphName = keyof typeof GLYPHS
 
-/** The mark before each section title of the match report. */
 export const SHEET_MARKS: Record<string, GlyphName | undefined> = {
   tendencies: 'sword',
   lineup: 'crown',

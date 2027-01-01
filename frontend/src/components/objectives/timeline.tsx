@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import type { Turret } from '@/api/generated'
-import { Note, Seg } from '@/components/shared/layout'
-import { Against } from '@/components/shared/row'
-import { TimeDots } from '@/components/shared/time-dots'
+import { Note, Seg } from '@/components/shared/layout/block'
+import { Against } from '@/components/shared/layout/row'
+import { TimeDots } from '@/components/shared/charts/time-dots'
 import { isSmall } from '@/lib/stats/shapes'
 import { shareCard } from '@/lib/stats/tip-cards'
 import { capitalise, clock } from '@/lib/text/format'
@@ -57,7 +57,6 @@ export function Timeline({ turrets }: { turrets: Turret[] }) {
       <TimeDots
         label="Median time each turret falls"
         format={clock}
-        few="games"
         titled
         marks={[
           { key: 'team', name: VIEWS.find(([v]) => v === view)![1], look: LOOKS[view] },

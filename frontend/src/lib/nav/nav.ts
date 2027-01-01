@@ -38,7 +38,7 @@ export const isPage = (v: unknown): v is PageName =>
 
 export const BANS_FIRST = 'bans-first'
 
-export type Use = 'needs' | 'uses'
+type Use = 'needs' | 'uses'
 export const USES: Partial<Record<PageName | 'start', { vs: Use }>> = {
   draft: { vs: 'needs' },
   matchup: { vs: 'needs' },
@@ -85,9 +85,9 @@ export const NAV = [
     items: [
       { to: START, label: 'Start', brief: 'The team at a glance', icon: House },
       { to: '/teams/$team/players', label: 'Players', brief: 'Who plays what', icon: Users },
+      { to: '/teams/$team/economy', label: 'Economy', brief: 'Gold and lanes', icon: Coins },
       CHAMPIONS,
       ITEMS,
-      { to: '/teams/$team/economy', label: 'Economy', brief: 'Gold and lanes', icon: Coins },
     ],
   },
   {
@@ -102,7 +102,7 @@ export const NAV = [
       {
         to: '/teams/$team/maps',
         label: 'Vision and fights',
-        brief: 'Wards, kills and deaths',
+        brief: 'Wards, fights and the jungler',
         icon: Eye,
       },
       {
@@ -133,7 +133,6 @@ export const NAV = [
     ],
   },
 ] as const
-// nothing to show for a team with results only
 const DETAIL_PAGES: readonly (PageName | 'start' | undefined)[] = [
   'items',
   'jungle',
@@ -143,7 +142,6 @@ const DETAIL_PAGES: readonly (PageName | 'start' | undefined)[] = [
 ]
 export const needsDetail = (to: string) => DETAIL_PAGES.includes(tabOf(to))
 
-/** The pages of a team, without those that need detail it does not have. */
 export const navOf = (detail: boolean) =>
   detail
     ? NAV
@@ -183,6 +181,5 @@ export const chooseTarget = (page?: PageName, search: Record<string, unknown> = 
   search: { ...search, ...(page ? { from: `/${page}` } : {}) } as PageSearch,
 })
 
-/** Another team on the same page: the opponent stays, the filters go. A match belongs to one team. */
 export const pickTarget = (team: string, page: PageName | undefined, { vs }: { vs?: string }) =>
   teamTarget(team, page === 'match' ? undefined : page, vs === team ? {} : { vs })

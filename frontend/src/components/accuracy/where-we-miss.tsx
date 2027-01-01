@@ -1,7 +1,7 @@
 import { type AccuracyOut, type StepOutcome, StepKind } from '@/api/generated'
-import { Block } from '@/components/shared/layout'
-import { Legend } from '@/components/shared/legend'
-import { Stack } from '@/components/shared/stack'
+import { Block } from '@/components/shared/layout/block'
+import { Legend } from '@/components/shared/charts/legend'
+import { Stack } from '@/components/shared/charts/stack'
 import { MISS, missReasons } from '@/lib/forecast/miss'
 import { fraction, percentText } from '@/lib/stats/shapes'
 import { shareCard } from '@/lib/stats/tip-cards'
@@ -27,7 +27,6 @@ const GROUPS = [
 
 const endOf = (x: StepOutcome) => x.miss ?? HIT
 
-/** For each part of the draft: how often the champion was in our five, and why it was not. */
 export function WhereWeMiss({ steps }: Pick<AccuracyOut, 'steps'>) {
   if (!steps?.length) return null
   const seen = ENDS.filter((end) => steps.some((x) => endOf(x) === end))

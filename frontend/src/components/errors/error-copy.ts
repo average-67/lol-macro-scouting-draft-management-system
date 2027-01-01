@@ -12,15 +12,15 @@ export type ErrorFix = (typeof ErrorFix)[keyof typeof ErrorFix]
 
 export const CODES: Record<string, { text: string; fix: ErrorFix }> = {
   no_games_in_window: {
-    text: 'No games for this filter. Try a wider window.',
+    text: 'No games for these filters. Choose All, or fewer filters.',
     fix: ErrorFix.wider,
   },
   no_round_detail: {
-    text: 'No in-game detail yet for this window: these games come from result-only data. Pick another window.',
+    text: 'GRID gives only the results of these games: no wards, gold or fights. Choose All, or an earlier season or event.',
     fix: ErrorFix.wider,
   },
   window_not_found: {
-    text: "This window doesn't exist for this team. Try a wider one.",
+    text: 'This team has no such season, event or patch. Choose All.',
     fix: ErrorFix.wider,
   },
   team_not_found: {
@@ -83,12 +83,8 @@ export const CODES: Record<string, { text: string; fix: ErrorFix }> = {
     fix: ErrorFix.retry,
   },
   rate_limited: {
-    text: 'Too many requests at once. Wait a few seconds, then try again.',
+    text: 'Too many requests at once. Wait a minute, then try again.',
     fix: ErrorFix.retry,
-  },
-  unauthorized: {
-    text: 'The data server refused access. Check that you opened the right address.',
-    fix: ErrorFix.none,
   },
 }
 

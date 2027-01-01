@@ -1,15 +1,14 @@
 ---
 name: draft-evaluation
-description: Re-score the draft lists walk-forward after any change to backend/src/lol_draft/services/draft/scoring.py and decide whether to keep it. Use when a drafter weight, window or signal changes.
+description: Re-score the draft lists on later games after any change to backend/src/lol_draft/services/draft/ and decide whether to keep it. Use when a weight, a window or an input of the lists changes.
 ---
 
 # Draft evaluation
 
-1. Run `uv run lol-draft evaluate`. It rebuilds the counts game by game in date order and writes `docs/evaluation.md`.
-1. Settings are chosen on 2025, July to December. Read the 2026 rows only as the test; never tune on them.
-1. Keep a change only if it raises the 2025 H2 hit rate and does not lower 2026 by more than 1 point in any row.
-1. Where a league list is reported, compare it with the drafter in the same row: the drafter must stay above it.
-1. Report the before and after rows as percentages with their counts, e.g. `83% (2198/2658 steps)`.
-1. Run `uv run pytest backend -q` and `uv run prek run --all-files` before committing.
+1. Run `uv run lol-draft evaluate`. It plays the seasons day by day, writes `docs/evaluation.md` and saves the result in the database.
+1. Choose settings on July to December 2025. The rows of 2026 are the test; never tune on them.
+1. Keep a change only if it raises the hit rate of 2025 and does not lower any row of 2026 by more than 1 point.
+1. The drafter must stay above the league's list in the same row.
+1. Report the rows before and after as percentages with their counts, such as `83% (2198/2658 steps)`.
 
-GRID data stays local: never paste feed content or IDs into a prompt, commit or pull request. Results and statistics are fine.
+GRID data stays on this computer: never paste feed content or IDs into a prompt, a commit or a pull request. Results and statistics are fine.

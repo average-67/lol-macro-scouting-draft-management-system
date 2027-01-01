@@ -7,8 +7,15 @@ from pydantic import StringConstraints
 from lol_draft.schemas.enums import GameResult, HistoryHow, Role, Side
 
 TEAM = "Team name slug from /api/teams, e.g. example-esports. Unknown: 404."
-# Free text is bounded: a bad value gives 422, never a long echo or a database error.
 Team = Annotated[str, PathParam(max_length=40, description=TEAM, examples=["example-esports"])]
+SeriesKey = Annotated[
+    str,
+    PathParam(
+        max_length=80,
+        description="A series key from /history, `date-team-team`.",
+        examples=["2026-03-12-example-esports-sample-gaming"],
+    ),
+]
 Opponent = Annotated[
     str,
     Query(
@@ -19,7 +26,6 @@ Opponent = Annotated[
         examples=["sample-gaming"],
     ),
 ]
-# four earlier games lock ten champions each
 Gone = Annotated[
     list[Annotated[str, StringConstraints(max_length=40)]] | None,
     Query(
@@ -32,22 +38,19 @@ Gone = Annotated[
 WindowKey = Annotated[
     str | None,
     Query(
-        max_length=100,
-        description='One window: "all", a season year, an event slug or a patch range, bare '
-        '("patches-16.12-16.15") or inside a season or an event ("2026~patches-16.12-16.15"), '
-        "from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every "
-        "team route but objectives, economy, items and the maps the `meta` window of "
-        "/api/teams/{team}/filters when the team (and the opponent) has it, else the team's "
-        "latest season; those, which need in-game detail, default to `all`. The answer's "
-        "`window` names the one used. Unknown: 404. The same parameter as the VALORANT app.",
-        examples=["2026"],
+        max_length=1000,
+        description="Which games count: `all` (the default), a season (`2026`), an event slug, or "
+        "several of them with a comma (`2025,2026`): a game counts when it is in one of them. A "
+        "patch range narrows that (`2026~patches-16.12-16.15`) or stands alone "
+        "(`patches-16.12-16.15`). The values are `seasons`, `events` and `patches` of "
+        "/api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 "
+        "`no_games_in_window`.",
+        examples=["2026", "2025,2026"],
     ),
 ]
 GameNumber = Annotated[
     int | None,
-    Query(
-        ge=1, le=5, description="Only this game of the series, 1-5; not with side.", examples=[1]
-    ),
+    Query(ge=1, le=5, description="Only this game of the series, 1-5.", examples=[1]),
 ]
 PlayerQuery = Annotated[
     str | None,
@@ -69,9 +72,7 @@ ChampionQuery = Annotated[
     ),
 ]
 SideQuery = Annotated[Side | None, Query(description="Only the team's games on this side.")]
-SideFilter = Annotated[
-    Side | None, Query(description="Only the team's games on this side; not with game_number.")
-]
+SideFilter = Annotated[Side | None, Query(description="Only the team's games on this side.")]
 HistoryPatch = Annotated[
     str | None,
     Query(max_length=20, description='Only games on this patch, e.g. "16.14".', examples=["16.14"]),

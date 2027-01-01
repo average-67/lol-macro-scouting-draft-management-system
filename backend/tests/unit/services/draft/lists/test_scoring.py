@@ -1,0 +1,149 @@
+from dataclasses import replace
+from typing import TYPE_CHECKING
+
+from lol_draft.core.draft.pools import ROLES
+from lol_draft.core.numbers.samples import x_of_n
+from lol_draft.schemas.enums import WhyCode
+from lol_draft.services.draft.lists.scoring import Drafter
+from support.drafts import OURS, THEIRS, THEM, US, counts, draft, lineup, situation
+
+if TYPE_CHECKING:
+    from lol_draft.services.draft.situation import Situation
+
+
+def picks(d: Drafter, s: Situation) -> dict[str, list]:
+    return d.pick_lists(s)[0]
+
+
+def test_pick_lists_lead_with_the_players_own_champion() -> None:
+    lists = picks(Drafter(counts()), situation("pick"))
+    assert list(lists) == list(ROLES)
+    assert {role: rows[0].champion for role, rows in lists.items()} == OURS
+    top = lists["top"][0]
+    assert top.why[0].code == WhyCode.player_plays
+    assert top.why[0].subject == "us top"
+    assert top.why[0].rate is not None
+    assert x_of_n(top.why[0].rate) == "6/6"
+
+
+def test_options_run_role_by_role_in_the_teams_slot_order() -> None:
+    options = Drafter(counts()).options(situation("pick"))
+    assert options[0].role == "top"
+    assert {o.role for o in options} == set(ROLES)
+    assert len(Drafter(counts()).options(situation("ban"))) == 5
+
+
+def test_gone_champions_are_never_listed() -> None:
+    gone = frozenset({"Aatrox", "Gnar"})
+    lists = picks(Drafter(counts()), situation("pick", gone=gone))
+    assert not {o.champion for rows in lists.values() for o in rows} & gone
+
+
+def test_filled_roles_get_no_list_and_answers_follow_the_enemy_laner() -> None:
+    c = counts()
+    extra = draft(9, THEIRS, {**OURS, "top": "Jayce"}, ["Zed"])
+    c.add(extra, lineup(THEIRS, {**OURS, "top": "Jayce"}))
+    s = situation("pick", picked={US: [("Vi", "jungle")], THEM: [("Gnar", "top")]})
+    lists = picks(Drafter(c), s)
+    assert "jungle" not in lists
+    top = {o.champion: o for o in lists["top"]}
+    assert "Jayce" in top
+    assert any(w.code == WhyCode.enemy_answers and w.subject == "Gnar" for w in top["Jayce"].why)
+
+
+def test_bans_aim_at_their_open_roles_and_carry_reasons() -> None:
+    d = Drafter(counts())
+    bans = {o.champion: o for o in d.bans(situation("ban"), shown=8)}
+    assert set(THEIRS.values()) <= set(bans)
+    assert all(bans[c].role for c in THEIRS.values())
+    later = d.bans(situation("ban", phase=2, picked={US: [], THEM: [("Gnar", "top")]}))
+    assert "top" not in {o.role for o in later}
+
+
+def test_team_ban_habit_and_series_bans_count() -> None:
+    d = Drafter(counts())
+    s = situation("ban", series_bans={US: frozenset({"Nami"}), THEM: frozenset()})
+    shown = {o.champion: o for o in d.bans(s, shown=20)}
+    habit = [w for w in shown["Zed"].why if w.code == WhyCode.team_bans_phase]
+    assert habit
+    assert habit[0].phase == 1
+    assert WhyCode.team_banned_series in {w.code for w in shown["Nami"].why}
+
+
+def test_the_ban_of_the_same_turn_last_game_rises() -> None:
+    d = Drafter(counts())
+    s = situation("ban", series_bans={US: frozenset({"Nami", "Kayn"}), THEM: frozenset()})
+    before, after = ({c: p for p, c in d.ranked(x)} for x in (s, replace(s, same_turn="Nami")))
+    assert after["Nami"] > before["Nami"]
+    assert after["Kayn"] < before["Kayn"]
+
+
+def test_bans_follow_the_games_the_team_was_the_same_side_to_ban() -> None:
+    c = counts(1)
+    for i in range(8):
+        first = draft(100 + i, OURS, THEIRS, ["Olaf"])
+        second = draft(200 + i, THEIRS, OURS, ["Varus"])
+        for a in second:
+            a["team"] = THEM if a["team"] == US else US
+        c.add(first, lineup())
+        c.add(second, lineup())
+    d = Drafter(c)
+    s = situation("ban")
+    assert d.ranked(s)[0][1] == "Olaf"
+    assert d.ranked(replace(s, seq=2))[0][1] == "Varus"
+
+
+def test_role_order_follows_the_teams_slot_habit() -> None:
+    d = Drafter(counts())
+    s = situation("pick")
+    assert d.role_order(s, list(ROLES))[0] == "top"
+
+
+def test_a_teammate_already_picked_brings_its_usual_partner() -> None:
+    s = situation("pick", picked={US: [("Jinx", "bot")], THEM: []})
+    support = {o.champion: o for o in picks(Drafter(counts()), s)["support"]}
+    assert any(w.code == WhyCode.pair_with and w.subject == "Jinx" for w in support["Nami"].why)
+
+
+def test_a_champion_played_in_two_roles_is_marked_flex() -> None:
+    c = counts()
+    for i in range(3):
+        modified = {**OURS, "mid": "Gnar"}
+        c.add(draft(100 + i, modified, THEIRS, ["Zed"]), lineup(modified, THEIRS))
+    d = Drafter(c)
+    roles, flex = d.roles("Gnar")
+    assert flex
+    assert [(r.role, r.rate.count, r.rate.total) for r in roles][:2] == [
+        ("top", 9, 12),
+        ("mid", 3, 12),
+    ]
+    assert not d.roles("Aatrox")[1]
+
+
+def test_pick_roles_keep_only_the_roles_the_team_has_open() -> None:
+    c = counts()
+    for i in range(3):
+        modified = {**OURS, "mid": "Gnar"}
+        c.add(draft(100 + i, modified, THEIRS, ["Zed"]), lineup(modified, THEIRS))
+    d = Drafter(c)
+    s = situation("pick")
+    assert {r.role for r in d.roles("Gnar", s)[0]} == {"top", "mid"}
+    filled = replace(s, picked={**s.picked, US: [("Ahri", "mid")]})
+    assert [r.role for r in d.roles("Gnar", filled)[0]] == ["top"]
+    assert d.roles("Gnar", filled)[1]
+
+
+def test_a_champion_the_league_bans_rises_in_its_main_role_with_the_reason() -> None:
+    c = counts()
+    modified = {**THEIRS, "top": "Riven"}
+    c.add(draft(100, OURS, modified, ["Zed"]), lineup(OURS, modified))
+    for i in range(4):
+        c.add(draft(101 + i, OURS, THEIRS, ["Riven", "Zed"]), lineup())
+    top = {o.champion: o for o in picks(Drafter(c), situation("pick"))["top"]}
+    assert "Riven" in top
+    reasons = [w for w in top["Riven"].why if w.code == WhyCode.league_bans_phase]
+    assert reasons
+    assert reasons[0].phase is None
+    assert reasons[0].rate is not None
+    assert x_of_n(reasons[0].rate) == "4/11"
+    assert c.presence().get("mid", {}).get("Riven") is None

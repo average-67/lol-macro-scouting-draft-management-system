@@ -1,4 +1,3 @@
-/** Rough areas of the map image: blue base bottom-left, red base top-right. A heuristic on the map image, not game data. */
 export const AREAS = ['top', 'mid', 'bot', 'jungle', 'base'] as const
 export type Area = (typeof AREAS)[number]
 

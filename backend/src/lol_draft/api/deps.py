@@ -21,19 +21,13 @@ from lol_draft.api.params import (  # noqa: TC001 - FastAPI reads these annotati
 )
 from lol_draft.api.policy import Filters, Matchup, RequestPolicy
 from lol_draft.core.errors import InvalidInput
-from lol_draft.core.part import Part
-from lol_draft.core.windows import ALL
-from lol_draft.dao.answers import AnswerDao
-from lol_draft.dao.catalog import Catalog
-from lol_draft.dao.counters import CounterDao
+from lol_draft.core.numbers.part import Part
 from lol_draft.schemas.enums import ErrorCode, GameResult, HistoryHow, Role, Side
+from lol_draft.services.live.dataset import Dataset
 
 if TYPE_CHECKING:
     from fastapi.dependencies.models import Dependant
 
-# Game filters (window, opponent, game_number, side, patch, phase) narrow the games an answer
-# counts; row filters (player, role, champion) narrow its rows. A route that cannot apply one of
-# them says so instead of ignoring it.
 FILTER_NAMES = frozenset(
     {
         "window",
@@ -64,43 +58,28 @@ def only_applicable(request: Request) -> None:
         raise InvalidInput(ErrorCode.invalid_request, field=name, reason="filter_not_applicable")
 
 
-def get_catalog(request: Request) -> Catalog:
-    return request.app.state.catalog
+def get_data(request: Request) -> Dataset:
+    return request.app.state.live.current
 
 
-def get_policy(request: Request) -> RequestPolicy:
-    return RequestPolicy(get_catalog(request))
+Data = Annotated[Dataset, Depends(get_data)]
 
 
-def get_answers(request: Request) -> AnswerDao:
-    return request.app.state.answers
-
-
-def get_counters(request: Request) -> CounterDao:
-    return request.app.state.counters
+def get_policy(data: Data) -> RequestPolicy:
+    return RequestPolicy(data.catalog)
 
 
 Policy = Annotated[RequestPolicy, Depends(get_policy)]
-Counters = Annotated[CounterDao, Depends(get_counters)]
-Answers = Annotated[AnswerDao, Depends(get_answers)]
-CatalogDep = Annotated[Catalog, Depends(get_catalog)]
 
 
 def team_filters(team: Team, policy: Policy, window: WindowKey = None) -> Filters:
-    return policy.filters(team, window, None, meta=True)
-
-
-# the detail routes (objectives, economy, maps) default to every game in scope, not the meta
-# window: recent patches are mostly result-only games, which have no in-game detail. The history
-# does too: the meetings a coach looks for are not in the meta window
-def detail_filters(team: Team, policy: Policy, window: WindowKey = None) -> Filters:
-    return policy.filters(team, window or ALL, None)
+    return policy.filters(team, window)
 
 
 def matchup_filters(
     team: Team, opponent: Opponent, policy: Policy, window: WindowKey = None
 ) -> Matchup:
-    return policy.matchup(team, opponent, window, meta=True)
+    return policy.matchup(team, opponent, window)
 
 
 class HistoryCut(NamedTuple):
@@ -168,8 +147,6 @@ def history_cut(
 
 
 def part(game_number: GameNumber = None, side: SideFilter = None) -> Part:
-    if game_number is not None and side is not None:
-        raise InvalidInput(ErrorCode.invalid_request, reason="game_number_and_side")
     return Part(game_number, side)
 
 
@@ -197,9 +174,8 @@ RowCutFilter = Annotated[RowCut, Depends(row_cut)]
 RoleCutFilter = Annotated[RowCut, Depends(role_cut)]
 Applicable = Depends(only_applicable)
 TeamFilters = Annotated[Filters, Depends(team_filters)]
-DetailFilters = Annotated[Filters, Depends(detail_filters)]
 MatchupFilters = Annotated[Matchup, Depends(matchup_filters)]
-HistoryFilters = DetailFilters
+HistoryFilters = TeamFilters
 HistoryCutFilter = Annotated[HistoryCut, Depends(history_cut)]
 PartFilter = Annotated[Part, Depends(part)]
 SidePartFilter = Annotated[Part, Depends(side_part)]

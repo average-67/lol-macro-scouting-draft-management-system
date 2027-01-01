@@ -1,0 +1,170 @@
+{
+  "source": "Liquipedia (CC BY-SA 3.0)",
+  "leagues": {
+    "Worlds": {
+      "tier": "S",
+      "region": null,
+      "is_international": true
+    },
+    "MSI": {
+      "tier": "S",
+      "region": null,
+      "is_international": true
+    },
+    "First Stand": {
+      "tier": "S",
+      "region": null,
+      "is_international": true
+    },
+    "Americas Cup": {
+      "tier": "S",
+      "region": null,
+      "is_international": true
+    },
+    "LTA Cross-Conference": {
+      "tier": "S",
+      "region": null,
+      "is_international": true
+    },
+    "DCGI": {
+      "tier": "S",
+      "region": "China",
+      "is_international": false
+    },
+    "LCS": {
+      "tier": "S",
+      "region": "North America",
+      "is_international": false
+    },
+    "LCK": {
+      "tier": "S",
+      "region": "Korea",
+      "is_international": false
+    },
+    "LEC": {
+      "tier": "S",
+      "region": "Europe",
+      "is_international": false
+    },
+    "CBLOL": {
+      "tier": "S",
+      "region": "Brazil",
+      "is_international": false
+    },
+    "LTA North": {
+      "tier": "S",
+      "region": "North America",
+      "is_international": false
+    },
+    "LTA South": {
+      "tier": "S",
+      "region": "Brazil",
+      "is_international": false
+    },
+    "NACL": {
+      "tier": "A",
+      "region": "North America",
+      "is_international": false
+    },
+    "LCS Challengers": {
+      "tier": "A",
+      "region": "North America",
+      "is_international": false
+    },
+    "LLA": {
+      "tier": "A",
+      "region": "Latin America",
+      "is_international": false
+    },
+    "LRN": {
+      "tier": "A",
+      "region": "Latin America",
+      "is_international": false
+    },
+    "EMEA Masters": {
+      "tier": "A",
+      "region": "Europe",
+      "is_international": false
+    },
+    "KeSPA Cup": {
+      "tier": "A",
+      "region": "Korea",
+      "is_international": false
+    },
+    "Circuito Desafiante": {
+      "tier": "A",
+      "region": "Brazil",
+      "is_international": false
+    },
+    "LPL": {
+      "tier": "S",
+      "region": "China",
+      "is_international": false
+    },
+    "LCP": {
+      "tier": "S",
+      "region": "Asia-Pacific",
+      "is_international": false
+    },
+    "LES": {
+      "tier": "B",
+      "region": "Europe",
+      "is_international": false
+    },
+    "TCL": {
+      "tier": "B",
+      "region": "Europe",
+      "is_international": false
+    },
+    "Prime League": {
+      "tier": "B",
+      "region": "Europe",
+      "is_international": false
+    },
+    "Rift Legends": {
+      "tier": "B",
+      "region": "Europe",
+      "is_international": false
+    },
+    "Hitpoint Masters": {
+      "tier": "B",
+      "region": "Europe",
+      "is_international": false
+    },
+    "Hellenic Legends League": {
+      "tier": "B",
+      "region": "Europe",
+      "is_international": false
+    },
+    "Esports Balkan League": {
+      "tier": "B",
+      "region": "Europe",
+      "is_international": false
+    },
+    "Road of Legends": {
+      "tier": "B",
+      "region": "Europe",
+      "is_international": false
+    },
+    "Liga Portuguesa": {
+      "tier": "B",
+      "region": "Europe",
+      "is_international": false
+    },
+    "La Ligue Française": {
+      "tier": "B",
+      "region": "Europe",
+      "is_international": false
+    },
+    "NLC": {
+      "tier": "B",
+      "region": "Europe",
+      "is_international": false
+    },
+    "SuperLiga": {
+      "tier": "B",
+      "region": "Europe",
+      "is_international": false
+    }
+  }
+}

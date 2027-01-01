@@ -21,11 +21,8 @@ const base = {
 
 describe('flags text', () => {
   it('labels a count flag and a player measure', () => {
-    const red: Flag = { ...base, kind: 'after_win_red' }
-    expect(flagLabel(red)).toBe('Plays red after a win')
-    expect(flagLabel({ ...red, league: { count: 80, total: 100 } })).toBe(
-      'Plays red less often after a win',
-    )
+    const red: Flag = { ...base, kind: 'after_loss_first_pick' }
+    expect(flagLabel(red)).toBe('First pick after a loss')
     expect(flagLabel({ ...base, kind: 'trait_gold_diff_15', subject: 'Faker' })).toBe(
       'Faker: Gold lead at 15:00',
     )
@@ -33,7 +30,7 @@ describe('flags text', () => {
   it('scales a share to percent and leaves a count flag alone', () => {
     const m = flagMeasure({ ...base, kind: 'trait_damage_share', value: 0.27, league_value: 0.21 })
     expect(m).toMatchObject({ value: 27, league: '21', unit: '%' })
-    expect(flagMeasure({ ...base, kind: 'after_win_red' })).toBeUndefined()
+    expect(flagMeasure({ ...base, kind: 'after_loss_first_pick' })).toBeUndefined()
   })
   it('never writes a league of -0', () => {
     const m = flagMeasure({ ...base, kind: 'trait_xp_diff_15', value: 150, league_value: -0.011 })
@@ -49,7 +46,7 @@ describe('flags text', () => {
     const share: Flag = { ...base, kind: 'trait_damage_share', value: 0.27, league_value: 0.18 }
     expect([flagValue(share), flagLeague(share)?.text]).toEqual(['27%', '18%'])
     expect(flagGap(share)).toBeCloseTo(0.5)
-    const red: Flag = { ...base, kind: 'after_win_red', league: { count: 50, total: 100 } }
+    const red: Flag = { ...base, kind: 'after_loss_first_pick', league: { count: 50, total: 100 } }
     expect([flagValue(red), flagLeague(red)?.text]).toEqual(['75%', '50%'])
     expect(flagLeague(red)?.versus).toEqual({ own: 75, league: 50, percent: true })
     expect(flagGap(red)).toBeCloseTo(0.25)

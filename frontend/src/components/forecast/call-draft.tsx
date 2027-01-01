@@ -1,15 +1,14 @@
 import { useState } from 'react'
-import { useChampions } from '@/api/generated'
-import type { HistorySeries, ReplayOut, Role } from '@/api/generated'
-import { ChampionGrid } from '@/components/draft/champion-grid'
-import { StageArt } from '@/components/draft/stage-art'
-import { ChampionIcon } from '@/components/shared/champion-icon'
-import { Holds } from '@/components/shared/holds'
-import { Note } from '@/components/shared/layout'
-import { Legend } from '@/components/shared/legend'
-import { ChampionName } from '@/components/shared/names'
-import { type Calls, useCalls } from '@/hooks/use-calls'
-import { useLinks } from '@/hooks/use-links'
+import { useChampions, type HistorySeries, type ReplayOut, type Role } from '@/api/generated'
+import { ChampionGrid } from '@/components/draft/room/champion-grid'
+import { StageArt } from '@/components/draft/room/stage-art'
+import { ChampionIcon } from '@/components/shared/pictures/champion-icon'
+import { Holds } from '@/components/shared/cards/holds'
+import { Note } from '@/components/shared/layout/block'
+import { ChampionName } from '@/components/shared/layout/names'
+import { type Calls, useCalls } from '@/hooks/data/use-calls'
+import { useLinks } from '@/hooks/address/use-links'
+import { Legend } from '@/components/shared/charts/legend'
 import { ROLES } from '@/lib/draft/series'
 import { type DraftTurn, draftTurns, goneBefore } from '@/lib/draft/turns'
 import { earlier } from '@/lib/forecast/earlier'
@@ -45,7 +44,7 @@ const OurFive = ({ turn, className }: OurFiveProps) => (
         <ChampionIcon
           key={c}
           name={c}
-          size={28}
+          size={32}
           className={cn('rounded-md', turn.taken.includes(c) && 'outline-2 outline-positive')}
         />
       ))}
@@ -63,15 +62,12 @@ const OurFive = ({ turn, className }: OurFiveProps) => (
 type CallDraftProps = {
   replay: ReplayOut
   series: HistorySeries
-  /** every series of the team, newest first */
   matches: HistorySeries[]
   team: string
   teams: readonly [string, string]
-  /** the opponent to draft against, once the series is called */
   vs?: string
 }
 
-/** A past series of the team, one step at a time: name what it takes, then see it beside our first name and why. */
 export function CallDraft({ replay, series, matches, team, teams, vs }: CallDraftProps) {
   const champions = ok(useChampions(once).data) ?? []
   const links = useLinks()
@@ -85,13 +81,13 @@ export function CallDraft({ replay, series, matches, team, teams, vs }: CallDraf
     <div className="flex h-full flex-col gap-4">
       <StepMarks calls={calls} />
       {turn ? (
-        <div className="stage relative isolate flex min-h-[600px] grow flex-col gap-4 overflow-clip rounded-lg border border-border p-4 lg:h-[660px] @3xl:p-6">
+        <div className="stage relative isolate flex min-h-[600px] grow lg:min-h-0 flex-col gap-4 overflow-clip rounded-lg border border-border p-4 lg:h-[clamp(500px,calc(100dvh-250px),660px)] @3xl:p-6">
           <StageArt
             icon={champions.find((c) => c.name === (chosen ?? last?.champion))?.icon}
             banned={!chosen && last?.kind === 'ban'}
           />
           <div className="flex flex-wrap items-baseline justify-between gap-x-4">
-            <h3 aria-live="polite" className="text-2xl leading-8 font-bold">
+            <h3 aria-live="polite" className="text-kpi font-bold">
               {asks(turn, teams[0])}
             </h3>
             <p className="text-label text-muted-foreground">
@@ -156,10 +152,8 @@ type StepsProps = {
   why: (turn: DraftTurn) => string | undefined
 }
 
-/** Every step of the series by game, a click for one of them: what our five were, who had named it, and why. */
 function Steps({ turns, calls, team, why }: StepsProps) {
   const inList = (t: DraftTurn) => t.list.some((c) => t.taken.includes(c))
-  // it opens on the first pick that none of our five named
   const [id, setId] = useState(
     () => (turns.find((t) => t.step.kind === 'pick' && !inList(t)) ?? turns[0]).id,
   )
@@ -233,7 +227,7 @@ function Steps({ turns, calls, team, why }: StepsProps) {
           <p className="text-label">
             Game {turn.game}: {took(turn, team)}
           </p>
-          <h3 className="font-heading text-[calc(32px*var(--fs,1))] leading-10 font-bold">
+          <h3 className="font-heading text-kpi font-bold">
             <ChampionName name={turn.taken[0]} />
           </h3>
           <p className="text-pretty">{why(turn)}</p>

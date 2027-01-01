@@ -16,7 +16,7 @@
           "win_draft",
           "ban_line",
           "protect",
-          "after_win_red",
+          "after_loss_first_pick",
           "gd15",
           "cs15",
           "vision",
@@ -26,13 +26,21 @@
           "control_wards",
           "fresh_picks",
           "maps_wards",
+          "maps_kills",
+          "maps_deaths",
+          "turret_share",
+          "first_takes",
+          "jungle_start",
+          "turrets",
+          "side_by_game",
+          "last_games",
+          "team_bans",
+          "match_history",
           "lane_flag",
           "ban_impact",
           "proven_bans",
           "player_pools",
-          "champion_habits",
           "head_to_head",
-          "replay_next_action",
           "first_item_clock",
           "first_item_by_12",
           "level_6",
@@ -57,18 +65,10 @@
         "type": "string"
       },
       "AccuracyOut": {
-        "description": "How sure the app is of each call, and what it shows only as a record.",
+        "description": "How sure the app is of each call, and what it shows only as history.",
         "properties": {
-          "history_only": {
-            "description": "Served numbers shown as a record, never as a forecast, with no test.",
-            "items": {
-              "$ref": "#/components/schemas/HistoryKind"
-            },
-            "title": "History Only",
-            "type": "array"
-          },
           "rows": {
-            "description": "One per served call, fixed order: the draft lists, then the macro and win calls, then the research-only rows.",
+            "description": "One per tested item, fixed order: the draft lists, then the other calls, the history items and the record checks.",
             "items": {
               "$ref": "#/components/schemas/AccuracyRow"
             },
@@ -86,8 +86,7 @@
         },
         "required": [
           "rows",
-          "steps",
-          "history_only"
+          "steps"
         ],
         "title": "AccuracyOut",
         "type": "object"
@@ -102,10 +101,10 @@
         "type": "string"
       },
       "AccuracyRow": {
-        "description": "How often one call the app makes came true on games its rule never saw.",
+        "description": "How often one thing the app shows came true on games its rule never saw.",
         "properties": {
           "better": {
-            "description": "True when the held-out test passed (`result` holds_up): ours beat the guess.",
+            "description": "True for a call whose test passed (`result` holds_up): ours beat the guess. Always false for history and check rows.",
             "title": "Better",
             "type": "boolean"
           },
@@ -118,7 +117,7 @@
                 "type": "null"
               }
             ],
-            "description": "The same tries answered by a plain guess (the league's favourites, a coin, the team's last games): equal total to `ours`; null when `ours` is null."
+            "description": "The same question answered by a plain guess (the league's favourites, what all teams do, the team's last games). Its total can differ from `ours` when the two arms are different games; null for a check and when `ours` is null."
           },
           "kind": {
             "$ref": "#/components/schemas/AccuracyKind",
@@ -133,11 +132,11 @@
                 "type": "null"
               }
             ],
-            "description": "count = times the call came true; total = times it was tried; null when no count was made (too_few_games, or a test that is not a hit count)."
+            "description": "count = times it came true; total = times it was tried. For `use` check: count = records equal to GRID's own totals, total = records compared. null when no count was made (too_few_games, or a test that is not a hit count)."
           },
           "result": {
             "$ref": "#/components/schemas/AccuracyResult",
-            "description": "holds_up: the call is a flag; record_only: tested, does not predict the next games, shown as what happened; too_few_games: too few games to test."
+            "description": "holds_up: the call is a flag; record_only: tested, does not tell the next game; too_few_games: too few games to test."
           },
           "sample": {
             "anyOf": [
@@ -148,7 +147,7 @@
                 "type": "null"
               }
             ],
-            "description": "How many the test scored when `ours` carries no count: `sample_unit` says what (games, tries, or pairs of one player's consecutive events); null when `ours` has the count or the test could not run.",
+            "description": "How many the test scored when `ours` carries no count: `sample_unit` says what (games or tries); null when `ours` has the count or the test could not run.",
             "title": "Sample"
           },
           "sample_unit": {
@@ -161,6 +160,15 @@
               }
             ],
             "description": "What `sample` counts; null with it."
+          },
+          "strong_teams": {
+            "description": "True when the call beats what all teams (or all players in the role) do, but not what teams with the same record do: mostly because strong teams do it.",
+            "title": "Strong Teams",
+            "type": "boolean"
+          },
+          "use": {
+            "$ref": "#/components/schemas/AccuracyUse",
+            "description": "call: the app says it about the next game; history: the app shows it only as what happened, and the test says it does not tell the next game; check: a record compared with GRID's own totals."
           }
         },
         "required": [
@@ -170,10 +178,21 @@
           "sample",
           "sample_unit",
           "better",
-          "result"
+          "result",
+          "use",
+          "strong_teams"
         ],
         "title": "AccuracyRow",
         "type": "object"
+      },
+      "AccuracyUse": {
+        "enum": [
+          "call",
+          "history",
+          "check"
+        ],
+        "title": "AccuracyUse",
+        "type": "string"
       },
       "ActionIn": {
         "additionalProperties": false,
@@ -212,7 +231,7 @@
         "type": "object"
       },
       "After": {
-        "description": "One champion of a list the team's own habit gives.",
+        "description": "One champion of a list of likely replies, with how often all teams replied so.",
         "properties": {
           "champion": {
             "description": "Champion name.",
@@ -221,7 +240,7 @@
           },
           "rate": {
             "$ref": "#/components/schemas/Share",
-            "description": "count = games of the team's current event it picked it in that spot; total = games of the event the spot came up in."
+            "description": "count = times a team of any league picked it in that spot; total = times the spot came up."
           }
         },
         "required": [
@@ -282,6 +301,32 @@
         "title": "AnswersLeft",
         "type": "object"
       },
+      "AssistPair": {
+        "description": "How often one player of the lineup helps another to a kill.",
+        "properties": {
+          "assister": {
+            "description": "Who helped.",
+            "title": "Assister",
+            "type": "string"
+          },
+          "killer": {
+            "description": "Who got the kill.",
+            "title": "Killer",
+            "type": "string"
+          },
+          "kills": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = kills with this help; total = the killer's kills in these games."
+          }
+        },
+        "required": [
+          "killer",
+          "assister",
+          "kills"
+        ],
+        "title": "AssistPair",
+        "type": "object"
+      },
       "BanImpact": {
         "description": "How the team's results differ when its player's champion is banned against it or open.",
         "properties": {
@@ -318,6 +363,78 @@
         ],
         "title": "BanImpactCode",
         "type": "string"
+      },
+      "Barons": {
+        "description": "What the team gets out of a Baron.",
+        "properties": {
+          "barons": {
+            "description": "Barons the team took in scope.",
+            "title": "Barons",
+            "type": "integer"
+          },
+          "buildings_per_baron": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Turrets and inhibitors taken within 180 s of a Baron, per Baron; null under 2 Barons.",
+            "title": "Buildings Per Baron"
+          },
+          "games": {
+            "$ref": "#/components/schemas/Compared",
+            "description": "count = games with a Baron; total = games."
+          },
+          "gold_per_baron": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Gold earned while the buff lasted, per Baron; null under 2 Barons.",
+            "title": "Gold Per Baron"
+          },
+          "league_buildings_per_baron": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The same over the same leagues' games the team did not play; null under 2.",
+            "title": "League Buildings Per Baron"
+          },
+          "league_gold_per_baron": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The same over the same leagues' games the team did not play; null under 2.",
+            "title": "League Gold Per Baron"
+          }
+        },
+        "required": [
+          "games",
+          "barons",
+          "buildings_per_baron",
+          "league_buildings_per_baron",
+          "gold_per_baron",
+          "league_gold_per_baron"
+        ],
+        "title": "Barons",
+        "type": "object"
       },
       "BestOf": {
         "enum": [
@@ -363,15 +480,6 @@
               }
             ],
             "description": "Lists for the team acting next: our options when options.team is the series' first team, else the forecast of the other team. Null when no step is next."
-          },
-          "seen_this_split": {
-            "default": [],
-            "description": "Champions picked or banned in the two teams' current league splits, sorted; any other champion is new this split (context, never an edge).",
-            "items": {
-              "type": "string"
-            },
-            "title": "Seen This Split",
-            "type": "array"
           },
           "state": {
             "$ref": "#/components/schemas/SeriesState",
@@ -511,6 +619,44 @@
           "draft_change"
         ],
         "title": "BoardWin",
+        "type": "object"
+      },
+      "Bought": {
+        "description": "A finished item or boots bought.",
+        "properties": {
+          "icon": {
+            "description": "Item id, for the Data Dragon picture.",
+            "title": "Icon",
+            "type": "integer"
+          },
+          "item": {
+            "description": "Item name.",
+            "title": "Item",
+            "type": "string"
+          },
+          "name": {
+            "description": "Player name, as in `seats`.",
+            "title": "Name",
+            "type": "string"
+          },
+          "t": {
+            "description": "Game clock in seconds.",
+            "title": "T",
+            "type": "integer"
+          },
+          "who": {
+            "$ref": "#/components/schemas/StepWho",
+            "description": "team or opponent."
+          }
+        },
+        "required": [
+          "t",
+          "who",
+          "name",
+          "item",
+          "icon"
+        ],
+        "title": "Bought",
         "type": "object"
       },
       "BucketRow": {
@@ -760,7 +906,7 @@
           },
           "window": {
             "$ref": "#/components/schemas/Window",
-            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes."
+            "description": "The window the answer counts: the one asked, else `all`. `key` is what `window` takes."
           }
         },
         "required": [
@@ -783,10 +929,6 @@
             "$ref": "#/components/schemas/Share",
             "description": "The same over the games in scope of every league the team did not play, both sides."
           },
-          "league_won": {
-            "$ref": "#/components/schemas/Share",
-            "description": "The same as won over the games the team did not play that started this way."
-          },
           "rate": {
             "$ref": "#/components/schemas/Share",
             "description": "count = their games that started this way; total = their games."
@@ -805,8 +947,7 @@
           "first_pick",
           "rate",
           "league",
-          "won",
-          "league_won"
+          "won"
         ],
         "title": "Combo",
         "type": "object"
@@ -857,6 +998,25 @@
           "instead"
         ],
         "title": "ComfortLeft",
+        "type": "object"
+      },
+      "Compared": {
+        "description": "One share of the team beside the league's.",
+        "properties": {
+          "league": {
+            "$ref": "#/components/schemas/Share",
+            "description": "The same over the same leagues' games the team did not play, both sides."
+          },
+          "team": {
+            "$ref": "#/components/schemas/Share",
+            "description": "The team's count over its chances in scope."
+          }
+        },
+        "required": [
+          "team",
+          "league"
+        ],
+        "title": "Compared",
         "type": "object"
       },
       "ControlWards": {
@@ -969,11 +1129,6 @@
       "DraftChange": {
         "description": "The draft's term in the win chance and its test (`win_draft` in /api/accuracy).",
         "properties": {
-          "gain": {
-            "description": "The Brier score the term gained over rating and side on those games.",
-            "title": "Gain",
-            "type": "number"
-          },
           "games": {
             "description": "Games the term was tested on: the latest season's.",
             "title": "Games",
@@ -987,11 +1142,23 @@
         },
         "required": [
           "games",
-          "used",
-          "gain"
+          "used"
         ],
         "title": "DraftChange",
         "type": "object"
+      },
+      "DragonKind": {
+        "enum": [
+          "infernal",
+          "mountain",
+          "ocean",
+          "cloud",
+          "hextech",
+          "chemtech",
+          "elder"
+        ],
+        "title": "DragonKind",
+        "type": "string"
       },
       "DragonShare": {
         "description": "The dragons the team took of all dragons in its games, beside the league's.",
@@ -1010,6 +1177,25 @@
           "league"
         ],
         "title": "DragonShare",
+        "type": "object"
+      },
+      "DragonSoul": {
+        "description": "Games in which the team took four elemental dragons.",
+        "properties": {
+          "reached": {
+            "$ref": "#/components/schemas/Compared",
+            "description": "count = games with the soul; total = games."
+          },
+          "won": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = games won; total = games with the soul."
+          }
+        },
+        "required": [
+          "reached",
+          "won"
+        ],
+        "title": "DragonSoul",
         "type": "object"
       },
       "EarlyGoal": {
@@ -1035,6 +1221,45 @@
           "happened"
         ],
         "title": "EarlyGoal",
+        "type": "object"
+      },
+      "EarlyJungle": {
+        "description": "What the team does on the map before 14:00.",
+        "properties": {
+          "games": {
+            "description": "The team's games in scope.",
+            "title": "Games",
+            "type": "integer"
+          },
+          "invaded": {
+            "$ref": "#/components/schemas/Compared",
+            "description": "count = games in which a player stood in the enemy jungle before its camps came (1:30, from 2026 on 0:55); total = games."
+          },
+          "jungler_kills": {
+            "description": "Kills before 14:00 the jungler made or helped with, top to bot. A record, never a forecast.",
+            "items": {
+              "$ref": "#/components/schemas/LaneKills"
+            },
+            "title": "Jungler Kills",
+            "type": "array"
+          },
+          "lane_swapped": {
+            "$ref": "#/components/schemas/Compared",
+            "description": "count = games with two or more players top and at most one bot from 1:40 to 3:00; total = games with a known setup."
+          },
+          "scuttles": {
+            "$ref": "#/components/schemas/Compared",
+            "description": "count = scuttle crabs they took before 14:00; total = those of both teams."
+          }
+        },
+        "required": [
+          "games",
+          "invaded",
+          "lane_swapped",
+          "scuttles",
+          "jungler_kills"
+        ],
+        "title": "EarlyJungle",
         "type": "object"
       },
       "EconomyOut": {
@@ -1104,7 +1329,15 @@
           },
           "window": {
             "$ref": "#/components/schemas/Window",
-            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes."
+            "description": "The window the answer counts: the one asked, else `all`. `key` is what `window` takes."
+          },
+          "won_when": {
+            "description": "Games won by the lead at 15:00 and by game length, in the order of `when`: a record, never a forecast. Empty with `player` or `role`.",
+            "items": {
+              "$ref": "#/components/schemas/WonShare"
+            },
+            "title": "Won When",
+            "type": "array"
           }
         },
         "required": [
@@ -1112,6 +1345,7 @@
           "outer_plates",
           "ladder",
           "control_wards",
+          "won_when",
           "roles",
           "players",
           "window",
@@ -1200,8 +1434,7 @@
           "game_incomplete",
           "not_found",
           "method_not_allowed",
-          "rate_limited",
-          "unauthorized"
+          "rate_limited"
         ],
         "title": "ErrorCode",
         "type": "string"
@@ -1265,7 +1498,7 @@
           "events": {
             "description": "Events (`window`, the event slug), newest first (by latest game).",
             "items": {
-              "$ref": "#/components/schemas/ValueGames"
+              "$ref": "#/components/schemas/WindowGames"
             },
             "title": "Events",
             "type": "array"
@@ -1300,9 +1533,9 @@
             "type": "array"
           },
           "patches": {
-            "description": "Patches the team played, oldest first, e.g. \"16.14\": the `patch` of /history, or the ends of a patch range `window` such as \"patches-16.12-16.15\".",
+            "description": "The patches the team played in the seasons or events of `window`, newest first, e.g. \"16.14\": the `patch` of /history, and the ends of a patch range such as \"patches-16.12-16.15\".",
             "items": {
-              "$ref": "#/components/schemas/ValueGames"
+              "$ref": "#/components/schemas/WindowGames"
             },
             "title": "Patches",
             "type": "array"
@@ -1315,25 +1548,17 @@
             "title": "Players",
             "type": "array"
           },
-          "ranges": {
-            "description": "Every patch-range `window` the routes answer for this team, bare (\"patches-16.12-16.15\") or inside a season or event (\"2026~patches-16.12-16.15\"), with the other keys of the same games: a range not listed here is 404 `window_not_found`.",
-            "items": {
-              "type": "string"
-            },
-            "title": "Ranges",
-            "type": "array"
-          },
           "seasons": {
             "description": "Seasons (`window`), newest first (by latest game).",
             "items": {
-              "$ref": "#/components/schemas/ValueGames"
+              "$ref": "#/components/schemas/WindowGames"
             },
             "title": "Seasons",
             "type": "array"
           },
           "window": {
             "$ref": "#/components/schemas/Window",
-            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes."
+            "description": "The window the answer counts: the one asked, else `all`. `key` is what `window` takes."
           }
         },
         "required": [
@@ -1343,12 +1568,43 @@
           "leagues",
           "players",
           "markers",
-          "ranges",
           "opponents",
           "window",
           "games"
         ],
         "title": "FiltersOut",
+        "type": "object"
+      },
+      "FirstBlood": {
+        "description": "The first kill of the game: how often the team got it, when, and what came of it.",
+        "properties": {
+          "clock_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Median game clock (seconds) when they got it; null under 2.",
+            "title": "Clock S"
+          },
+          "took": {
+            "$ref": "#/components/schemas/Compared",
+            "description": "count = first kills of the game; total = games."
+          },
+          "won": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = games won; total = games with the first kill."
+          }
+        },
+        "required": [
+          "took",
+          "clock_s",
+          "won"
+        ],
+        "title": "FirstBlood",
         "type": "object"
       },
       "FirstClear": {
@@ -1576,13 +1832,13 @@
         "description": "A call about one team that passed a held-out test: its numbers, the league's beside them.",
         "properties": {
           "count": {
-            "description": "Games the call counts (after_win_red: played red after a win; measures: games with the measure).",
+            "description": "Games the call counts (after_loss_first_pick: picked first after a loss; measures: games with the measure).",
             "title": "Count",
             "type": "integer"
           },
           "kind": {
             "$ref": "#/components/schemas/AccuracyKind",
-            "description": "The call, and the `kind` of its row in /api/accuracy (how sure the app is): after_win_red: after a win the team plays red; gd15, vision, wards_cleared, trait_*: a measure of the team (or the player `subject`) set apart from the league's."
+            "description": "The call, and the `kind` of its row in /api/accuracy (how sure the app is): after_loss_first_pick: what the team does about first pick after a loss; gd15, vision, wards_cleared, trait_*: a measure of the team (or the player `subject`) set apart from the league's."
           },
           "league": {
             "anyOf": [
@@ -1616,7 +1872,7 @@
                 "type": "null"
               }
             ],
-            "description": "The side the call is on (after_win_red: red); null when it has none."
+            "description": "The side the call is on; null when it has none."
           },
           "subject": {
             "anyOf": [
@@ -1631,7 +1887,7 @@
             "title": "Subject"
           },
           "total": {
-            "description": "The games it is over: the team's games in the window (after_win_red: its games after a win; trait_*: the player's games).",
+            "description": "The games it is over: the team's games in the window (after_loss_first_pick: its last 20 games after a loss; trait_*: the player's games).",
             "title": "Total",
             "type": "integer"
           },
@@ -1665,7 +1921,7 @@
         "description": "Every call about a team that held up on games the rule never saw.",
         "properties": {
           "flags": {
-            "description": "Fixed order of `kind` (after_win_red, gd15, vision, wards_cleared, trait_* in the trait order); a call with no support is left out; empty under 8 games.",
+            "description": "Fixed order of `kind` (after_loss_first_pick, gd15, vision, wards_cleared, trait_* in the trait order); a call with no support is left out; empty under 8 games.",
             "items": {
               "$ref": "#/components/schemas/Flag"
             },
@@ -1679,7 +1935,7 @@
           },
           "window": {
             "$ref": "#/components/schemas/Window",
-            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes."
+            "description": "The window the answer counts: the one asked, else `all`. `key` is what `window` takes."
           }
         },
         "required": [
@@ -2051,7 +2307,7 @@
           },
           "window": {
             "$ref": "#/components/schemas/Window",
-            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes."
+            "description": "The window the answer counts: the one asked, else `all`. `key` is what `window` takes."
           }
         },
         "required": [
@@ -2127,16 +2383,11 @@
         "type": "object"
       },
       "HealthOut": {
-        "description": "Whether the API has data, up to which event, over how much, from which export.",
+        "description": "Whether the API has data, up to which event and over how much.",
         "properties": {
           "data_cut": {
             "description": "The event of the latest game in the data, a window label (never a date): every answer counts games up to it; \"\" with no data.",
             "title": "Data Cut",
-            "type": "string"
-          },
-          "export_version": {
-            "description": "Version of the app database's layout, written by `lol-draft export`.",
-            "title": "Export Version",
             "type": "string"
           },
           "played": {
@@ -2146,7 +2397,7 @@
           },
           "status": {
             "$ref": "#/components/schemas/HealthStatus",
-            "description": "\"ok\" when the app database holds games, \"no_data\" when the export found none."
+            "description": "\"ok\" when the database holds games, \"no_data\" when it holds none."
           },
           "teams": {
             "description": "Teams available to scout, as listed by /api/teams.",
@@ -2158,8 +2409,7 @@
           "status",
           "data_cut",
           "teams",
-          "played",
-          "export_version"
+          "played"
         ],
         "title": "HealthOut",
         "type": "object"
@@ -2187,6 +2437,11 @@
             "description": "Date of the game, YYYY-MM-DD.",
             "title": "Date",
             "type": "string"
+          },
+          "detail": {
+            "description": "True when the game has in-game events, so /matches has its map replay.",
+            "title": "Detail",
+            "type": "boolean"
           },
           "early": {
             "description": "The early plan against the game: herald, dragon and grubs; empty when the game has no objective record.",
@@ -2287,6 +2542,7 @@
           "side",
           "won",
           "first_pick",
+          "detail",
           "picks",
           "players",
           "bans",
@@ -2308,22 +2564,6 @@
           "first_clear"
         ],
         "title": "HistoryHow",
-        "type": "string"
-      },
-      "HistoryKind": {
-        "enum": [
-          "side_by_game",
-          "team_bans",
-          "opponent_bans",
-          "jungle_start",
-          "kill_maps",
-          "death_maps",
-          "match_history",
-          "last_games",
-          "first_takes",
-          "turrets"
-        ],
-        "title": "HistoryKind",
         "type": "string"
       },
       "HistoryOut": {
@@ -2352,7 +2592,7 @@
           },
           "window": {
             "$ref": "#/components/schemas/Window",
-            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes."
+            "description": "The window the answer counts: the one asked, else `all`. `key` is what `window` takes."
           }
         },
         "required": [
@@ -2368,6 +2608,18 @@
       "HistorySeries": {
         "description": "One series of the team in the window, its games in play order.",
         "properties": {
+          "best_of": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Games at most in the series; null when not known.",
+            "title": "Best Of"
+          },
           "date": {
             "description": "Date of the series' first game in the window, YYYY-MM-DD.",
             "title": "Date",
@@ -2405,16 +2657,37 @@
             "$ref": "#/components/schemas/Share",
             "description": "count = games the team won; total = its games of this series in the window (whatever a cut from `games`)."
           },
+          "stage": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The part of the event, like Playoffs; null when not known.",
+            "title": "Stage"
+          },
           "won": {
-            "description": "True when the team won more games than it lost.",
-            "title": "Won",
-            "type": "boolean"
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "True when the team won more games than it lost, false when it lost more; null when both won as many.",
+            "title": "Won"
           }
         },
         "required": [
           "key",
           "date",
           "event",
+          "stage",
+          "best_of",
           "opponent",
           "score",
           "won",
@@ -2593,7 +2866,7 @@
           },
           "window": {
             "$ref": "#/components/schemas/Window",
-            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes."
+            "description": "The window the answer counts: the one asked, else `all`. `key` is what `window` takes."
           }
         },
         "required": [
@@ -2627,6 +2900,91 @@
           "team"
         ],
         "title": "Jungle",
+        "type": "object"
+      },
+      "Kill": {
+        "description": "One kill of the game.",
+        "properties": {
+          "assists": {
+            "description": "Who helped, names as in `seats`.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Assists",
+            "type": "array"
+          },
+          "back_s": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Seconds until the victim is back; null when unknown.",
+            "title": "Back S"
+          },
+          "killer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Who got it; null for a turret, minions or monsters.",
+            "title": "Killer"
+          },
+          "origin": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Spot"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Where the killer stood; null when not known."
+          },
+          "t": {
+            "description": "Game clock in seconds.",
+            "title": "T",
+            "type": "integer"
+          },
+          "u": {
+            "description": "Cell centre across the image, 0 at the left edge.",
+            "title": "U",
+            "type": "number"
+          },
+          "v": {
+            "description": "Cell centre down the image, 0 at the top edge.",
+            "title": "V",
+            "type": "number"
+          },
+          "victim": {
+            "description": "Who died.",
+            "title": "Victim",
+            "type": "string"
+          },
+          "who": {
+            "$ref": "#/components/schemas/StepWho",
+            "description": "Whose kill it is: team or opponent."
+          }
+        },
+        "required": [
+          "u",
+          "v",
+          "t",
+          "who",
+          "killer",
+          "victim",
+          "assists",
+          "origin",
+          "back_s"
+        ],
+        "title": "Kill",
         "type": "object"
       },
       "LadderStep": {
@@ -2674,6 +3032,15 @@
         ],
         "title": "LadderStep",
         "type": "object"
+      },
+      "Lane": {
+        "enum": [
+          "top",
+          "mid",
+          "bot"
+        ],
+        "title": "Lane",
+        "type": "string"
       },
       "LaneCounter": {
         "description": "A champion expected to be stronger in lane at 15:00 than the asked champion.",
@@ -2742,6 +3109,25 @@
         "title": "LaneCounters",
         "type": "object"
       },
+      "LaneKills": {
+        "description": "The jungler's kills in one lane.",
+        "properties": {
+          "kills": {
+            "$ref": "#/components/schemas/Compared",
+            "description": "count = kills in the lane; total = kills in the three lanes. A kill in the river or the jungle is in neither."
+          },
+          "lane": {
+            "$ref": "#/components/schemas/Lane",
+            "description": "top, mid or bot."
+          }
+        },
+        "required": [
+          "lane",
+          "kills"
+        ],
+        "title": "LaneKills",
+        "type": "object"
+      },
       "LaneMatch": {
         "description": "Expected lane gold at 15:00 between two picked laners: a lane fact, not a win chance.",
         "properties": {
@@ -2780,6 +3166,72 @@
           "met"
         ],
         "title": "LaneMatch",
+        "type": "object"
+      },
+      "LaterItem": {
+        "description": "An item bought second, third or fourth.",
+        "properties": {
+          "clock_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Median game clock (seconds) of the purchase; null under 2 games.",
+            "title": "Clock S"
+          },
+          "icon": {
+            "description": "Data Dragon item id, e.g. 3078: the file name of img/item/{icon}.png.",
+            "title": "Icon",
+            "type": "integer"
+          },
+          "item": {
+            "description": "Item name as the game spells it, e.g. \"Trinity Force\".",
+            "title": "Item",
+            "type": "string"
+          },
+          "place": {
+            "description": "2, 3 or 4: which finished item of the game it was.",
+            "title": "Place",
+            "type": "integer"
+          },
+          "rate": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = games it is counted in; total = the base named."
+          }
+        },
+        "required": [
+          "item",
+          "icon",
+          "rate",
+          "place",
+          "clock_s"
+        ],
+        "title": "LaterItem",
+        "type": "object"
+      },
+      "LeadPoint": {
+        "description": "The gold lead at one minute.",
+        "properties": {
+          "gold_lead": {
+            "description": "The team's gold minus the opponent's.",
+            "title": "Gold Lead",
+            "type": "integer"
+          },
+          "minute": {
+            "description": "Minute of the game.",
+            "title": "Minute",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "minute",
+          "gold_lead"
+        ],
+        "title": "LeadPoint",
         "type": "object"
       },
       "Ledger": {
@@ -2940,6 +3392,38 @@
         "title": "LedgerIn",
         "type": "object"
       },
+      "Level": {
+        "description": "A level reached.",
+        "properties": {
+          "level": {
+            "description": "The new level.",
+            "title": "Level",
+            "type": "integer"
+          },
+          "name": {
+            "description": "Player name, as in `seats`.",
+            "title": "Name",
+            "type": "string"
+          },
+          "t": {
+            "description": "Game clock in seconds.",
+            "title": "T",
+            "type": "integer"
+          },
+          "who": {
+            "$ref": "#/components/schemas/StepWho",
+            "description": "team or opponent."
+          }
+        },
+        "required": [
+          "t",
+          "who",
+          "name",
+          "level"
+        ],
+        "title": "Level",
+        "type": "object"
+      },
       "LevelClock": {
         "description": "When a player reached one level, beside the league in the role.",
         "properties": {
@@ -3049,7 +3533,7 @@
             "type": "integer"
           },
           "protect": {
-            "description": "`opponent`'s most frequent bans against `team` (as `opponent_bans` of /matchup): the champions to protect; `in_pool_of` is a player of `team`. Empty under 2 meetings. A record: its accuracy row `protect` is record_only.",
+            "description": "`opponent`'s most frequent bans against `team` (as `opponent_bans` of /matchup): the champions to protect; `in_pool_of` is a player of `team`. Empty under 2 meetings. A record of these meetings; the accuracy row `protect` says how often opponents ban the champions a team plays most.",
             "items": {
               "$ref": "#/components/schemas/Line"
             },
@@ -3057,7 +3541,7 @@
             "type": "array"
           },
           "target": {
-            "description": "`team`'s most frequent bans against `opponent` (as `team_bans` of /matchup): the champions to target; `in_pool_of` is a player of `opponent`. Empty under 2 meetings. A record: `team_bans` is history_only in /api/accuracy.",
+            "description": "`team`'s most frequent bans against `opponent` (as `team_bans` of /matchup): the champions to target; `in_pool_of` is a player of `opponent`. Empty under 2 meetings. A record: `team_bans` is history, not a forecast.",
             "items": {
               "$ref": "#/components/schemas/Line"
             },
@@ -3066,7 +3550,7 @@
           },
           "window": {
             "$ref": "#/components/schemas/Window",
-            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes."
+            "description": "The window the answer counts: the one asked, else `all`. `key` is what `window` takes."
           }
         },
         "required": [
@@ -3082,7 +3566,8 @@
         "enum": [
           "wards",
           "kills",
-          "deaths"
+          "deaths",
+          "jungler"
         ],
         "title": "MapKind",
         "type": "string"
@@ -3222,7 +3707,7 @@
           },
           "window": {
             "$ref": "#/components/schemas/Window",
-            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes."
+            "description": "The window the answer counts: the one asked, else `all`. `key` is what `window` takes."
           }
         },
         "required": [
@@ -3357,7 +3842,7 @@
           },
           "window": {
             "$ref": "#/components/schemas/Window",
-            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes."
+            "description": "The window the answer counts: the one asked, else `all`. `key` is what `window` takes."
           }
         },
         "required": [
@@ -3372,6 +3857,77 @@
         ],
         "title": "MatchupOut",
         "type": "object"
+      },
+      "Minor": {
+        "description": "A turret plate or a scuttle crab taken.",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/MinorKind",
+            "description": "plate or scuttle."
+          },
+          "lane": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Lane"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The lane of a plate's turret; else null."
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The player credited; null when the data names none.",
+            "title": "Name"
+          },
+          "t": {
+            "description": "Game clock in seconds.",
+            "title": "T",
+            "type": "integer"
+          },
+          "tier": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The turret of the lane, 1 outer; null for a scuttle.",
+            "title": "Tier"
+          },
+          "who": {
+            "$ref": "#/components/schemas/StepWho",
+            "description": "Who took it: team or opponent."
+          }
+        },
+        "required": [
+          "t",
+          "who",
+          "kind",
+          "name",
+          "lane",
+          "tier"
+        ],
+        "title": "Minor",
+        "type": "object"
+      },
+      "MinorKind": {
+        "enum": [
+          "plate",
+          "scuttle"
+        ],
+        "title": "MinorKind",
+        "type": "string"
       },
       "MinuteCount": {
         "description": "The team's spots in one minute of the game, for a histogram.",
@@ -3405,6 +3961,32 @@
         ],
         "title": "MissReason",
         "type": "string"
+      },
+      "Moment": {
+        "description": "Something one player did at one time.",
+        "properties": {
+          "name": {
+            "description": "Player name, as in `seats`.",
+            "title": "Name",
+            "type": "string"
+          },
+          "t": {
+            "description": "Game clock in seconds.",
+            "title": "T",
+            "type": "integer"
+          },
+          "who": {
+            "$ref": "#/components/schemas/StepWho",
+            "description": "team or opponent."
+          }
+        },
+        "required": [
+          "t",
+          "who",
+          "name"
+        ],
+        "title": "Moment",
+        "type": "object"
       },
       "NextGame": {
         "description": "Each team's shortlist for the next game of a Fearless series.\n\n`test` is next_game: hits count/total against the player's most-played open champions, in\n/api/accuracy `evaluation[]`.",
@@ -3456,12 +4038,41 @@
         "title": "NextPick",
         "type": "object"
       },
+      "NumberKey": {
+        "enum": [
+          "kills",
+          "deaths",
+          "assists",
+          "gold_per_min",
+          "kill_share",
+          "damage_taken_per_min",
+          "enemy_half"
+        ],
+        "title": "NumberKey",
+        "type": "string"
+      },
       "ObjectivesOut": {
         "description": "Turrets, the first turret, first takes, dragons and vision.\n\nThe same leagues: those of the team's own games.",
         "properties": {
+          "barons": {
+            "$ref": "#/components/schemas/Barons",
+            "description": "What follows a Baron."
+          },
           "dragon_share": {
             "$ref": "#/components/schemas/DragonShare",
             "description": "The dragons they took of all dragons."
+          },
+          "dragon_soul": {
+            "$ref": "#/components/schemas/DragonSoul",
+            "description": "The dragon soul: reached, and games won with it."
+          },
+          "early_jungle": {
+            "$ref": "#/components/schemas/EarlyJungle",
+            "description": "Level 1, scuttles and the jungler's kills by lane, before 14:00."
+          },
+          "first_blood": {
+            "$ref": "#/components/schemas/FirstBlood",
+            "description": "The first kill of the game."
           },
           "first_clears": {
             "description": "Per jungle champion of the team, most games first (ties by name): the time of its first scuttle or grub kill.",
@@ -3507,6 +4118,10 @@
             ],
             "description": "Where the jungler starts, against the league (the whole window: null with side, and with no game of a known start)."
           },
+          "late_grouping": {
+            "$ref": "#/components/schemas/Compared",
+            "description": "From 20:00 on, every 15 s with four or more players away from the base: count = moments they stood as one group; total = all such moments."
+          },
           "turrets": {
             "description": "The nine lane turrets, top1 to bot3.",
             "items": {
@@ -3534,7 +4149,7 @@
           },
           "window": {
             "$ref": "#/components/schemas/Window",
-            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes."
+            "description": "The window the answer counts: the one asked, else `all`. `key` is what `window` takes."
           }
         },
         "required": [
@@ -3547,10 +4162,166 @@
           "dragon_share",
           "vision",
           "wards_cleared",
+          "early_jungle",
+          "first_blood",
+          "dragon_soul",
+          "barons",
+          "late_grouping",
           "window",
           "games"
         ],
         "title": "ObjectivesOut",
+        "type": "object"
+      },
+      "OneGameOut": {
+        "description": "One game of a series: the score, the gold, the objectives and the map.",
+        "properties": {
+          "detail": {
+            "description": "Whether the game has in-game detail; false: `seats` only, the lists below are empty.",
+            "title": "Detail",
+            "type": "boolean"
+          },
+          "fights": {
+            "description": "The kills in time order.",
+            "items": {
+              "$ref": "#/components/schemas/Kill"
+            },
+            "title": "Fights",
+            "type": "array"
+          },
+          "game_number": {
+            "description": "Place in the series, 1-5.",
+            "title": "Game Number",
+            "type": "integer"
+          },
+          "gold": {
+            "description": "The gold lead by minute.",
+            "items": {
+              "$ref": "#/components/schemas/LeadPoint"
+            },
+            "title": "Gold",
+            "type": "array"
+          },
+          "grid": {
+            "description": "Cells per side of the map image the places are rounded to.",
+            "title": "Grid",
+            "type": "integer"
+          },
+          "items": {
+            "description": "Finished items and boots bought, in time order.",
+            "items": {
+              "$ref": "#/components/schemas/Bought"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "key": {
+            "description": "The series, the `date-team-team` key of /history.",
+            "title": "Key",
+            "type": "string"
+          },
+          "kills": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = the team's kills; total = kills of both teams."
+          },
+          "length_s": {
+            "description": "Length of the game in seconds.",
+            "title": "Length S",
+            "type": "integer"
+          },
+          "levels": {
+            "description": "Levels reached, in time order.",
+            "items": {
+              "$ref": "#/components/schemas/Level"
+            },
+            "title": "Levels",
+            "type": "array"
+          },
+          "minor": {
+            "description": "Turret plates and scuttle crabs in time order.",
+            "items": {
+              "$ref": "#/components/schemas/Minor"
+            },
+            "title": "Minor",
+            "type": "array"
+          },
+          "opponent": {
+            "description": "The opponent's team slug.",
+            "title": "Opponent",
+            "type": "string"
+          },
+          "paths": {
+            "description": "Where the ten players went.",
+            "items": {
+              "$ref": "#/components/schemas/Path"
+            },
+            "title": "Paths",
+            "type": "array"
+          },
+          "seats": {
+            "description": "Ten players: the team top to support, the opponent.",
+            "items": {
+              "$ref": "#/components/schemas/Seat"
+            },
+            "title": "Seats",
+            "type": "array"
+          },
+          "side": {
+            "$ref": "#/components/schemas/Side",
+            "description": "The team's side."
+          },
+          "takes": {
+            "description": "The objectives in time order.",
+            "items": {
+              "$ref": "#/components/schemas/Take"
+            },
+            "title": "Takes",
+            "type": "array"
+          },
+          "ultimates": {
+            "description": "Ultimates used, in time order.",
+            "items": {
+              "$ref": "#/components/schemas/Moment"
+            },
+            "title": "Ultimates",
+            "type": "array"
+          },
+          "wards": {
+            "description": "Control wards placed, in time order.",
+            "items": {
+              "$ref": "#/components/schemas/Ward"
+            },
+            "title": "Wards",
+            "type": "array"
+          },
+          "won": {
+            "description": "Whether the team won.",
+            "title": "Won",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "key",
+          "game_number",
+          "opponent",
+          "side",
+          "won",
+          "length_s",
+          "detail",
+          "kills",
+          "seats",
+          "gold",
+          "takes",
+          "fights",
+          "paths",
+          "minor",
+          "wards",
+          "ultimates",
+          "levels",
+          "items",
+          "grid"
+        ],
+        "title": "OneGameOut",
         "type": "object"
       },
       "Option": {
@@ -3666,6 +4437,35 @@
         "title": "OuterPlates",
         "type": "object"
       },
+      "Path": {
+        "description": "Where one player went, a place every 15 s; none while dead.",
+        "properties": {
+          "name": {
+            "description": "Player name, as in `seats`.",
+            "title": "Name",
+            "type": "string"
+          },
+          "steps": {
+            "description": "The places in time order.",
+            "items": {
+              "$ref": "#/components/schemas/Step"
+            },
+            "title": "Steps",
+            "type": "array"
+          },
+          "who": {
+            "$ref": "#/components/schemas/StepWho",
+            "description": "team or opponent."
+          }
+        },
+        "required": [
+          "who",
+          "name",
+          "steps"
+        ],
+        "title": "Path",
+        "type": "object"
+      },
       "PhaseEntry": {
         "description": "One part of the game the map can show alone, with what the team has in it.",
         "properties": {
@@ -3711,7 +4511,7 @@
         "type": "object"
       },
       "PlanCard": {
-        "description": "One team's card for one coming game of the series: lists, goals, pressure and cover.",
+        "description": "One team's card for one coming game of the series: lists, goals and pressure.",
         "properties": {
           "forecast": {
             "$ref": "#/components/schemas/Forecast",
@@ -3740,22 +4540,13 @@
               }
             ],
             "description": "Null before the third game, with fewer than 3 players with a pool, or when two players share the fewest open picks."
-          },
-          "stress": {
-            "description": "One per seat, top to support.",
-            "items": {
-              "$ref": "#/components/schemas/StressRow"
-            },
-            "title": "Stress",
-            "type": "array"
           }
         },
         "required": [
           "game_number",
           "forecast",
           "goals",
-          "pressure",
-          "stress"
+          "pressure"
         ],
         "title": "PlanCard",
         "type": "object"
@@ -3777,6 +4568,71 @@
           "rate"
         ],
         "title": "PlanGoal",
+        "type": "object"
+      },
+      "PlannedMatch": {
+        "description": "A match on the calendar that is not played yet.",
+        "properties": {
+          "best_of": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Games at most in the series; null when not known.",
+            "title": "Best Of"
+          },
+          "league": {
+            "description": "The league, e.g. \"LEC\".",
+            "title": "League",
+            "type": "string"
+          },
+          "starts_at": {
+            "description": "Planned start, UTC.",
+            "format": "date-time",
+            "title": "Starts At",
+            "type": "string"
+          },
+          "teams": {
+            "description": "The two teams.",
+            "items": {
+              "$ref": "#/components/schemas/PlannedTeam"
+            },
+            "title": "Teams",
+            "type": "array"
+          }
+        },
+        "required": [
+          "starts_at",
+          "league",
+          "teams",
+          "best_of"
+        ],
+        "title": "PlannedMatch",
+        "type": "object"
+      },
+      "PlannedTeam": {
+        "description": "One team of a planned match.",
+        "properties": {
+          "name": {
+            "description": "Display name.",
+            "title": "Name",
+            "type": "string"
+          },
+          "slug": {
+            "description": "Name slug; it is in /api/teams only when the app follows it.",
+            "title": "Slug",
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "name"
+        ],
+        "title": "PlannedTeam",
         "type": "object"
       },
       "Player": {
@@ -3813,14 +4669,18 @@
             "title": "Name",
             "type": "string"
           },
+          "numbers": {
+            "default": [],
+            "description": "Plain numbers in the order of `number`, a record and never a forecast; empty for players outside the lineup, and a number with no game is left out.",
+            "items": {
+              "$ref": "#/components/schemas/PlayerNumber"
+            },
+            "title": "Numbers",
+            "type": "array"
+          },
           "played": {
             "$ref": "#/components/schemas/Share",
             "description": "count = the games he played for the team, in any role (one he was listed for and sat out is left out); total = the team's games."
-          },
-          "pool_games": {
-            "description": "The games the pool counts: `count` of `played`.",
-            "title": "Pool Games",
-            "type": "integer"
           },
           "role": {
             "anyOf": [
@@ -3857,7 +4717,6 @@
           "role",
           "played",
           "source",
-          "pool_games",
           "champions",
           "rookie"
         ],
@@ -3931,6 +4790,14 @@
             "title": "First Two",
             "type": "array"
           },
+          "later": {
+            "description": "The second, third and fourth finished item: per place the top 3, most games first (ties by name); total = games with that many finished items.",
+            "items": {
+              "$ref": "#/components/schemas/LaterItem"
+            },
+            "title": "Later",
+            "type": "array"
+          },
           "league_first_item_by_12": {
             "$ref": "#/components/schemas/Share",
             "description": "The same over the players in the role in the same leagues' games the team did not play, also games with no finished item."
@@ -3975,6 +4842,7 @@
           "league_first_item_by_12",
           "first_items",
           "first_two",
+          "later",
           "boots",
           "runes"
         ],
@@ -4042,6 +4910,38 @@
         "title": "PlayerLine",
         "type": "object"
       },
+      "PlayerNumber": {
+        "description": "One plain number of the player, beside the league in the role.",
+        "properties": {
+          "games": {
+            "description": "His games with the number.",
+            "title": "Games",
+            "type": "integer"
+          },
+          "league": {
+            "description": "The mean over the window's players in the role in games the team did not play, 3 decimals.",
+            "title": "League",
+            "type": "number"
+          },
+          "number": {
+            "$ref": "#/components/schemas/NumberKey",
+            "description": "kills, deaths, assists: per game; gold_per_min and damage_taken_per_min: per minute; kill_share: the team's kills he made or helped with (0 to 1); enemy_half: his time on the enemy half of the map (0 to 1)."
+          },
+          "value": {
+            "description": "His mean over `games`, 3 decimals.",
+            "title": "Value",
+            "type": "number"
+          }
+        },
+        "required": [
+          "number",
+          "value",
+          "league",
+          "games"
+        ],
+        "title": "PlayerNumber",
+        "type": "object"
+      },
       "PlayerPlace": {
         "description": "Where one player is from.",
         "properties": {
@@ -4076,11 +4976,6 @@
       "PlayerPlacesOut": {
         "description": "Players' countries and regions: handle -> place.",
         "properties": {
-          "fetched": {
-            "description": "Date of the snapshot, YYYY-MM-DD.",
-            "title": "Fetched",
-            "type": "string"
-          },
           "players": {
             "additionalProperties": {
               "$ref": "#/components/schemas/PlayerPlace"
@@ -4097,7 +4992,6 @@
         },
         "required": [
           "source",
-          "fetched",
           "players"
         ],
         "title": "PlayerPlacesOut",
@@ -4112,6 +5006,14 @@
               "$ref": "#/components/schemas/Player"
             },
             "title": "Also Played",
+            "type": "array"
+          },
+          "assists": {
+            "description": "Who helps whom to a kill, for every two players of the lineup with one. Empty with `player`, `role` or `champion`.",
+            "items": {
+              "$ref": "#/components/schemas/AssistPair"
+            },
+            "title": "Assists",
             "type": "array"
           },
           "event": {
@@ -4139,15 +5041,25 @@
             "title": "Players",
             "type": "array"
           },
+          "roster": {
+            "description": "Everyone who played for the team in scope, top to support, the latest first. Empty with `player`, `role` or `champion`.",
+            "items": {
+              "$ref": "#/components/schemas/Stay"
+            },
+            "title": "Roster",
+            "type": "array"
+          },
           "window": {
             "$ref": "#/components/schemas/Window",
-            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes."
+            "description": "The window the answer counts: the one asked, else `all`. `key` is what `window` takes."
           }
         },
         "required": [
           "players",
           "also_played",
           "event",
+          "assists",
+          "roster",
           "window",
           "games"
         ],
@@ -4607,7 +5519,6 @@
         "enum": [
           "games",
           "teams",
-          "series",
           "tries",
           "pairs"
         ],
@@ -4673,6 +5584,114 @@
           "favourite"
         ],
         "title": "SeasonStrength",
+        "type": "object"
+      },
+      "Seat": {
+        "description": "One player of the game with the final score.",
+        "properties": {
+          "assists": {
+            "description": "Assists.",
+            "title": "Assists",
+            "type": "integer"
+          },
+          "champion": {
+            "description": "The champion played.",
+            "title": "Champion",
+            "type": "string"
+          },
+          "cs": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Creeps, lane and jungle; null without the number.",
+            "title": "Cs"
+          },
+          "damage": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "All damage dealt, minions and turrets included; null without in-game detail.",
+            "title": "Damage"
+          },
+          "deaths": {
+            "description": "Deaths.",
+            "title": "Deaths",
+            "type": "integer"
+          },
+          "gold": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Gold earned; null without the number.",
+            "title": "Gold"
+          },
+          "kills": {
+            "description": "Kills.",
+            "title": "Kills",
+            "type": "integer"
+          },
+          "name": {
+            "description": "Player name as the data gives it.",
+            "title": "Name",
+            "type": "string"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Role"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The role; null when none could be voted."
+          },
+          "vision": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Vision score; null without in-game detail.",
+            "title": "Vision"
+          },
+          "who": {
+            "$ref": "#/components/schemas/StepWho",
+            "description": "team or opponent."
+          }
+        },
+        "required": [
+          "who",
+          "role",
+          "name",
+          "champion",
+          "kills",
+          "deaths",
+          "assists",
+          "cs",
+          "gold",
+          "damage",
+          "vision"
+        ],
+        "title": "Seat",
         "type": "object"
       },
       "SeriesState": {
@@ -4831,7 +5850,7 @@
         "type": "object"
       },
       "SheetOut": {
-        "description": "The one-page draft sheet against one opponent, put together from stored answers only.",
+        "description": "The one-page draft sheet against one opponent, put together from the other answers.",
         "properties": {
           "first_bans": {
             "description": "Banned in the first ban phase: count = games; total = their games; top 6.",
@@ -4888,7 +5907,7 @@
           },
           "window": {
             "$ref": "#/components/schemas/Window",
-            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes."
+            "description": "The window the answer counts: the one asked, else `all`. `key` is what `window` takes."
           }
         },
         "required": [
@@ -4913,16 +5932,8 @@
         "type": "string"
       },
       "SideChoice": {
-        "description": "Side and pick order chosen in games after winning or losing the previous game.\n\nThe `red` share after a win is the `after_win_red` flag.",
+        "description": "Side and pick order chosen in games after winning or losing the previous game.",
         "properties": {
-          "combos": {
-            "description": "Side and pick order together, the four starts.",
-            "items": {
-              "$ref": "#/components/schemas/Combo"
-            },
-            "title": "Combos",
-            "type": "array"
-          },
           "first_pick": {
             "$ref": "#/components/schemas/Share",
             "description": "count = such games they picked first; total = such games."
@@ -4944,8 +5955,7 @@
           "red",
           "first_pick",
           "league_red",
-          "league_first_pick",
-          "combos"
+          "league_first_pick"
         ],
         "title": "SideChoice",
         "type": "object"
@@ -4986,26 +5996,35 @@
             "description": "League rate weighted by the team's side mix, 0..1. The league: the same leagues' games the team did not play, both sides.",
             "title": "Share",
             "type": "number"
-          },
-          "their_blue": {
-            "description": "The team's counted games on blue.",
-            "title": "Their Blue",
-            "type": "integer"
-          },
-          "their_red": {
-            "description": "The team's counted games on red.",
-            "title": "Their Red",
-            "type": "integer"
           }
         },
         "required": [
           "share",
           "blue",
-          "red",
-          "their_blue",
-          "their_red"
+          "red"
         ],
         "title": "SidesBaseline",
+        "type": "object"
+      },
+      "Spot": {
+        "description": "A place on the map image, rounded to a cell of `grid` by `grid`.",
+        "properties": {
+          "u": {
+            "description": "Cell centre across the image, 0 at the left edge.",
+            "title": "U",
+            "type": "number"
+          },
+          "v": {
+            "description": "Cell centre down the image, 0 at the top edge.",
+            "title": "V",
+            "type": "number"
+          }
+        },
+        "required": [
+          "u",
+          "v"
+        ],
+        "title": "Spot",
         "type": "object"
       },
       "StageSummary": {
@@ -5050,6 +6069,70 @@
         "title": "StageSummary",
         "type": "object"
       },
+      "Stay": {
+        "description": "How long one player has been in the team's games of the scope.",
+        "properties": {
+          "first": {
+            "description": "Date of his first game for the team in scope, YYYY-MM-DD.",
+            "title": "First",
+            "type": "string"
+          },
+          "games": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = his games; total = the team's games."
+          },
+          "last": {
+            "description": "Date of his last one, YYYY-MM-DD.",
+            "title": "Last",
+            "type": "string"
+          },
+          "name": {
+            "description": "Player name as the data gives it.",
+            "title": "Name",
+            "type": "string"
+          },
+          "role": {
+            "$ref": "#/components/schemas/Role",
+            "description": "The role he played most."
+          }
+        },
+        "required": [
+          "name",
+          "role",
+          "first",
+          "last",
+          "games"
+        ],
+        "title": "Stay",
+        "type": "object"
+      },
+      "Step": {
+        "description": "Where a player stood.",
+        "properties": {
+          "t": {
+            "description": "Game clock in seconds.",
+            "title": "T",
+            "type": "integer"
+          },
+          "u": {
+            "description": "Cell centre across the image, 0 at the left edge.",
+            "title": "U",
+            "type": "number"
+          },
+          "v": {
+            "description": "Cell centre down the image, 0 at the top edge.",
+            "title": "V",
+            "type": "number"
+          }
+        },
+        "required": [
+          "u",
+          "v",
+          "t"
+        ],
+        "title": "Step",
+        "type": "object"
+      },
       "StepKind": {
         "enum": [
           "ban",
@@ -5063,7 +6146,7 @@
         "properties": {
           "after_action": {
             "default": [],
-            "description": "Pick: the same list for the previous draft action of either team and kind (a ban or a pick); none at the first step.",
+            "description": "Pick: the same list for the previous draft action of either team and kind (a ban or a pick); none at the first step (`ban_shield` in /accuracy).",
             "items": {
               "$ref": "#/components/schemas/After"
             },
@@ -5072,7 +6155,7 @@
           },
           "after_pick": {
             "default": [],
-            "description": "Pick: up to 5 names the team picked right after the enemy's last pick was the one now, then the league's, then the team's and the league's usual picks; none before an enemy pick. Beside `options`, never reordering it.",
+            "description": "Pick: the 5 likeliest names over all open roles, by the chances behind `options` and what all teams picked right after the enemy's last pick; none before an enemy pick (`pick_reply` in /accuracy).",
             "items": {
               "$ref": "#/components/schemas/After"
             },
@@ -5214,41 +6297,6 @@
         "title": "StrengthWord",
         "type": "string"
       },
-      "StressRow": {
-        "description": "What covers a player if his likeliest open pick is banned.\n\n`test` is instead: the same 3 open picks `comfort_left[].instead` names, held out in\n/api/accuracy `evaluation[]`.",
-        "properties": {
-          "cover": {
-            "description": "The 3 open champions he is likeliest to pick in the role without `top`, likeliest first.",
-            "items": {
-              "type": "string"
-            },
-            "title": "Cover",
-            "type": "array"
-          },
-          "player": {
-            "description": "Player name.",
-            "title": "Player",
-            "type": "string"
-          },
-          "role": {
-            "$ref": "#/components/schemas/Role",
-            "description": "The role of the seat."
-          },
-          "top": {
-            "description": "His likeliest open pick in the role.",
-            "title": "Top",
-            "type": "string"
-          }
-        },
-        "required": [
-          "player",
-          "role",
-          "top",
-          "cover"
-        ],
-        "title": "StressRow",
-        "type": "object"
-      },
       "Suggestion": {
         "description": "One ranked suggestion row: its subject, what to do, the team's own count behind it.",
         "properties": {
@@ -5265,7 +6313,7 @@
                 "type": "null"
               }
             ],
-            "description": "The same count over the team's games against every other opponent, in the same unit (not the league's); null where no baseline is stored for it."
+            "description": "The same count over the team's games against every other opponent, in the same unit (not the league's); null where there is no baseline for it."
           },
           "league": {
             "anyOf": [
@@ -5323,6 +6371,81 @@
           "ban"
         ],
         "title": "SuggestionAction",
+        "type": "string"
+      },
+      "Take": {
+        "description": "One objective of the game.",
+        "properties": {
+          "dragon": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DragonKind"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The kind of a dragon; else null."
+          },
+          "kind": {
+            "$ref": "#/components/schemas/TakeKind",
+            "description": "What was taken; the three grubs are one row each."
+          },
+          "lane": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Lane"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The lane of a turret or inhibitor; else null."
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The player credited; null when the data names none.",
+            "title": "Name"
+          },
+          "t": {
+            "description": "Game clock in seconds.",
+            "title": "T",
+            "type": "integer"
+          },
+          "who": {
+            "$ref": "#/components/schemas/StepWho",
+            "description": "Who took it: team or opponent."
+          }
+        },
+        "required": [
+          "t",
+          "who",
+          "kind",
+          "name",
+          "lane",
+          "dragon"
+        ],
+        "title": "Take",
+        "type": "object"
+      },
+      "TakeKind": {
+        "enum": [
+          "dragon",
+          "grubs",
+          "herald",
+          "baron",
+          "atakhan",
+          "tower",
+          "inhibitor"
+        ],
+        "title": "TakeKind",
         "type": "string"
       },
       "TeamChampion": {
@@ -5618,7 +6741,7 @@
           },
           "trait": {
             "$ref": "#/components/schemas/TraitKey",
-            "description": "vision_per_min: vision score per minute; wards_cleared_per_min: wards cleared per minute; damage_share: share of the team's damage to champions (0 to 1); cs_per_min_15: creeps per minute at 15:00; cs_diff_N, xp_diff_N, gold_diff_N: creeps, experience and net worth minus the lane opponent's at minute N (10, 15, 20). `test` is trait_<trait> in /api/accuracy: it repeats when the player's value in one event ranks the same at his next event beyond his win share."
+            "description": "vision_per_min: vision score per minute; wards_cleared_per_min: wards cleared per minute; damage_share: share of all damage the team dealt (0 to 1); cs_per_min_15: creeps per minute at 15:00; cs_diff_N, xp_diff_N, gold_diff_N: creeps, experience and net worth minus the lane opponent's at minute N (10, 15, 20). `test` is trait_<trait> in /api/accuracy: it repeats when the player's value in one event ranks the same at his next event beyond his win share."
           },
           "value": {
             "description": "The player's mean over `played.count` games in scope, 3 decimals.",
@@ -5790,11 +6913,6 @@
       "VisionBefore": {
         "description": "Control Wards the team placed in the 90 seconds before it took one kind of objective.",
         "properties": {
-          "games_with_data": {
-            "description": "The team's games in scope outside 2026-01 to 2026-06, when placements are undercounted.",
-            "title": "Games With Data",
-            "type": "integer"
-          },
           "no_data_games": {
             "description": "The team's games in scope inside 2026-01 to 2026-06, left out of this block.",
             "title": "No Data Games",
@@ -5813,10 +6931,41 @@
         "required": [
           "objective",
           "with_ward",
-          "games_with_data",
           "no_data_games"
         ],
         "title": "VisionBefore",
+        "type": "object"
+      },
+      "Ward": {
+        "description": "A control ward placed; the data has no end of a ward.",
+        "properties": {
+          "t": {
+            "description": "Game clock in seconds.",
+            "title": "T",
+            "type": "integer"
+          },
+          "u": {
+            "description": "Cell centre across the image, 0 at the left edge.",
+            "title": "U",
+            "type": "number"
+          },
+          "v": {
+            "description": "Cell centre down the image, 0 at the top edge.",
+            "title": "V",
+            "type": "number"
+          },
+          "who": {
+            "$ref": "#/components/schemas/StepWho",
+            "description": "team or opponent."
+          }
+        },
+        "required": [
+          "u",
+          "v",
+          "t",
+          "who"
+        ],
+        "title": "Ward",
         "type": "object"
       },
       "WardsCleared": {
@@ -5998,26 +7147,19 @@
       "Window": {
         "description": "The window an answer counted, by name; no game ids, no dates.",
         "properties": {
-          "event": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The event name it is cut to; null when none.",
-            "title": "Event"
+          "events": {
+            "default": [],
+            "description": "The names of the events it is cut to, newest first.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Events",
+            "type": "array"
           },
           "key": {
             "description": "What `window` takes to ask for this window again.",
             "title": "Key",
             "type": "string"
-          },
-          "kind": {
-            "$ref": "#/components/schemas/WindowKind",
-            "description": "What the window is; `meta` is the default patch range."
           },
           "patches": {
             "default": [],
@@ -6028,43 +7170,83 @@
             "title": "Patches",
             "type": "array"
           },
-          "season": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The season (year) it is cut to, e.g. \"2026\"; null when none.",
-            "title": "Season"
+          "seasons": {
+            "default": [],
+            "description": "The seasons (years) it is cut to, e.g. \"2026\", newest first.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Seasons",
+            "type": "array"
           }
         },
         "required": [
-          "key",
-          "kind"
+          "key"
         ],
         "title": "Window",
         "type": "object"
       },
-      "WindowKind": {
-        "enum": [
-          "all",
-          "season",
-          "event",
-          "meta",
-          "range",
-          "season_range",
-          "event_range"
+      "WindowGames": {
+        "description": "One season, event or patch, and how much of it has more than its results.",
+        "properties": {
+          "detail": {
+            "description": "Those of `games` with in-game detail; 0: results only.",
+            "title": "Detail",
+            "type": "integer"
+          },
+          "games": {
+            "description": "The team's games with it, before the data cut.",
+            "title": "Games",
+            "type": "integer"
+          },
+          "value": {
+            "description": "Send it back as `window`, `patch`, `player` or `opponent`.",
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "games",
+          "detail"
         ],
-        "title": "WindowKind",
+        "title": "WindowGames",
+        "type": "object"
+      },
+      "WonShare": {
+        "description": "Games won out of the games of one kind.",
+        "properties": {
+          "when": {
+            "$ref": "#/components/schemas/WonWhen",
+            "description": "ahead_15 and behind_15: the gold lead at 15:00; under_25, from_25_to_35 and over_35: the length of the game in minutes."
+          },
+          "won": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = games won; total = the team's games of the kind."
+          }
+        },
+        "required": [
+          "when",
+          "won"
+        ],
+        "title": "WonShare",
+        "type": "object"
+      },
+      "WonWhen": {
+        "enum": [
+          "ahead_15",
+          "behind_15",
+          "under_25",
+          "from_25_to_35",
+          "over_35"
+        ],
+        "title": "WonWhen",
         "type": "string"
       }
     }
   },
   "info": {
-    "description": "\nLeague of Legends draft preparation for coaches: scouting reports, map play, a live Fearless\ndraft board and series ledger, built on the GRID esports data.\n\n**One data path.** Every answer is read from the aggregate-only app database written by\n`lol-draft export` (`backend/data/app.duckdb`), the same wherever the API runs; `lol-draft serve`\nrefuses to start without it. Every answer counts the games up to the data cut (`data_cut` in\n`/api/health`).\n\n**No GRID IDs.** Teams are keyed by name slug (`/api/teams`), players by name, series by\n`YYYY-MM-DD-slugA-slugB`.\n\n**Every number is a count, a share or a measure.** A share is `count` of `total` (12 of 20\ngames); the client divides it and greys a small `total`. A measure is a value in the unit of its\nfield name (gold, per minute), beside its `games`. Two kinds of content: a record (what\nhappened, no marker) and a flag (a call whose held-out test passed, in /api/teams/{team}/flags;\n/api/accuracy says how sure we are).\n\n**Windows** are seasons and events (tournaments), never day counts;\n`/api/teams/{team}/filters` lists the values a team has games in. Game filters (`window`,\n`opponent`, `game_number`, `side`, `patch`, `phase`) narrow the games an answer counts, row filters\n(`player`, `role`, `champion`) narrow its rows; one a route cannot apply is 422.\n\n**Access.** With a password set, every route but `/api/health` sits behind a password gate: HTTP\nBasic, any user name, the shared password; without it the answer is 401. Browser origins are\nallowed by CORS; each client is limited to a number of requests a minute (429).\n\n**Settings** (environment variables): `LOL_DRAFT_PASSWORD` turns the password gate on;\n`LOL_DRAFT_CORS_ORIGINS` is a comma-separated list of allowed origins (unset: localhost,\n127.0.0.1 and file:// pages only); `LOL_DRAFT_RATE_LIMIT` is the requests per client a minute;\n`LOL_DRAFT_APP_DB` points the API at another app database.\n\n**Team features** (`/api/teams/{team}/...`): a window is \"all\", one season or one event, and\nnothing stored for the request (a window or slice with no games) answers 404\n`no_games_in_window`, or `no_round_detail` when the team has games there but none with in-game\ndetail (result-only data) and the feature needs it: objectives, economy, items and the maps.\nThe draft board, ledger, forecast and lane answers read the app\ndatabase's counters, counted at the data cut. Aggregates only: no dates, no single game.\n\n**Draft lists** count each player's games by recency bucket, and carry codes and counts only\n(`Why.code`): the client words them.\n\nErrors: every 404, 413, 422, 401 and 429 is `{\"code\", \"params\"}`: a stable code and the values\nfor its\nmessage; the client words it.\n\n**Data licence.** Built on GRID esports data licensed for the Cloud9 x JetBrains hackathon\nonly. The data is never published; the API serves aggregates only.\n\n**Riot notice.** Lookout is not endorsed by Riot Games; League of Legends is a trademark of Riot\nGames, Inc. Game images come from Riot's Data Dragon; no Riot logos are used.\n",
+    "description": "\nLeague of Legends draft preparation for coaches: scouting reports, map play, single matches, a live\nFearless draft board and series ledger, built on the GRID esports data.\n\n**Fresh every morning.** Answers are counted from the database, which takes new matches from GRID\nevery night. `data_cut` in `/api/health` names the last event it holds.\n\n**Names, not IDs.** Teams are keyed by name slug (`/api/teams`), players by name, series by\n`YYYY-MM-DD-slugA-slugB`.\n\n**Numbers.** A share is `count` of `total` (12 of 20 games); the client divides it and greys a small\n`total`. A measure is a value in the unit of its field name (gold, per minute), beside its `games`.\nA record says what happened. A flag is a call that also held up on later games\n(`/api/teams/{team}/flags`); `/api/accuracy` lists every test.\n\n**Windows and filters.** `window` is \"all\", one or more seasons or events, and a range of\npatches; `/api/teams/{team}/filters` lists those of a team. `opponent`, `game_number`, `side`,\n`patch` and `phase` narrow the games an answer counts, `player`, `role` and `champion` narrow its\nrows. A filter the route cannot apply is 422.\n\n**Errors.** Every 404, 413, 422 and 429 is `{\"code\", \"params\"}`; the client words it.\n`no_games_in_window` means no game fits the filters, `no_round_detail` that the games are there but\nonly with their results: objectives, economy, items and the maps need more.\n\n**Access.** Open to read, without a key. Each client may send a limited number of requests a\nminute, and far fewer for single matches.\n\n**Data licence.** Built on GRID esports data licensed for the Cloud9 x JetBrains hackathon only. The\nAPI serves results, statistics and single matches, never the files, events or IDs of GRID.\n\n**Riot notice.** Lookout is not endorsed by Riot Games; League of Legends is a trademark of Riot\nGames, Inc. Game images come from Riot's Data Dragon; no Riot logos are used.\n",
     "title": "lol-draft",
     "version": "0.1.0"
   },
@@ -6072,7 +7254,7 @@
   "paths": {
     "/api/accuracy": {
       "get": {
-        "description": "Decision: how far to trust each call, and which numbers are only a record.\n\nOne row per call the app makes (`kind`): how often it came true on games its rule never saw (`ours`, count of total), how often a plain guess did on the same tries (`guess`), `better` and `result` (`holds_up`: the call is a flag, `record_only`: shown as what happened, `too_few_games`). `history_only` lists the served numbers that are a record and never a forecast. A flag in /api/teams/{team}/flags has the `kind` of its row. The method is in docs/evaluation.md.",
+        "description": "Decision: how far to trust each call, and which numbers are only a record.\n\nOne row per call the app makes (`kind`): how often it came true on games its rule never saw (`ours`, count of total), how often a plain guess did on the same tries (`guess`), `better` and `result` (`holds_up`: the call is a flag, `record_only`: shown as what happened, `too_few_games`) and `use` (call, history or check). Rows are empty until an evaluation is stored for this database. A flag in /api/teams/{team}/flags has the `kind` of its row. The method is in docs/evaluation.md.",
         "operationId": "accuracy",
         "responses": {
           "200": {
@@ -6085,41 +7267,15 @@
             },
             "description": "The accuracy rows and the history-only list."
           },
-          "401": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "unauthorized": {
-                    "value": {
-                      "code": "unauthorized",
-                      "params": {}
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "LOL_DRAFT_PASSWORD is set and HTTP Basic is missing or wrong"
-          },
           "404": {
             "content": {
               "application/json": {
-                "examples": {
-                  "not_found": {
-                    "value": {
-                      "code": "not_found",
-                      "params": {}
-                    }
-                  }
-                },
                 "schema": {
                   "$ref": "#/components/schemas/ErrorOut"
                 }
               }
             },
-            "description": "the export stored no accuracy answer"
+            "description": "Not Found"
           },
           "422": {
             "content": {
@@ -6175,24 +7331,6 @@
             },
             "description": "Champions, sorted by name."
           },
-          "401": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "unauthorized": {
-                    "value": {
-                      "code": "unauthorized",
-                      "params": {}
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "LOL_DRAFT_PASSWORD is set and HTTP Basic is missing or wrong"
-          },
           "404": {
             "content": {
               "application/json": {
@@ -6240,7 +7378,7 @@
     },
     "/api/champions/presence": {
       "get": {
-        "description": "Decision: which champions a league picks and bans on a patch, before scouting a team from it.\n\nPlain counts over every game of the league and patch in the exported data: `games` once at the top, then each champion's `picked` and `banned` games. No team and no rate. A champion can be both picked and banned in a game, so the counts do not sum to `games`.",
+        "description": "Decision: which champions a league picks and bans on a patch, before scouting a team from it.\n\nPlain counts over every game of the league and patch in the data: `games` once at the top, then each champion's `picked` and `banned` games. No team and no rate. A champion can be both picked and banned in a game, so the counts do not sum to `games`.",
         "operationId": "presence",
         "parameters": [
           {
@@ -6298,24 +7436,6 @@
               }
             },
             "description": "The games counted and each champion's picks and bans."
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "unauthorized": {
-                    "value": {
-                      "code": "unauthorized",
-                      "params": {}
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "LOL_DRAFT_PASSWORD is set and HTTP Basic is missing or wrong"
           },
           "404": {
             "content": {
@@ -6434,24 +7554,6 @@
             },
             "description": "The asked champion, its role and the champions stronger in its lane."
           },
-          "401": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "unauthorized": {
-                    "value": {
-                      "code": "unauthorized",
-                      "params": {}
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "LOL_DRAFT_PASSWORD is set and HTTP Basic is missing or wrong"
-          },
           "404": {
             "content": {
               "application/json": {
@@ -6531,24 +7633,6 @@
               }
             },
             "description": "The board after the given steps."
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "unauthorized": {
-                    "value": {
-                      "code": "unauthorized",
-                      "params": {}
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "LOL_DRAFT_PASSWORD is set and HTTP Basic is missing or wrong"
           },
           "404": {
             "content": {
@@ -6673,24 +7757,6 @@
             },
             "description": "The Fearless ledger."
           },
-          "401": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "unauthorized": {
-                    "value": {
-                      "code": "unauthorized",
-                      "params": {}
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "LOL_DRAFT_PASSWORD is set and HTTP Basic is missing or wrong"
-          },
           "404": {
             "content": {
               "application/json": {
@@ -6791,7 +7857,7 @@
     },
     "/api/health": {
       "get": {
-        "description": "Decision: which data the answers rest on, and up to which event.\n\nWhether the app database holds games, how many games and teams, the data cut (the event of the latest game) and the export's layout version. Every other answer counts the games up to the data cut.",
+        "description": "Decision: which data the answers rest on, and up to which event.\n\nWhether the database holds games, how many games and teams, and the data cut (the event of the latest game). Every other answer counts the games up to the data cut.",
         "operationId": "health",
         "responses": {
           "200": {
@@ -6802,25 +7868,7 @@
                 }
               }
             },
-            "description": "Data status, size, data cut and export version."
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "unauthorized": {
-                    "value": {
-                      "code": "unauthorized",
-                      "params": {}
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "LOL_DRAFT_PASSWORD is set and HTTP Basic is missing or wrong"
+            "description": "Data status, size and data cut."
           },
           "404": {
             "content": {
@@ -6867,6 +7915,70 @@
         ]
       }
     },
+    "/api/planned": {
+      "get": {
+        "description": "Decision: who is the next opponent to prepare for?\n\nMatches on the calendar with at least one team of /api/teams, soonest first; empty when none is planned.",
+        "operationId": "planned",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PlannedMatch"
+                  },
+                  "title": "Response Planned",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Planned matches, soonest first."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "rate_limited": {
+                    "value": {
+                      "code": "rate_limited",
+                      "params": {}
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "more than the rate limit (1200 requests a minute by default) from one client"
+          }
+        },
+        "summary": "List the matches still to be played",
+        "tags": [
+          "data"
+        ]
+      }
+    },
     "/api/players": {
       "get": {
         "description": "Decision: which flag to put next to a player, and which players to filter by where they are from.\n\nEach handle's country and region. Show the source with the flags.",
@@ -6881,24 +7993,6 @@
               }
             },
             "description": "Source, snapshot date and handle -> country and region."
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "unauthorized": {
-                    "value": {
-                      "code": "unauthorized",
-                      "params": {}
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "LOL_DRAFT_PASSWORD is set and HTTP Basic is missing or wrong"
           },
           "404": {
             "content": {
@@ -6963,24 +8057,6 @@
               }
             },
             "description": "Teams, sorted by name."
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "unauthorized": {
-                    "value": {
-                      "code": "unauthorized",
-                      "params": {}
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "LOL_DRAFT_PASSWORD is set and HTTP Basic is missing or wrong"
           },
           "404": {
             "content": {
@@ -7048,23 +8124,24 @@
             }
           },
           {
-            "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route but objectives, economy, items and the maps the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; those, which need in-game detail, default to `all`. The answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app.",
+            "description": "Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-16.12-16.15`) or stands alone (`patches-16.12-16.15`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`.",
             "in": "query",
             "name": "window",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 100,
+                  "maxLength": 1000,
                   "type": "string"
                 },
                 {
                   "type": "null"
                 }
               ],
-              "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route but objectives, economy, items and the maps the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; those, which need in-game detail, default to `all`. The answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app.",
+              "description": "Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-16.12-16.15`) or stands alone (`patches-16.12-16.15`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`.",
               "examples": [
-                "2026"
+                "2026",
+                "2025,2026"
               ],
               "title": "Window"
             }
@@ -7137,24 +8214,6 @@
             },
             "description": "The champions, most games first."
           },
-          "401": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "unauthorized": {
-                    "value": {
-                      "code": "unauthorized",
-                      "params": {}
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "LOL_DRAFT_PASSWORD is set and HTTP Basic is missing or wrong"
-          },
           "404": {
             "content": {
               "application/json": {
@@ -7201,7 +8260,7 @@
                 }
               }
             },
-            "description": "unknown team or window, or nothing stored for it (`no_games_in_window`: the cut that emptied the answer is named: `side`, `game_number`, `opponent` or `phase` when sent; `no_round_detail`: the team has games in the window but none with in-game detail, as objectives, economy, items and the maps need)."
+            "description": "unknown team or window, or no game for it (`no_games_in_window`: the cut that emptied the answer is named: `side`, `game_number`, `opponent` or `phase` when sent; `no_round_detail`: the team has games in the window but none with in-game detail, as objectives, economy, items and the maps need)."
           },
           "422": {
             "content": {
@@ -7240,7 +8299,7 @@
                 }
               }
             },
-            "description": "both game_number and side, a filter the route cannot apply (`invalid_request`, params field, reason `filter_not_applicable`), the opponent is the team (`same_team`), an opponent without games in the window (`invalid_opponent`, params team, window, reason), or a value over its length limit"
+            "description": "a filter the route cannot apply (`invalid_request`, params field, reason `filter_not_applicable`), the opponent is the team (`same_team`), an opponent without games in the window (`invalid_opponent`, params team, window, reason), or a value over its length limit"
           },
           "429": {
             "content": {
@@ -7288,23 +8347,24 @@
             }
           },
           {
-            "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route but objectives, economy, items and the maps the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; those, which need in-game detail, default to `all`. The answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app.",
+            "description": "Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-16.12-16.15`) or stands alone (`patches-16.12-16.15`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`.",
             "in": "query",
             "name": "window",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 100,
+                  "maxLength": 1000,
                   "type": "string"
                 },
                 {
                   "type": "null"
                 }
               ],
-              "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route but objectives, economy, items and the maps the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; those, which need in-game detail, default to `all`. The answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app.",
+              "description": "Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-16.12-16.15`) or stands alone (`patches-16.12-16.15`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`.",
               "examples": [
-                "2026"
+                "2026",
+                "2025,2026"
               ],
               "title": "Window"
             }
@@ -7376,24 +8436,6 @@
             },
             "description": "The economy."
           },
-          "401": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "unauthorized": {
-                    "value": {
-                      "code": "unauthorized",
-                      "params": {}
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "LOL_DRAFT_PASSWORD is set and HTTP Basic is missing or wrong"
-          },
           "404": {
             "content": {
               "application/json": {
@@ -7440,7 +8482,7 @@
                 }
               }
             },
-            "description": "unknown team or window, or nothing stored for it (`no_games_in_window`: the cut that emptied the answer is named: `side`, `game_number`, `opponent` or `phase` when sent; `no_round_detail`: the team has games in the window but none with in-game detail, as objectives, economy, items and the maps need)."
+            "description": "unknown team or window, or no game for it (`no_games_in_window`: the cut that emptied the answer is named: `side`, `game_number`, `opponent` or `phase` when sent; `no_round_detail`: the team has games in the window but none with in-game detail, as objectives, economy, items and the maps need)."
           },
           "422": {
             "content": {
@@ -7479,7 +8521,7 @@
                 }
               }
             },
-            "description": "both game_number and side, a filter the route cannot apply (`invalid_request`, params field, reason `filter_not_applicable`), the opponent is the team (`same_team`), an opponent without games in the window (`invalid_opponent`, params team, window, reason), or a value over its length limit"
+            "description": "a filter the route cannot apply (`invalid_request`, params field, reason `filter_not_applicable`), the opponent is the team (`same_team`), an opponent without games in the window (`invalid_opponent`, params team, window, reason), or a value over its length limit"
           },
           "429": {
             "content": {
@@ -7508,7 +8550,7 @@
     },
     "/api/teams/{team}/filters": {
       "get": {
-        "description": "Decision: which season, event, patch or opponent to cut this team's answers to.\n\nThe `seasons` and `events` (the `window` to send) and the `patches` the team has games in before the data cut, with their game counts, never day counts; and, for one window (`window`, else the default of the team routes, echoed in `window`), the `opponents` the opponent routes answer for. `players` lists who played for the team. A patch range is `window` \"patches-<first>-<last>\" over two patches listed here. Game filters (`window`, `opponent`, `game_number`, `side`, `patch`, `phase`) narrow the games an answer counts, row filters (`player`, `role`, `champion`) its rows; a filter the route cannot apply gives 422 `invalid_request`.",
+        "description": "Decision: which season, event, patch or opponent to cut this team's answers to.\n\nThe `seasons` and `events` (the `window` to send) and the `patches` the team has games in before the data cut, with their game counts, never day counts; and, for one window (echoed in `window`), the `opponents` the opponent routes answer for. `players` lists who played for the team. A patch range is `window` \"patches-<first>-<last>\" over two patches listed here. Game filters (`window`, `opponent`, `game_number`, `side`, `patch`, `phase`) narrow the games an answer counts, row filters (`player`, `role`, `champion`) its rows; a filter the route cannot apply gives 422 `invalid_request`.",
         "operationId": "filter_values",
         "parameters": [
           {
@@ -7527,23 +8569,24 @@
             }
           },
           {
-            "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route but objectives, economy, items and the maps the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; those, which need in-game detail, default to `all`. The answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app.",
+            "description": "Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-16.12-16.15`) or stands alone (`patches-16.12-16.15`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`.",
             "in": "query",
             "name": "window",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 100,
+                  "maxLength": 1000,
                   "type": "string"
                 },
                 {
                   "type": "null"
                 }
               ],
-              "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route but objectives, economy, items and the maps the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; those, which need in-game detail, default to `all`. The answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app.",
+              "description": "Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-16.12-16.15`) or stands alone (`patches-16.12-16.15`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`.",
               "examples": [
-                "2026"
+                "2026",
+                "2025,2026"
               ],
               "title": "Window"
             }
@@ -7560,28 +8603,20 @@
             },
             "description": "Filter values, newest first."
           },
-          "401": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "unauthorized": {
-                    "value": {
-                      "code": "unauthorized",
-                      "params": {}
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "LOL_DRAFT_PASSWORD is set and HTTP Basic is missing or wrong"
-          },
           "404": {
             "content": {
               "application/json": {
                 "examples": {
+                  "no_games_in_window": {
+                    "value": {
+                      "code": "no_games_in_window",
+                      "params": {
+                        "game_number": 5,
+                        "team": "team-slug",
+                        "window": "2026"
+                      }
+                    }
+                  },
                   "team_not_found": {
                     "value": {
                       "code": "team_not_found",
@@ -7654,7 +8689,7 @@
     },
     "/api/teams/{team}/flags": {
       "get": {
-        "description": "Decision: which champions to ban or protect and which strengths to play around, from calls whose held-out test passed.\n\nEvery call of the team that held up on games its rule never saw: red side after a win (`after_win_red`), gold at 15:00 (`gd15`), vision and wards cleared, and a player's traits (`trait_*`) when he is in the top or bottom three of his role. Each flag has the numbers behind it, the league's beside them; `kind` is the row of /api/accuracy that says how sure the call is. Records that did not hold up are in the other answers, never here.",
+        "description": "Decision: which champions to ban or protect and which strengths to play around, from calls whose held-out test passed.\n\nEvery call of the team that held up on games its rule never saw: first pick after a loss (`after_loss_first_pick`), gold at 15:00 (`gd15`), vision and wards cleared, and a player's traits (`trait_*`) when he is in the top or bottom three of his role. Each flag has the numbers behind it, the league's beside them; `kind` is the row of /api/accuracy that says how sure the call is. Records that did not hold up are in the other answers, never here.",
         "operationId": "flags",
         "parameters": [
           {
@@ -7673,23 +8708,24 @@
             }
           },
           {
-            "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route but objectives, economy, items and the maps the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; those, which need in-game detail, default to `all`. The answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app.",
+            "description": "Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-16.12-16.15`) or stands alone (`patches-16.12-16.15`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`.",
             "in": "query",
             "name": "window",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 100,
+                  "maxLength": 1000,
                   "type": "string"
                 },
                 {
                   "type": "null"
                 }
               ],
-              "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route but objectives, economy, items and the maps the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; those, which need in-game detail, default to `all`. The answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app.",
+              "description": "Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-16.12-16.15`) or stands alone (`patches-16.12-16.15`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`.",
               "examples": [
-                "2026"
+                "2026",
+                "2025,2026"
               ],
               "title": "Window"
             }
@@ -7705,24 +8741,6 @@
               }
             },
             "description": "The flags, in the fixed order of `kind`."
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "unauthorized": {
-                    "value": {
-                      "code": "unauthorized",
-                      "params": {}
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "LOL_DRAFT_PASSWORD is set and HTTP Basic is missing or wrong"
           },
           "404": {
             "content": {
@@ -7770,7 +8788,7 @@
                 }
               }
             },
-            "description": "unknown team or window, or nothing stored for it (`no_games_in_window`: the cut that emptied the answer is named: `side`, `game_number`, `opponent` or `phase` when sent; `no_round_detail`: the team has games in the window but none with in-game detail, as objectives, economy, items and the maps need)."
+            "description": "unknown team or window, or no game for it (`no_games_in_window`: the cut that emptied the answer is named: `side`, `game_number`, `opponent` or `phase` when sent; `no_round_detail`: the team has games in the window but none with in-game detail, as objectives, economy, items and the maps need)."
           },
           "422": {
             "content": {
@@ -7809,7 +8827,7 @@
                 }
               }
             },
-            "description": "both game_number and side, a filter the route cannot apply (`invalid_request`, params field, reason `filter_not_applicable`), the opponent is the team (`same_team`), an opponent without games in the window (`invalid_opponent`, params team, window, reason), or a value over its length limit"
+            "description": "a filter the route cannot apply (`invalid_request`, params field, reason `filter_not_applicable`), the opponent is the team (`same_team`), an opponent without games in the window (`invalid_opponent`, params team, window, reason), or a value over its length limit"
           },
           "429": {
             "content": {
@@ -7912,24 +8930,6 @@
             },
             "description": "Five bans and five first picks, best first."
           },
-          "401": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "unauthorized": {
-                    "value": {
-                      "code": "unauthorized",
-                      "params": {}
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "LOL_DRAFT_PASSWORD is set and HTTP Basic is missing or wrong"
-          },
           "404": {
             "content": {
               "application/json": {
@@ -8007,7 +9007,7 @@
     },
     "/api/teams/{team}/habits": {
       "get": {
-        "description": "Decision: which champions to ban and which picks to expect from this team.\n\nRecord, champions picked, banned and banned against them, first bans and picks, side and pick order choices, and how the main champions hold up by game of a Fearless series (`fearless`, the whole window only), beside the window's games the team did not play. History, never a forecast. With game_number or side, the answer is over those games only. The bans against one opponent are in `/matchup`.",
+        "description": "Decision: which champions to ban and which picks to expect from this team.\n\nRecord, champions picked, banned and banned against them, first bans and picks, side and pick order choices, and how the main champions hold up by game of a Fearless series (`fearless`, the whole window only), beside the window's games the team did not play. History, never a forecast. With game_number and side, the answer is over those games only. The bans against one opponent are in `/matchup`.",
         "operationId": "habits",
         "parameters": [
           {
@@ -8026,29 +9026,30 @@
             }
           },
           {
-            "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route but objectives, economy, items and the maps the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; those, which need in-game detail, default to `all`. The answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app.",
+            "description": "Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-16.12-16.15`) or stands alone (`patches-16.12-16.15`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`.",
             "in": "query",
             "name": "window",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 100,
+                  "maxLength": 1000,
                   "type": "string"
                 },
                 {
                   "type": "null"
                 }
               ],
-              "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route but objectives, economy, items and the maps the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; those, which need in-game detail, default to `all`. The answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app.",
+              "description": "Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-16.12-16.15`) or stands alone (`patches-16.12-16.15`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`.",
               "examples": [
-                "2026"
+                "2026",
+                "2025,2026"
               ],
               "title": "Window"
             }
           },
           {
-            "description": "Only this game of the series, 1-5; not with side.",
+            "description": "Only this game of the series, 1-5.",
             "in": "query",
             "name": "game_number",
             "required": false,
@@ -8063,7 +9064,7 @@
                   "type": "null"
                 }
               ],
-              "description": "Only this game of the series, 1-5; not with side.",
+              "description": "Only this game of the series, 1-5.",
               "examples": [
                 1
               ],
@@ -8071,7 +9072,7 @@
             }
           },
           {
-            "description": "Only the team's games on this side; not with game_number.",
+            "description": "Only the team's games on this side.",
             "in": "query",
             "name": "side",
             "required": false,
@@ -8084,7 +9085,7 @@
                   "type": "null"
                 }
               ],
-              "description": "Only the team's games on this side; not with game_number.",
+              "description": "Only the team's games on this side.",
               "title": "Side"
             }
           }
@@ -8099,24 +9100,6 @@
               }
             },
             "description": "The draft habits."
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "unauthorized": {
-                    "value": {
-                      "code": "unauthorized",
-                      "params": {}
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "LOL_DRAFT_PASSWORD is set and HTTP Basic is missing or wrong"
           },
           "404": {
             "content": {
@@ -8164,7 +9147,7 @@
                 }
               }
             },
-            "description": "unknown team or window, or nothing stored for it (`no_games_in_window`: the cut that emptied the answer is named: `side`, `game_number`, `opponent` or `phase` when sent; `no_round_detail`: the team has games in the window but none with in-game detail, as objectives, economy, items and the maps need)."
+            "description": "unknown team or window, or no game for it (`no_games_in_window`: the cut that emptied the answer is named: `side`, `game_number`, `opponent` or `phase` when sent; `no_round_detail`: the team has games in the window but none with in-game detail, as objectives, economy, items and the maps need)."
           },
           "422": {
             "content": {
@@ -8203,7 +9186,7 @@
                 }
               }
             },
-            "description": "both game_number and side, a filter the route cannot apply (`invalid_request`, params field, reason `filter_not_applicable`), the opponent is the team (`same_team`), an opponent without games in the window (`invalid_opponent`, params team, window, reason), or a value over its length limit"
+            "description": "a filter the route cannot apply (`invalid_request`, params field, reason `filter_not_applicable`), the opponent is the team (`same_team`), an opponent without games in the window (`invalid_opponent`, params team, window, reason), or a value over its length limit"
           },
           "429": {
             "content": {
@@ -8251,23 +9234,24 @@
             }
           },
           {
-            "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route but objectives, economy, items and the maps the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; those, which need in-game detail, default to `all`. The answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app.",
+            "description": "Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-16.12-16.15`) or stands alone (`patches-16.12-16.15`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`.",
             "in": "query",
             "name": "window",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 100,
+                  "maxLength": 1000,
                   "type": "string"
                 },
                 {
                   "type": "null"
                 }
               ],
-              "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route but objectives, economy, items and the maps the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; those, which need in-game detail, default to `all`. The answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app.",
+              "description": "Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-16.12-16.15`) or stands alone (`patches-16.12-16.15`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`.",
               "examples": [
-                "2026"
+                "2026",
+                "2025,2026"
               ],
               "title": "Window"
             }
@@ -8443,24 +9427,6 @@
             },
             "description": "The series, newest first."
           },
-          "401": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "unauthorized": {
-                    "value": {
-                      "code": "unauthorized",
-                      "params": {}
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "LOL_DRAFT_PASSWORD is set and HTTP Basic is missing or wrong"
-          },
           "404": {
             "content": {
               "application/json": {
@@ -8507,7 +9473,7 @@
                 }
               }
             },
-            "description": "unknown team or window, or nothing stored for it (`no_games_in_window`: the cut that emptied the answer is named: `side`, `game_number`, `opponent` or `phase` when sent; `no_round_detail`: the team has games in the window but none with in-game detail, as objectives, economy, items and the maps need)."
+            "description": "unknown team or window, or no game for it (`no_games_in_window`: the cut that emptied the answer is named: `side`, `game_number`, `opponent` or `phase` when sent; `no_round_detail`: the team has games in the window but none with in-game detail, as objectives, economy, items and the maps need)."
           },
           "422": {
             "content": {
@@ -8546,7 +9512,7 @@
                 }
               }
             },
-            "description": "both game_number and side, a filter the route cannot apply (`invalid_request`, params field, reason `filter_not_applicable`), the opponent is the team (`same_team`), an opponent without games in the window (`invalid_opponent`, params team, window, reason), or a value over its length limit"
+            "description": "a filter the route cannot apply (`invalid_request`, params field, reason `filter_not_applicable`), the opponent is the team (`same_team`), an opponent without games in the window (`invalid_opponent`, params team, window, reason), or a value over its length limit"
           },
           "429": {
             "content": {
@@ -8594,23 +9560,24 @@
             }
           },
           {
-            "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route but objectives, economy, items and the maps the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; those, which need in-game detail, default to `all`. The answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app.",
+            "description": "Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-16.12-16.15`) or stands alone (`patches-16.12-16.15`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`.",
             "in": "query",
             "name": "window",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 100,
+                  "maxLength": 1000,
                   "type": "string"
                 },
                 {
                   "type": "null"
                 }
               ],
-              "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route but objectives, economy, items and the maps the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; those, which need in-game detail, default to `all`. The answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app.",
+              "description": "Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-16.12-16.15`) or stands alone (`patches-16.12-16.15`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`.",
               "examples": [
-                "2026"
+                "2026",
+                "2025,2026"
               ],
               "title": "Window"
             }
@@ -8664,24 +9631,6 @@
             },
             "description": "The items per role and player."
           },
-          "401": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "unauthorized": {
-                    "value": {
-                      "code": "unauthorized",
-                      "params": {}
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "LOL_DRAFT_PASSWORD is set and HTTP Basic is missing or wrong"
-          },
           "404": {
             "content": {
               "application/json": {
@@ -8728,7 +9677,7 @@
                 }
               }
             },
-            "description": "unknown team or window, or nothing stored for it (`no_games_in_window`: the cut that emptied the answer is named: `side`, `game_number`, `opponent` or `phase` when sent; `no_round_detail`: the team has games in the window but none with in-game detail, as objectives, economy, items and the maps need)."
+            "description": "unknown team or window, or no game for it (`no_games_in_window`: the cut that emptied the answer is named: `side`, `game_number`, `opponent` or `phase` when sent; `no_round_detail`: the team has games in the window but none with in-game detail, as objectives, economy, items and the maps need)."
           },
           "422": {
             "content": {
@@ -8767,7 +9716,7 @@
                 }
               }
             },
-            "description": "both game_number and side, a filter the route cannot apply (`invalid_request`, params field, reason `filter_not_applicable`), the opponent is the team (`same_team`), an opponent without games in the window (`invalid_opponent`, params team, window, reason), or a value over its length limit"
+            "description": "a filter the route cannot apply (`invalid_request`, params field, reason `filter_not_applicable`), the opponent is the team (`same_team`), an opponent without games in the window (`invalid_opponent`, params team, window, reason), or a value over its length limit"
           },
           "429": {
             "content": {
@@ -8796,7 +9745,7 @@
     },
     "/api/teams/{team}/lines": {
       "get": {
-        "description": "Decision: which champions to protect and which to target against this opponent, and what the player hit would pick instead.\n\n`protect`: the opponent's most frequent bans against the team; `target`: the team's most frequent bans against the opponent (the `opponent_bans` and `team_bans` of /matchup). Each champion has the player of the current lineup whose pool holds it and his 3 likeliest open picks without it and without `gone` (`instead`). A record of past bans, never a forecast; the accuracy row `protect` is record_only.",
+        "description": "Decision: which champions to protect and which to target against this opponent, and what the player hit would pick instead.\n\n`protect`: the opponent's most frequent bans against the team; `target`: the team's most frequent bans against the opponent (the `opponent_bans` and `team_bans` of /matchup). Each champion has the player of the current lineup whose pool holds it and his 3 likeliest open picks without it and without `gone` (`instead`). A record of past bans, never a forecast.",
         "operationId": "lines",
         "parameters": [
           {
@@ -8859,23 +9808,24 @@
             }
           },
           {
-            "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route but objectives, economy, items and the maps the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; those, which need in-game detail, default to `all`. The answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app.",
+            "description": "Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-16.12-16.15`) or stands alone (`patches-16.12-16.15`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`.",
             "in": "query",
             "name": "window",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 100,
+                  "maxLength": 1000,
                   "type": "string"
                 },
                 {
                   "type": "null"
                 }
               ],
-              "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route but objectives, economy, items and the maps the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; those, which need in-game detail, default to `all`. The answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app.",
+              "description": "Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-16.12-16.15`) or stands alone (`patches-16.12-16.15`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`.",
               "examples": [
-                "2026"
+                "2026",
+                "2025,2026"
               ],
               "title": "Window"
             }
@@ -8891,24 +9841,6 @@
               }
             },
             "description": "The two ban lists with their replacements."
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "unauthorized": {
-                    "value": {
-                      "code": "unauthorized",
-                      "params": {}
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "LOL_DRAFT_PASSWORD is set and HTTP Basic is missing or wrong"
           },
           "404": {
             "content": {
@@ -8956,7 +9888,7 @@
                 }
               }
             },
-            "description": "unknown team or window, or nothing stored for it (`no_games_in_window`: the cut that emptied the answer is named: `side`, `game_number`, `opponent` or `phase` when sent; `no_round_detail`: the team has games in the window but none with in-game detail, as objectives, economy, items and the maps need)."
+            "description": "unknown team or window, or no game for it (`no_games_in_window`: the cut that emptied the answer is named: `side`, `game_number`, `opponent` or `phase` when sent; `no_round_detail`: the team has games in the window but none with in-game detail, as objectives, economy, items and the maps need)."
           },
           "422": {
             "content": {
@@ -8995,7 +9927,7 @@
                 }
               }
             },
-            "description": "both game_number and side, a filter the route cannot apply (`invalid_request`, params field, reason `filter_not_applicable`), the opponent is the team (`same_team`), an opponent without games in the window (`invalid_opponent`, params team, window, reason), or a value over its length limit"
+            "description": "a filter the route cannot apply (`invalid_request`, params field, reason `filter_not_applicable`), the opponent is the team (`same_team`), an opponent without games in the window (`invalid_opponent`, params team, window, reason), or a value over its length limit"
           },
           "429": {
             "content": {
@@ -9024,17 +9956,17 @@
     },
     "/api/teams/{team}/maps/{kind}": {
       "get": {
-        "description": "Decision: where to ward, contest and pressure on the map against this team.\n\nSpots per map cell on a 20 x 20 grid of the map image, every cell with a spot, beside every team-game of its own leagues in the window. With `phase` the cells count only the spots of that part of the game; `phases` and `minutes` are the same in every phase. A ward map counts only the games outside 2026-01 to 2026-06 (undercounted placements): `team_games` counts them, `no_data_games` the rest.",
+        "description": "Decision: where to ward, contest and pressure on the map against this team.\n\nSpots per map cell of the map image, every cell with a spot, beside every team-game of its own leagues in the window. With `phase` the cells count only the spots of that part of the game; `phases` and `minutes` are the same in every phase. A ward map counts only the games outside 2026-01 to 2026-06 (undercounted placements): `team_games` counts them, `no_data_games` the rest. `jungler`: where the jungler stands, one place every 15 s outside the base.",
         "operationId": "maps",
         "parameters": [
           {
-            "description": "wards, kills or deaths.",
+            "description": "wards, kills, deaths or jungler.",
             "in": "path",
             "name": "kind",
             "required": true,
             "schema": {
               "$ref": "#/components/schemas/MapKind",
-              "description": "wards, kills or deaths."
+              "description": "wards, kills, deaths or jungler."
             }
           },
           {
@@ -9071,23 +10003,24 @@
             }
           },
           {
-            "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route but objectives, economy, items and the maps the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; those, which need in-game detail, default to `all`. The answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app.",
+            "description": "Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-16.12-16.15`) or stands alone (`patches-16.12-16.15`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`.",
             "in": "query",
             "name": "window",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 100,
+                  "maxLength": 1000,
                   "type": "string"
                 },
                 {
                   "type": "null"
                 }
               ],
-              "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route but objectives, economy, items and the maps the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; those, which need in-game detail, default to `all`. The answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app.",
+              "description": "Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-16.12-16.15`) or stands alone (`patches-16.12-16.15`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`.",
               "examples": [
-                "2026"
+                "2026",
+                "2025,2026"
               ],
               "title": "Window"
             }
@@ -9103,24 +10036,6 @@
               }
             },
             "description": "The map layer."
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "unauthorized": {
-                    "value": {
-                      "code": "unauthorized",
-                      "params": {}
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "LOL_DRAFT_PASSWORD is set and HTTP Basic is missing or wrong"
           },
           "404": {
             "content": {
@@ -9168,7 +10083,7 @@
                 }
               }
             },
-            "description": "unknown team or window, or nothing stored for it (`no_games_in_window`: the cut that emptied the answer is named: `side`, `game_number`, `opponent` or `phase` when sent; `no_round_detail`: the team has games in the window but none with in-game detail, as objectives, economy, items and the maps need)."
+            "description": "unknown team or window, or no game for it (`no_games_in_window`: the cut that emptied the answer is named: `side`, `game_number`, `opponent` or `phase` when sent; `no_round_detail`: the team has games in the window but none with in-game detail, as objectives, economy, items and the maps need)."
           },
           "422": {
             "content": {
@@ -9207,7 +10122,7 @@
                 }
               }
             },
-            "description": "both game_number and side, a filter the route cannot apply (`invalid_request`, params field, reason `filter_not_applicable`), the opponent is the team (`same_team`), an opponent without games in the window (`invalid_opponent`, params team, window, reason), or a value over its length limit"
+            "description": "a filter the route cannot apply (`invalid_request`, params field, reason `filter_not_applicable`), the opponent is the team (`same_team`), an opponent without games in the window (`invalid_opponent`, params team, window, reason), or a value over its length limit"
           },
           "429": {
             "content": {
@@ -9228,7 +10143,179 @@
             "description": "more than the rate limit (1200 requests a minute by default) from one client"
           }
         },
-        "summary": "Show where one team's wards, kills or deaths fall",
+        "summary": "Show where one team's wards, kills, deaths or jungler are",
+        "tags": [
+          "team"
+        ]
+      }
+    },
+    "/api/teams/{team}/matches/{series}/{game_number}": {
+      "get": {
+        "description": "Decision: how did this game go, and where was it won?\n\n`series` is the `key` of a /history row and `game_number` one of its games. The final score of the ten players, the gold lead by minute, every objective with its time, the kills and where the players went. Places are rounded to a coarse grid of the map. A game without in-game detail has the score only. An unknown key or game: 404.",
+        "operationId": "one_game",
+        "parameters": [
+          {
+            "description": "Team name slug from /api/teams, e.g. example-esports. Unknown: 404.",
+            "in": "path",
+            "name": "team",
+            "required": true,
+            "schema": {
+              "description": "Team name slug from /api/teams, e.g. example-esports. Unknown: 404.",
+              "examples": [
+                "example-esports"
+              ],
+              "maxLength": 40,
+              "title": "Team",
+              "type": "string"
+            }
+          },
+          {
+            "description": "A series key from /history, `date-team-team`.",
+            "in": "path",
+            "name": "series",
+            "required": true,
+            "schema": {
+              "description": "A series key from /history, `date-team-team`.",
+              "examples": [
+                "2026-03-12-example-esports-sample-gaming"
+              ],
+              "maxLength": 80,
+              "title": "Series",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Game of the series, 1-5.",
+            "in": "path",
+            "name": "game_number",
+            "required": true,
+            "schema": {
+              "description": "Game of the series, 1-5.",
+              "maximum": 5,
+              "minimum": 1,
+              "title": "Game Number",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OneGameOut"
+                }
+              }
+            },
+            "description": "The game."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "no_games_in_window": {
+                    "value": {
+                      "code": "no_games_in_window",
+                      "params": {
+                        "game_number": 5,
+                        "team": "team-slug",
+                        "window": "2026"
+                      }
+                    }
+                  },
+                  "no_round_detail": {
+                    "value": {
+                      "code": "no_round_detail",
+                      "params": {
+                        "feature": "objectives",
+                        "team": "team-slug",
+                        "window": "2026"
+                      }
+                    }
+                  },
+                  "team_not_found": {
+                    "value": {
+                      "code": "team_not_found",
+                      "params": {
+                        "team": "team-slug"
+                      }
+                    }
+                  },
+                  "window_not_found": {
+                    "value": {
+                      "code": "window_not_found",
+                      "params": {
+                        "window": "2026"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "unknown team or window, or no game for it (`no_games_in_window`: the cut that emptied the answer is named: `side`, `game_number`, `opponent` or `phase` when sent; `no_round_detail`: the team has games in the window but none with in-game detail, as objectives, economy, items and the maps need)."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "invalid_opponent": {
+                    "value": {
+                      "code": "invalid_opponent",
+                      "params": {
+                        "reason": "no_games_in_window",
+                        "team": "team-slug",
+                        "window": "2026"
+                      }
+                    }
+                  },
+                  "invalid_request": {
+                    "value": {
+                      "code": "invalid_request",
+                      "params": {
+                        "field": "team",
+                        "reason": "string_too_long"
+                      }
+                    }
+                  },
+                  "same_team": {
+                    "value": {
+                      "code": "same_team",
+                      "params": {
+                        "team": "team-slug"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "a filter the route cannot apply (`invalid_request`, params field, reason `filter_not_applicable`), the opponent is the team (`same_team`), an opponent without games in the window (`invalid_opponent`, params team, window, reason), or a value over its length limit"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "rate_limited": {
+                    "value": {
+                      "code": "rate_limited",
+                      "params": {}
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "more than the rate limit (1200 requests a minute by default) from one client"
+          }
+        },
+        "summary": "Show one game: score, gold, objectives and the map",
         "tags": [
           "team"
         ]
@@ -9270,23 +10357,24 @@
             }
           },
           {
-            "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route but objectives, economy, items and the maps the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; those, which need in-game detail, default to `all`. The answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app.",
+            "description": "Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-16.12-16.15`) or stands alone (`patches-16.12-16.15`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`.",
             "in": "query",
             "name": "window",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 100,
+                  "maxLength": 1000,
                   "type": "string"
                 },
                 {
                   "type": "null"
                 }
               ],
-              "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route but objectives, economy, items and the maps the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; those, which need in-game detail, default to `all`. The answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app.",
+              "description": "Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-16.12-16.15`) or stands alone (`patches-16.12-16.15`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`.",
               "examples": [
-                "2026"
+                "2026",
+                "2025,2026"
               ],
               "title": "Window"
             }
@@ -9302,24 +10390,6 @@
               }
             },
             "description": "The matchup."
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "unauthorized": {
-                    "value": {
-                      "code": "unauthorized",
-                      "params": {}
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "LOL_DRAFT_PASSWORD is set and HTTP Basic is missing or wrong"
           },
           "404": {
             "content": {
@@ -9367,7 +10437,7 @@
                 }
               }
             },
-            "description": "unknown team or window, or nothing stored for it (`no_games_in_window`: the cut that emptied the answer is named: `side`, `game_number`, `opponent` or `phase` when sent; `no_round_detail`: the team has games in the window but none with in-game detail, as objectives, economy, items and the maps need)."
+            "description": "unknown team or window, or no game for it (`no_games_in_window`: the cut that emptied the answer is named: `side`, `game_number`, `opponent` or `phase` when sent; `no_round_detail`: the team has games in the window but none with in-game detail, as objectives, economy, items and the maps need)."
           },
           "422": {
             "content": {
@@ -9406,7 +10476,7 @@
                 }
               }
             },
-            "description": "both game_number and side, a filter the route cannot apply (`invalid_request`, params field, reason `filter_not_applicable`), the opponent is the team (`same_team`), an opponent without games in the window (`invalid_opponent`, params team, window, reason), or a value over its length limit"
+            "description": "a filter the route cannot apply (`invalid_request`, params field, reason `filter_not_applicable`), the opponent is the team (`same_team`), an opponent without games in the window (`invalid_opponent`, params team, window, reason), or a value over its length limit"
           },
           "429": {
             "content": {
@@ -9454,23 +10524,24 @@
             }
           },
           {
-            "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route but objectives, economy, items and the maps the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; those, which need in-game detail, default to `all`. The answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app.",
+            "description": "Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-16.12-16.15`) or stands alone (`patches-16.12-16.15`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`.",
             "in": "query",
             "name": "window",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 100,
+                  "maxLength": 1000,
                   "type": "string"
                 },
                 {
                   "type": "null"
                 }
               ],
-              "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route but objectives, economy, items and the maps the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; those, which need in-game detail, default to `all`. The answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app.",
+              "description": "Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-16.12-16.15`) or stands alone (`patches-16.12-16.15`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`.",
               "examples": [
-                "2026"
+                "2026",
+                "2025,2026"
               ],
               "title": "Window"
             }
@@ -9504,24 +10575,6 @@
               }
             },
             "description": "The objectives."
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "unauthorized": {
-                    "value": {
-                      "code": "unauthorized",
-                      "params": {}
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "LOL_DRAFT_PASSWORD is set and HTTP Basic is missing or wrong"
           },
           "404": {
             "content": {
@@ -9569,7 +10622,7 @@
                 }
               }
             },
-            "description": "unknown team or window, or nothing stored for it (`no_games_in_window`: the cut that emptied the answer is named: `side`, `game_number`, `opponent` or `phase` when sent; `no_round_detail`: the team has games in the window but none with in-game detail, as objectives, economy, items and the maps need)."
+            "description": "unknown team or window, or no game for it (`no_games_in_window`: the cut that emptied the answer is named: `side`, `game_number`, `opponent` or `phase` when sent; `no_round_detail`: the team has games in the window but none with in-game detail, as objectives, economy, items and the maps need)."
           },
           "422": {
             "content": {
@@ -9608,7 +10661,7 @@
                 }
               }
             },
-            "description": "both game_number and side, a filter the route cannot apply (`invalid_request`, params field, reason `filter_not_applicable`), the opponent is the team (`same_team`), an opponent without games in the window (`invalid_opponent`, params team, window, reason), or a value over its length limit"
+            "description": "a filter the route cannot apply (`invalid_request`, params field, reason `filter_not_applicable`), the opponent is the team (`same_team`), an opponent without games in the window (`invalid_opponent`, params team, window, reason), or a value over its length limit"
           },
           "429": {
             "content": {
@@ -9637,7 +10690,7 @@
     },
     "/api/teams/{team}/players": {
       "get": {
-        "description": "Decision: which players' comfort picks to ban or play around.\n\nPer role the player of the team's latest game in the window, with each champion's games and wins, the rookie flag, their traits and when they reached level 6, 11 and 16; players of the last five games outside the lineup. With game_number or side the pools count only those games. With `player`, `role` or `champion` only those rows come back (`champion`: the pool rows on it); `event` is then null.",
+        "description": "Decision: which players' comfort picks to ban or play around.\n\nPer role the player of the team's latest game in the window, with each champion's games and wins, the rookie flag, their traits and when they reached level 6, 11 and 16; players of the last five games outside the lineup. With game_number and side the pools count only those games. With `player`, `role` or `champion` only those rows come back (`champion`: the pool rows on it); `event` is then null.",
         "operationId": "players",
         "parameters": [
           {
@@ -9656,29 +10709,30 @@
             }
           },
           {
-            "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route but objectives, economy, items and the maps the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; those, which need in-game detail, default to `all`. The answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app.",
+            "description": "Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-16.12-16.15`) or stands alone (`patches-16.12-16.15`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`.",
             "in": "query",
             "name": "window",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 100,
+                  "maxLength": 1000,
                   "type": "string"
                 },
                 {
                   "type": "null"
                 }
               ],
-              "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route but objectives, economy, items and the maps the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; those, which need in-game detail, default to `all`. The answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app.",
+              "description": "Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-16.12-16.15`) or stands alone (`patches-16.12-16.15`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`.",
               "examples": [
-                "2026"
+                "2026",
+                "2025,2026"
               ],
               "title": "Window"
             }
           },
           {
-            "description": "Only this game of the series, 1-5; not with side.",
+            "description": "Only this game of the series, 1-5.",
             "in": "query",
             "name": "game_number",
             "required": false,
@@ -9693,7 +10747,7 @@
                   "type": "null"
                 }
               ],
-              "description": "Only this game of the series, 1-5; not with side.",
+              "description": "Only this game of the series, 1-5.",
               "examples": [
                 1
               ],
@@ -9701,7 +10755,7 @@
             }
           },
           {
-            "description": "Only the team's games on this side; not with game_number.",
+            "description": "Only the team's games on this side.",
             "in": "query",
             "name": "side",
             "required": false,
@@ -9714,7 +10768,7 @@
                   "type": "null"
                 }
               ],
-              "description": "Only the team's games on this side; not with game_number.",
+              "description": "Only the team's games on this side.",
               "title": "Side"
             }
           },
@@ -9786,24 +10840,6 @@
             },
             "description": "The lineup and pools."
           },
-          "401": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "unauthorized": {
-                    "value": {
-                      "code": "unauthorized",
-                      "params": {}
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "LOL_DRAFT_PASSWORD is set and HTTP Basic is missing or wrong"
-          },
           "404": {
             "content": {
               "application/json": {
@@ -9850,7 +10886,7 @@
                 }
               }
             },
-            "description": "unknown team or window, or nothing stored for it (`no_games_in_window`: the cut that emptied the answer is named: `side`, `game_number`, `opponent` or `phase` when sent; `no_round_detail`: the team has games in the window but none with in-game detail, as objectives, economy, items and the maps need)."
+            "description": "unknown team or window, or no game for it (`no_games_in_window`: the cut that emptied the answer is named: `side`, `game_number`, `opponent` or `phase` when sent; `no_round_detail`: the team has games in the window but none with in-game detail, as objectives, economy, items and the maps need)."
           },
           "422": {
             "content": {
@@ -9889,7 +10925,7 @@
                 }
               }
             },
-            "description": "both game_number and side, a filter the route cannot apply (`invalid_request`, params field, reason `filter_not_applicable`), the opponent is the team (`same_team`), an opponent without games in the window (`invalid_opponent`, params team, window, reason), or a value over its length limit"
+            "description": "a filter the route cannot apply (`invalid_request`, params field, reason `filter_not_applicable`), the opponent is the team (`same_team`), an opponent without games in the window (`invalid_opponent`, params team, window, reason), or a value over its length limit"
           },
           "429": {
             "content": {
@@ -9963,24 +10999,6 @@
             },
             "description": "The replay."
           },
-          "401": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "unauthorized": {
-                    "value": {
-                      "code": "unauthorized",
-                      "params": {}
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "LOL_DRAFT_PASSWORD is set and HTTP Basic is missing or wrong"
-          },
           "404": {
             "content": {
               "application/json": {
@@ -10027,7 +11045,7 @@
                 }
               }
             },
-            "description": "unknown team or window, or nothing stored for it (`no_games_in_window`: the cut that emptied the answer is named: `side`, `game_number`, `opponent` or `phase` when sent; `no_round_detail`: the team has games in the window but none with in-game detail, as objectives, economy, items and the maps need)."
+            "description": "unknown team or window, or no game for it (`no_games_in_window`: the cut that emptied the answer is named: `side`, `game_number`, `opponent` or `phase` when sent; `no_round_detail`: the team has games in the window but none with in-game detail, as objectives, economy, items and the maps need)."
           },
           "422": {
             "content": {
@@ -10066,7 +11084,7 @@
                 }
               }
             },
-            "description": "both game_number and side, a filter the route cannot apply (`invalid_request`, params field, reason `filter_not_applicable`), the opponent is the team (`same_team`), an opponent without games in the window (`invalid_opponent`, params team, window, reason), or a value over its length limit"
+            "description": "a filter the route cannot apply (`invalid_request`, params field, reason `filter_not_applicable`), the opponent is the team (`same_team`), an opponent without games in the window (`invalid_opponent`, params team, window, reason), or a value over its length limit"
           },
           "429": {
             "content": {
@@ -10129,23 +11147,24 @@
             }
           },
           {
-            "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route but objectives, economy, items and the maps the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; those, which need in-game detail, default to `all`. The answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app.",
+            "description": "Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-16.12-16.15`) or stands alone (`patches-16.12-16.15`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`.",
             "in": "query",
             "name": "window",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 100,
+                  "maxLength": 1000,
                   "type": "string"
                 },
                 {
                   "type": "null"
                 }
               ],
-              "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route but objectives, economy, items and the maps the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; those, which need in-game detail, default to `all`. The answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app.",
+              "description": "Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-16.12-16.15`) or stands alone (`patches-16.12-16.15`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`.",
               "examples": [
-                "2026"
+                "2026",
+                "2025,2026"
               ],
               "title": "Window"
             }
@@ -10161,24 +11180,6 @@
               }
             },
             "description": "The draft sheet."
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "unauthorized": {
-                    "value": {
-                      "code": "unauthorized",
-                      "params": {}
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "LOL_DRAFT_PASSWORD is set and HTTP Basic is missing or wrong"
           },
           "404": {
             "content": {
@@ -10226,7 +11227,7 @@
                 }
               }
             },
-            "description": "unknown team or window, or nothing stored for it (`no_games_in_window`: the cut that emptied the answer is named: `side`, `game_number`, `opponent` or `phase` when sent; `no_round_detail`: the team has games in the window but none with in-game detail, as objectives, economy, items and the maps need)."
+            "description": "unknown team or window, or no game for it (`no_games_in_window`: the cut that emptied the answer is named: `side`, `game_number`, `opponent` or `phase` when sent; `no_round_detail`: the team has games in the window but none with in-game detail, as objectives, economy, items and the maps need)."
           },
           "422": {
             "content": {
@@ -10265,7 +11266,7 @@
                 }
               }
             },
-            "description": "both game_number and side, a filter the route cannot apply (`invalid_request`, params field, reason `filter_not_applicable`), the opponent is the team (`same_team`), an opponent without games in the window (`invalid_opponent`, params team, window, reason), or a value over its length limit"
+            "description": "a filter the route cannot apply (`invalid_request`, params field, reason `filter_not_applicable`), the opponent is the team (`same_team`), an opponent without games in the window (`invalid_opponent`, params team, window, reason), or a value over its length limit"
           },
           "429": {
             "content": {

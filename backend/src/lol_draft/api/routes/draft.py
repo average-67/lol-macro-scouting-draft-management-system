@@ -1,12 +1,12 @@
 from fastapi import APIRouter
 
-from lol_draft.api.deps import Applicable, Counters, Policy
+from lol_draft.api.deps import Applicable, Data, Policy
 from lol_draft.api.params import Gone, Opponent, Team
 from lol_draft.api.responses import TOO_LARGE, problem
-from lol_draft.schemas.board import Board, Forecast
+from lol_draft.schemas.draft.board import Board, Forecast
+from lol_draft.schemas.draft.ledger import Ledger
+from lol_draft.schemas.draft.rules import BoardIn, LedgerIn
 from lol_draft.schemas.enums import ErrorCode
-from lol_draft.schemas.ledger import Ledger
-from lol_draft.schemas.rules import BoardIn, LedgerIn
 from lol_draft.services.draft.board import build_board, forecast
 from lol_draft.services.draft.ledger import build_ledger
 
@@ -46,11 +46,11 @@ def router() -> APIRouter:
         team: Team,
         opponent: Opponent,
         policy: Policy,
-        counters: Counters,
+        data: Data,
         gone: Gone = None,
     ) -> Forecast:
-        f = policy.matchup(team, opponent, meta=True)
-        return forecast(counters, f.team, f.opponent, gone=frozenset(gone or []))
+        f = policy.matchup(team, opponent)
+        return forecast(data.counters, f.team, f.opponent, gone=frozenset(gone or []))
 
     @r.post(
         "/draft/board",
@@ -65,10 +65,10 @@ def router() -> APIRouter:
         response_description="The board after the given steps.",
         responses=UNKNOWN_TEAM | RULE_BROKEN | TOO_LARGE,
     )
-    def board(s: BoardIn, counters: Counters, policy: Policy) -> Board:
+    def board(s: BoardIn, data: Data, policy: Policy) -> Board:
         for team in s.teams:
             policy.team(team)
-        return build_board(counters, s)
+        return build_board(data.counters, s)
 
     @r.post(
         "/draft/fearless",
@@ -84,9 +84,9 @@ def router() -> APIRouter:
         response_description="The Fearless ledger.",
         responses=UNKNOWN_TEAM | RULE_BROKEN | TOO_LARGE,
     )
-    def fearless(s: LedgerIn, counters: Counters, policy: Policy) -> Ledger:
+    def fearless(s: LedgerIn, data: Data, policy: Policy) -> Ledger:
         for team in s.teams:
             policy.team(team)
-        return build_ledger(counters, s)
+        return build_ledger(data.counters, s)
 
     return r

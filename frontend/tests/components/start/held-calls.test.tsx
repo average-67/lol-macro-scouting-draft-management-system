@@ -17,7 +17,7 @@ const measure = (kind: string, subject: string | null = null) =>
 
 const flags = [
   {
-    ...measure('after_win_red'),
+    ...measure('after_loss_first_pick'),
     count: 22,
     total: 52,
     league: { count: 642, total: 880 },
@@ -28,19 +28,20 @@ const flags = [
   measure('trait_cs_per_min_15', 'Hans Sama'),
 ]
 const answer = (data: object) => ({ data: { status: 200, data } })
+vi.mock('@/hooks/address/use-place', () => ({ useCountry: () => undefined }))
 vi.mock('@/api/generated', async (original) => ({
   ...(await original<object>()),
   useFlags: () => answer({ flags }),
   usePlayers: () => answer({ players: [] }),
   useChampions: () => answer([]),
 }))
-vi.mock('@/hooks/use-accuracy', () => ({
+vi.mock('@/hooks/data/use-accuracy', () => ({
   useAccuracyTable: () => ({
     q: { isPending: false },
     data: { rows: flags.map(({ kind }) => ({ kind, result: 'holds_up' })) },
   }),
 }))
-vi.mock('@/components/shared/holds', () => ({ Holds: () => null }))
+vi.mock('@/components/shared/cards/holds', () => ({ Holds: () => null }))
 
 type LinkProps = { to: string; search: object; hash?: string; 'aria-label'?: string }
 
@@ -54,7 +55,6 @@ vi.mock('@tanstack/react-router', () => ({
 it('opens the page that shows the same number', () => {
   render(<HeldCalls team="g2" window="all" />)
   const hrefOf = (name: string) => screen.getAllByRole('link', { name })[0].getAttribute('href')
-  // told by a tile of its own on the same page
   expect(screen.queryByRole('link', { name: 'Plays red less often after a win' })).toBeNull()
   expect(hrefOf('Vision score a minute')).toBe('/teams/$team/objectives {"window":"all"}')
   expect(hrefOf('Hans Sama')).toBe('/teams/$team/players {"window":"all","player":"Hans Sama"}')
