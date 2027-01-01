@@ -34,6 +34,7 @@ export function ChampionIcon({
   return (
     <Flagged player={player} size={size}>
       <span
+        data-face
         className={cn(
           'relative inline-block shrink-0 overflow-hidden rounded-sm bg-secondary',
           player && 'rounded-full',
