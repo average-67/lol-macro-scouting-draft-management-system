@@ -1,4 +1,3 @@
-import { useDraggable } from '@dnd-kit/core'
 import { SortableContext, rectSortingStrategy, useSortable } from '@dnd-kit/sortable'
 import { CSS as Css } from '@dnd-kit/utilities'
 import { GripVertical, Plus, RotateCcw, X } from 'lucide-react'
