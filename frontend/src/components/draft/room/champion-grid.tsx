@@ -74,7 +74,7 @@ export function ChampionGrid(props: ChampionGridProps) {
     all[i]?.focus()
   }
   return (
-    <div className="@container flex min-h-0 flex-1 flex-col gap-3">
+    <div className="@container flex min-h-0 flex-1 flex-col gap-3 short:gap-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Lanes lane={lane} onLane={setLane} />
         <label className="relative min-w-36 flex-1 @lg:max-w-60">
@@ -98,7 +98,7 @@ export function ChampionGrid(props: ChampionGridProps) {
         ref={grid}
         aria-label="Champions"
         onKeyDown={move}
-        className="grid h-80 grid-cols-[repeat(auto-fill,minmax(76px,1fr))] content-start gap-x-2 gap-y-2 overflow-y-auto overscroll-contain pb-6 [mask-image:linear-gradient(black_calc(100%-32px),transparent)] xl:h-auto xl:min-h-0 xl:flex-1"
+        className="grid h-80 grid-cols-[repeat(auto-fill,minmax(76px,1fr))] content-start gap-x-2 gap-y-2 overflow-y-auto overscroll-contain pb-6 [mask-image:linear-gradient(black_calc(100%-32px),transparent)] short:[mask-image:linear-gradient(black_calc(100%-8px),transparent)] xl:h-auto xl:min-h-0 xl:flex-1"
       >
         {shown.map(({ name, icon }) => (
           <li key={name}>

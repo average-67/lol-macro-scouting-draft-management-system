@@ -35,7 +35,7 @@ export function GameTabs({ s, total, sides }: GameTabsProps) {
     <div
       role="tablist"
       aria-label="Games of the series"
-      className="grid max-w-96 grid-cols-[repeat(auto-fill,minmax(calc(6.5rem*var(--fs,1)),1fr))] gap-1"
+      className="grid max-w-96 grid-cols-[repeat(auto-fill,minmax(calc(6.375rem*var(--fs,1)),1fr))] gap-1"
     >
       {poolColumns(s.games, s.bestOf, total).map((c) => {
         const winner = c.done ? c.g?.winner : undefined
@@ -50,7 +50,7 @@ export function GameTabs({ s, total, sides }: GameTabsProps) {
             onClick={() => s.view(c.n - 1)}
             {...tipOn(tabTip(c, total))}
             className={cn(
-              'flex min-h-11 items-center gap-1.5 rounded-md border px-1.5 text-left text-label',
+              'flex min-h-11 items-center gap-1 rounded-md border px-1.5 text-left text-label',
               shown ? 'border-brand bg-accent-tint' : 'border-border bg-card',
               c.reached ? 'hover:border-brand hover:bg-accent-tint' : 'text-faint',
               s.bestOf === 5 && c.n === 3 && 'col-start-1',

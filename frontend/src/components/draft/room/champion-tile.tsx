@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils'
 
 const TILE = 'grid w-full justify-items-center gap-1 rounded-md py-1 text-center'
 const FACE =
-  'relative block aspect-square w-full max-w-16 overflow-hidden rounded-md bg-black ring-1 ring-white/15 xl:[@media(height<50rem)]:max-w-12'
+  'relative block aspect-square w-full max-w-16 overflow-hidden rounded-md bg-black ring-1 ring-white/15 short:max-w-12'
 const NOTE = 'text-label leading-4 font-semibold tabular-nums'
 
 type ChampionTileProps = ComponentProps<'button'> & {

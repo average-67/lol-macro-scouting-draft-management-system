@@ -36,7 +36,7 @@ function Portrait({ role, side, player, taken, now, likely }: PortraitProps) {
     <span
       className={cn(
         FLAGGED,
-        'grid size-10 place-items-center rounded-full border-2 bg-black/50 xl:size-16 xl:[@media(height<50rem)]:size-12',
+        'grid size-10 place-items-center rounded-full border-2 bg-black/50 xl:size-16 short:size-12',
         taken ? RING[side] : now ? 'turn-ring border-transparent' : 'border-dashed border-white/25',
       )}
     >
@@ -165,7 +165,7 @@ function Seat({ role, side, player, taken, now, call, comfort, onChoose }: SeatP
           {call}
         </span>
       ) : (
-        <span className="hidden shrink-0 grid-cols-2 gap-1 xl:grid">
+        <span className="hidden shrink-0 grid-cols-2 gap-1 short:gap-0 xl:grid">
           {others.slice(0, MORE).map((c) => (
             <Comfort key={c} champion={c} tip={tipOf(c)} onChoose={onChoose} className="rounded-sm">
               <ChampionIcon name={c} size={24} className="block" />

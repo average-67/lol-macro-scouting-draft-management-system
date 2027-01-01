@@ -25,7 +25,7 @@ export function Suggestions(props: SuggestionsProps) {
   return (
     <div
       className={cn(
-        'grid items-center gap-x-4 gap-y-1 rounded-lg border px-3 py-2 @min-[40rem]:grid-cols-[7.5rem_minmax(0,1fr)]',
+        'grid items-center gap-x-4 gap-y-1 rounded-lg border px-3 py-2 short:py-1 @min-[40rem]:grid-cols-[7.5rem_minmax(0,1fr)]',
         PANEL[side],
       )}
     >
