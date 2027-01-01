@@ -28,7 +28,7 @@ import {
   TALLY,
 } from './game-facts'
 import type { MatchPartProps } from './part'
-import { ALL_KILLS, Ground, ReplayLegend } from './replay-layers'
+import { ALL_KILLS, Ground } from './replay-layers'
 
 const EDGE = { blue: 'border-rift-blue', red: 'border-rift-red' }
 
@@ -219,7 +219,6 @@ export function GameMap({ s, game, team }: MatchPartProps) {
           teams={{ team: tag(team), opponent: tag(one.opponent) }}
         />
       )}
-      legend={(on) => <ReplayLegend one={one} on={on} />}
       teams={(t) => [
         sideOf({ one, who: StepWho.team, slug: team, t, tag }),
         sideOf({ one, who: StepWho.opponent, slug: one.opponent, t, tag }),

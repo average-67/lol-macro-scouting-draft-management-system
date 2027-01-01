@@ -1,4 +1,3 @@
-import { Skull } from 'lucide-react'
 import { MinorKind, type OneGameOut, StepWho, type Take, TakeKind } from '@/api/generated'
 import { TEXT } from '@/components/draft/room/sides'
 import { KillMarks } from '@/components/map/kill-marks'
@@ -225,38 +224,5 @@ export function Ground({ one, tracks, t, teams, on }: GroundProps) {
           </span>
         ))}
     </>
-  )
-}
-
-export function ReplayLegend({ one, on }: { one: OneGameOut; on: (layer: string) => boolean }) {
-  const has = (kind: TakeKind) => one.takes.some((x) => x.kind === kind)
-  const items = [
-    has(TakeKind.tower) && ['Broken', <Glyph key="m" name="rubble" className="size-4" />],
-    on('objectives') &&
-      has(TakeKind.dragon) && [
-        'Just taken',
-        <Glyph key="m" name="dragon" className="size-4 rounded-full ring-2 ring-current" />,
-      ],
-    on('objectives') &&
-      one.minor.some((x) => x.kind === MinorKind.scuttle) && [
-        'Crab taken',
-        <span key="m" className={DIAMOND} />,
-      ],
-    on('kills') && one.fights.length > 0 && ['Kill', <Skull key="m" className="size-4" />],
-    on('wards') &&
-      one.wards.length > 0 && ['Control ward', <Glyph key="m" name="ward" className="size-4" />],
-  ].filter((item) => !!item)
-  return (
-    <ul
-      aria-label="Legend"
-      className="flex flex-wrap gap-x-4 gap-y-1 text-caption text-muted-foreground"
-    >
-      {items.map(([label, mark]) => (
-        <li key={label as string} className="flex items-center gap-1.5">
-          {mark}
-          {label}
-        </li>
-      ))}
-    </ul>
   )
 }
