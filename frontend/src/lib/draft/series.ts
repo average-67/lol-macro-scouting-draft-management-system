@@ -81,7 +81,7 @@ export const addAction = (games: Game[], action: ActionIn) =>
 export function undo(games: Game[]) {
   const current = games[games.length - 1]
   if (current.actions.length > 0)
-    return patchCurrent(games, { actions: current.actions.slice(0, -1) })
+    return patchCurrent(games, { actions: current.actions.slice(0, -1), winner: null })
   if (games.length > 1) return [...games.slice(0, -2), { ...games[games.length - 2], winner: null }]
   return games
 }

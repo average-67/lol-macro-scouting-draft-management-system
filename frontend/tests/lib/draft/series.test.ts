@@ -55,6 +55,7 @@ describe('series steps', () => {
     expect(back[0].winner).toBeNull()
     expect(back[0].actions).toHaveLength(20)
     expect(undo(back)[0].actions).toHaveLength(19)
+    expect(undo(won)[0]).toMatchObject({ winner: null, actions: { length: 19 } })
   })
 
   it('undoOurs takes back our last step and what the other team answered it with', () => {
