@@ -16,7 +16,7 @@ export const CODES: Record<string, { text: string; fix: ErrorFix }> = {
     fix: ErrorFix.wider,
   },
   no_round_detail: {
-    text: 'GRID gives only the results of these games: no wards, gold or fights. Choose All, or an earlier season or event.',
+    text: 'GRID gives only the results of these games: no wards, gold or fights. Choose All, or another season or event.',
     fix: ErrorFix.wider,
   },
   window_not_found: {
