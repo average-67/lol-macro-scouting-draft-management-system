@@ -8,7 +8,7 @@ from support.world import A5, B5, Side, World
 if TYPE_CHECKING:
     from conftest import Save
 
-LOGOS = "https://logos.example"
+ASSETS = "https://assets.example"
 
 
 @pytest.fixture(scope="module")
@@ -23,11 +23,11 @@ def url(save: Save) -> str:
 
 
 def test_a_team_carries_its_facts_and_its_logo(url: str) -> None:
-    client = client_of(url, logos_url=LOGOS)
+    client = client_of(url, assets_url=ASSETS)
     teams = {t["slug"]: t for t in client.get("/api/teams").json()}
     cloud9, beta = teams["cloud9"], teams["beta"]
     assert (cloud9["tag"], cloud9["country"], cloud9["ink"]) == ("C9", "us", "#111111")
-    assert cloud9["logo"] == f"{LOGOS}/cloud9.avif"
+    assert cloud9["logo"] == f"{ASSETS}/logos/lol/cloud9.avif"
     assert (beta["country"], beta["ink"], beta["logo"]) == (None, None, None)
 
 
