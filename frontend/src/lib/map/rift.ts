@@ -128,18 +128,20 @@ export const STRUCTURES: readonly Landmark[] = (['blue', 'red'] as const).flatMa
 
 const TURRET = ['turret', 'inner turret', 'inhibitor turret']
 
-const saidOf = ({ kind, id, side }: Landmark) => {
+const saidOf = ({ kind, id, side, u, v }: Landmark) => {
   if (kind === 'baron') return 'Baron'
   if (kind === 'dragon') return 'Dragon'
-  const whose = side === 'blue' ? 'their' : 'enemy'
+  if (kind === 'scuttle') return u > v ? 'Bottom river' : 'Top river'
+  const whose = (side ? side === 'blue' : u < v) ? 'Their' : 'Enemy'
+  if (kind === 'buff' || kind === 'camp') return `${whose} ${id!.toLowerCase()}`
   if (kind === 'nexus' || !id) return `${whose} base`
   if (kind === 'inhibitor') return `${whose} ${id} inhibitor`
   return `${whose} ${id.slice(0, -1)} ${TURRET[Number(id.slice(-1)) - 1]}`
 }
 
-const LANDMARKS = [...PITS, ...STRUCTURES]
+const LANDMARKS = [...PITS, ...CAMPS, ...STRUCTURES]
 
 export function landmarkAt(u: number, v: number) {
   const far = (l: Landmark) => Math.hypot(l.u - u, l.v - v)
-  return `Near ${saidOf(LANDMARKS.reduce((a, b) => (far(b) < far(a) ? b : a)))}`
+  return saidOf(LANDMARKS.reduce((a, b) => (far(b) < far(a) ? b : a)))
 }

@@ -17,7 +17,6 @@ const NO_SHARE = [
   'app/display-menu.tsx',
   'economy/economy-body.tsx',
   'map/heat/heat-legend.tsx',
-  'map/vision/vision-areas.tsx',
   'objectives/first-inhibitor.tsx',
   'players/roster.tsx',
 ]

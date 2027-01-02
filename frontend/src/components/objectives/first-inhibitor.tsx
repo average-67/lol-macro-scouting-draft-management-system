@@ -45,7 +45,7 @@ export function FirstInhibitor({ first }: { first: Inhibitor }) {
   const [take, lose] = BARS
   const most = Math.max(1, ...lanes.flatMap((l) => [l.took.count, l.lost.count]))
   return (
-    <div className="grid grid-rows-[auto_1fr] gap-5 only:h-full">
+    <div className="grid items-stretch gap-5 @3xl:grid-cols-2">
       <Stats label="First inhibitor">
         <Fact
           name={take!.name}

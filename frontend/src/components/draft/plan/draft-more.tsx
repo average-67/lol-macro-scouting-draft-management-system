@@ -13,7 +13,6 @@ import { unitCount } from '@/lib/text/units'
 import { AllOptions } from './all-options'
 import { ComfortLeft, LaneAnswers } from './ledger'
 import { NextGame } from './next-game'
-import { ProvenBans } from './proven-bans'
 import { StartsBlock, SwitchBlock } from './openings'
 import { ReadDraft, TopByGame } from './read-draft'
 import { Replies } from './replies'
@@ -43,9 +42,13 @@ type DraftMoreProps = {
 
 export function DraftMore(props: DraftMoreProps) {
   const { pick, setPick } = usePick('show')
-  const [tab] = TABS.find(([key]) => key === pick) ?? TABS[0]
   const { s, them, name, habits, ours, waiting } = props
   const l = s.ledger
+  const lanes = !!(s.board?.lanes?.length || l?.answers_left.length)
+  const planned = !l || l.side_by_game.length > 1 || Object.values(l.plan).some((p) => p.length)
+  const hidden: Partial<Record<Tab, boolean>> = { lanes: !lanes, series: !planned }
+  const tabs = TABS.filter(([key]) => !hidden[key])
+  const [tab] = tabs.find(([key]) => key === pick) ?? tabs[0]!
   const views: Record<Tab, () => ReactNode> = {
     habits: () => (
       <>
@@ -54,11 +57,8 @@ export function DraftMore(props: DraftMoreProps) {
           <Tile id="games" span={12}>
             {habits && <ReadDraft h={habits} team={them} name={name(them)} />}
           </Tile>
-          <Tile id="wanted" span={9}>
+          <Tile id="wanted" span={12}>
             {habits && <TopByGame h={habits} team={them} name={name(them)} />}
-          </Tile>
-          <Tile id="proven" span={3}>
-            {habits?.fearless && <ProvenBans p={habits.fearless.proven_bans} />}
           </Tile>
           <Tile id="starts" span={6}>
             {habits && <StartsBlock h={habits} />}
@@ -102,16 +102,18 @@ export function DraftMore(props: DraftMoreProps) {
           <Tile id="plan" span={12}>
             <SeriesPlan l={l} name={name} />
           </Tile>
-          <Tile id="stand" span={12}>
-            <Block
-              mark="nexus"
-              title="Series so far"
-              lead="Sides and first picks so far."
-              sub="The team that chooses the start takes the side or the pick order."
-            >
-              <SeriesStart l={l} name={name} />
-            </Block>
-          </Tile>
+          {l.side_by_game.length > 1 && (
+            <Tile id="stand" span={12}>
+              <Block
+                mark="nexus"
+                title="Series so far"
+                lead="Sides and first picks so far."
+                sub="The team that chooses the start takes the side or the pick order."
+              >
+                <SeriesStart l={l} name={name} />
+              </Block>
+            </Tile>
+          )}
         </Bento>
       ),
   }
@@ -124,7 +126,7 @@ export function DraftMore(props: DraftMoreProps) {
           <Seg
             label="Show"
             value={tab}
-            options={TABS}
+            options={tabs}
             onChange={(t) => setPick(t === TABS[0][0] ? undefined : t)}
           />
         }

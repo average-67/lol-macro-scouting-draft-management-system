@@ -43,12 +43,13 @@ The name in brackets is the row of the test in [evaluation.md](evaluation.md) or
 | Are they ahead at 15:00? | Economy | `economy` | call (`macro_gd15`) |
 | Which lane has the better creep score? | Economy | `economy` | call (`macro_cs15`) |
 | When do they win: ahead, behind, early, late? | Economy | `economy` | record |
-| Do they clear more wards than the league? | Objectives | `objectives` | call (`macro_wards_cleared`) |
+| Do they clear more wards than the league? | Vision and fights | `objectives` | call (`macro_wards_cleared`) |
 | Who gets the first herald, grubs, dragon, turret and inhibitor? | Objectives, Start | `objectives` | record |
 | What do dragons, soul and Baron bring? | Objectives | `objectives` | record |
 | Where does the jungler start, and what follows? | Jungle, Start | `objectives` | record |
+| Where is the jungler, in each part of the game? | Jungle, Start | `maps/jungler` | record |
 | Where do they ward? | Vision and fights, Start | `maps/wards` | estimate (`maps_wards`): read from the inventory, as the data has no ward events |
-| Where do they kill and die, and where is the jungler? | Vision and fights | `maps/kills`, `maps/deaths`, `maps/jungler` | record |
+| Where do they kill and die? | Vision and fights | `maps/kills`, `maps/deaths` | record |
 
 ## Past matches and paper
 

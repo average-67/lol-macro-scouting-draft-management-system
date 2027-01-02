@@ -102,19 +102,19 @@ export const NAV = [
       {
         to: '/teams/$team/maps',
         label: 'Vision and fights',
-        brief: 'Wards, fights and the jungler',
+        brief: 'Where they ward, kill and die',
         icon: Eye,
       },
       {
         to: '/teams/$team/jungle',
         label: 'Jungle',
-        brief: 'Where the jungler starts',
+        brief: 'Where the jungler starts and goes',
         icon: Trees,
       },
     ],
   },
   {
-    group: 'Next opponent',
+    group: 'Next match',
     items: [
       DRAFT,
       {

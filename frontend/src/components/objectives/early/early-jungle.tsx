@@ -8,14 +8,17 @@ import {
 } from '@/api/generated'
 import { HeatLayer } from '@/components/map/heat/heat-layer'
 import { cellsOf, heatRadius, heatWeight } from '@/components/map/map-explorer'
+import { PlaceMarks } from '@/components/map/place-marks'
 import { at } from '@/components/map/replay'
 import { PLATE, RiftMap } from '@/components/map/rift-marks'
 import { GoLink } from '@/components/shared/layout/go'
+import { KindIcon } from '@/components/map/vision/kind-icon'
 import { withLeague } from '@/components/shared/pictures/league'
 import { Block, Note } from '@/components/shared/layout/block'
 import { Stat, Stats } from '@/components/shared/cards/stat'
 import { usePageSearch, useRouteTeam } from '@/hooks/data/use-teams'
 import { useLinks } from '@/hooks/address/use-links'
+import { riftPlaces, spacedOut } from '@/lib/map/places'
 import { ok } from '@/lib/query/api'
 import {
   isSmall,
@@ -38,6 +41,8 @@ const SPOT: Record<Lane, { u: number; v: number }> = {
   bot: { u: 0.8, v: 0.82 },
 }
 const LEAST = 0.5
+const MARKED = 4
+const GAP = 0.18
 const KILLS = 'early kills'
 const SELDOM = 5
 
@@ -96,9 +101,9 @@ export function LaneKillsBlock({ early }: EarlyProps) {
   )
 }
 
-type HeatRiftProps = { m?: MapOut; what: string }
+type HeatRiftProps = { m?: MapOut; kind: MapKind; what: string }
 
-const HeatRift = ({ m, what }: HeatRiftProps) => {
+const HeatRift = ({ m, kind, what }: HeatRiftProps) => {
   const cells = m ? cellsOf(m.team, m.team_games, 'all') : []
   const max = Math.max(0.001, ...cells.map((c) => c.perGame))
   return (
@@ -109,6 +114,10 @@ const HeatRift = ({ m, what }: HeatRiftProps) => {
           .map((c) => ({ u: c.u, v: c.v, w: heatWeight(c.perGame, max) }))}
         max={1}
         radius={heatRadius(m?.team.grid ?? 10)}
+      />
+      <PlaceMarks
+        places={spacedOut(riftPlaces(cells), GAP).slice(0, MARKED)}
+        icon={<KindIcon kind={kind} />}
       />
       <span className="sr-only">
         Heat map of {what}
@@ -132,7 +141,7 @@ export function WardPlaces() {
       sub={`Over ${unitCount(m.team_games)}, drawn from their base on either side.`}
       aside={<GoLink go={links.map(MapKind.wards)}>By phase</GoLink>}
     >
-      <HeatRift m={m} what="their control wards" />
+      <HeatRift m={m} kind={MapKind.wards} what="their control wards" />
     </Block>
   )
 }
@@ -149,9 +158,9 @@ export function JunglerPlaces() {
       title="Early jungle spots"
       lead="Brighter: they are there more often before 14:00."
       sub="One place every 15 seconds, outside the base, drawn from their base on either side."
-      aside={<GoLink go={links.map(MapKind.jungler)}>All phases</GoLink>}
+      aside={<GoLink go={links.jungle()}>All phases</GoLink>}
     >
-      <HeatRift m={m} what="where the jungler stands" />
+      <HeatRift m={m} kind={MapKind.jungler} what="where the jungler stands" />
     </Block>
   )
 }

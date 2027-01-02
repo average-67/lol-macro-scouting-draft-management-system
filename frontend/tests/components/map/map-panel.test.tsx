@@ -15,14 +15,12 @@ it('lets go of the pinned place on Escape, wherever the mouse is', () => {
     <MapPanel
       image="/rift.webp"
       alt="Map"
-      title="Wards"
       grid={20}
       cells={[{ id: 5, u: 0.5, v: 0.5, count: 4, perGame: 1, games: 4 }]}
       games={4}
       mode="density"
       max={1}
       noun="wards"
-      otherLabel="League"
       hover={null}
       pinned={5}
       onHover={() => {}}

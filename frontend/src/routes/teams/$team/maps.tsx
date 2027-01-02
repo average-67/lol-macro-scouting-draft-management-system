@@ -1,10 +1,8 @@
-import { withLeague } from '@/components/shared/pictures/league'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import { MapKind, type MapOut, useMaps } from '@/api/generated'
 import { Body } from '@/components/map/vision/vision-body'
-import type { MapMode } from '@/components/map/map-explorer'
-import { KINDS, MODES, PHASES } from '@/components/map/vision/vision-data'
+import { KINDS, PHASES } from '@/components/map/vision/vision-data'
 import { PageHead, Status } from '@/components/page-head/page-head'
 import { Seg } from '@/components/shared/layout/block'
 import { EmptyState } from '@/components/shared/layout/section'
@@ -19,31 +17,6 @@ export const Route = createFileRoute('/teams/$team/maps')({
 })
 
 const KIND_OPTIONS = KINDS.map((k) => [k.value, k.label] as const)
-
-type ControlsProps = {
-  kind: MapKind
-  mode: MapMode
-  set: (patch: PageSearch) => void
-}
-
-function Controls({ kind, mode, set }: ControlsProps) {
-  return (
-    <>
-      <Seg
-        label="Kind"
-        options={KIND_OPTIONS}
-        value={kind}
-        onChange={(v) => set({ kind: v === MapKind.wards ? undefined : v })}
-      />
-      <Seg
-        label="View"
-        options={MODES.map(([mode, text]) => [mode, withLeague(text)] as const)}
-        value={mode}
-        onChange={(v) => set({ view: v === 'density' ? undefined : v })}
-      />
-    </>
-  )
-}
 
 const leftNote = (m: MapOut) =>
   m.no_data_games
@@ -96,13 +69,7 @@ function NoMap({ m, info, when, widen, onWhole }: NoMapProps) {
 
 function Maps() {
   const { team } = Route.useParams()
-  const {
-    window,
-    kind = MapKind.wards,
-    side = 'all',
-    view: mode = 'density',
-    phase,
-  } = Route.useSearch()
+  const { window, kind = MapKind.wards, side = 'all', phase } = Route.useSearch()
   const navigate = useNavigate()
   const set = (patch: PageSearch) =>
     navigate({ to: '.', search: (x) => ({ ...x, ...patch }), resetScroll: false })
@@ -126,7 +93,12 @@ function Maps() {
         filters={['window', 'side']}
         sub="Where they ward and fight, for each part of the game."
       >
-        <Controls kind={kind} mode={mode} set={set} />
+        <Seg
+          label="Kind"
+          options={KIND_OPTIONS}
+          value={kind}
+          onChange={(v) => set({ kind: v === MapKind.wards ? undefined : v })}
+        />
       </PageHead>
       <Status pending={q.isPending} res={q.data} />
       {m && (
@@ -139,15 +111,7 @@ function Maps() {
         />
       )}
       {m && !m.no_data && m.team.rows.length > 0 && (
-        <Body
-          m={m}
-          kind={info}
-          side={side}
-          mode={mode}
-          phase={phase}
-          onPhase={(p) => set({ phase: p })}
-          note={leftNote(m)}
-        />
+        <Body m={m} kind={info} side={side} note={leftNote(m)} />
       )}
     </>
   )

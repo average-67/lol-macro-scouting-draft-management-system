@@ -1,11 +1,13 @@
 import { useMemo, type ReactNode } from 'react'
-import { cn } from '@/lib/utils'
+import type { RiftPlace } from '@/lib/map/places'
+import type { MapArea } from '@/lib/map/zoom'
 import { Landmarks } from './rift-marks'
+import { PlaceMarks } from './place-marks'
 import { Legend, Mark } from '@/components/shared/charts/legend'
 import { HeatLayer } from '@/components/map/heat/heat-layer'
 import { HeatLegend } from '@/components/map/heat/heat-legend'
 import { MapTip } from './map-tip'
-import { type MapArea, type SharedZoom, useMapZoom, ZoomFrame } from './map-zoom'
+import { useMapZoom, ZoomFrame } from './map-zoom'
 import type { TipCard } from '@/lib/stats/tip'
 import { capitalise } from '@/lib/text/format'
 import { unitCount } from '@/lib/text/units'
@@ -20,7 +22,7 @@ export type Layer = {
 }
 export type MapMode = 'density' | 'difference'
 
-export const RIFT_AREAS: MapArea[] = [
+const RIFT_AREAS: MapArea[] = [
   { name: 'Top lane', u: 0.2, v: 0.2 },
   { name: 'Mid lane', u: 0.5, v: 0.5 },
   { name: 'Bot lane', u: 0.8, v: 0.8 },
@@ -64,23 +66,20 @@ export type MapProps = {
   image: string
   alt: string
   grid: number
-  title: ReactNode
   cells: Cell[]
   other?: Map<number, Cell>
   games: number
   mode: MapMode
   max: number
   noun: string
-  otherLabel: string
+  places?: RiftPlace[]
+  icon?: ReactNode
+  active?: string
   hover: number | null
   pinned: number | null
   dim?: (c: Cell) => boolean
   onHover: (id: number | null) => void
   onPin: (id: number) => void
-  caption?: ReactNode
-  zoomUi?: 'always' | 'hover' | 'none'
-  zoomArea?: [string | undefined, (name?: string) => void]
-  zoomFree?: SharedZoom
 }
 
 const per = (v: number) => (v >= 0.1 ? v.toFixed(2) : v.toFixed(3))
@@ -91,13 +90,15 @@ export const heatWeight = (perGame: number, max: number) => (perGame / max) ** 2
 
 function cellCard(p: MapProps, hot: Cell): TipCard {
   const there = p.other?.get(hot.id)
-  const here = { value: per(hot.perGame), count: unitCount(p.games) }
-  const beside = there
-    ? { value: per(there.perGame), count: unitCount(there.games) }
-    : { value: '0' }
-  const other = p.other && beside
-  const [team, league] = p.otherLabel === 'They' ? [other, here] : [here, other]
-  return { title: `${capitalise(p.noun)} a game`, ...team, league }
+  return {
+    title: `${capitalise(p.noun)} a game`,
+    value: per(hot.perGame),
+    count: unitCount(p.games),
+    league: p.other && {
+      value: there ? per(there.perGame) : '0',
+      count: there && unitCount(there.games),
+    },
+  }
 }
 
 function nearestPoint<T extends { u: number; v: number }>(
@@ -148,7 +149,7 @@ export function MapPanel(p: MapProps) {
     [diff],
   )
   const spots: { id: number; u: number; v: number }[] = p.mode === 'difference' ? diff : p.cells
-  const zoom = useMapZoom(RIFT_AREAS, p.zoomArea, p.zoomFree)
+  const zoom = useMapZoom()
   const at = (e: React.MouseEvent<HTMLElement>) => {
     const { u, v } = zoom.at(e)
     return nearestPoint(spots, u, v, 1.1 / p.grid)
@@ -159,73 +160,75 @@ export function MapPanel(p: MapProps) {
     if (p.pinned !== null) p.onPin(p.pinned)
   }
   return (
-    <figure className="flex h-full flex-col">
-      <figcaption className="mb-2 flex flex-wrap items-baseline justify-between gap-x-2">
-        <h3 className="text-section font-semibold">{p.title}</h3>
-        <span className="text-label text-muted-foreground">{p.caption}</span>
-      </figcaption>
-      <ZoomFrame
-        zoom={zoom}
-        label={`${p.alt}: ${typeof p.title === 'string' ? p.title : 'map'}`}
-        ui={p.zoomUi}
-        className={cn('aspect-square cursor-crosshair rounded-md bg-background')}
-        overlay={
-          <>
-            {hot && where && (
-              <span
-                aria-hidden
-                className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full ring-[0.125rem] ring-foreground"
-                style={{
-                  left: `${where.fx * 100}%`,
-                  top: `${where.fy * 100}%`,
-                  width: `${cell * zoom.view.s}%`,
-                  height: `${cell * zoom.view.s}%`,
-                }}
-              />
-            )}
-            {hot && where && (
-              <MapTip fx={where.fx} fy={where.fy} card={cellCard(p, hot)} onClose={close} />
-            )}
-          </>
-        }
-        onMouseLeave={() => p.onHover(null)}
-        onPointerMove={(e) => p.onHover(at(e)?.id ?? null)}
-        onClick={(e) => {
-          const c = at(e)
-          if (c) p.onPin(c.id)
-        }}
-      >
-        <img
-          src={p.image}
-          alt={p.alt}
-          className="size-full opacity-60 saturate-50 [[data-theme=light]_&]:opacity-25"
-          draggable={false}
-        />
-        <Landmarks />
-        {p.mode === 'density' && (
-          <HeatLayer points={heat} max={1} radius={heatRadius(p.grid)} detail={zoom.detail} />
-        )}
-        {p.mode === 'difference' && (
-          <>
-            <HeatLayer
-              points={more}
-              max={diffMax}
-              radius={heatRadius(p.grid)}
-              detail={zoom.detail}
-              ramp={['var(--chart-1)', 'var(--chart-1)', 'var(--foreground)']}
+    <ZoomFrame
+      zoom={zoom}
+      areas={RIFT_AREAS}
+      label={p.alt}
+      className="aspect-square cursor-crosshair rounded-md bg-background"
+      overlay={
+        <>
+          {p.places && p.mode === 'density' && (
+            <PlaceMarks
+              places={p.places}
+              icon={p.icon}
+              toScreen={zoom.toScreen}
+              active={p.active}
             />
-            <HeatLayer
-              points={fewer}
-              max={diffMax}
-              radius={heatRadius(p.grid)}
-              detail={zoom.detail}
-              ramp={['var(--chart-2)', 'var(--chart-2)', 'var(--foreground)']}
-              contours={false}
+          )}
+          {hot && where && (
+            <span
+              aria-hidden
+              className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full ring-[0.125rem] ring-foreground"
+              style={{
+                left: `${where.fx * 100}%`,
+                top: `${where.fy * 100}%`,
+                width: `${cell * zoom.view.s}%`,
+                height: `${cell * zoom.view.s}%`,
+              }}
             />
-          </>
-        )}
-      </ZoomFrame>
-    </figure>
+          )}
+          {hot && where && (
+            <MapTip fx={where.fx} fy={where.fy} card={cellCard(p, hot)} onClose={close} />
+          )}
+        </>
+      }
+      onMouseLeave={() => p.onHover(null)}
+      onPointerMove={(e) => p.onHover(at(e)?.id ?? null)}
+      onClick={(e) => {
+        const c = at(e)
+        if (c) p.onPin(c.id)
+      }}
+    >
+      <img
+        src={p.image}
+        alt={p.alt}
+        className="size-full opacity-60 saturate-50 [[data-theme=light]_&]:opacity-25"
+        draggable={false}
+      />
+      <Landmarks />
+      {p.mode === 'density' && (
+        <HeatLayer points={heat} max={1} radius={heatRadius(p.grid)} detail={zoom.detail} />
+      )}
+      {p.mode === 'difference' && (
+        <>
+          <HeatLayer
+            points={more}
+            max={diffMax}
+            radius={heatRadius(p.grid)}
+            detail={zoom.detail}
+            ramp={['var(--chart-1)', 'var(--chart-1)', 'var(--foreground)']}
+          />
+          <HeatLayer
+            points={fewer}
+            max={diffMax}
+            radius={heatRadius(p.grid)}
+            detail={zoom.detail}
+            ramp={['var(--chart-2)', 'var(--chart-2)', 'var(--foreground)']}
+            contours={false}
+          />
+        </>
+      )}
+    </ZoomFrame>
   )
 }
 

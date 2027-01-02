@@ -133,6 +133,8 @@ A coach sees what opens something before pointing at it. Each kind of thing has 
 - Champion, item, rune and spell images, splash art and the map come from Data Dragon only. Riot's legal notice stays in the app.
 - A champion is its square icon with the name beside it, or the name in a tooltip where space is short. Art is larger only in the answer of a page, in tiles, series cards and the report.
 - The map is dimmed, with one mark per place and the count beside it. The names are those a coach knows from the game. The team's own base is always bottom left. The signs are our own drawings.
+- Where they ward, kill, die and stand is a heatmap (`VisionMap`), the same as in Vantage: its top places carry a mark with their share, and the list beside it has the same places. Point at one to find the other, press to pin it. A place takes the name of the nearest camp, pit or turret (`landmarkAt`). One sentence over the map says what is drawn. Never cut the map into pieces.
+- The bar under a map zooms it: the whole map, each lane and both bases, then − and +. It is part of the map (`ZoomBar`), never a filter above it. A wheel with Ctrl, two fingers and a drag work too.
 - Icons, faces and logos come in nine sizes: 16, 20, 24, 32, 40, 48, 64, 72 and 96 px. A test checks them.
 - A picture has at least twice the pixels of the size it is drawn at. One large picture per screen, apart from the `CallCards` on Start.
 - A heatmap is a soft field in `heat-1` to `heat-4` with fine dots over it: a bigger, deeper square is a bigger number. The light theme uses clear colours, never dark ones, so the map shows through.
@@ -141,6 +143,7 @@ A coach sees what opens something before pointing at it. Each kind of thing has 
 
 - Every page opens the same way: the page head, equally high everywhere, with its title, the filters, then the answer on a wide tile (`Hero`): one name, one plain sentence, up to three numbers with their counts. Two small tiles stand beside it, then the details, which do not repeat it.
 - Under the head every page is a grid of twelve columns (`Bento`, `Tile`): two tiles a row below 1280 px, one on a phone. A coach can drag a tile to another place or give it the whole row, and the page remembers it. When a tile has nothing to show, the one beside it takes the whole row.
+- One question, one page: a widget stands on the page named after its subject, and another page links to it. A view or a column with nothing in it is left out, and no tile stands alone in a row.
 - A widget fits the window: a map is never taller than what is left beside its own controls, and the list beside it scrolls.
 - Every card is a `Block` and reads in one order: a mark, the question, the controls, the legend, the picture. How to read it is a note behind the title.
 - One fact has one home. Two blocks that count the same thing become one.
@@ -248,9 +251,9 @@ No gradients as decoration, no glass or blur, no glow but one (see below), no pu
 
 One glow for each page: the name in its answer (`stands-out`), in a tile with an accent border, or what to press next (`glows`). Nothing else glows, so the eye goes there first.
 
-No team is chosen for the reader. The reader is led without being told so: no numbered steps, no tour, no card that is there only to explain. A team opens its Start page at once. Until an opponent is known, one more tile stands there, "Next opponent" (`NextOpponent`): up to six likely teams, the planned matches first, then the teams of the same league they met most (`likelyOpponents`), each with its reason. The same list opens from "No opponent set" in the menu on every page, and the reader stays on that page. A page that needs two teams shows the same tile above all the teams.
+No team is chosen for the reader. The reader is led without being told so: no numbered steps, no tour, no card that is there only to explain. A team opens its Start page at once. Until an opponent is known, one more tile stands there, "Possible opponents" (`NextOpponent`): up to six likely teams, the planned matches first, then the teams of the same league they met most (`likelyOpponents`), each with its reason. The same list opens from "No opponent set" in the menu on every page, and the reader stays on that page. A page that needs two teams shows the same tile above all the teams.
 
-Every tab has the same frame: the answer (8 of 12 columns) with two picture tiles beside it (4), then blocks. Start: the answer (6), the plan or the next opponent (3), the last matches (3). A tab whose list is the answer's other half has one tall tile instead of the two. Both apps follow it.
+Every tab has the same frame: the answer (8 of 12 columns) with two picture tiles beside it (4), then blocks. Start: the answer (6), the plan or the possible opponents (3), the last matches (3). A tab whose list is the answer's other half has one tall tile instead of the two. Both apps follow it.
 
 Below the frame, Start shows what a coach asks first, in this order: the likely bans and picks of both teams, the bans that repeat with each player's top pick, the drafts by game of a series (Fearless), the bans that hurt them with their champions, and last the map: the jungler, the control wards, the first objectives. Habits without a picture of their own stay on their tabs.
 

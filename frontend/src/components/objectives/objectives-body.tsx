@@ -1,30 +1,20 @@
 import { unitCount } from '@/lib/text/units'
 import type { ObjectivesOut } from '@/api/generated'
 import { Bento, Tile } from '@/components/shared/layout/bento'
-import { GapList, type GapItem } from '@/components/shared/charts/gap-list'
-import { Holds } from '@/components/shared/cards/holds'
 import { Block } from '@/components/shared/layout/block'
 import { Against } from '@/components/shared/layout/row'
 import { Stat, Stats } from '@/components/shared/cards/stat'
 import { TimeDots, type TimeRow } from '@/components/shared/charts/time-dots'
 import { useTeamName } from '@/hooks/data/use-teams'
-import { isSmall, live, pct, percentText, xOfN } from '@/lib/stats/shapes'
-import { shareCard } from '@/lib/stats/tip-cards'
+import { isSmall, xOfN } from '@/lib/stats/shapes'
 import { firstCard } from '@/lib/stats/tip-rows'
-import { clock, sampleText } from '@/lib/text/format'
-import {
-  dragonsAGame,
-  type EarlyMark,
-  earlyMarks,
-  type MacroLine,
-  macroLines,
-} from './objective-data'
+import { clock } from '@/lib/text/format'
+import { type EarlyMark, earlyMarks } from './objective-data'
 import { Glyph } from '@/components/shared/pictures/glyph'
 import { TONE } from '@/lib/game/tones'
 import { BigOnes } from './big-ones'
 import { EarlyGoals } from '@/components/objectives/early/early-goals'
 import { FirstHero, firstsOf, FirstTile } from './firsts'
-import { VisionBeforeBlock } from './vision-before'
 import { FirstInhibitor } from './first-inhibitor'
 import { Timeline } from './timeline'
 import { TurretMap } from './turret-map'
@@ -58,46 +48,6 @@ const earlyRow = (m: EarlyMark): TimeRow => ({
     league_clock_s: null,
   }),
 })
-
-function macroGap(l: MacroLine): GapItem[] {
-  if (l.team === null) return []
-  const own = l.fmt(l.team)
-  return [
-    {
-      key: l.name,
-      label: l.name,
-      badge: <Holds kind={l.kind} />,
-      value: l.team,
-      league: l.league,
-      text: own,
-      leagueText: l.league === null ? undefined : l.fmt(l.league),
-      games: sampleText(l.games),
-      small: isSmall(l.games),
-      tip: { title: l.name, count: sampleText(l.games), few: isSmall(l.games) },
-    },
-  ]
-}
-
-function dragonGap(o: ObjectivesOut): GapItem[] {
-  const { dragons, league } = o.dragon_share
-  if (!live(dragons)) return []
-  const other = live(league) ? league : undefined
-  return [
-    {
-      key: 'dragons',
-      label: 'Dragon share',
-      badge: <Holds kind="dragon_share" />,
-      note: dragonsAGame(o),
-      value: pct(dragons),
-      league: other ? pct(other) : null,
-      text: percentText(dragons),
-      leagueText: other && percentText(other),
-      games: xOfN(dragons, 'dragons'),
-      small: isSmall(dragons),
-      tip: shareCard('Dragon share', dragons, { unit: 'dragons', league }),
-    },
-  ]
-}
 
 export function Body({ o }: { o: ObjectivesOut }) {
   const team = useTeamName()
@@ -180,7 +130,7 @@ export function Body({ o }: { o: ObjectivesOut }) {
           </div>
         </Block>
       </Tile>
-      <Tile id="inhibitor" span={6} tall>
+      <Tile id="inhibitor" span={12}>
         <Block
           mark="inhibitor"
           title="First inhibitor"
@@ -189,19 +139,6 @@ export function Body({ o }: { o: ObjectivesOut }) {
         >
           <FirstInhibitor first={o.first_inhibitor} />
         </Block>
-      </Tile>
-      <Tile id="macro" span={6}>
-        <Block
-          mark="ward"
-          title="Dragons and vision"
-          lead="Right of the line: more than the league."
-          sub="Their average a game against the league's."
-        >
-          <GapList items={[...dragonGap(o), ...macroLines(o).flatMap(macroGap)]} />
-        </Block>
-      </Tile>
-      <Tile id="wards" span={6}>
-        <VisionBeforeBlock rows={o.vision_before ?? []} />
       </Tile>
     </Bento>
   )
