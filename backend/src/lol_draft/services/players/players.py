@@ -86,11 +86,11 @@ def current(store: Store, team: str, window: str) -> dict[str, str]:
     return {role: p for p, role in lineup(rows)}
 
 
-def newcomers(team_rows: list[Row], event: str) -> set[str]:
-    start = min((r["started_at"] for r in team_rows if r["event"] == event), default=None)
-    before = {r["player"] for r in team_rows if start and r["started_at"] < start}
-    now = {r["player"] for r in team_rows if r["event"] == event}
-    return now - before if before else set()
+def before_joining(games: list[Row], team: str) -> list[Row]:
+    joined = min((r["started_at"] for r in games if r["team"] == team), default=None)
+    past = [r for r in games if r["team"] != team and joined and r["started_at"] < joined]
+    here = sum(r["team"] == team for r in games)
+    return past if len(past) >= here else []
 
 
 def _main_role(rows: list[Row], player: str) -> str | None:
@@ -102,11 +102,9 @@ def build(store: Store, team: str, window: str, part: Part = WHOLE) -> PlayersOu
     rows = player_rows_by(store, window, "team").get(team, [])
     sliced = [r for r in rows if part.keeps(r["game_number"], red=r["red"])]
     team_games = len({r["game"] for r in sliced})
-    everything = player_rows_by(store, ALL, "team").get(team, [])
     known = careers(store)
     handle = {r["player"]: r["name"] for r in rows}
     event = rows[-1]["event"] if rows else ""
-    new = newcomers(everything, event)
 
     states = ban_states(store)
     found = traits.table(store, window)
@@ -125,15 +123,11 @@ def build(store: Store, team: str, window: str, part: Part = WHOLE) -> PlayersOu
                     "numbers": player_numbers.numbers(store, window, team, role, mine),
                 }
             )
-        if p in new:
-            joined = min(r["started_at"] for r in everything if r["player"] == p)
-            moved = [
-                r
-                for r in everyone_by_player.get(p, [])
-                if r["team"] != team and r["started_at"] < joined
-            ]
-            elsewhere = _player(moved, (handle[p], role), 0, None)
-            return out.model_copy(update={"before": elsewhere.champions}) if lined else out
+        past = before_joining(everyone_by_player.get(p, []), team) if lined else []
+        if past:
+            elsewhere = _player(past, (handle[p], role), 0, None)
+            teams = list(dict.fromkeys(r["team"] for r in reversed(past)))
+            out = out.model_copy(update={"before": elsewhere.champions, "before_teams": teams})
         return out
 
     picks = lineup(rows)

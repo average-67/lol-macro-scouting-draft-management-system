@@ -1,3 +1,4 @@
+import { PastLine } from './past-line'
 import { type Player, type PoolChampion, type Share, useHistory } from '@/api/generated'
 import { TrendLine } from '@/components/shared/charts/trend'
 import { Dashes, LineBar } from '@/components/shared/charts/bars'
@@ -278,6 +279,7 @@ export const BeforeBlock = ({ p }: PlayerProps) => (
     lead={`${p.name}'s champions with other teams.`}
     sub="History only: it does not count for the forecasts."
   >
+    <PastLine p={p} unit="games" />
     <Pool player={p.name} list={p.before ?? []} elsewhere />
   </Block>
 )

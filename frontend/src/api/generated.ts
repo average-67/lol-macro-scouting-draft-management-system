@@ -2744,8 +2744,10 @@ export interface Trait {
  * One player of the team, with their champion pool in scope.
  */
 export interface Player {
-  /** A lineup player who is new this split (no game for the team before the latest event in scope, though the team had an earlier one): his champions with other teams, most games first (history, never a forecast); `games` total = his games for them. Empty for every other player. */
+  /** A lineup player with at least as many games for other teams before he joined as for this one: his champions with them, most games first (history, never a forecast); `games` total = his games for them. Empty for every other player. */
   before?: PoolChampion[];
+  /** The teams of `before`, by slug, the latest first. */
+  before_teams?: string[];
   /** Most games first (ties by name). */
   champions: PoolChampion[];
   /** When they reached level 6, 11 and 16, over their games in every role (/economy counts one role); empty without a game with in-game detail and for players outside the lineup. */

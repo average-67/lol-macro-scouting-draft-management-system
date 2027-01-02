@@ -140,10 +140,12 @@ class Player(Out):
     )
     before: list[PoolChampion] = Field(
         default=[],
-        description="A lineup player who is new this split (no game for the team before the "
-        "latest event in scope, though the team had an earlier one): his champions with other "
-        "teams, most games first (history, never a forecast); `games` total = his games for "
-        "them. Empty for every other player.",
+        description="A lineup player with at least as many games for other teams before he joined "
+        "as for this one: his champions with them, most games first (history, never a forecast); "
+        "`games` total = his games for them. Empty for every other player.",
+    )
+    before_teams: list[str] = Field(
+        default=[], description="The teams of `before`, by slug, the latest first."
     )
 
 
