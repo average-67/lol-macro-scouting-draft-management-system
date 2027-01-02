@@ -1,9 +1,9 @@
 import { PastLine } from './past-line'
 import { type Player, type PoolChampion, type Share, useHistory } from '@/api/generated'
-import { TrendLine } from '@/components/shared/charts/trend'
-import { Dashes, LineBar } from '@/components/shared/charts/bars'
+import { AheadBar, Signature } from '@/components/shared/cards/signature'
+import { TrendLine, trendStat } from '@/components/shared/charts/trend'
+import { Dashes } from '@/components/shared/charts/bars'
 import { ChampionIcon, TileArt, useSplash } from '@/components/shared/pictures/champion-icon'
-import { GoPicture } from '@/components/shared/layout/go'
 import { Accent, Hero, type HeroStat, PictureTile } from '@/components/shared/cards/hero'
 import { Hint } from '@/components/shared/tips/hint'
 import { LaneLeaders } from '@/components/shared/cards/lane-leaders'
@@ -135,18 +135,8 @@ export function PlayerHero({ p, main }: PlayerProps & { main?: PoolChampion }) {
   const ahead = known.find((k) => k.ahead)
   const stats: HeroStat[] = main
     ? [
-        {
-          label: 'Picked',
-          ...numberOf(main.games),
-          trend: <TrendLine values={picked.map((e) => pct(e.share))} />,
-          ...(picked.length > 0 && { tip: trendCard('Picked', main.games, 'games', picked) }),
-        },
-        {
-          label: 'Won',
-          ...numberOf(main.won),
-          trend: <TrendLine values={won.map((e) => pct(e.share))} />,
-          ...(won.length > 0 && { tip: trendCard('Won', main.won, 'games', won) }),
-        },
+        trendStat('Picked', main.games, 'games', picked),
+        trendStat('Won', main.won, 'games', won),
         ...(live(main.open_picked)
           ? [
               {
@@ -172,46 +162,34 @@ export function PlayerHero({ p, main }: PlayerProps & { main?: PoolChampion }) {
       name={<PlayerName name={p.name} />}
       note={
         main && (
-          <span className="mt-1 inline-flex items-center gap-2 align-middle">
-            Signature champions
-            {p.champions
+          <Signature
+            label="Signature champions"
+            picks={p.champions
               .filter((c) => c.games.count > 0)
               .slice(0, MOST)
-              .map((c) => (
-                <span
-                  key={c.champion}
-                  className="flex"
-                  {...tipOn(
-                    shareCard(c.champion, c.games, {
-                      sub: 'Picked',
-                      rows: [shareRow('Won', c.won)],
-                    }),
-                  )}
-                >
-                  <GoPicture
-                    go={links.champion(c.champion)}
-                    label={c.champion}
-                    className="lift rounded-sm shadow-none! ring-1 ring-brand/70 hover:shadow-(--shadow-2)!"
-                  >
-                    <ChampionIcon name={c.champion} size={32} />
-                  </GoPicture>
-                </span>
-              ))}
-          </span>
+              .map((c) => ({
+                name: c.champion,
+                icon: <ChampionIcon name={c.champion} size={32} />,
+                go: links.champion(c.champion),
+                tip: shareCard(c.champion, c.games, {
+                  sub: 'Picked',
+                  rows: [shareRow('Won', c.won)],
+                }),
+              }))}
+          />
         )
       }
       ground={useSplash(main?.champion)}
       stats={stats}
     >
       {ahead?.ahead && (
-        <div className="mb-3 grid w-full max-w-80 gap-1.5 text-label font-medium">
-          <Hint tip={ahead.why}>{ahead.label}</Hint>
-          <LineBar part={pct(ahead.ahead) / 100} line={MIDDLE} />
-          <span className="flex items-baseline justify-between gap-3 text-caption text-muted-foreground">
-            Ahead of {ahead.ahead.count} of {ahead.ahead.total} in the role
-            <span className="text-label whitespace-nowrap text-positive">{ahead.value}</span>
-          </span>
-        </div>
+        <AheadBar
+          label={<Hint tip={ahead.why}>{ahead.label}</Hint>}
+          part={pct(ahead.ahead) / 100}
+          line={MIDDLE}
+          note={`Ahead of ${ahead.ahead.count} of ${ahead.ahead.total} in the role`}
+          value={ahead.value}
+        />
       )}
       <ul className="flex flex-wrap gap-x-4 gap-y-1.5">
         {known

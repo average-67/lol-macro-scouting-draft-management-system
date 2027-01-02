@@ -13,3 +13,15 @@ export function playerTrend(matches: HistorySeries[], player: string, champion: 
     won: byEvent(games.filter((g) => g.hit).map(({ event, won }) => ({ event, hit: won }))),
   }
 }
+
+export function championTrend(matches: HistorySeries[], champion: string) {
+  const games = matches
+    .toReversed()
+    .flatMap((m) => m.games.map((g) => ({ ...g, event: m.event, seat: g.picks.indexOf(champion) })))
+  const played = games.filter((g) => g.seat >= 0)
+  return {
+    picked: byEvent(games.map((g) => ({ event: g.event, hit: g.seat >= 0 }))),
+    won: byEvent(played.map((g) => ({ event: g.event, hit: g.won }))),
+    banned: byEvent(games.map((g) => ({ event: g.event, hit: g.their_bans.includes(champion) }))),
+  }
+}

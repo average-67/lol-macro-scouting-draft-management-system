@@ -3,7 +3,6 @@ import { Link } from '@tanstack/react-router'
 import { Popover } from 'radix-ui'
 import type { LaneCounter, Role } from '@/api/generated'
 import { useLaneCounters } from '@/api/generated'
-import { FailedNote } from '@/components/errors/failed-note'
 import { ChampionIcon } from '@/components/shared/pictures/champion-icon'
 import { Holds } from './holds'
 import { grown } from '@/lib/app/grow'
@@ -11,7 +10,6 @@ import { tipOn } from '@/lib/app/tips/tips'
 import { ok } from '@/lib/query/api'
 import { answerTip } from '@/lib/draft/answer-tip'
 import { signedText } from '@/lib/text/units'
-import { Skeleton } from '@/components/ui/skeleton'
 import { useCarriedSearch } from '@/hooks/address/use-carried-search'
 import { useLinks } from '@/hooks/address/use-links'
 import { useRouteTeam } from '@/hooks/data/use-teams'
@@ -20,7 +18,8 @@ type LaneLeadersProps = { champion: string; role?: Role | null; label?: string }
 
 export function LaneLeaders({ champion, role, label = 'Lane answers' }: LaneLeadersProps) {
   const known = useLaneCounters(champion, role ? { role } : undefined, once).data
-  if (known?.status === 200 && known.data.stronger.length === 0) return null
+  const stronger = ok(known)?.stronger ?? []
+  if (stronger.length === 0) return null
   return (
     <Popover.Root>
       <Popover.Trigger className="tap h-8 cursor-pointer rounded-md border border-input px-3 text-label text-muted-foreground hover:text-foreground">
@@ -33,24 +32,16 @@ export function LaneLeaders({ champion, role, label = 'Lane answers' }: LaneLead
           collisionPadding={12 * grown()}
           className="z-20 w-72 max-w-[calc(100vw-1.5rem)] rounded-lg border border-border bg-popover p-3 shadow-3"
         >
-          <Leaders champion={champion} role={role} />
+          <Leaders champion={champion} stronger={stronger} />
         </Popover.Content>
       </Popover.Portal>
     </Popover.Root>
   )
 }
 
-type LeadersProps = Pick<LaneLeadersProps, 'champion' | 'role'>
+type LeadersProps = { champion: string; stronger: LaneCounter[] }
 
-function Leaders({ champion, role }: LeadersProps) {
-  const q = useLaneCounters(champion, role ? { role } : undefined, once)
-  if (q.isPending) return <Skeleton role="status" aria-label="Loading" className="h-24" />
-  if (q.data?.status === 404)
-    return <p className="text-label text-faint">No lane answers for {champion}.</p>
-  if (q.data?.status !== 200) return <FailedNote res={q.data} />
-  const { stronger } = q.data.data
-  if (stronger.length === 0)
-    return <p className="text-label text-faint">No champion with enough games leads it.</p>
+function Leaders({ champion, stronger }: LeadersProps) {
   return (
     <>
       <p className="mb-2 flex items-center justify-between gap-2 text-label font-medium">
@@ -88,7 +79,7 @@ function LaneFaces({ champion, list }: LaneFacesProps) {
 
 const OPEN_FACES = 3
 
-export function HardLanes({ champion, role }: LeadersProps) {
+export function HardLanes({ champion, role }: Pick<LaneLeadersProps, 'champion' | 'role'>) {
   const q = useLaneCounters(champion, role ? { role } : undefined, once)
   const list = ok(q.data)?.stronger.slice(0, OPEN_FACES) ?? []
   if (list.length === 0) return null

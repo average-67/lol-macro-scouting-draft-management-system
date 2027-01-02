@@ -17,6 +17,7 @@ const champion = (name: string, count: number) => ({
 })
 const habits = {
   games: 40,
+  record: { games: { count: 9, total: 40 } },
   champions: [champion('Vi', 9), champion('Azir', 20), champion('Jax', 0)],
 } as unknown as HabitsOut
 
@@ -35,6 +36,8 @@ vi.mock('@/api/generated', async (original) => ({
 const state = vi.hoisted(() => ({ us: 'cloud9' as string | undefined }))
 vi.mock('@/components/start/use-us', () => ({ useUs: () => state.us }))
 vi.mock('@/hooks/data/use-teams', async () => (await import('../../helpers/links-mock')).teams)
+vi.mock('@/hooks/address/use-links', async () => (await import('../../helpers/links-mock')).links)
+vi.mock('@/hooks/data/use-lineup', () => ({ useLineup: () => ({ lineup: [] }) }))
 vi.mock('@/hooks/data/use-accuracy', () => ({ useAccuracyRow: () => undefined }))
 vi.mock('@/components/shared/cards/holds', () => ({ Holds: () => null }))
 vi.mock('@/components/shared/layout/names', () => ({
@@ -55,7 +58,8 @@ it('shows the champion they pick most while no opponent is set', () => {
   render(<Answer team="lyon" window="2026" h={habits} />)
   expect(screen.getByText('Main pick of lyon')).toBeTruthy()
   expect(screen.getByText('Azir')).toBeTruthy()
-  expect(screen.getByText('Then Vi.')).toBeTruthy()
+  expect(screen.getByText('Most picked')).toBeTruthy()
+  expect(screen.getByText('Without it 40%')).toBeTruthy()
   state.us = 'cloud9'
 })
 

@@ -67,7 +67,7 @@ function Start() {
         <>
           <Bento page="start" className={cn(loading && 'hidden')}>
             {topTiles({
-              answer: <Answer team={team} window={h.window.key} h={h} />,
+              answer: <Answer team={team} window={h.window.key} h={h} matches={matches} />,
               waits,
               next: !us && <StartOpponent team={team} window={window} />,
               last: matches.length > 0 && (

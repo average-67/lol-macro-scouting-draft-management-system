@@ -143,7 +143,8 @@ type StatusProps = {
   res?: { status: number; data: unknown }
 }
 
-export function Status({ pending, res }: StatusProps) {
+export function Status(props: StatusProps) {
+  const { pending, res } = props
   if (pending)
     return (
       <div
@@ -160,5 +161,6 @@ export function Status({ pending, res }: StatusProps) {
     const e = errorOf(res)
     return <ErrorNotice code={e?.code} params={e?.params} />
   }
+  if ('res' in props && !res) return <ErrorNotice />
   return null
 }

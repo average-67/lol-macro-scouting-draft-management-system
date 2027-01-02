@@ -252,7 +252,7 @@ The mark is a pixel radar scope on a 32 × 32 grid (`ScopeMark`): a thin ring wi
 
 ## Decoration
 
-Picture first. A card shows a picture, one verb or label, one name and one number. A sentence that explains it goes into the tooltip of its title (`said` in `Hero`, `why` in a key), and the line under a page title does too once a team is open.
+Picture first. A card shows a picture, one verb or label, one name and one number. A large card is never empty: a `Hero` says one short finding under its name (`said`), or shows faces and a bar against a line (`Signature`, `AheadBar`), with a small trend beside each number. What only explains goes into the tooltip of the title (`why` in a key), and the line under a page title does too once a team is open.
 
 No gradients as decoration, no glass or blur, no glow but one (see below), no purple accent, no sparkle icons. An icon earns its place: it replaces a word or helps to find one. Our own 9 by 9 pixel glyphs belong in blocks, never in the background. No logos, frames, fonts, icons or sounds of the game.
 
