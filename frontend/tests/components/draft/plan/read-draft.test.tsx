@@ -81,8 +81,7 @@ describe('what if we ban it', () => {
     )
     const ban = screen.getByRole('button', { name: /Jinx/ })
     const row = ban.closest('li')!
-    expect(row.textContent).toContain('2/8')
-    expect(row.textContent).toContain('6/10')
+    expect(row.textContent?.replace('\u200b', '')).toContain('2/8 · 6/10')
     ban.click()
     expect(onBan).toHaveBeenCalledWith('Jinx')
   })

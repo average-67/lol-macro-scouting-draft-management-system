@@ -3,7 +3,7 @@ import type { ChampionStat } from '@/api/generated'
 import { useLinks } from '@/hooks/address/use-links'
 import { banRows, type Gone } from '@/lib/draft/ban-impact'
 import { isSmall } from '@/lib/stats/shapes'
-import { PairBars } from '@/components/shared/charts/bars'
+import { ShareColumns } from '@/components/shared/charts/share-columns'
 import { ChampionIcon } from '@/components/shared/pictures/champion-icon'
 import { Holds } from './holds'
 import { Block, Note } from '@/components/shared/layout/block'
@@ -37,14 +37,18 @@ export function BanImpact({ champions, name, of, gone, onBan, waiting }: BanImpa
       ) : rows.every(({ impact }) => isSmall(impact.banned) && isSmall(impact.open)) ? (
         <Note>Every champion has fewer than 8 games, banned or open: too few to compare.</Note>
       ) : (
-        <PairBars
+        <ShareColumns
+          label="Games won when banned and when open"
           unit="games"
-          names={['Won when banned', 'Won when open']}
+          bars={[
+            { name: 'Won when banned', look: 'bg-chart-1' },
+            { name: 'Won when open', look: 'bg-chart-2' },
+          ]}
           items={rows.map(({ champion, impact }) => ({
             key: champion,
-            label: champion,
-            link: onBan ? undefined : links.champion(champion),
-            icon: onBan ? (
+            name: champion,
+            go: onBan ? undefined : links.champion(champion),
+            picture: onBan ? (
               <button
                 type="button"
                 aria-label={`Ban ${champion}`}
@@ -56,8 +60,7 @@ export function BanImpact({ champions, name, of, gone, onBan, waiting }: BanImpa
             ) : (
               <ChampionIcon name={champion} size={32} />
             ),
-            a: impact.banned,
-            b: impact.open,
+            shares: [impact.banned, impact.open],
           }))}
         />
       )}

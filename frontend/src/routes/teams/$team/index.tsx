@@ -66,7 +66,12 @@ function Start() {
         <>
           <Bento page="start" className={cn(loading && 'hidden')}>
             <Tile id="answer" span={waits?.length === 0 ? 9 : 6} tall narrow="row">
-              <Answer team={team} window={h.window.key} games={h.games} />
+              <Answer
+                team={team}
+                window={h.window.key}
+                games={h.games}
+                most={h.first_picks[0]?.champion}
+              />
             </Tile>
             {first}
             {matches.length > 0 && (

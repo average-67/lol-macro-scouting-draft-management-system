@@ -23,7 +23,7 @@ import {
   MapPanel,
   RIFT_AREAS,
 } from '@/components/map/map-explorer'
-import { AreaButtons } from '@/components/map/map-zoom'
+import { AreaButtons, type SharedZoom } from '@/components/map/map-zoom'
 import { AreaShares, BusiestCells } from './vision-areas'
 import { AREA_LABEL, type AreaRow, type Kind, shares, type Side } from './vision-data'
 import { Minutes, When } from './vision-time'
@@ -155,6 +155,7 @@ export function Body({
   const [hover, setHover] = useState<number | null>(null)
   const [zoomArea, setZoomArea] = useState<string>()
   const { mineCells, leagueCells, mineById, leagueById, max, points } = useCells(m, side)
+  const zoomFree: SharedZoom = useState()
   const grid = m.team.grid
   const out = (c: Cell) => area !== null && areaOf(c.u, c.v, grid) !== area
   const pin = (id: number) => void pickCell(String(id))
@@ -179,6 +180,7 @@ export function Body({
     onHover: setHover,
     onPin: pin,
     zoomUi: 'none' as const,
+    zoomFree,
     zoomArea: [zoomArea, setZoomArea] as [string | undefined, (a?: string) => void],
   }
   return (

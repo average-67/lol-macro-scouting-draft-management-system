@@ -5,7 +5,7 @@ import { Legend, Mark } from '@/components/shared/charts/legend'
 import { HeatLayer } from '@/components/map/heat/heat-layer'
 import { HeatLegend } from '@/components/map/heat/heat-legend'
 import { MapTip } from './map-tip'
-import { type MapArea, useMapZoom, ZoomFrame } from './map-zoom'
+import { type MapArea, type SharedZoom, useMapZoom, ZoomFrame } from './map-zoom'
 import type { TipCard } from '@/lib/stats/tip'
 import { capitalise } from '@/lib/text/format'
 import { unitCount } from '@/lib/text/units'
@@ -80,6 +80,7 @@ export type MapProps = {
   caption?: ReactNode
   zoomUi?: 'always' | 'hover' | 'none'
   zoomArea?: [string | undefined, (name?: string) => void]
+  zoomFree?: SharedZoom
 }
 
 const per = (v: number) => (v >= 0.1 ? v.toFixed(2) : v.toFixed(3))
@@ -147,7 +148,7 @@ export function MapPanel(p: MapProps) {
     [diff],
   )
   const spots: { id: number; u: number; v: number }[] = p.mode === 'difference' ? diff : p.cells
-  const zoom = useMapZoom(RIFT_AREAS, p.zoomArea)
+  const zoom = useMapZoom(RIFT_AREAS, p.zoomArea, p.zoomFree)
   const at = (e: React.MouseEvent<HTMLElement>) => {
     const { u, v } = zoom.at(e)
     return nearestPoint(spots, u, v, 1.1 / p.grid)

@@ -1,7 +1,7 @@
 import type { ProvenBans as Proven } from '@/api/generated'
 import { Holds } from '@/components/shared/cards/holds'
 import { Block } from '@/components/shared/layout/block'
-import { Ring } from '@/components/shared/charts/ring'
+import { Squares } from '@/components/shared/charts/squares'
 
 type ProvenBansProps = { p: Proven }
 
@@ -14,8 +14,8 @@ export const ProvenBans = ({ p }: ProvenBansProps) =>
       sub="Counted from each player's latest games before that day."
       test={<Holds kind="proven_bans" />}
     >
-      <div className="grid h-full place-items-center *:max-w-52!">
-        <Ring label="Their bans" share={p.team} unit="bans" league={p.league} />
+      <div className="grid h-full place-items-center">
+        <Squares label="Their bans" share={p.team} unit="bans" league={p.league} />
       </div>
     </Block>
   )

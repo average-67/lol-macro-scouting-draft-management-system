@@ -1,5 +1,6 @@
-import type { Player, PoolChampion, Share } from '@/api/generated'
-import { Dashes } from '@/components/shared/charts/bars'
+import { type Player, type PoolChampion, type Share, useHistory } from '@/api/generated'
+import { LastResults, TrendLine } from '@/components/shared/charts/trend'
+import { Dashes, ShareBar } from '@/components/shared/charts/bars'
 import { ChampionIcon, TileArt, useSplash } from '@/components/shared/pictures/champion-icon'
 import { GoPicture } from '@/components/shared/layout/go'
 import { Hero, type HeroStat, PictureTile } from '@/components/shared/cards/hero'
@@ -22,6 +23,11 @@ import { isSmall, live, numberOf, pct, percentText, shareText } from '@/lib/stat
 import { cn } from '@/lib/utils'
 import { tipOn } from '@/lib/app/tips/tips'
 import { shareCard, shareRow } from '@/lib/stats/tip-cards'
+import { playerTrend } from '@/lib/stats/player-trend'
+import { lastCard, trendCard } from '@/lib/stats/trend'
+import { usePageSearch, useRouteTeam } from '@/hooks/data/use-teams'
+import { ALL_GAMES } from '@/lib/nav/window'
+import { ok } from '@/lib/query/api'
 import { capitalise } from '@/lib/text/format'
 import { knownFor } from './known-for'
 import { PlayerName } from './player-name'
@@ -117,10 +123,25 @@ type PlayerProps = { p: Player }
 export function PlayerHero({ p, main }: PlayerProps & { main?: PoolChampion }) {
   const links = useLinks()
   const known = knownFor(p)
+  const team = useRouteTeam() ?? ''
+  const { window = ALL_GAMES, side, game } = usePageSearch()
+  const history = ok(useHistory(team, { window, side, game_number: game }).data)
+  const { picked, last } = playerTrend(history?.matches ?? [], p.name, main?.champion ?? '')
+  const ahead = known.find((k) => k.ahead)
   const stats: HeroStat[] = main
     ? [
-        { label: 'Picked', ...numberOf(main.games) },
-        { label: 'Won', ...numberOf(main.won) },
+        {
+          label: 'Picked',
+          ...numberOf(main.games),
+          trend: <TrendLine points={picked} />,
+          ...(picked.length > 0 && { tip: trendCard('Picked', main.games, 'games', picked) }),
+        },
+        {
+          label: 'Won',
+          ...numberOf(main.won),
+          trend: <LastResults last={last} />,
+          ...(last.length > 0 && { tip: lastCard('Won', main.won, last, 'games') }),
+        },
         ...(live(main.open_picked)
           ? [
               {
@@ -173,12 +194,26 @@ export function PlayerHero({ p, main }: PlayerProps & { main?: PoolChampion }) {
       ground={useSplash(main?.champion)}
       stats={stats}
     >
+      {ahead?.ahead && (
+        <div className="mb-3 grid w-full max-w-80 gap-1.5 text-label font-medium">
+          <span className="flex items-baseline justify-between gap-3">
+            <Hint tip={ahead.why}>{ahead.label}</Hint>
+            <span className="text-accent-text">{ahead.value}</span>
+          </span>
+          <ShareBar share={ahead.ahead} />
+          <span className="text-caption text-muted-foreground">
+            Ahead of {ahead.ahead.count} of {ahead.ahead.total} others in the role
+          </span>
+        </div>
+      )}
       <ul className="flex flex-wrap gap-x-4 gap-y-1.5">
-        {known.map((k) => (
-          <li key={k.label} className="self-center text-label font-medium">
-            <Hint tip={k.why}>{k.label}</Hint>
-          </li>
-        ))}
+        {known
+          .filter((k) => k !== ahead)
+          .map((k) => (
+            <li key={k.label} className="self-center text-label font-medium">
+              <Hint tip={k.why}>{k.label}</Hint>
+            </li>
+          ))}
         {main && (
           <li>
             <LaneLeaders champion={main.champion} role={p.role} label="Lane counters" />

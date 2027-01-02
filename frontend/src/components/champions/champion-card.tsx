@@ -7,6 +7,7 @@ import {
   TileArt,
   useSplash,
 } from '@/components/shared/pictures/champion-icon'
+import { ShareColumns } from '@/components/shared/charts/share-columns'
 import { Hero, type PictureTile } from '@/components/shared/cards/hero'
 import { Holds } from '@/components/shared/cards/holds'
 import { ItemRow } from '@/components/shared/pictures/item-icon'
@@ -146,14 +147,14 @@ export function ChampionCard({ c, shown = 0, other }: ChampionCardProps) {
         <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,18rem),1fr))] gap-x-10 gap-y-6">
           <div className={COLUMN}>
             <Part title="Picks by game of a series">
-              <BarList
-                stacked
+              <ShareColumns
+                label="Picks by game of a series"
                 unit="games"
+                bars={[{ name: 'Picked', look: 'bg-bar' }]}
                 items={c.by_game_number.map((g, i) => ({
                   key: String(i),
-                  label: `Game ${i + 1}`,
-                  name: `Game ${i + 1} of a series`,
-                  share: g,
+                  name: `Game ${i + 1}`,
+                  shares: [g],
                 }))}
               />
             </Part>
