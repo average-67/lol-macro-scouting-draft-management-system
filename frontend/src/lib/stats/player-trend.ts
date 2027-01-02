@@ -1,5 +1,5 @@
 import type { HistorySeries } from '@/api/generated'
-import { byEvent, LAST } from './trend'
+import { byEvent } from './trend'
 
 export function playerTrend(matches: HistorySeries[], player: string, champion: string) {
   const games = matches.toReversed().flatMap((m) =>
@@ -10,9 +10,6 @@ export function playerTrend(matches: HistorySeries[], player: string, champion: 
   )
   return {
     picked: byEvent(games),
-    last: games
-      .filter((g) => g.hit)
-      .map((g) => g.won)
-      .slice(-LAST),
+    won: byEvent(games.filter((g) => g.hit).map(({ event, won }) => ({ event, hit: won }))),
   }
 }

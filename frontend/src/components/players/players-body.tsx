@@ -18,6 +18,7 @@ import { useArrival } from '@/hooks/screen/use-arrival'
 import { usePick } from '@/hooks/address/use-pick'
 import { useTeamName } from '@/hooks/data/use-teams'
 import { xOfN } from '@/lib/stats/shapes'
+import { sideTag } from '@/lib/stats/side-tags'
 import { unitCount } from '@/lib/text/units'
 
 const TILES = 2
@@ -36,7 +37,7 @@ function Sheet({ players: p, open }: SheetProps) {
       </Tile>
       {also.map((c, i) => (
         <Tile key={c.champion} id={`champion-${i + 2}`} span={4} tall={also.length === 1}>
-          <AlsoPlays c={c} />
+          <AlsoPlays c={c} tag={sideTag(c, open.champions, i)} />
         </Tile>
       ))}
       {rest.length > 0 && (

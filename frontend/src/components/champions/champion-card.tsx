@@ -145,8 +145,8 @@ export function ChampionCard({ c, shown = 0, other }: ChampionCardProps) {
           </Stats>
         )}
         <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,18rem),1fr))] gap-x-10 gap-y-6">
-          <div className={COLUMN}>
-            <Part title="Picks by game of a series">
+          <div className="flex min-w-0 flex-col">
+            <Part title="Picks by game of a series" className="flex grow flex-col *:last:grow">
               <ShareColumns
                 label="Picks by game of a series"
                 unit="games"

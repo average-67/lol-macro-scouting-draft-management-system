@@ -1,8 +1,7 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useFilterValues } from '@/api/generated'
 import { PageHead } from '@/components/page-head/page-head'
-import { Planned } from '@/components/teams/planned'
-import { GuideSteps } from '@/components/start/guide'
+import { NextPick } from '@/components/start/versus'
 import { TeamList } from '@/components/teams/team-list'
 import { buttonVariants } from '@/components/ui/button'
 import { useTeamList } from '@/hooks/data/use-teams'
@@ -40,15 +39,14 @@ function ChooseOpponent() {
   return (
     <div className="mx-auto max-w-325">
       <PageHead
-        title="Choose the next opponent"
-        sub={`The team ${name(team)} plays next. The draft, head to head and the match report then set both teams side by side.`}
+        title={`Who does ${name(team)} play next?`}
+        sub="Your own team, or any other. Every page then sets the two side by side."
       >
         <Link {...linkOf()} className={buttonVariants({ variant: 'outline', size: 'touch' })}>
           {filters.vs ? 'No opponent' : `Skip, only scout ${name(team)}`}
         </Link>
       </PageHead>
-      <GuideSteps team={team} />
-      <Planned of={team} linkOf={linkOf} />
+      <NextPick team={team} linkOf={linkOf} />
       <section aria-label="Choose the next opponent" className="mt-(--g)">
         <TeamList teams={teams} linkOf={linkOf} />
       </section>

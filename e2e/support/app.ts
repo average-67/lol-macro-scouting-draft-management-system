@@ -31,6 +31,7 @@ const draft: Journey[] = [
       await page
         .getByRole('main')
         .getByRole('link', { name: /Team Liquid/ })
+        .first()
         .click()
       await expect(page).toHaveURL(/vs=team-liquid/)
       await expect(page.getByRole('heading', { name: 'Cloud9 bans' })).toBeVisible()
@@ -110,7 +111,7 @@ export const APP = {
   opponentName: 'Team Liquid',
   percentAllowlist: ['0%', '25%', '50%', '75%', '100%'],
   pages: [
-    { path: '/teams', heading: 'Choose the team to scout' },
+    { path: '/teams', heading: 'Who do you want to scout?' },
     { path: team, heading: 'Scouting Cloud9', shows: ['Games won'] },
     { path: draftPath, heading: 'Draft' },
     { path: `${team}/players`, heading: 'Players', shows: ['Assists between players', 'Line-ups'] },

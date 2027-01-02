@@ -49,7 +49,9 @@ vi.mock('@tanstack/react-router', () => ({
 vi.mock('@/hooks/screen/use-media', () => ({ useMedia: () => false }))
 vi.mock('@/api/generated', () => ({ useTeams: () => ({ data: undefined }) }))
 vi.mock('@/hooks/screen/use-stuck', () => ({ useStuck: () => false }))
+vi.mock('@/hooks/data/use-likely', () => ({ useLikely: () => [] }))
 vi.mock('@/hooks/data/use-teams', () => ({
+  useTeamOption: () => undefined,
   useRouteTeam: () => state.team,
   usePageSearch: () => ({ window: 'all' }),
   useTeamList: () => ({
