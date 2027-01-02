@@ -20,6 +20,8 @@ import { windowKey } from '@/lib/nav/window'
 import { GoLink } from '@/components/shared/layout/go'
 import { cn } from '@/lib/utils'
 import { Card } from '@/components/ui/card'
+import { FormCode } from '@/components/shared/charts/form-code'
+import { useForm } from '@/hooks/data/use-form'
 import { LyingSnow } from '@/components/app/winter/lying-snow'
 
 type PageHeadProps = {
@@ -81,6 +83,7 @@ export function PageHead({ answer, detail, children, filters, title, sub }: Page
   const [sameTeam] = useState(() => !!slug && lastTeam() === slug)
   useEffect(() => rememberTeam(slug), [slug])
   const start = !slug || tabOf(path) === 'start'
+  const won = useForm(start ? slug : undefined, window)
   const heading = title ?? tab?.label ?? ''
   return (
     <>
@@ -103,11 +106,14 @@ export function PageHead({ answer, detail, children, filters, title, sub }: Page
               <SubLine sub={sub} detail={detail} games={answer?.games} />
             </div>
             {slug && start && (
-              <TeamKpis
-                team={slug}
-                window={answer ? windowKey(answer.window) : window}
-                still={sameTeam}
-              />
+              <div className="grid gap-3 max-sm:w-full">
+                <TeamKpis
+                  team={slug}
+                  window={answer ? windowKey(answer.window) : window}
+                  still={sameTeam}
+                />
+                <FormCode won={won} className="w-full rounded-sm bg-card/90 px-1" />
+              </div>
             )}
           </div>
         </Card>

@@ -39,9 +39,9 @@ it('leaves out a series that has not started', () => {
   expect(plan.series).toEqual([])
 })
 
-it('names the team on a call and keeps the key saved edits point at', () => {
+it('names the team on a row', () => {
   const s = { ...sheet, first_bans: [{ champion: 'Olaf', rate: { count: 12, total: 20 } }] }
-  const call = (tag?: string) => planData(s, 'LYON', {}, { team: 'c9', tag }).calls[0]
-  expect(call('C9')).toMatchObject({ key: 'Their first banOlaf', label: 'C9 first ban' })
-  expect(call().label).toBe('c9 first ban')
+  const row = (tag?: string) => planData(s, 'LYON', {}, { team: 'c9', tag }).rows[0]
+  expect(row('C9')).toMatchObject({ key: 'They ban first', title: 'C9 ban first' })
+  expect(row().title).toBe('c9 ban first')
 })

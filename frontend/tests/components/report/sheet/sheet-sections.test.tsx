@@ -35,12 +35,13 @@ test('stored order wins, new blocks follow in registry order, unknown ids drop',
   const known = BLOCKS.map((b) => b.id)
   expect(reconcile(['plan', 'gone'], known, {})).toEqual([
     'plan',
-    'tendencies',
+    'keys',
     'lineup',
     'series',
     'objectives',
     'head-to-head',
     'held',
+    'notes',
   ])
 })
 
@@ -52,7 +53,10 @@ const extra = {
     first_turret: { took: rate(7, 12) },
     dragon_share: { team: 0.62, games: rate(11, 12) },
   },
-  economy: { gd15: { gold_at_15: 320.4, ahead_in: rate(8, 12), games: rate(12, 12) } },
+  economy: {
+    gd15: { gold_at_15: 320.4, ahead_in: rate(8, 12), games: rate(12, 12) },
+    won_when: [],
+  },
   matchup: {
     head_to_head: {
       games: rate(3, 5),
@@ -155,13 +159,14 @@ test('a saved two-page draft draws in its order, with its edits and without what
     </QueryClientProvider>,
   )
   const titles = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)
-  expect(titles.slice(0, 3)).toEqual(['Draft plan', 'Their calls', 'Bans and picks'])
+  expect(titles.slice(0, 2)).toEqual(['Draft plan', 'Bans and picks'])
   expect(titles).not.toContain('The lineup')
   expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual([
     'C9 ban first',
     'C9 banned against LYON',
+    'Draft',
+    'Early game',
+    'Fights and late game',
   ])
-  expect(screen.queryByText('C9 first ban')).toBeNull()
-  expect(screen.getByText('C9 first pick')).toBeDefined()
   expect(screen.getAllByText('12/20 games').length).toBeGreaterThan(0)
 })

@@ -33,7 +33,7 @@ test('registry ids are unique and each block gives rows', () => {
 test('csv carries x of n for every number', () => {
   const csv = sheetCsv(emptyDraft(), order, known)
   expect(csv.split('\r\n')[0]).toBe('Block,Item,Detail,Count,Total,Sample')
-  expect(csv).toContain('Main calls,Azir,C9 first ban,12,20,12/20 games')
+  expect(csv).toMatch(/How to beat them,Take Azir from Faker,.*,10,20,10\/20 games/)
   expect(csv).toContain('Bans and picks,Olaf,C9 banned against T1,6,10,6/10 games')
 })
 
@@ -44,11 +44,11 @@ test('hidden block, kept-off item, edited title and order are honoured', () => {
     off: { plan: ['ban:Azir'] },
     text: { 'plan/title': 'My plan' },
   }
-  const csv = sheetCsv(d, ['plan', 'tendencies', 'lineup'], known)
+  const csv = sheetCsv(d, ['plan', 'keys', 'lineup'], known)
   expect(csv).not.toContain('The lineup')
   expect(csv).not.toContain('My plan,Azir')
   expect(csv).toContain('My plan,Ahri')
-  expect(csv.indexOf('My plan')).toBeLessThan(csv.indexOf('Main calls'))
+  expect(csv.indexOf('My plan')).toBeLessThan(csv.indexOf('How to beat them'))
 })
 
 test('own blocks export and cells are quoted and formula-safe', () => {

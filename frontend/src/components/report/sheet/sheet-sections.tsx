@@ -10,8 +10,11 @@ import { useLineup } from '@/hooks/data/use-lineup'
 import { useLinks } from '@/hooks/address/use-links'
 import { cn } from '@/lib/utils'
 import { EditorCtx } from '@/components/report/editor/dnd'
-import { Tendencies, Tile, type TileLook, Tiles } from './sheet-tiles'
+import { Tile, type TileLook, Tiles } from './sheet-tiles'
 import { Ed, KeptTile, SheetTitle, TileList } from '@/components/report/editor/kept'
+import { keyRows } from '@/lib/report/key'
+import { keyCards } from './key-art'
+import { Keys, Notes } from './sheet-keys'
 
 export type SheetBlock = {
   id: string
@@ -83,17 +86,6 @@ function EntryTiles({ entries }: EntryTilesProps) {
   )
 }
 
-type CallsProps = { calls: Entry[] }
-
-function Calls({ calls }: CallsProps) {
-  const linked = useLinkedLook()
-  return (
-    <Tendencies
-      items={calls.map((e) => ({ ...linked(e), k: e.key, label: e.label ?? '', rate: e.share! }))}
-    />
-  )
-}
-
 type SectionProps = { title: string; none: string; look?: string; children?: ReactNode }
 
 function Section({ title, none, look, children }: SectionProps) {
@@ -145,12 +137,15 @@ const facts = ({ id, title, pick, none, size, tall }: Facts): SheetBlock => ({
   rows: (d) => entryRows(pick(d)),
 })
 
+const KEYS = 'How to beat them'
+const NOTES = 'Our plan'
+
 export const BLOCKS: SheetBlock[] = [
   {
-    id: 'tendencies',
-    title: 'Main calls',
-    render: (d) => <Calls calls={d.calls} />,
-    rows: (d) => entryRows(d.calls),
+    id: 'keys',
+    title: KEYS,
+    render: (d) => <Keys title={KEYS} keys={keyCards(d.keys)} />,
+    rows: (d) => keyRows(d.keys),
   },
   facts({
     id: 'lineup',
@@ -204,10 +199,16 @@ export const BLOCKS: SheetBlock[] = [
     pick: (d) => d.held,
     none: 'No tested call for them in this window.',
   }),
+  {
+    id: 'notes',
+    title: NOTES,
+    render: () => <Notes title={NOTES} parts={['Draft', 'Early game', 'Fights and late game']} />,
+    rows: () => [],
+  },
 ]
 
 export const LAYOUTS: ReadyLayout[] = [
   { id: 'full', label: 'Full report' },
-  { id: 'page', label: 'One page', sections: ['tendencies', 'lineup', 'objectives'] },
-  { id: 'draft', label: 'Draft', sections: ['lineup', 'plan', 'series', 'head-to-head'] },
+  { id: 'page', label: 'One page', sections: ['keys', 'lineup', 'notes'] },
+  { id: 'draft', label: 'Draft', sections: ['lineup', 'plan', 'series', 'head-to-head', 'notes'] },
 ]

@@ -10,6 +10,7 @@ import { BanImpact } from '@/components/shared/cards/ban-impact'
 import { Bento, Tile } from '@/components/shared/layout/bento'
 import { Answer, useWaits } from '@/components/start/answer'
 import { StartOpponent } from '@/components/start/next-opponent'
+import { StartKeys } from '@/components/start/start-keys'
 import { topTiles } from '@/components/start/top-tiles'
 import { DraftPreview } from '@/components/start/draft-preview'
 import { RepeatedBans } from '@/components/start/repeats'
@@ -73,6 +74,11 @@ function Start() {
                 <LastMatches mark="nexus" matches={matches} news={news} />
               ),
             })}
+            {detail && (
+              <Tile id="keys" span={12}>
+                <StartKeys team={team} window={h.window.key} vs={us} />
+              </Tile>
+            )}
             {us && (
               <Tile id="preview" span={12}>
                 <DraftPreview them={team} us={us} window={h.window.key} />

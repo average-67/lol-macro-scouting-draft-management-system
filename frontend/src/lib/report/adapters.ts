@@ -9,7 +9,8 @@ import type {
   SheetOut,
 } from '@/api/generated'
 import type { BlockRow } from '@/lib/report/csv'
-import { live, solid, rankOf } from '@/lib/stats/shapes'
+import { type PlanKey, planKeys } from '@/lib/report/keys'
+import { live } from '@/lib/stats/shapes'
 import { flagLabel, flagMeasure, flagValue, heldFlags } from '@/lib/text/flags'
 import { capitalise } from '@/lib/text/format'
 import { signedText } from '@/lib/text/units'
@@ -27,7 +28,7 @@ export type Entry = {
 }
 export type PlanData = {
   opponent: string
-  calls: Entry[]
+  keys: PlanKey[]
   lineup: Entry[]
   rows: { key: string; title: string; entries: Entry[] }[]
   series: Entry[]
@@ -45,8 +46,6 @@ export type Extra = {
   accuracy?: AccuracyRow[]
 }
 
-const habit = (r: Share) => solid(r) && (100 * r.count) / r.total >= 20
-
 type Counted = { champion: string; rate: Share }[]
 const cells = (rows: Counted, kind: string): Entry[] =>
   rows
@@ -59,40 +58,6 @@ const cells = (rows: Counted, kind: string): Entry[] =>
       banned: kind !== 'pick',
       share: c.rate,
     }))
-
-function calls(s: SheetOut, aimed: Counted, opponent: string, who: string): Entry[] {
-  const pool = s.players
-    .flatMap((p) => p.champions.map((c) => ({ player: p.name, ...c })))
-    .filter((c) => solid(c.games))
-    .sort((a, b) => rankOf(b.games) - rankOf(a.games))[0]
-  const labels: Record<string, string> = {
-    'Their first ban': `${who} first ban`,
-    'Their first pick': `${who} first pick`,
-    [`Banned vs ${opponent}`]: `${who} banned against ${opponent}`,
-  }
-  const one = (key: string, champion: string, r: Share, banned?: boolean): Entry[] =>
-    habit(r)
-      ? [
-          {
-            key: key + champion,
-            label: labels[key] ?? key,
-            name: champion,
-            champion,
-            banned,
-            share: r,
-          },
-        ]
-      : []
-  const ban = s.first_bans.find((c) => solid(c.rate))
-  const pick = s.first_picks.find((c) => solid(c.rate))
-  const hit = aimed.find((c) => solid(c.rate))
-  return [
-    ...(ban ? one('Their first ban', ban.champion, ban.rate, true) : []),
-    ...(pick ? one('Their first pick', pick.champion, pick.rate) : []),
-    ...(pool ? one(`${pool.player} plays`, pool.champion, pool.games) : []),
-    ...(hit ? one(`Banned vs ${opponent}`, hit.champion, hit.rate, true) : []),
-  ]
-}
 
 function seriesEntries(st: SeriesState | undefined, team: string, opponent: string): Entry[] {
   if (!st || (st.locked.length === 0 && !Object.values(st.wins).some(Boolean))) return []
@@ -213,7 +178,7 @@ export function planData(
   ].filter((r) => r.entries.length > 0)
   return {
     opponent,
-    calls: calls(s, aimed, opponent, who),
+    keys: planKeys(s, extra),
     rows,
     series: slugs.opponent ? seriesEntries(extra.state, slugs.team, slugs.opponent) : [],
     objectives: objectiveEntries(extra.objectives),
