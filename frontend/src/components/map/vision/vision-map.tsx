@@ -1,13 +1,6 @@
 import { type ReactNode, useMemo, useState } from 'react'
 import type { MapOut } from '@/api/generated'
-import {
-  type Cell,
-  cellsOf,
-  heatRadius,
-  heatWeight,
-  MapLegend,
-  MapPanel,
-} from '@/components/map/map-explorer'
+import { MapLegend, MapPanel } from '@/components/map/map-explorer'
 import { PlaceList } from '@/components/map/place-list'
 import { Block, Note, Seg } from '@/components/shared/layout/block'
 import { useTop } from '@/components/shared/layout/use-top'
@@ -17,33 +10,14 @@ import { usePick } from '@/hooks/address/use-pick'
 import { usePageSearch } from '@/hooks/data/use-teams'
 import type { GlyphName } from '@/lib/game/glyphs'
 import { areaOf } from '@/lib/map/areas'
-import { riftPlaces } from '@/lib/map/places'
+import { fightPlaces, riftPlaces } from '@/lib/map/places'
 import { countText } from '@/lib/stats/shapes'
 import { KindIcon } from './kind-icon'
-import { type Kind, MODES, type Side } from './vision-data'
+import { aGame, gamesOf, useFights } from './vision-cells'
+import { FIGHT_MODES, type Kind, MODES, type Side } from './vision-data'
 import { When } from './vision-time'
 
 const LISTED = 8
-
-export const gamesOf = (m: MapOut, side: Side) => ({
-  games: side === 'all' ? m.team_games : m.team_side_games[side],
-  leagueGames: side === 'all' ? m.league_games : m.league_side_games[side],
-})
-
-export function useCells(m: MapOut, side: Side) {
-  const { games, leagueGames } = gamesOf(m, side)
-  const mine = useMemo(() => cellsOf(m.team, games, side), [m, games, side])
-  const league = useMemo(() => cellsOf(m.league, leagueGames, side), [m, leagueGames, side])
-  const max = Math.max(0.001, ...[...mine, ...league].map((c) => c.perGame))
-  const points = useMemo(
-    () => mine.map((c) => ({ u: c.u, v: c.v, w: heatWeight(c.perGame, max) })),
-    [mine, max],
-  )
-  return { mine, league, max, points, radius: heatRadius(m.team.grid) }
-}
-
-export const aGame = (cells: Cell[], games: number) =>
-  (cells.reduce((sum, c) => sum + c.count, 0) / Math.max(games, 1)).toFixed(1)
 
 type VisionMapProps = {
   m: MapOut
@@ -56,19 +30,26 @@ type VisionMapProps = {
 }
 
 export function VisionMap({ m, kind, side, mark, controls, note, test }: VisionMapProps) {
-  const { area, cell, view: mode = 'density', phase } = usePageSearch()
+  const { area, cell, phase } = usePageSearch()
+  const { against, asked, fights, mode, won, lost, own } = useFights(m, kind.value, side)
   const { toggle } = usePick('cell')
   const { setPick: setPhase } = usePick('phase')
   const { setPick: setMode } = usePick('view')
   const [hover, setHover] = useState<number | null>(null)
   const { games, leagueGames } = gamesOf(m, side)
-  const { mine, league, max } = useCells(m, side)
+  const { mine, league, max } = fights ? won : own
   const { grid } = m.team
-  const byId = useMemo(() => new Map(league.map((c) => [c.id, c])), [league])
+  const beside = fights ? lost.mine : league
+  const byId = useMemo(() => new Map(beside.map((c) => [c.id, c])), [beside])
   const out = (c: { u: number; v: number }) => !!area && areaOf(c.u, c.v, grid) !== area
-  const places = riftPlaces(mine, league, (c) => !out(c))
+  const places = fights
+    ? fightPlaces(won.mine, lost.mine, { kills: won.league, deaths: lost.league }, (c) => !out(c))
+    : riftPlaces(mine, league, (c) => !out(c))
   const pinned = cell === undefined ? null : Number(cell)
-  const at = mine.find((c) => c.id === (hover ?? pinned))
+  const spotOf = (id: number | null) =>
+    mine.find((c) => c.id === id) ?? (fights ? beside.find((c) => c.id === id) : undefined)
+  const at = spotOf(hover ?? pinned)
+  const atPin = spotOf(pinned)
   const active = at && riftPlaces([at])[0]?.name
   const topOf = (name?: string) => places.find((p) => p.name === name)?.top.id ?? null
   const { rows, toggle: more } = useTop('cells', places, LISTED)
@@ -86,8 +67,10 @@ export function VisionMap({ m, kind, side, mark, controls, note, test }: VisionM
           <When m={m} phase={phase} onPhase={setPhase} />
           <Seg
             label="View"
-            options={MODES.map(([value, text]) => [value, withLeague(text)] as const)}
-            value={mode}
+            options={(against ? FIGHT_MODES : MODES).map(
+              ([value, text]) => [value, withLeague(text)] as const,
+            )}
+            value={asked ? 'balance' : mode}
             onChange={(v) => setMode(v === 'density' ? undefined : v)}
           />
           {controls}
@@ -95,9 +78,13 @@ export function VisionMap({ m, kind, side, mark, controls, note, test }: VisionM
       }
     >
       <p className="mb-2">
-        {kind.says}{' '}
+        {fights
+          ? 'Where they win fights and where they lose them: their kills against their deaths.'
+          : kind.says}{' '}
         <span className="text-muted-foreground">
-          {withLeague(`${aGame(mine, games)} a game, league ${aGame(league, leagueGames)}`)}
+          {fights
+            ? `${aGame(won.mine, games)} kills and ${aGame(lost.mine, games)} deaths a game`
+            : withLeague(`${aGame(mine, games)} a game, league ${aGame(league, leagueGames)}`)}
         </span>
       </p>
       <div className="grid items-start gap-x-6 gap-y-4 @3xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
@@ -127,11 +114,12 @@ export function VisionMap({ m, kind, side, mark, controls, note, test }: VisionM
           {places.length === 0 && <Note>None of their {noun} in the chosen part of the map.</Note>}
           <PlaceList
             places={rows}
+            fights={fights}
             noun={noun}
             games={games}
             icon={icon}
             active={active}
-            pinned={riftPlaces(mine.filter((c) => c.id === pinned))[0]?.name ?? ''}
+            pinned={(atPin && riftPlaces([atPin])[0]?.name) ?? ''}
             onHover={(name) => setHover(topOf(name))}
             onPick={(name) => void toggle(String(topOf(name)))}
           />

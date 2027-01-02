@@ -1,6 +1,7 @@
+import { useMemo } from 'react'
 import { type EarlyJungle, MapKind, type MapOut, MapPhase, useMaps } from '@/api/generated'
 import { HeatLayer } from '@/components/map/heat/heat-layer'
-import { cellsOf, heatRadius, heatWeight } from '@/components/map/map-explorer'
+import { cellsOf, heatPoints } from '@/components/map/map-explorer'
 import { PlaceMarks } from '@/components/map/place-marks'
 import { RiftMap } from '@/components/map/rift-marks'
 import { GoLink } from '@/components/shared/layout/go'
@@ -14,7 +15,6 @@ import { ok } from '@/lib/query/api'
 import { live, percent, type Share } from '@/lib/stats/shapes'
 import { unitCount } from '@/lib/text/units'
 
-const LEAST = 0.5
 const MARKED = 4
 const GAP = 0.18
 const SELDOM = 5
@@ -27,17 +27,11 @@ type EarlyProps = { early: EarlyJungle }
 type HeatRiftProps = { m?: MapOut; kind: MapKind; what: string }
 
 const HeatRift = ({ m, kind, what }: HeatRiftProps) => {
-  const cells = m ? cellsOf(m.team, m.team_games, 'all') : []
-  const max = Math.max(0.001, ...cells.map((c) => c.perGame))
+  const cells = useMemo(() => (m ? cellsOf(m.team, m.team_games, 'all') : []), [m])
+  const points = useMemo(() => heatPoints(cells), [cells])
   return (
     <RiftMap skip={(l) => l.kind !== 'nexus'} className="mx-auto max-w-[26rem]">
-      <HeatLayer
-        points={cells
-          .filter((c) => c.perGame / max > LEAST / 10)
-          .map((c) => ({ u: c.u, v: c.v, w: heatWeight(c.perGame, max) }))}
-        max={1}
-        radius={heatRadius(m?.team.grid ?? 10)}
-      />
+      <HeatLayer points={points} />
       <PlaceMarks
         places={spacedOut(riftPlaces(cells), GAP).slice(0, MARKED)}
         icon={<KindIcon kind={kind} />}

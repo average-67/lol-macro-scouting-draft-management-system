@@ -6,7 +6,15 @@ import { VisionMap } from '@/components/map/vision/vision-map'
 
 const search = vi.hoisted(() => ({ now: {} as Record<string, string> }))
 vi.mock('@tanstack/react-router', async () => (await import('../../helpers/links-mock')).router)
-vi.mock('@/hooks/data/use-teams', () => ({ usePageSearch: () => search.now }))
+vi.mock('@/hooks/data/use-teams', () => ({
+  usePageSearch: () => search.now,
+  useRouteTeam: () => 'cloud9',
+}))
+const deaths = vi.hoisted(() => ({ now: undefined as unknown }))
+vi.mock('@/api/generated', async (real) => ({
+  ...(await real<object>()),
+  useMaps: () => ({ data: deaths.now }),
+}))
 vi.stubGlobal(
   'ResizeObserver',
   class {
@@ -66,4 +74,22 @@ it('lists only the chosen area, and lights the pinned place', () => {
   expect(places().map((p) => within(p).getByRole('button').getAttribute('aria-pressed'))).toContain(
     'true',
   )
+})
+
+it('sets their kills against their deaths, place by place', () => {
+  search.now = { view: 'balance' }
+  deaths.now = {
+    status: 200,
+    data: {
+      ...answer,
+      team: layer([
+        [1, 0, 3],
+        [2, 1, 10],
+      ]),
+    },
+  }
+  render(<VisionMap m={answer} kind={KINDS[1]!} side="all" mark="ward" />)
+  const [baron, dragon] = places().map((p) => p.textContent)
+  expect(baron).toMatch(/Baron.*17%.*of 12 kills here/)
+  expect(dragon).toMatch(/Dragon.*67%.*of 9 kills here/)
 })

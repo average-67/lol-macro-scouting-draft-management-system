@@ -3,7 +3,7 @@ from typing import TYPE_CHECKING, NamedTuple
 
 from sqlalchemy import Integer, case, cast, func, select, true, tuple_
 
-from lol_draft.core.maps import BASE, EDGE, GRIDS, PHASES, in_ward_gap
+from lol_draft.core.maps import BASE, EDGE, PHASES, SHOWN_GRID, TESTED_GRIDS, in_ward_gap
 from lol_draft.core.windows import ALL
 from lol_draft.dao import tables as t
 from lol_draft.dao.reads.seats import detail_team_rows
@@ -69,7 +69,7 @@ def _side() -> ColumnElement[int]:
 
 def league_spots(store: Store, window: str, kind: MapKind, leagues: list[str]) -> SpotCounts:
     c = t.spots.c
-    keys = (_phase(c.t).label("phase"), cell_index(c.x, c.y, GRIDS[kind]).label("cell"), _side())
+    keys = (_phase(c.t).label("phase"), cell_index(c.x, c.y, SHOWN_GRID).label("cell"), _side())
     found = _games(store, window, kind, None, leagues)
     query = (
         select(*keys, func.count())
@@ -82,7 +82,7 @@ def league_spots(store: Store, window: str, kind: MapKind, leagues: list[str]) -
 
 def game_spots(store: Store, kind: MapKind) -> dict[tuple[int, str], Counter[tuple[int, int]]]:
     c = t.spots.c
-    keys = (c.game, c.team, cell_index(c.x, c.y, GRIDS[kind]).label("cell"), _side())
+    keys = (c.game, c.team, cell_index(c.x, c.y, TESTED_GRIDS[kind]).label("cell"), _side())
     found = sorted({r["game"] for r in detail_team_rows(store, ALL)})
     query = (
         select(*keys, func.count())
@@ -99,7 +99,7 @@ def game_spots(store: Store, kind: MapKind) -> dict[tuple[int, str], Counter[tup
 def team_spots(store: Store, window: str, kind: MapKind, team: str) -> TeamSpots:
     c = t.spots.c
     phase = _phase(c.t).label("phase")
-    cell = cell_index(c.x, c.y, GRIDS[kind]).label("cell")
+    cell = cell_index(c.x, c.y, SHOWN_GRID).label("cell")
     side = _side()
     minute = (c.t // 60).label("minute")
     placed = (

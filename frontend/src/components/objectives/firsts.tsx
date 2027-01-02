@@ -1,4 +1,7 @@
 import type { FirstSide, ObjectivesOut } from '@/api/generated'
+import { PixelMap } from '@/components/map/pixel-map'
+import { RIFT_FLOOR } from '@/components/map/rift-marks'
+import { cn } from '@/lib/utils'
 import { MAP_IMAGE } from '@/components/shared/pictures/champion-icon'
 import { MarkArt } from '@/components/shared/pictures/glyph'
 import { Hero, PictureTile } from '@/components/shared/cards/hero'
@@ -45,10 +48,10 @@ export const firstsOf = (o: ObjectivesOut): First[] =>
   )
 
 const OnMap = ({ mark, size }: { mark: GlyphName; size?: string }) => (
-  <>
-    <img src={MAP_IMAGE} alt="" className="absolute inset-0 size-full object-cover opacity-35" />
+  <span className="stage absolute inset-0">
+    <PixelMap src={MAP_IMAGE} className={cn(RIFT_FLOOR, 'object-cover')} />
     <MarkArt name={mark} size={size} />
-  </>
+  </span>
 )
 
 function lineOf(f: First) {

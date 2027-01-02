@@ -12,35 +12,35 @@ Direction: calm and analytical, cool and neutral. The retro side comes from pixe
 
 ## Colour
 
-One ladder of twelve greys (`--ink-1` to `--ink-12`), teal as the accent, and champagne gold as the second colour. The accent marks what matters: bars, buttons and the chosen thing. The light theme is a soft grey, never white, with near-black text. Components use the names below, never a hex value.
+One ladder of twelve greys (`--ink-1` to `--ink-12`), teal as the accent, and champagne gold as the second colour. The accent marks what matters: bars, buttons and the chosen thing. The light theme is a middle grey, never white, with near-black text. Components use the names below, never a hex value.
 
 | Role (token) | Dark | Light | Use |
 | -- | -- | -- | -- |
-| `background` | `#000000` | `#d2d6db` | the page |
-| `card` | `#0b0b0d` | `#e8ebee` | cards, the header |
-| `raised` | `#151518` | `#dce0e5` | chips, popovers, inputs |
-| `secondary` | `#262a31` | `#cdd2d8` | the chosen part of a segment |
-| `border` | `#2e333b` | `#bfc5cc` | 1 px lines |
-| `line-strong` | `#3a3f48` | `#a3abb5` | hovered or strong lines |
-| `foreground` | `#eef0f3` | `#11161c` | text |
-| `muted-foreground` | `#b4bac2` | `#363f4a` | secondary text |
-| `faint` | `#868e99` | `#4c5662` | labels, hints |
-| `brand` | `#0be0cf` | `#006a76` | accent, selected |
-| `accent-text` | `#0be0cf` | `#005660` | text in the accent colour |
-| `gold` | `#dfc590` | `#63491a` | the second colour: contacts in the sign |
-| `side-1` | `#0397ab` | `#005a82` | blue side |
-| `side-2` | `#0be0cf` | `#006a76` | red side |
-| `chart-1` | `#0be0cf` | `#007f8e` | first series |
-| `chart-2` | `#dfc590` | `#735520` | second series |
+| `background` | `#000000` | `#a6adb6` | the page |
+| `card` | `#0b0b0d` | `#c3c8cf` | cards, the header |
+| `raised` | `#151518` | `#b6bcc4` | chips, popovers, inputs |
+| `secondary` | `#262a31` | `#a9b0b9` | the chosen part of a segment |
+| `border` | `#2e333b` | `#9ea6b0` | 1 px lines |
+| `line-strong` | `#3a3f48` | `#818a96` | hovered or strong lines |
+| `foreground` | `#eef0f3` | `#0b0f14` | text |
+| `muted-foreground` | `#b4bac2` | `#29313b` | secondary text |
+| `faint` | `#868e99` | `#3b444f` | labels, hints |
+| `brand` | `#0be0cf` | `#00525c` | accent, selected |
+| `accent-text` | `#0be0cf` | `#00525c` | text in the accent colour |
+| `gold` | `#dfc590` | `#604617` | the second colour: contacts in the sign |
+| `side-1` | `#0397ab` | `#004f75` | blue side |
+| `side-2` | `#0be0cf` | `#00525c` | red side |
+| `chart-1` | `#0be0cf` | `#00525d` | first series |
+| `chart-2` | `#dfc590` | `#604515` | second series |
 | `chart-3` | `#2ee6c5` | `#086456` | third series |
-| `chart-5` | `#868e99` | `#4c5662` | the rest, the dots of the league |
-| `positive` | `#5bd68a` | `#17583a` | win |
-| `negative` | `#f59896` | `#8f2819` | loss |
-| `track` | `#262a31` | `#c4cad1` | the empty part of a bar |
-| `ring` | `#dfc590` | `#7a5c24` | keyboard focus |
-| `hard` | `#000000` | `#a3abb5` | the pixel shadow |
+| `chart-5` | `#868e99` | `#3b444f` | the rest, the dots of the league |
+| `positive` | `#5bd68a` | `#135537` | win |
+| `negative` | `#f59896` | `#8b2416` | loss |
+| `track` | `#262a31` | `#a1a8b2` | the empty part of a bar |
+| `ring` | `#dfc590` | `#5f4616` | keyboard focus |
+| `hard` | `#000000` | `#a6adb6` | the pixel shadow |
 
-The draft stage and the chooser of a series (`.stage`) keep the dark values in both themes. Everything else follows the theme: a picture fades into the colour of its tile.
+The maps, the draft stage and the chooser of a series (`.stage`) keep the dark values in both themes. Everything else follows the theme: a picture fades into the colour of its tile.
 
 - A side colour never stands alone: the word "Blue" or "Red", or the tag of the team, is always beside it.
 - Chart series go in order `chart-1` to `chart-5`, each with its name.
@@ -54,13 +54,13 @@ One subject has one colour on every page (`lib/game/tones.ts`). A tone colours t
 
 | Tone | Dark | Light | Marks |
 | -- | -- | -- | -- |
-| gold | `#f0c95c` | `#7a5600` | gold, nexus |
-| orange | `#ff9f4d` | `#a04208` | sword, dragon |
-| pink | `#ff7ab8` | `#b0226b` | ban, support |
-| violet | `#b195ff` | `#6a3fc4` | crown, herald, grubs, baron, top, mid, bot |
-| blue | `#74aaff` | `#1f5fc0` | turret, inhibitor, potion |
-| cyan | `#4fd8e8` | `#07677a` | ward |
-| green | `#62db90` | `#1a6b3c` | level, camp, jungle |
+| gold | `#f0c95c` | `#644400` | gold, nexus |
+| orange | `#ff9f4d` | `#813100` | sword, dragon |
+| pink | `#ff7ab8` | `#8e1254` | ban, support |
+| violet | `#b195ff` | `#572fa5` | crown, herald, grubs, baron, top, mid, bot |
+| blue | `#74aaff` | `#114797` | turret, inhibitor, potion |
+| cyan | `#4fd8e8` | `#005262` | ward |
+| green | `#62db90` | `#0c562d` | level, camp, jungle |
 
 ## Type
 
@@ -137,7 +137,9 @@ A coach sees what opens something before pointing at it. Each kind of thing has 
 - The bar under a map zooms it: the whole map, each lane and both bases, then − and +. It is part of the map (`ZoomBar`), never a filter above it. A wheel with Ctrl, two fingers and a drag work too.
 - Icons, faces and logos come in nine sizes: 16, 20, 24, 32, 40, 48, 64, 72 and 96 px. A test checks them.
 - A picture has at least twice the pixels of the size it is drawn at. One large picture per screen, apart from the `CallCards` on Start.
-- A heatmap is a soft field in `heat-1` to `heat-4` with fine dots over it: a bigger, deeper square is a bigger number. The light theme uses clear colours, never dark ones, so the map shows through.
+- A heatmap is a dot matrix (`HeatLayer`): 64 by 64 squares in six steps, `heat-1` to `heat-6`. A bigger, brighter square is a bigger number, and between two steps the squares mix (ordered dithering). No blur, no smooth gradient, no 3D view. Its legend shows the six squares.
+- A map is a pixel picture in grey (`PixelMap`) and stays dark in both themes (`.stage`), so the data is the only bright thing on it.
+- A bar is a row of pixels, and the wash in the corner of a tile is a halftone.
 
 ## Pages
 
@@ -172,7 +174,7 @@ One look per job, the same in both apps. The files are the same in the two repos
 | One more thing beside the answer | `PictureTile` | a small name, a title with a chevron, a number, its picture on the right half |
 | A few things with a picture and one share | `PhotoTile` | the picture under a dark cover, the name, the number, a 4 px bar |
 | Things to choose from | `PickTiles` | a picture, a name, a share, a 4 px bar at the bottom edge |
-| A share of a total | `BarList`, in a tile or a table cell `ShareBar` | an 8 px round bar on a scale from 0 to 100% |
+| A share of a total | `BarList`, in a tile or a table cell `ShareBar` | an 8 px bar of pixels on a scale from 0 to 100% |
 | Two shares side by side | `PairBars` | two bars, `chart-1` over `chart-2`, both values at the right, in the colours of the legend on every page |
 | Two shares that pull against each other | `Mirror` | bars from the middle to the left and to the right |
 | The one share a card is about | `Squares` | an outlined card: the percent, the league average in words, five squares, one for every 20%, the last one filled in part, so 8% and 16% look different; under them a thin bar (`LineBar`) against the average, the line, and one word for it |

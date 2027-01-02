@@ -1,7 +1,8 @@
 import { useMemo, type ReactNode } from 'react'
 import type { RiftPlace } from '@/lib/map/places'
 import type { MapArea } from '@/lib/map/zoom'
-import { Landmarks } from './rift-marks'
+import { Landmarks, RIFT_FLOOR } from './rift-marks'
+import { PixelMap } from './pixel-map'
 import { PlaceMarks } from './place-marks'
 import { Legend, Mark } from '@/components/shared/charts/legend'
 import { HeatLayer } from '@/components/map/heat/heat-layer'
@@ -9,6 +10,7 @@ import { HeatLegend } from '@/components/map/heat/heat-legend'
 import { MapTip } from './map-tip'
 import { useMapZoom, ZoomFrame } from './map-zoom'
 import type { TipCard } from '@/lib/stats/tip'
+import { shareCard } from '@/lib/stats/tip-cards'
 import { capitalise } from '@/lib/text/format'
 import { unitCount } from '@/lib/text/units'
 
@@ -20,7 +22,7 @@ export type Layer = {
   u?: number[]
   v?: number[]
 }
-export type MapMode = 'density' | 'difference'
+export type MapMode = 'density' | 'difference' | 'balance'
 
 const RIFT_AREAS: MapArea[] = [
   { name: 'Top lane', u: 0.2, v: 0.2 },
@@ -77,19 +79,22 @@ export type MapProps = {
   active?: string
   hover: number | null
   pinned: number | null
-  dim?: (c: Cell) => boolean
+  dim?: (spot: { u: number; v: number }) => boolean
   onHover: (id: number | null) => void
   onPin: (id: number) => void
 }
 
 const per = (v: number) => (v >= 0.1 ? v.toFixed(2) : v.toFixed(3))
 
-export const heatRadius = (grid: number) => 0.55 / grid
+export const heatPoints = (cells: Cell[]) =>
+  cells.map(({ u, v, perGame }) => ({ u, v, w: perGame }))
 
-export const heatWeight = (perGame: number, max: number) => (perGame / max) ** 2
+export const fightCard = (kills: number, deaths: number) =>
+  shareCard('Fights won here', { count: kills, total: kills + deaths }, { unit: 'kills here' })
 
 function cellCard(p: MapProps, hot: Cell): TipCard {
   const there = p.other?.get(hot.id)
+  if (p.mode === 'balance') return fightCard(hot.count, there?.count ?? 0)
   return {
     title: `${capitalise(p.noun)} a game`,
     value: per(hot.perGame),
@@ -120,35 +125,21 @@ function nearestPoint<T extends { u: number; v: number }>(
 }
 
 export function MapPanel(p: MapProps) {
-  const diffMax = Math.max(0.001, p.max / 2)
   const cell = 100 / p.grid
   const diff = useMemo(
-    () => (p.mode === 'difference' ? mergeDiff(p.cells, p.other) : []),
+    () => (p.mode !== 'density' ? mergeDiff(p.cells, p.other) : []),
     [p.mode, p.cells, p.other],
   )
   const id = p.hover ?? p.pinned
   const mine = p.cells.find((c) => c.id === id)
-  const theirs = id !== null && p.mode === 'difference' ? p.other?.get(id) : undefined
+  const theirs = id !== null && p.mode !== 'density' ? p.other?.get(id) : undefined
   const hot = mine ?? (theirs && { ...theirs, count: 0, perGame: 0 })
-  const dimKey = p.cells.map((c) => (p.dim?.(c) ? '1' : '0')).join('')
   const heat = useMemo(
     () =>
-      p.cells.map((c, i) => ({
-        u: c.u,
-        v: c.v,
-        w: heatWeight(c.perGame, p.max) * (dimKey[i] === '1' ? 0.2 : 1),
-      })),
-    [p.cells, dimKey, p.max],
+      p.mode === 'density' ? heatPoints(p.cells) : diff.map(({ u, v, diff: w }) => ({ u, v, w })),
+    [p.mode, p.cells, diff],
   )
-  const more = useMemo(
-    () => diff.filter((d) => d.diff > 0).map((d) => ({ u: d.u, v: d.v, w: d.diff })),
-    [diff],
-  )
-  const fewer = useMemo(
-    () => diff.filter((d) => d.diff < 0).map((d) => ({ u: d.u, v: d.v, w: -d.diff })),
-    [diff],
-  )
-  const spots: { id: number; u: number; v: number }[] = p.mode === 'difference' ? diff : p.cells
+  const spots: { id: number; u: number; v: number }[] = p.mode !== 'density' ? diff : p.cells
   const zoom = useMapZoom()
   const at = (e: React.MouseEvent<HTMLElement>) => {
     const { u, v } = zoom.at(e)
@@ -167,10 +158,11 @@ export function MapPanel(p: MapProps) {
       className="aspect-square cursor-crosshair rounded-md bg-background"
       overlay={
         <>
-          {p.places && p.mode === 'density' && (
+          {p.places && p.mode !== 'difference' && (
             <PlaceMarks
               places={p.places}
               icon={p.icon}
+              fights={p.mode === 'balance'}
               toScreen={zoom.toScreen}
               active={p.active}
             />
@@ -199,35 +191,14 @@ export function MapPanel(p: MapProps) {
         if (c) p.onPin(c.id)
       }}
     >
-      <img
-        src={p.image}
-        alt={p.alt}
-        className="size-full opacity-60 saturate-50 [[data-theme=light]_&]:opacity-25"
-        draggable={false}
+      <PixelMap src={p.image} alt={p.alt} className={RIFT_FLOOR} />
+      <HeatLayer
+        points={heat}
+        against={p.mode !== 'density'}
+        lit={p.dim && ((spot) => !p.dim!(spot))}
+        detail={zoom.detail}
       />
       <Landmarks />
-      {p.mode === 'density' && (
-        <HeatLayer points={heat} max={1} radius={heatRadius(p.grid)} detail={zoom.detail} />
-      )}
-      {p.mode === 'difference' && (
-        <>
-          <HeatLayer
-            points={more}
-            max={diffMax}
-            radius={heatRadius(p.grid)}
-            detail={zoom.detail}
-            ramp={['var(--chart-1)', 'var(--chart-1)', 'var(--foreground)']}
-          />
-          <HeatLayer
-            points={fewer}
-            max={diffMax}
-            radius={heatRadius(p.grid)}
-            detail={zoom.detail}
-            ramp={['var(--chart-2)', 'var(--chart-2)', 'var(--foreground)']}
-            contours={false}
-          />
-        </>
-      )}
     </ZoomFrame>
   )
 }
@@ -244,6 +215,15 @@ function mergeDiff(cells: Cell[], other: Map<number, Cell> | undefined) {
 }
 
 export function MapLegend({ mode, max, noun }: { mode: MapMode; max: number; noun: string }) {
+  if (mode === 'balance')
+    return (
+      <Legend
+        items={[
+          { name: 'More of their kills', look: 'bg-chart-1', mark: Mark.dot },
+          { name: 'More of their deaths', look: 'bg-chart-2', mark: Mark.dot },
+        ]}
+      />
+    )
   if (mode === 'difference')
     return (
       <Legend

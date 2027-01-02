@@ -3,7 +3,7 @@ import { type EarlyJungle, type LaneKills, MapKind, MapPhase, useMaps } from '@/
 import { MapLegend, MapPanel } from '@/components/map/map-explorer'
 import { PlaceList } from '@/components/map/place-list'
 import { KindIcon } from '@/components/map/vision/kind-icon'
-import { aGame, useCells } from '@/components/map/vision/vision-map'
+import { aGame, useCells } from '@/components/map/vision/vision-cells'
 import { Status } from '@/components/page-head/page-head'
 import { BarList } from '@/components/shared/charts/bars'
 import { Block, Note } from '@/components/shared/layout/block'

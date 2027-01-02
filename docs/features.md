@@ -51,6 +51,7 @@ The name in brackets is the row of the test in [evaluation.md](evaluation.md) or
 | Where does the jungler help with early kills? | Jungle | `maps/jungler_kills`, `objectives` | record |
 | Where do they ward? | Vision and fights, Start | `maps/wards` | estimate (`maps_wards`): read from the inventory, as the data has no ward events |
 | Where do they kill and die? | Vision and fights | `maps/kills`, `maps/deaths` | record |
+| Where do they win and lose fights? | Vision and fights, as "Kills vs deaths" | `maps/kills`, `maps/deaths` | record |
 
 ## Past matches and paper
 

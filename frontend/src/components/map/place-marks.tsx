@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import type { RiftPlace } from '@/lib/map/places'
+import { lostAt, type RiftPlace } from '@/lib/map/places'
 import { percentText } from '@/lib/stats/shapes'
 import { cn } from '@/lib/utils'
 import { PLATE } from './rift-marks'
@@ -9,6 +9,7 @@ const MARKED = 6
 type PlaceMarksProps = {
   places: RiftPlace[]
   icon: ReactNode
+  fights?: boolean
   active?: string
   toScreen?: (u: number, v: number) => { fx: number; fy: number }
 }
@@ -16,6 +17,7 @@ type PlaceMarksProps = {
 export const PlaceMarks = ({
   places,
   icon,
+  fights,
   active,
   toScreen = (fx, fy) => ({ fx, fy }),
 }: PlaceMarksProps) =>
@@ -30,6 +32,7 @@ export const PlaceMarks = ({
           aria-hidden
           className={cn(
             'absolute grid size-7 -translate-1/2 place-items-center rounded-sm border-[0.125rem] border-background bg-primary text-primary-foreground shadow-[0_2px_6px_rgb(var(--shadow-ink)/0.5)] motion-safe:transition-[left,top] motion-safe:duration-250 [&>svg]:size-4.5',
+            fights && lostAt(share) && 'bg-chart-2',
             active === name && 'z-1 outline-2 outline-foreground',
             active && active !== name && 'opacity-40',
           )}

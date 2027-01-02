@@ -4,6 +4,7 @@ import { Glyph } from '@/components/shared/pictures/glyph'
 import { CAMPS, type Landmark, PITS, type RiftSide, STRUCTURES } from '@/lib/map/rift'
 import { tipOn } from '@/lib/app/tips/tips'
 import { cn } from '@/lib/utils'
+import { PixelMap } from './pixel-map'
 import { at } from './replay'
 
 const SIDES: Record<RiftSide, string> = { blue: 'text-rift-blue', red: 'text-rift-red' }
@@ -31,6 +32,8 @@ type Pit = 'dragon' | 'baron'
 const PIT_NAME: Record<Pit, string> = { dragon: 'Dragon', baron: 'Baron' }
 
 export const PLATE = 'rounded-xs bg-background/80 px-1 text-mark whitespace-nowrap'
+
+export const RIFT_FLOOR = 'size-full [filter:grayscale(0.85)_brightness(0.46)_contrast(1.1)]'
 
 const BASE = 'absolute bg-background'
 
@@ -73,12 +76,8 @@ type RiftMapProps = {
 }
 
 export const RiftMap = ({ skip, className, children }: RiftMapProps) => (
-  <div className={cn('relative aspect-square w-full overflow-hidden rounded-md', className)}>
-    <img
-      src={MAP_IMAGE}
-      alt=""
-      className="size-full opacity-60 saturate-50 [[data-theme=light]_&]:opacity-40"
-    />
+  <div className={cn('stage relative aspect-square w-full overflow-hidden rounded-md', className)}>
+    <PixelMap src={MAP_IMAGE} className={RIFT_FLOOR} />
     <Landmarks skip={skip} />
     <span className={cn(PLATE, BASE, 'bottom-0 left-0', SIDES.blue)}>Their base</span>
     <span className={cn(PLATE, BASE, 'top-0 right-0', SIDES.red)}>Enemy base</span>

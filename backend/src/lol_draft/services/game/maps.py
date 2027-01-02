@@ -1,7 +1,7 @@
 from collections import Counter
 from typing import TYPE_CHECKING, Any
 
-from lol_draft.core.maps import GRIDS, PHASES, in_ward_gap
+from lol_draft.core.maps import PHASES, SHOWN_GRID, in_ward_gap
 from lol_draft.dao.reads.seats import detail_team_rows
 from lol_draft.dao.reads.spots import SpotCounts, TeamSpots, league_spots, team_spots
 from lol_draft.dao.store import kept
@@ -28,7 +28,8 @@ def _kept(counts: SpotCounts) -> dict[MapPhase | None, dict[tuple[int, int], int
     return out
 
 
-def _layer(cells: dict[tuple[int, int], int], grid: int) -> MapLayer:
+def _layer(cells: dict[tuple[int, int], int]) -> MapLayer:
+    grid = SHOWN_GRID
     rows = [[c, sd, n] for (c, sd), n in sorted(cells.items())]
     cols, rows_ = [r[0] % grid for r in rows], [r[0] // grid for r in rows]
     return MapLayer(
@@ -42,15 +43,15 @@ def _layer(cells: dict[tuple[int, int], int], grid: int) -> MapLayer:
     )
 
 
-def layers(counts: SpotCounts, kind: MapKind) -> dict[MapPhase | None, MapLayer]:
-    return {p: _layer(cells, GRIDS[kind]) for p, cells in _kept(counts).items()}
+def layers(counts: SpotCounts) -> dict[MapPhase | None, MapLayer]:
+    return {p: _layer(cells) for p, cells in _kept(counts).items()}
 
 
 @kept
 def league_layers(
     store: Store, window: str, kind: MapKind, leagues: frozenset[str]
 ) -> dict[MapPhase | None, MapLayer]:
-    return layers(league_spots(store, window, kind, sorted(leagues)), kind)
+    return layers(league_spots(store, window, kind, sorted(leagues)))
 
 
 def _minutes(spots: TeamSpots) -> list[MinuteCount]:
@@ -74,7 +75,7 @@ def build_phases(
     mine = [r for r in rows if r["team"] == team]
     around = [r for r in rows if r["league"] in leagues]
     spots = team_spots(store, window, kind, team)
-    own = layers(spots.counts, kind)
+    own = layers(spots.counts)
     league = league_layers(store, window, kind, frozenset(leagues))
     minutes = _minutes(spots)
     phases = [

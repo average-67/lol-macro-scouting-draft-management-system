@@ -29,6 +29,13 @@ export const MODES: readonly (readonly [MapMode, string])[] = [
   ['difference', 'Vs league'],
 ]
 
+export const FIGHT_MODES: readonly (readonly [MapMode, string])[] = [
+  ...MODES,
+  ['balance', 'Kills vs deaths'],
+]
+
+export const AGAINST: Partial<Record<MapKind, MapKind>> = { kills: 'deaths', deaths: 'kills' }
+
 export const AREA_LABEL = {
   top: 'Top lane side',
   mid: 'Mid lane side',

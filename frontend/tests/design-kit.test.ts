@@ -16,7 +16,6 @@ const drawnIn = (what: RegExp) =>
 const NO_SHARE = [
   'app/display-menu.tsx',
   'economy/economy-body.tsx',
-  'map/heat/heat-legend.tsx',
   'objectives/first-inhibitor.tsx',
   'players/roster.tsx',
 ]

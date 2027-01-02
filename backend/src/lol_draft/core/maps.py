@@ -6,14 +6,8 @@ if TYPE_CHECKING:
     from datetime import datetime
 
 MIN_MINUTES = 10
-GAME_GRID = 20
-GRIDS = {
-    MapKind.wards: 10,
-    MapKind.kills: 5,
-    MapKind.deaths: 5,
-    MapKind.jungler: 10,
-    MapKind.jungler_kills: 10,
-}
+SHOWN_GRID = 20
+TESTED_GRIDS = {MapKind.wards: 10, MapKind.kills: 5, MapKind.deaths: 5}
 BASE = 0.2
 IMAGE_X = (619 / 14990, 13946 / 14990)
 IMAGE_Y = (506 / 15100, 13930 / 15100)

@@ -51,13 +51,13 @@ function Heat() {
     <Spec
       mark="ward"
       title="Where are they, everywhere?"
-      part="HeatLayer, HeatLegend"
-      use="Many small counts. Bigger and deeper is more."
+      part="HeatLayer, HeatLegend, PixelMap"
+      use="Many small counts. Bigger and brighter is more."
       needs
     >
       <HeatLegend most={few ? '3 games' : '12 games'} />
       <RiftMap skip={(m) => m.kind === 'baron' || m.kind === 'dragon'}>
-        <HeatLayer points={SPOTS} max={1} radius={0.09} />
+        <HeatLayer points={SPOTS} />
       </RiftMap>
     </Spec>
   )

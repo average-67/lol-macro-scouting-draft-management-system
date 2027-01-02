@@ -12,7 +12,7 @@ export type PageSearch = {
   item?: string
   player?: string
   kind?: MapKind
-  view?: 'difference'
+  view?: 'difference' | 'balance'
   phase?: MapPhase
   area?: Area
   cell?: string
@@ -44,7 +44,7 @@ const READ: { [K in keyof PageSearch]-?: (v: unknown) => PageSearch[K] } = {
   item: text,
   player: text,
   kind: (v) => (v === MapKind.wards || v === MapKind.jungler || !isKind(v) ? undefined : v),
-  view: (v) => (v === 'difference' ? v : undefined),
+  view: (v) => (v === 'difference' || v === 'balance' ? v : undefined),
   phase: (v) => (typeof v === 'string' && Object.hasOwn(MapPhase, v) ? (v as MapPhase) : undefined),
   area: (v) => AREAS.find((a) => a === v),
   cell: (v) => (/^\d+$/.test(String(v)) ? String(v) : undefined),

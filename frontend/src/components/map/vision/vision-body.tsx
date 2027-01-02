@@ -2,7 +2,8 @@ import { isSmall, numberOf, pct, wholePercent } from '@/lib/stats/shapes'
 import { ChartKind } from '@/lib/stats/tip'
 import { shareCard } from '@/lib/stats/tip-cards'
 import { MapKind, type MapOut } from '@/api/generated'
-import { Landmarks } from '@/components/map/rift-marks'
+import { PixelMap } from '@/components/map/pixel-map'
+import { Landmarks, RIFT_FLOOR } from '@/components/map/rift-marks'
 import { MAP_IMAGE } from '@/components/shared/pictures/champion-icon'
 import { Holds } from '@/components/shared/cards/holds'
 import { Bento, Tile } from '@/components/shared/layout/bento'
@@ -10,12 +11,14 @@ import { Hero } from '@/components/shared/cards/hero'
 import { usePick } from '@/hooks/address/use-pick'
 import { usePageSearch } from '@/hooks/data/use-teams'
 import { AREAS } from '@/lib/map/areas'
-import { type HeatPoint, HeatLayer } from '@/components/map/heat/heat-layer'
+import { HeatLayer } from '@/components/map/heat/heat-layer'
+import type { HeatPoint } from '@/lib/map/dots'
 import { AreaShares } from './vision-areas'
 import { VisionBeforeBlock } from './vision-before'
 import { AREA_LABEL, type AreaRow, type Kind, shares, type Side } from './vision-data'
 import { useVision, VisionFigures } from './vision-figures'
-import { gamesOf, useCells, VisionMap } from './vision-map'
+import { gamesOf, useCells } from './vision-cells'
+import { VisionMap } from './vision-map'
 import { Minutes } from './vision-time'
 import { unitCount } from '@/lib/text/units'
 
@@ -41,10 +44,9 @@ type AreaHeroProps = {
   games: number
   leagueGames: number
   points: HeatPoint[]
-  radius: number
 }
 
-function AreaHero({ rows, noun, games, leagueGames, points, radius }: AreaHeroProps) {
+function AreaHero({ rows, noun, games, leagueGames, points }: AreaHeroProps) {
   const byCount = rows
     .filter((r) => !isSmall(r.rate))
     .toSorted((a, b) => b.rate.count - a.rate.count)
@@ -67,10 +69,10 @@ function AreaHero({ rows, noun, games, leagueGames, points, radius }: AreaHeroPr
       sub={`${unitCount(games)}. Areas are rough bands of the map.`}
       name={top ? AREA_LABEL[top.area] : 'Too few to say'}
       art={
-        <span className="absolute inset-y-0 right-0 aspect-square h-full [mask-image:linear-gradient(to_right,transparent,black_40%)]">
-          <img src={MAP_IMAGE} alt="" className="size-full opacity-60 saturate-50" />
+        <span className="stage absolute inset-y-0 right-0 aspect-square h-full [mask-image:linear-gradient(to_right,transparent,black_40%)]">
+          <PixelMap src={MAP_IMAGE} className={RIFT_FLOOR} />
+          <HeatLayer points={points} />
           <Landmarks />
-          <HeatLayer points={points} max={1} radius={radius} />
         </span>
       }
       stats={
@@ -108,7 +110,7 @@ export function Body({ m, kind, side, note }: BodyProps) {
   }))
   const { area = null, phase } = usePageSearch()
   const { toggle: pickArea } = usePick('area')
-  const { points, radius } = useCells(m, side)
+  const { points } = useCells(m, side)
   const vision = useVision()
   const wards = kind.value === MapKind.wards
   return (
@@ -121,7 +123,6 @@ export function Body({ m, kind, side, note }: BodyProps) {
           games={games}
           leagueGames={leagueGames}
           points={points}
-          radius={radius}
         />
       </Tile>
       <Tile id="areas" span={4} tall narrow="row">

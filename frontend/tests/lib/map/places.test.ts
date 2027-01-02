@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { riftPlaces, spacedOut } from '@/lib/map/places'
+import { fightPlaces, lostAt, riftPlaces, spacedOut } from '@/lib/map/places'
 import { landmarkAt } from '@/lib/map/rift'
 
 const DRAGON = { u: 0.666, v: 0.7 }
@@ -38,4 +38,16 @@ it('leaves out a place too near a stronger one on a small map', () => {
   const places = riftPlaces([spot(1, DRAGON, 6), spot(2, near, 5), spot(3, BARON, 4)])
   expect(places).toHaveLength(3)
   expect(spacedOut(places, 0.18).map((p) => p.name)).toEqual(['Dragon', 'Baron'])
+})
+
+it('shares out the kills of a place between both teams, and leaves out the small ones', () => {
+  const kills = [spot(1, DRAGON, 3), spot(3, BARON, 2)]
+  const deaths = [spot(1, DRAGON, 7), spot(3, BARON, 1)]
+  const league = { kills: [spot(1, DRAGON, 5)], deaths: [spot(1, DRAGON, 5)] }
+  const places = fightPlaces(kills, deaths, league, () => true)
+  expect(places).toMatchObject([
+    { name: 'Dragon', share: { count: 3, total: 10 }, league: { count: 5, total: 10 } },
+  ])
+  expect(lostAt(places[0]!.share)).toBe(true)
+  expect(lostAt({ count: 5, total: 10 })).toBe(false)
 })
