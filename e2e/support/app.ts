@@ -18,7 +18,7 @@ const sideFilter = (name: string, path: string) => ({
   shows: (page: Page) => page.getByRole('button', { name: 'Edit side: Blue' }),
 })
 
-const step = (page: Page, n: number) => page.getByText(`Step ${n}/20, phase 1`)
+const step = (page: Page, n: number) => page.getByText(`Step ${n}/20`, { exact: true })
 const noBan = (page: Page) => page.getByRole('button', { name: 'No ban' })
 const tab = (page: Page, name: string) =>
   page.getByRole('group', { name: 'Show' }).getByText(name, { exact: true }).click()

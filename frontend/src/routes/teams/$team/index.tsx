@@ -6,8 +6,8 @@ import { Champions, Firsts, Five, GoldAt15 } from '@/components/dash/widgets'
 import { PageHead, Status } from '@/components/page-head/page-head'
 import { Bento, Tile } from '@/components/shared/layout/bento'
 import { Answer, useWaits } from '@/components/start/answer'
-import { PictureTile } from '@/components/shared/cards/hero'
-import { NextStep } from '@/components/start/versus'
+import { StartOpponent } from '@/components/start/next-opponent'
+import { topTiles } from '@/components/start/top-tiles'
 import { HeldCalls } from '@/components/start/held-calls'
 import { StartsBlock, SwitchBlock } from '@/components/start/openings'
 import { RepeatsList } from '@/components/start/repeats'
@@ -51,11 +51,6 @@ function Start() {
     side,
     game,
   })
-  const [first, second] = (waits ?? []).map((w, i) => (
-    <Tile key={i} id={`waits-${i + 1}`} span={3} tall={waits?.length === 1}>
-      <PictureTile {...w} />
-    </Tile>
-  ))
   return (
     <>
       <PageHead
@@ -64,35 +59,30 @@ function Start() {
         filters={['window', 'side', 'game']}
         sub="What to ban, what they pick, and what they repeat."
       />
-      <NextStep team={team} window={window} />
       <Status pending={loading} res={habits.data} />
       {h && (
         <>
           <Bento page="start" className={cn(loading && 'hidden')}>
-            {us && (
-              <Tile id="answer" span={waits?.length === 0 ? 9 : 6} tall narrow="row">
-                <Answer team={team} window={h.window.key} games={h.games} />
-              </Tile>
-            )}
-            {first}
-            {matches.length > 0 && (
-              <Tile id="matches" span={us || detail ? 3 : 12} tall={!!us || detail}>
+            {topTiles({
+              answer: <Answer team={team} window={h.window.key} h={h} />,
+              waits,
+              next: !us && <StartOpponent team={team} window={window} />,
+              last: matches.length > 0 && (
                 <LastMatches mark="nexus" matches={matches} news={news} />
-              </Tile>
-            )}
-            {second}
-            {planned.length > 0 && (
+              ),
+            })}
+            {us && planned.length > 0 && (
               <Tile id="next" span={12}>
                 <NextMatches team={team} matches={planned} />
               </Tile>
             )}
             {detail && (
-              <Tile id="firsts" span={us ? 6 : 9}>
+              <Tile id="firsts" span={6}>
                 <Firsts h={h} team={team} side={side} everyGame={!!game} />
               </Tile>
             )}
             {detail && (
-              <Tile id="gold" span={us ? 6 : 9}>
+              <Tile id="gold" span={6}>
                 <GoldAt15 team={team} cut={cut} />
               </Tile>
             )}

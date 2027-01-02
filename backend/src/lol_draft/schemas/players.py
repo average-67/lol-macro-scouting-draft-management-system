@@ -7,6 +7,13 @@ from lol_draft.schemas.enums import AccuracyKind, NumberKey, PoolSource, Role, T
 from lol_draft.schemas.window import Windowed
 
 
+class EventShare(Out):
+    """One number of one event."""
+
+    event: str = Field(description="Event name.")
+    share: Share = Field(description="The number over the games of that event.")
+
+
 class PoolChampion(Out):
     """One champion of a player's pool in scope."""
 
@@ -21,6 +28,11 @@ class PoolChampion(Out):
         "games he picked it; total = his games where it was in his team's decayed pool "
         "(half-life 20 games) and open (banned by neither team, not locked by an earlier game of "
         "the series). Null outside `champions` of a lineup or also-played player.",
+    )
+    open_by_event: list[EventShare] = Field(
+        default=[],
+        description="`open_picked` of each event with such a game, the latest last. Filled for "
+        "the player's most played champion only.",
     )
 
 

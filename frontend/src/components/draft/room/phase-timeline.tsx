@@ -26,32 +26,46 @@ export function PhaseTimeline({ game, next }: PhaseTimelineProps) {
       className="flex w-full gap-2"
     >
       {PHASES.map((p) => (
-        <span key={p.label} className="flex gap-0.5" style={{ flex: p.to - p.from + 1 }}>
-          {Array.from({ length: p.to - p.from + 1 }, (_, i) => p.from + i).map((seq) => (
-            <span
-              key={seq}
-              {...tipOn({
-                title: p.label,
-                sub: `Step ${seq} of 20`,
-                rows: [
-                  {
-                    name: capitalise(turn(game, seq)),
-                    look: FILL[sideOf(game, teamAt(game, seq))],
-                  },
-                ],
-              })}
-              className="flex h-3 flex-1 items-center"
-            >
+        <span
+          key={p.label}
+          className="grid min-w-0 content-start gap-1"
+          style={{ flex: p.to - p.from + 1 }}
+        >
+          <span className="flex gap-0.5">
+            {Array.from({ length: p.to - p.from + 1 }, (_, i) => p.from + i).map((seq) => (
               <span
-                className={cn(
-                  'w-full rounded-[0.125rem] transition-[height,opacity] duration-300',
-                  FILL[sideOf(game, teamAt(game, seq))],
-                  seq === next ? 'h-3' : 'h-1',
-                  seq > next && 'opacity-35',
-                )}
-              />
-            </span>
-          ))}
+                key={seq}
+                {...tipOn({
+                  title: p.label,
+                  sub: `Step ${seq} of 20`,
+                  rows: [
+                    {
+                      name: capitalise(turn(game, seq)),
+                      look: FILL[sideOf(game, teamAt(game, seq))],
+                    },
+                  ],
+                })}
+                className="flex h-3 flex-1 items-center"
+              >
+                <span
+                  className={cn(
+                    'w-full rounded-[0.125rem] transition-[height,opacity] duration-300',
+                    FILL[sideOf(game, teamAt(game, seq))],
+                    seq === next ? 'h-3' : 'h-1',
+                    seq > next && 'opacity-35',
+                  )}
+                />
+              </span>
+            ))}
+          </span>
+          <span
+            className={cn(
+              'truncate text-caption text-faint',
+              next >= p.from && next <= p.to && 'font-medium text-foreground',
+            )}
+          >
+            {p.label}
+          </span>
         </span>
       ))}
     </div>

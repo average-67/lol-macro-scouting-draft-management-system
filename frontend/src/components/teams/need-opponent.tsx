@@ -5,7 +5,7 @@ import { rememberMyTeam, useMyTeam } from '@/lib/nav/carry'
 import type { OffReason } from '@/hooks/address/page-scope'
 import { type Go, staysInTab } from '@/lib/nav/go'
 import type { TeamOption } from '@/lib/teams/team-option'
-import { NextPick } from '@/components/start/versus'
+import { NextOpponent } from '@/components/start/next-opponent'
 import { TeamList } from './team-list'
 import { usePageSearch, useRouteTeam, useTeamList } from '@/hooks/data/use-teams'
 
@@ -54,7 +54,9 @@ export function NeedOpponent({ off, verified = true }: NeedOpponentProps) {
     .sort((a, b) => rank(b) - rank(a))
   return (
     <>
-      <NextPick team={team} linkOf={linkOf} off={off} />
+      <div className="mt-(--g)">
+        <NextOpponent team={team} linkOf={linkOf} off={off} />
+      </div>
       <section aria-label="Choose the other team" className="mt-(--g)">
         <TeamList teams={shown} linkOf={linkOf} />
       </section>

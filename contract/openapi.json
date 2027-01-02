@@ -1469,6 +1469,26 @@
         "title": "ErrorOut",
         "type": "object"
       },
+      "EventShare": {
+        "description": "One number of one event.",
+        "properties": {
+          "event": {
+            "description": "Event name.",
+            "title": "Event",
+            "type": "string"
+          },
+          "share": {
+            "$ref": "#/components/schemas/Share",
+            "description": "The number over the games of that event."
+          }
+        },
+        "required": [
+          "event",
+          "share"
+        ],
+        "title": "EventShare",
+        "type": "object"
+      },
       "Fearless": {
         "description": "How the team's most present champions hold up through a Fearless series.",
         "properties": {
@@ -5077,6 +5097,15 @@
           "games": {
             "$ref": "#/components/schemas/Share",
             "description": "count = the player's games on it; total = the player's games."
+          },
+          "open_by_event": {
+            "default": [],
+            "description": "`open_picked` of each event with such a game, the latest last. Filled for the player's most played champion only.",
+            "items": {
+              "$ref": "#/components/schemas/EventShare"
+            },
+            "title": "Open By Event",
+            "type": "array"
           },
           "open_picked": {
             "anyOf": [

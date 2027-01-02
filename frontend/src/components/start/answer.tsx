@@ -1,4 +1,5 @@
 import {
+  type HabitsOut,
   type Line,
   useChampions,
   useForecastRoute,
@@ -10,6 +11,7 @@ import type { Call } from '@/components/shared/cards/call-cards'
 import { Hero } from '@/components/shared/cards/hero'
 import { Holds } from '@/components/shared/cards/holds'
 import { ChampionName, PlayerName } from '@/components/shared/layout/names'
+import { useSplash } from '@/components/shared/pictures/champion-icon'
 import { ShareIcon } from '@/components/shared/charts/share'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useTeamList } from '@/hooks/data/use-teams'
@@ -42,13 +44,43 @@ export function banWords({ why }: Pick<Option, 'why'>, against: string, by: stri
   return words[counted.code]
 }
 
-type AnswerProps = { team: string; window: string; games: number }
+type AnswerProps = { team: string; window: string; h: HabitsOut }
 
-export function Answer({ team, window, games }: AnswerProps) {
+export function Answer({ team, window, h }: AnswerProps) {
   const us = useUs(team)
   return us ? (
-    <Plan key={`${team}|${us}`} them={team} us={us} window={window} games={games} />
-  ) : null
+    <Plan key={`${team}|${us}`} them={team} us={us} window={window} games={h.games} />
+  ) : (
+    <MainPick team={team} h={h} />
+  )
+}
+
+type MainPickProps = { team: string; h: HabitsOut }
+
+function MainPick({ team, h }: MainPickProps) {
+  const { name } = useTeamList()
+  const [main, ...others] = h.champions
+    .filter((c) => c.picked.count > 0)
+    .toSorted((a, b) => b.picked.count - a.picked.count)
+  const ground = useSplash(main?.champion)
+  if (!main) return null
+  const also = others.slice(0, NAMED - 1).map((c) => c.champion)
+  return (
+    <Hero
+      mark="crown"
+      title={`Main pick of ${name(team)}`}
+      lead="The champion they pick most in these games."
+      name={<ChampionName name={main.champion} />}
+      ground={ground}
+      stats={[
+        { label: 'Picked', ...numberOf(main.picked) },
+        { label: 'Won', ...numberOf(main.won) },
+        { label: 'Bans faced', ...numberOf(main.banned_against) },
+      ]}
+    >
+      {also.length > 0 && `Then ${also.join(' and ')}.`}
+    </Hero>
+  )
 }
 
 export function usePlan(them: string, us: string, window: string, gone?: string[]) {

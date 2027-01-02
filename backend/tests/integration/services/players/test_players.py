@@ -128,6 +128,8 @@ def test_open_picked_counts_picks_when_the_champion_was_open(store: Open) -> Non
     aatrox = next(c for c in top.champions if c.champion == "Aatrox")
     assert aatrox.open_picked is not None
     assert (aatrox.open_picked.count, aatrox.open_picked.total) == (1, 2)
+    assert sum(e.share.count for e in aatrox.open_by_event) == 1
+    assert sum(e.share.total for e in aatrox.open_by_event) == 2
 
 
 C9 = ["Aatrox", "Vi", "Ahri", "Jinx", "Nami"]

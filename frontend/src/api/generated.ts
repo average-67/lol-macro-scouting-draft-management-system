@@ -1136,6 +1136,16 @@ export interface EconomyOut {
 }
 
 /**
+ * One number of one event.
+ */
+export interface EventShare {
+  /** Event name. */
+  event: string;
+  /** The number over the games of that event. */
+  share: Share;
+}
+
+/**
  * One champion of a player's pool in scope.
  */
 export interface PoolChampion {
@@ -1143,6 +1153,8 @@ export interface PoolChampion {
   champion: string;
   /** count = the player's games on it; total = the player's games. */
   games: Share;
+  /** `open_picked` of each event with such a game, the latest last. Filled for the player's most played champion only. */
+  open_by_event?: EventShare[];
   /** Signature pick, a record (too few games to test): count = the player's games he picked it; total = his games where it was in his team's decayed pool (half-life 20 games) and open (banned by neither team, not locked by an earlier game of the series). Null outside `champions` of a lineup or also-played player. */
   open_picked?: Share | null;
   /** count = wins on it; total = games on it. */

@@ -23,7 +23,7 @@ import { cn } from '@/lib/utils'
 import { tipOn } from '@/lib/app/tips/tips'
 import { shareCard, shareRow } from '@/lib/stats/tip-cards'
 import { playerTrend } from '@/lib/stats/player-trend'
-import { trendCard } from '@/lib/stats/trend'
+import { joinSmall, trendCard } from '@/lib/stats/trend'
 import { usePageSearch, useRouteTeam } from '@/hooks/data/use-teams'
 import { ALL_GAMES } from '@/lib/nav/window'
 import { ok } from '@/lib/query/api'
@@ -127,6 +127,10 @@ export function PlayerHero({ p, main }: PlayerProps & { main?: PoolChampion }) {
   const { window = ALL_GAMES, side, game } = usePageSearch()
   const history = ok(useHistory(team, { window, side, game_number: game }).data)
   const { picked, won } = playerTrend(history?.matches ?? [], p.name, main?.champion ?? '')
+  const open = joinSmall(
+    (main?.open_by_event ?? []).map((e) => ({ name: e.event, share: e.share })),
+    () => ({}),
+  )
   const ahead = known.find((k) => k.ahead)
   const stats: HeroStat[] = main
     ? [
@@ -147,8 +151,11 @@ export function PlayerHero({ p, main }: PlayerProps & { main?: PoolChampion }) {
               {
                 label: 'Picked when open',
                 ...numberOf(main.open_picked),
+                trend: <TrendLine values={open.map((e) => pct(e.share))} />,
                 tip: {
-                  title: 'Picked when open',
+                  ...(open.length > 0
+                    ? trendCard('Picked when open', main.open_picked, 'games', open)
+                    : { title: 'Picked when open' }),
                   foot: ['Open: neither team had banned or picked it.'],
                 },
               },
@@ -164,7 +171,8 @@ export function PlayerHero({ p, main }: PlayerProps & { main?: PoolChampion }) {
       name={<PlayerName name={p.name} />}
       note={
         main && (
-          <span className="mt-1 inline-flex gap-2 align-middle">
+          <span className="mt-1 inline-flex items-center gap-2 align-middle">
+            Signature champions
             {p.champions
               .filter((c) => c.games.count > 0)
               .slice(0, MOST)

@@ -7,7 +7,7 @@ from lol_draft.core.numbers.order import ranked
 from lol_draft.core.numbers.part import WHOLE, Part
 from lol_draft.core.windows import ALL
 from lol_draft.schemas.enums import PoolSource, Role
-from lol_draft.schemas.players import Player, PlayersOut, PoolChampion
+from lol_draft.schemas.players import EventShare, Player, PlayersOut, PoolChampion
 from lol_draft.services.champions.pools import OPEN, ban_states
 from lol_draft.services.matches.rows import careers, player_rows_by
 from lol_draft.services.players import player_numbers, traits
@@ -22,11 +22,20 @@ ALSO_PLAYED_GAMES = 5
 ROOKIE_GAMES = 15
 
 
-def _open_picked(
-    mine: list[Row], champion: str, states: dict[tuple[int, str], dict[str, str]]
-) -> Share:
+type States = dict[tuple[int, str], dict[str, str]]
+
+
+def _open_picked(mine: list[Row], champion: str, states: States) -> Share:
     open_ = [r for r in mine if states.get((r["game"], r["team"]), {}).get(champion) == OPEN]
     return Share(count=sum(r["champion"] == champion for r in open_), total=len(open_))
+
+
+def _open_by_event(mine: list[Row], champion: str, states: States) -> list[EventShare]:
+    events: dict[str, list[Row]] = {}
+    for r in mine:
+        events.setdefault(r["event"], []).append(r)
+    shares = ((e, _open_picked(rows, champion, states)) for e, rows in events.items())
+    return [EventShare(event=e, share=s) for e, s in shares if s.total]
 
 
 def _player(
@@ -34,7 +43,7 @@ def _player(
     who: tuple[str, str | None],
     team_games: int,
     career: tuple[int, bool] | None,
-    states: dict[tuple[int, str], dict[str, str]] | None = None,
+    states: States | None = None,
 ) -> Player:
     played = Counter(r["champion"] for r in mine)
     wins = Counter(r["champion"] for r in mine if r["win"])
@@ -52,8 +61,9 @@ def _player(
                 games=Share(count=n, total=len(mine)),
                 won=Share(count=wins[c], total=n),
                 open_picked=_open_picked(mine, c, states) if states is not None else None,
+                open_by_event=_open_by_event(mine, c, states) if states and i == 0 else [],
             )
-            for c, n in ranked(played)
+            for i, (c, n) in enumerate(ranked(played))
         ],
         rookie=rookie,
     )

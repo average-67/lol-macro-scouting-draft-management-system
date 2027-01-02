@@ -1,13 +1,14 @@
 import { once } from '@/lib/query/query'
 import { Link } from '@tanstack/react-router'
 import { Popover } from 'radix-ui'
-import type { Role } from '@/api/generated'
+import type { LaneCounter, Role } from '@/api/generated'
 import { useLaneCounters } from '@/api/generated'
 import { FailedNote } from '@/components/errors/failed-note'
 import { ChampionIcon } from '@/components/shared/pictures/champion-icon'
 import { Holds } from './holds'
 import { grown } from '@/lib/app/grow'
 import { tipOn } from '@/lib/app/tips/tips'
+import { ok } from '@/lib/query/api'
 import { answerTip } from '@/lib/draft/answer-tip'
 import { signedText } from '@/lib/text/units'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -43,8 +44,6 @@ type LeadersProps = Pick<LaneLeadersProps, 'champion' | 'role'>
 
 function Leaders({ champion, role }: LeadersProps) {
   const q = useLaneCounters(champion, role ? { role } : undefined, once)
-  const team = useRouteTeam() ?? ''
-  const links = useLinks(useCarriedSearch(team).vs)
   if (q.isPending) return <Skeleton role="status" aria-label="Loading" className="h-24" />
   if (q.data?.status === 404)
     return <p className="text-label text-faint">No lane answers for {champion}.</p>
@@ -58,21 +57,48 @@ function Leaders({ champion, role }: LeadersProps) {
         Gold ahead of {champion} at 15:00
         <Holds kind="lane_flag" />
       </p>
-      <ul className="grid grid-cols-5 gap-2">
-        {stronger.slice(0, 5).map((l) => (
-          <li key={l.champion}>
-            <Link
-              {...links.champion(l.champion)}
-              aria-label={`${l.champion} ${signedText(l.edge_gold)}`}
-              className="grid justify-items-center gap-1 rounded-md text-label font-medium hover:text-brand focus-visible:outline-2 focus-visible:outline-ring"
-              {...tipOn(answerTip(l, champion))}
-            >
-              <ChampionIcon name={l.champion} size={40} />
-              {signedText(l.edge_gold)}
-            </Link>
-          </li>
-        ))}
-      </ul>
+      <LaneFaces champion={champion} list={stronger.slice(0, 5)} />
     </>
+  )
+}
+
+type LaneFacesProps = { champion: string; list: LaneCounter[] }
+
+function LaneFaces({ champion, list }: LaneFacesProps) {
+  const team = useRouteTeam() ?? ''
+  const links = useLinks(useCarriedSearch(team).vs)
+  return (
+    <ul className="flex gap-4">
+      {list.map((l) => (
+        <li key={l.champion}>
+          <Link
+            {...links.champion(l.champion)}
+            aria-label={`${l.champion} ${signedText(l.edge_gold)}`}
+            className="grid justify-items-center gap-1 rounded-md text-label font-medium hover:text-brand focus-visible:outline-2 focus-visible:outline-ring"
+            {...tipOn(answerTip(l, champion))}
+          >
+            <ChampionIcon name={l.champion} size={40} />
+            {signedText(l.edge_gold)}
+          </Link>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+const OPEN_FACES = 3
+
+export function HardLanes({ champion, role }: LeadersProps) {
+  const q = useLaneCounters(champion, role ? { role } : undefined, once)
+  const list = ok(q.data)?.stronger.slice(0, OPEN_FACES) ?? []
+  if (list.length === 0) return null
+  return (
+    <div className="mt-4">
+      <p className="mb-2 flex items-center gap-2 text-label text-muted-foreground">
+        Hard to lane against, gold at 15:00
+        <Holds kind="lane_flag" />
+      </p>
+      <LaneFaces champion={champion} list={list} />
+    </div>
   )
 }
