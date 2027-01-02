@@ -43,6 +43,8 @@ export const SHEET_MARKS: Record<string, GlyphName | undefined> = {
   keys: 'star',
   lineup: 'crown',
   plan: 'ban',
+  games: 'sword',
+  places: 'jungle',
   series: 'potion',
   objectives: 'dragon',
   'head-to-head': 'turret',

@@ -56,7 +56,7 @@ export function Sheet({ s, meta, team, opponent, window }: SheetProps) {
         id,
         title,
         size,
-        render: () => render(data),
+        render: () => render(data, { team, window }),
       }))}
       pool={championPool(s, links)}
       poolLabel="champions"

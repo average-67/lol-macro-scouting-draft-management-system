@@ -44,10 +44,7 @@ export function Options({ options, pending, res, teams }: OptionsProps) {
           tabIndex={0}
           className="relative isolate flex items-center gap-3 overflow-hidden rounded-md bg-raised p-3 focus-visible:outline-2 focus-visible:outline-ring"
         >
-          <span
-            aria-hidden
-            className="absolute inset-y-0 right-0 -z-10 w-3/5 fade-r [--dot:0.375rem] opacity-60"
-          >
+          <span aria-hidden className="absolute inset-y-0 right-0 -z-10 w-3/5 fade-r opacity-60">
             <WideArt name={o.champion} />
           </span>
           <div className="min-w-0 grow">

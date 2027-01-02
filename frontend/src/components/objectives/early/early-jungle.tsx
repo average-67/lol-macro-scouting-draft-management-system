@@ -26,7 +26,7 @@ type EarlyProps = { early: EarlyJungle }
 
 type HeatRiftProps = { m?: MapOut; kind: MapKind; what: string }
 
-const HeatRift = ({ m, kind, what }: HeatRiftProps) => {
+export const HeatRift = ({ m, kind, what }: HeatRiftProps) => {
   const cells = useMemo(() => (m ? cellsOf(m.team, m.team_games, 'all') : []), [m])
   const points = useMemo(() => heatPoints(cells), [cells])
   return (

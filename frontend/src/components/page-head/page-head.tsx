@@ -18,6 +18,7 @@ import { useScouting } from '@/hooks/data/use-teams'
 import { Skeleton } from '@/components/ui/skeleton'
 import { windowKey } from '@/lib/nav/window'
 import { GoLink } from '@/components/shared/layout/go'
+import { Hint } from '@/components/shared/tips/hint'
 import { cn } from '@/lib/utils'
 import { Card } from '@/components/ui/card'
 import { FormCode } from '@/components/shared/charts/form-code'
@@ -61,19 +62,11 @@ function TeamLine({ slug, path, still }: TeamLineProps) {
   )
 }
 
-type SubLineProps = { sub?: ReactNode; detail?: number; games?: number }
-
-function SubLine({ sub, detail, games = 0 }: SubLineProps) {
-  if (!sub) return null
-  return (
-    <p className="head-sub mt-2.5 text-foreground/90">
-      <span className="-mx-1 rounded-sm bg-card/90 box-decoration-clone px-1 py-0.5">
-        {sub}
-        {!!detail && detail < games && <ScopeLines detail={detail} games={games} />}
-      </span>
-    </p>
-  )
-}
+const SubLine = ({ children }: { children: ReactNode }) => (
+  <p className="head-sub mt-2.5 text-foreground/90">
+    <span className="-mx-1 rounded-sm bg-card/90 box-decoration-clone px-1 py-0.5">{children}</span>
+  </p>
+)
 
 export function PageHead({ answer, detail, children, filters, title, sub }: PageHeadProps) {
   const { slug, window } = useScouting()
@@ -85,6 +78,8 @@ export function PageHead({ answer, detail, children, filters, title, sub }: Page
   const start = !slug || tabOf(path) === 'start'
   const won = useForm(start ? slug : undefined, window)
   const heading = title ?? tab?.label ?? ''
+  const games = answer?.games ?? 0
+  const shown = <Heading key={heading} text={heading} />
   return (
     <>
       <div data-page-head className="relative">
@@ -93,7 +88,7 @@ export function PageHead({ answer, detail, children, filters, title, sub }: Page
           className={cn(
             'relative flex overflow-hidden px-(--g)',
             shownBefore && 'in',
-            'py-5 lg:min-h-34',
+            'py-5 lg:min-h-28',
           )}
         >
           <HeadArt />
@@ -101,9 +96,24 @@ export function PageHead({ answer, detail, children, filters, title, sub }: Page
             <div className="min-w-0 flex-[1_1_22rem] self-start">
               {slug && <TeamLine slug={slug} path={path} still={sameTeam} />}
               <h1 className="text-page font-bold break-words">
-                <Heading key={heading} text={heading} />
+                {slug && sub ? (
+                  <Hint
+                    plain
+                    side="right"
+                    tip={
+                      <>
+                        {sub}
+                        {!!detail && detail < games && <ScopeLines detail={detail} games={games} />}
+                      </>
+                    }
+                  >
+                    {shown}
+                  </Hint>
+                ) : (
+                  shown
+                )}
               </h1>
-              <SubLine sub={sub} detail={detail} games={answer?.games} />
+              {!slug && sub && <SubLine>{sub}</SubLine>}
             </div>
             {slug && start && (
               <div className="grid gap-3 max-sm:w-full">

@@ -37,8 +37,10 @@ test('stored order wins, new blocks follow in registry order, unknown ids drop',
     'plan',
     'keys',
     'lineup',
+    'games',
     'series',
     'objectives',
+    'places',
     'head-to-head',
     'held',
     'notes',
@@ -49,13 +51,30 @@ const rate = (count: number, total: number) => ({ count, total })
 const extra = {
   state: { wins: { c9: 1, t1: 0 }, game_number: 2, over: false, locked: ['Azir'] },
   objectives: {
-    first_takes: [{ first: 'herald', took: rate(9, 12) }],
-    first_turret: { took: rate(7, 12) },
-    dragon_share: { team: 0.62, games: rate(11, 12) },
+    first_takes: [
+      { first: 'herald', took: rate(9, 12), clock_s: 944 },
+      { first: 'dragon', took: rate(5, 12), clock_s: 398 },
+    ],
+    first_turret: { took: rate(7, 12), clock_s: null },
+    dragon_share: { dragons: rate(31, 50) },
   },
   economy: {
     gd15: { gold_at_15: 320.4, ahead_in: rate(8, 12), games: rate(12, 12) },
     won_when: [],
+  },
+  habits: {
+    by_game_number: [
+      {
+        game_number: 1,
+        games: 12,
+        top_picks: [
+          { champion: 'Corki', rate: rate(5, 12) },
+          { champion: 'Vi', rate: rate(3, 12) },
+        ],
+        top_bans: [{ champion: 'Varus', rate: rate(4, 12) }],
+        new_picks: rate(0, 60),
+      },
+    ],
   },
   matchup: {
     head_to_head: {
@@ -100,14 +119,22 @@ const rowsOf = (id: string) => BLOCKS.find((b) => b.id === id)!.rows(data)
 test('new blocks give rows with x of n', () => {
   expect(rowsOf('series')[0]).toMatchObject({ item: '1-0', share: { count: 1, total: 1 } })
   expect(rowsOf('series')[1]).toMatchObject({ item: 'Azir' })
-  expect(rowsOf('objectives')[0]).toMatchObject({
-    item: 'First herald',
-    share: { count: 9, total: 12 },
-  })
-  expect(rowsOf('objectives').at(-1)).toMatchObject({
-    detail: [{ text: undefined }, { text: 'Gold lead at 15:00: +320' }, { text: undefined }],
+  expect(data.moments.map((m) => [m.label, m.name])).toEqual([
+    ['6:38', 'First dragon'],
+    ['15:00', 'Ahead in gold'],
+    ['15:44', 'First herald'],
+    [undefined, 'First turret'],
+    ['All game', 'Dragons'],
+  ])
+  expect(rowsOf('objectives')[1]).toMatchObject({
+    detail: [{ text: '15:00' }, { text: '+320 gold' }, { text: undefined }],
     share: { count: 8, total: 12 },
   })
+  expect(rowsOf('games')).toMatchObject([
+    { item: 'Corki', share: rate(5, 12) },
+    { item: 'Vi', detail: 'Also pick - Game 1', share: rate(3, 12) },
+    { item: 'Varus', detail: 'Ban - Game 1', share: rate(4, 12) },
+  ])
   expect(rowsOf('head-to-head').map((r) => r.item)).not.toContain('Picked first')
   expect(rowsOf('head-to-head')[1]).toMatchObject({ item: 'Series won', unit: 'series' })
   expect(rowsOf('held')).toMatchObject([
@@ -125,7 +152,7 @@ test('data line is in the csv', () => {
     BLOCKS.map((b) => [b.id, { title: b.title, rows: b.rows(data) }]),
   )
   const csv = sheetCsv(emptyDraft(), ['objectives'], known, dataLine())
-  expect(csv).toContain('Ahead in gold at 15:00')
+  expect(csv).toContain('Ahead in gold')
   expect(csv).toContain(`Source,${GRID_LINE}`)
 })
 
@@ -152,7 +179,10 @@ test('a saved two-page draft draws in its order, with its edits and without what
         game="lol"
         team="cloud9-kia"
         opponent="lyon"
-        sections={BLOCKS.map((b) => ({ ...b, render: () => b.render(plan) }))}
+        sections={BLOCKS.map((b) => ({
+          ...b,
+          render: () => b.render(plan, { team: 'cloud9-kia' }),
+        }))}
       >
         <Sections />
       </ReportEditor>
@@ -160,7 +190,7 @@ test('a saved two-page draft draws in its order, with its edits and without what
   )
   const titles = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)
   expect(titles.slice(0, 2)).toEqual(['Draft plan', 'Bans and picks'])
-  expect(titles).not.toContain('The lineup')
+  expect(titles).not.toContain('Champion pools')
   expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual([
     'C9 ban first',
     'C9 banned against LYON',

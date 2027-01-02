@@ -86,9 +86,8 @@ function AreaHero({ rows, noun, games, leagueGames, points }: AreaHeroProps) {
           { label: 'A game', value: perGame(top.rate.count, games), sample: unitCount(games) },
         ]
       }
-    >
-      {line()}
-    </Hero>
+      said={line()}
+    />
   )
 }
 

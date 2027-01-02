@@ -1,5 +1,4 @@
-import { MOSAIC, type Picture } from '@/components/shared/cards/call-cards'
-import { PixelPicture } from '@/components/shared/pictures/pixel-picture'
+import type { Picture } from '@/components/shared/cards/call-cards'
 import { sliceOf } from '@/lib/game/head-art'
 
 export const stripes = (icons: string[]): Picture => {
@@ -12,18 +11,7 @@ export const stripes = (icons: string[]): Picture => {
     />
   ))
   return {
-    ground: (
-      <span className="absolute inset-0 flex">
-        {icons.map((icon) => (
-          <PixelPicture
-            key={icon}
-            src={sliceOf(icon)}
-            pixels={MOSAIC / 2}
-            className="h-full min-w-0 flex-1 object-cover"
-          />
-        ))}
-      </span>
-    ),
+    ground: <span className="absolute inset-0 flex scale-150 blur-2xl">{strips}</span>,
     art: <span className="turn absolute inset-0 flex [--by:0deg]">{strips}</span>,
   }
 }

@@ -33,7 +33,8 @@ describe('TraitList', () => {
 })
 
 describe('bars and groups', () => {
-  const barOf = (name: string) => screen.getByLabelText(name).querySelector<HTMLElement>('.dots')!
+  const barOf = (name: string) =>
+    screen.getByLabelText(name).querySelector<HTMLElement>('.bar-track > span')!
   it('draws the gap to the league, or to even for a lead, not the rank', () => {
     render(
       <TraitList

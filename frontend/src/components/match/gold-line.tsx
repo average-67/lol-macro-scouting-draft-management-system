@@ -88,8 +88,8 @@ function Gold({ one, names }: GoldLineProps) {
             >
               <span
                 className={cn(
-                  'absolute inset-x-0 min-h-1 group-hover:brightness-125',
-                  gold_lead < 0 ? 'dots' : 'dots-up',
+                  'absolute inset-x-px min-h-1 group-hover:brightness-125',
+                  gold_lead < 0 ? 'rounded-b-xs' : 'rounded-t-xs',
                   DOT[sides[gold_lead < 0 ? StepWho.opponent : StepWho.team]],
                 )}
                 style={

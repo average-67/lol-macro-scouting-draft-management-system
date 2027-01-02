@@ -60,7 +60,7 @@ export function ZoomFrame({
         aria-label={label}
         {...gestures}
         {...rest}
-        className={cn('floor marks relative isolate overflow-hidden', className)}
+        className={cn('floor relative isolate overflow-hidden', className)}
       >
         <div
           className="absolute inset-0 origin-top-left [transform:translate(var(--tx),var(--ty))_scale(var(--s))] motion-safe:transition-transform motion-safe:duration-250 print:[--s:1]! print:[--tx:0%]! print:[--ty:0%]!"

@@ -120,13 +120,14 @@ function StartHero({ j, scuttles }: StartHeroProps) {
           },
         ]
       }
-    >
-      {known
-        ? Math.abs(top - 50) < EVEN
-          ? 'Their jungler starts on either half of the map.'
-          : `Their jungler usually starts on the ${half.toLowerCase()} of the map.`
-        : unknownLine(j)}
-    </Hero>
+      said={
+        known
+          ? Math.abs(top - 50) < EVEN
+            ? 'Their jungler starts on either half of the map.'
+            : `Their jungler usually starts on the ${half.toLowerCase()} of the map.`
+          : unknownLine(j)
+      }
+    />
   )
 }
 

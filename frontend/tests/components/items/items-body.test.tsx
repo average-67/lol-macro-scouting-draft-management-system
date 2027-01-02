@@ -25,9 +25,10 @@ vi.mock('@/hooks/data/use-five', () => ({
 vi.mock('@/components/shared/pictures/champion-icon', () => ({ useSplash: () => undefined }))
 vi.mock('@/components/shared/cards/hero', () => ({
   PictureTile: () => null,
-  Hero: ({ children, stats = [] }: { children: string; stats?: HeroStat[] }) => (
+  Hero: (x: { children?: ReactNode; said?: ReactNode; stats?: HeroStat[] }) => (
     <p>
-      {children} {stats.map((s) => `${s.label} ${s.value} ${s.sample}`).join(' ')}
+      {x.said} {x.children}{' '}
+      {(x.stats ?? []).map((s) => `${s.label} ${s.value} ${s.sample}`).join(' ')}
     </p>
   ),
 }))

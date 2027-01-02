@@ -9,11 +9,11 @@ export const StartArt = ({ top }: { top: Share }) => (
     <PixelPicture src={MAP_IMAGE} className={RIFT_FLOOR} />
     <Landmarks />
     <span
-      className="absolute inset-0 bg-brand dots [clip-path:polygon(0_0,100%_0,0_100%)]"
+      className="absolute inset-0 bg-brand [clip-path:polygon(0_0,100%_0,0_100%)]"
       style={{ opacity: pct(top) / 140 }}
     />
     <span
-      className="absolute inset-0 bg-brand dots [clip-path:polygon(100%_0,100%_100%,0_100%)]"
+      className="absolute inset-0 bg-brand [clip-path:polygon(100%_0,100%_100%,0_100%)]"
       style={{ opacity: (100 - pct(top)) / 140 }}
     />
   </span>

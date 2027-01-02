@@ -47,7 +47,7 @@ export const firstsOf = (o: ObjectivesOut): First[] =>
     (a, b) => Number(compared(b)) - Number(compared(a)) || Math.abs(gapOf(b)) - Math.abs(gapOf(a)),
   )
 
-const OnMap = ({ mark, size }: { mark: GlyphName; size?: string }) => (
+export const OnMap = ({ mark, size }: { mark: GlyphName; size?: string }) => (
   <span className="floor absolute inset-0">
     <PixelPicture src={MAP_IMAGE} className={cn(RIFT_FLOOR, 'object-cover')} />
     <MarkArt name={mark} size={size} />
@@ -89,9 +89,8 @@ export const FirstHero = ({ f }: FirstProps) => (
           ]
         : []),
     ]}
-  >
-    {lineOf(f)}
-  </Hero>
+    said={lineOf(f)}
+  />
 )
 
 export const FirstTile = ({ f }: FirstProps) => (

@@ -77,9 +77,8 @@ function MainPick({ team, h }: MainPickProps) {
         { label: 'Won', ...numberOf(main.won) },
         { label: 'Bans faced', ...numberOf(main.banned_against) },
       ]}
-    >
-      {also.length > 0 && `Then ${also.join(' and ')}.`}
-    </Hero>
+      said={also.length > 0 && `Then ${also.join(' and ')}.`}
+    />
   )
 }
 
@@ -210,10 +209,13 @@ function Plan({ them, us, window, games }: PlanProps) {
         { label: 'Try the draft', to: teamTarget(us, 'draft', { vs: them, window, auto: true }) },
         { label: 'Beat the forecast', to: teamTarget(them, 'forecast', { vs: us }) },
       ]}
-    >
-      {isSmall({ count: 0, total: games }) && `Only ${unitCount(games)} so far. `}
-      Likely bans: {expect.slice(0, NAMED).join(', ')}.
-      {ready && ` Have ${ready.champion} ready for ${ready.line.in_pool_of}.`}
-    </Hero>
+      said={
+        <>
+          {isSmall({ count: 0, total: games }) && `Only ${unitCount(games)} so far. `}
+          Likely bans: {expect.slice(0, NAMED).join(', ')}.
+          {ready && ` Have ${ready.champion} ready for ${ready.line.in_pool_of}.`}
+        </>
+      }
+    />
   )
 }
