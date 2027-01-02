@@ -13,14 +13,14 @@ The name in brackets is the row of the test in [evaluation.md](evaluation.md) or
 | Question | Page | Endpoint | Behind it |
 | -- | -- | -- | -- |
 | What should we do about this opponent? | Start | `forecast`, `lines`, `flags` | calls only |
-| Which champions will they ban and pick at each step? | Draft | `POST /api/draft/board`, `forecast` | call (Draft lists) |
+| Which champions will they ban and pick at each step? | Draft, Start | `POST /api/draft/board`, `forecast` | call (Draft lists) |
 | What do they pick right after this pick or ban? | Draft | `POST /api/draft/board` | call (`pick_reply`, `ban_shield`) |
 | Which champions are still likely in the next game of a Fearless series? | Draft | `POST /api/draft/fearless` | call (`next_game_in_list`) |
 | If we ban this pick, what do they play instead? | Draft, Head to head | `POST /api/draft/fearless`, `lines` | call (`instead_in_list`) |
 | How many comfort picks does each player have left? | Draft | `POST /api/draft/fearless` | call (`player_pools`) |
-| Who is likelier to win? | Head to head, Draft | `matchup`, `POST /api/draft/board` | estimate (`win_estimate`) |
+| Who is likelier to win? | Head to head, Draft, Start | `matchup`, `POST /api/draft/board` | estimate (`win_estimate`) |
 | Which team has the clearly better record? | Head to head | `matchup` | call (`win_gate`) |
-| Do they pick first again after a loss? | Start | `habits`, `flags` | call (`after_loss_first_pick`) |
+| Do they pick first again after a loss? | Draft | `habits`, `flags` | call (`after_loss_first_pick`) |
 | What happened when we met, and which bans did each side aim at the other? | Head to head | `matchup`, `history` | record |
 
 ## The players and their champions
@@ -44,10 +44,10 @@ The name in brackets is the row of the test in [evaluation.md](evaluation.md) or
 | Which lane has the better creep score? | Economy | `economy` | call (`macro_cs15`) |
 | When do they win: ahead, behind, early, late? | Economy | `economy` | record |
 | Do they clear more wards than the league? | Objectives | `objectives` | call (`macro_wards_cleared`) |
-| Who gets the first herald, grubs, dragon, turret and inhibitor? | Objectives | `objectives` | record |
+| Who gets the first herald, grubs, dragon, turret and inhibitor? | Objectives, Start | `objectives` | record |
 | What do dragons, soul and Baron bring? | Objectives | `objectives` | record |
-| Where does the jungler start, and what follows? | Jungle | `objectives` | record |
-| Where do they ward? | Vision and fights | `maps/wards` | estimate (`maps_wards`): read from the inventory, as the data has no ward events |
+| Where does the jungler start, and what follows? | Jungle, Start | `objectives` | record |
+| Where do they ward? | Vision and fights, Start | `maps/wards` | estimate (`maps_wards`): read from the inventory, as the data has no ward events |
 | Where do they kill and die, and where is the jungler? | Vision and fights | `maps/kills`, `maps/deaths`, `maps/jungler` | record |
 
 ## Past matches and paper

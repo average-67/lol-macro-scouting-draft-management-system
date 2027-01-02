@@ -252,6 +252,8 @@ No team is chosen for the reader. The reader is led without being told so: no nu
 
 Every tab has the same frame: the answer (8 of 12 columns) with two picture tiles beside it (4), then blocks. Start: the answer (6), the plan or the next opponent (3), the last matches (3). A tab whose list is the answer's other half has one tall tile instead of the two. Both apps follow it.
 
+Below the frame, Start shows what a coach asks first, in this order: the likely bans and picks of both teams, the bans that repeat with each player's top pick, the drafts by game of a series (Fearless), the bans that hurt them with their champions, and last the map: the jungler, the control wards, the first objectives. Habits without a picture of their own stay on their tabs.
+
 The colour-blind setting changes every colour with a meaning to blue against orange: the accent, wins and losses, sides, charts and glyphs.
 
 ## Words in the app

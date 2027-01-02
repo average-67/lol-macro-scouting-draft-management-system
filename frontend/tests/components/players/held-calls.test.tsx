@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
 import type { Flag } from '@/api/generated'
-import { HeldCalls } from '@/components/start/held-calls'
+import { HeldCalls } from '@/components/players/held-calls'
 
 const measure = (kind: string, subject: string | null = null) =>
   ({

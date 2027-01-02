@@ -16,7 +16,9 @@ import { NumbersBlock } from '@/components/players/player-numbers'
 import { Roster } from '@/components/players/roster'
 import { useArrival } from '@/hooks/screen/use-arrival'
 import { usePick } from '@/hooks/address/use-pick'
-import { useTeamName } from '@/hooks/data/use-teams'
+import { HeldCalls } from '@/components/players/held-calls'
+import { ALL_GAMES } from '@/lib/nav/window'
+import { usePageSearch, useRouteTeam, useTeamName } from '@/hooks/data/use-teams'
 import { xOfN } from '@/lib/stats/shapes'
 import { sideTag } from '@/lib/stats/side-tags'
 import { unitCount } from '@/lib/text/units'
@@ -26,6 +28,8 @@ const TILES = 2
 type SheetProps = { players: PlayersOut; open: PlayersOut['players'][number] }
 
 function Sheet({ players: p, open }: SheetProps) {
+  const team = useRouteTeam() ?? ''
+  const { window = ALL_GAMES, side, game } = usePageSearch()
   const [main, ...others] = open.champions.filter((c) => c.games.count > 0)
   const also = others.slice(0, TILES)
   const rest = others.slice(TILES)
@@ -65,6 +69,9 @@ function Sheet({ players: p, open }: SheetProps) {
           <TraitsBlock p={open} />
         </Tile>
       )}
+      <Tile id="habits" span={12}>
+        <HeldCalls team={team} window={window} cut={!!(side || game)} />
+      </Tile>
       {p.roster.length > 0 && (
         <Tile id="roster" span={12}>
           <Roster stays={p.roster} />

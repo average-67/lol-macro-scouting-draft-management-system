@@ -2,15 +2,17 @@ import { createFileRoute } from '@tanstack/react-router'
 import { type Side, useFilterValues, useHabits, useHistory } from '@/api/generated'
 import { LastMatches } from '@/components/dash/last-matches'
 import { NextMatches, useNextMatches } from '@/components/dash/next-matches'
-import { Champions, Firsts, Five, GoldAt15 } from '@/components/dash/widgets'
+import { Champions, Firsts, Five } from '@/components/dash/widgets'
 import { PageHead, Status } from '@/components/page-head/page-head'
+import { ReadDraft } from '@/components/draft/plan/read-draft'
+import { JunglerPlaces, WardPlaces } from '@/components/objectives/early/early-jungle'
+import { BanImpact } from '@/components/shared/cards/ban-impact'
 import { Bento, Tile } from '@/components/shared/layout/bento'
 import { Answer, useWaits } from '@/components/start/answer'
 import { StartOpponent } from '@/components/start/next-opponent'
 import { topTiles } from '@/components/start/top-tiles'
-import { HeldCalls } from '@/components/start/held-calls'
-import { StartsBlock, SwitchBlock } from '@/components/start/openings'
-import { RepeatsList } from '@/components/start/repeats'
+import { DraftPreview } from '@/components/start/draft-preview'
+import { RepeatedBans } from '@/components/start/repeats'
 import { useUs } from '@/components/start/use-us'
 import { useDetail, useRouteTeam, useTeamList } from '@/hooks/data/use-teams'
 import { pageSearch, PAGE_KEYS } from '@/lib/nav/page-search'
@@ -71,39 +73,46 @@ function Start() {
                 <LastMatches mark="nexus" matches={matches} news={news} />
               ),
             })}
+            {us && (
+              <Tile id="preview" span={12}>
+                <DraftPreview them={team} us={us} window={h.window.key} />
+              </Tile>
+            )}
+            <Tile id="bans" span={6}>
+              <RepeatedBans h={h} />
+            </Tile>
+            <Tile id="five" span={6}>
+              <Five team={team} cut={cut} />
+            </Tile>
+            <Tile id="games" span={12}>
+              <ReadDraft h={h} team={team} name={teams.name(team)} />
+            </Tile>
+            <Tile id="impact" span={6}>
+              <BanImpact champions={h.champions} name={teams.name(team)} />
+            </Tile>
+            <Tile id="champions" span={6}>
+              <Champions h={h} team={team} cut={cut} />
+            </Tile>
+            {detail && (
+              <Tile id="jungle" span={4}>
+                <JunglerPlaces />
+              </Tile>
+            )}
+            {detail && (
+              <Tile id="wards" span={4}>
+                <WardPlaces />
+              </Tile>
+            )}
+            {detail && (
+              <Tile id="firsts" span={4}>
+                <Firsts h={h} team={team} side={side} everyGame={!!game} />
+              </Tile>
+            )}
             {us && planned.length > 0 && (
               <Tile id="next" span={12}>
                 <NextMatches team={team} matches={planned} />
               </Tile>
             )}
-            {detail && (
-              <Tile id="firsts" span={6}>
-                <Firsts h={h} team={team} side={side} everyGame={!!game} />
-              </Tile>
-            )}
-            {detail && (
-              <Tile id="gold" span={6}>
-                <GoldAt15 team={team} cut={cut} />
-              </Tile>
-            )}
-            <Tile id="differ" span={12}>
-              <HeldCalls team={team} window={h.window.key} cut={!!(side || game)} />
-            </Tile>
-            <Tile id="champions" span={8}>
-              <Champions h={h} team={team} cut={cut} />
-            </Tile>
-            <Tile id="repeats" span={4}>
-              <RepeatsList h={h} />
-            </Tile>
-            <Tile id="five" span={12}>
-              <Five team={team} cut={cut} />
-            </Tile>
-            <Tile id="starts" span={6}>
-              <StartsBlock h={h} />
-            </Tile>
-            <Tile id="sides" span={6}>
-              <SwitchBlock h={h} />
-            </Tile>
           </Bento>
         </>
       )}

@@ -1,4 +1,11 @@
-import { type EarlyJungle, type Lane, MapKind, MapPhase, useMaps } from '@/api/generated'
+import {
+  type EarlyJungle,
+  type Lane,
+  MapKind,
+  type MapOut,
+  MapPhase,
+  useMaps,
+} from '@/api/generated'
 import { HeatLayer } from '@/components/map/heat/heat-layer'
 import { cellsOf, heatRadius, heatWeight } from '@/components/map/map-explorer'
 import { at } from '@/components/map/replay'
@@ -89,13 +96,52 @@ export function LaneKillsBlock({ early }: EarlyProps) {
   )
 }
 
+type HeatRiftProps = { m?: MapOut; what: string }
+
+const HeatRift = ({ m, what }: HeatRiftProps) => {
+  const cells = m ? cellsOf(m.team, m.team_games, 'all') : []
+  const max = Math.max(0.001, ...cells.map((c) => c.perGame))
+  return (
+    <RiftMap skip={(l) => l.kind !== 'nexus'} className="mx-auto max-w-[26rem]">
+      <HeatLayer
+        points={cells
+          .filter((c) => c.perGame / max > LEAST / 10)
+          .map((c) => ({ u: c.u, v: c.v, w: heatWeight(c.perGame, max) }))}
+        max={1}
+        radius={heatRadius(m?.team.grid ?? 10)}
+      />
+      <span className="sr-only">
+        Heat map of {what}
+        {m ? ` over ${unitCount(m.team_games)}` : ''}
+      </span>
+    </RiftMap>
+  )
+}
+
+export function WardPlaces() {
+  const team = useRouteTeam() ?? ''
+  const { window } = usePageSearch()
+  const m = ok(useMaps(team, MapKind.wards, { window }).data)
+  const links = useLinks()
+  if (!m || m.no_data || m.team.rows.length === 0) return null
+  return (
+    <Block
+      mark="ward"
+      title="Control ward spots"
+      lead="Brighter: more control wards there."
+      sub={`Over ${unitCount(m.team_games)}, drawn from their base on either side.`}
+      aside={<GoLink go={links.map(MapKind.wards)}>By phase</GoLink>}
+    >
+      <HeatRift m={m} what="their control wards" />
+    </Block>
+  )
+}
+
 export function JunglerPlaces() {
   const team = useRouteTeam() ?? ''
   const { window } = usePageSearch()
   const phase = MapPhase.laning
   const m = ok(useMaps(team, MapKind.jungler, { window, phase }).data)
-  const cells = m ? cellsOf(m.team, m.team_games, 'all') : []
-  const max = Math.max(0.001, ...cells.map((c) => c.perGame))
   const links = useLinks()
   return (
     <Block
@@ -105,18 +151,7 @@ export function JunglerPlaces() {
       sub="One place every 15 seconds, outside the base, drawn from their base on either side."
       aside={<GoLink go={links.map(MapKind.jungler)}>All phases</GoLink>}
     >
-      <RiftMap skip={(l) => l.kind !== 'nexus'} className="mx-auto max-w-[26rem]">
-        <HeatLayer
-          points={cells
-            .filter((c) => c.perGame / max > LEAST / 10)
-            .map((c) => ({ u: c.u, v: c.v, w: heatWeight(c.perGame, max) }))}
-          max={1}
-          radius={heatRadius(m?.team.grid ?? 10)}
-        />
-        <span className="sr-only">
-          Heat map of where the jungler stands{m ? ` over ${unitCount(m.team_games)}` : ''}
-        </span>
-      </RiftMap>
+      <HeatRift m={m} what="where the jungler stands" />
     </Block>
   )
 }

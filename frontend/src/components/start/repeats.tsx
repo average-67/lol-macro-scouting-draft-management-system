@@ -1,76 +1,50 @@
 import type { HabitsOut } from '@/api/generated'
-import { Block, Note, SubHead } from '@/components/shared/layout/block'
+import { Block, Note } from '@/components/shared/layout/block'
 import { Holds } from '@/components/shared/cards/holds'
-import { ShareBar } from '@/components/shared/charts/bars'
-import { ChampionIcon } from '@/components/shared/pictures/champion-icon'
-import { GoLink } from '@/components/shared/layout/go'
-import { Share as ShareText } from '@/components/shared/charts/share'
-import type { Go } from '@/lib/nav/go'
-import { tipOn } from '@/lib/app/tips/tips'
+import { PhotoTile } from '@/components/shared/cards/photo-tile'
+import { LoadingArt } from '@/components/shared/pictures/champion-icon'
 import { shareCard } from '@/lib/stats/tip-cards'
 import { useLinks } from '@/hooks/address/use-links'
 import { windowKey, ALL_GAMES, windowLabel } from '@/lib/nav/window'
 import { unitCount } from '@/lib/text/units'
-import { topRepeats } from '@/lib/draft/repeats'
 
-const HOW = { ban: 'Banned', first_pick: 'First picked' } as const
+const SHOWN = 5
 
-type RepeatTileProps = { r: HabitsOut['repeats'][number]; how: string; link?: Go }
+type RepeatedBansProps = { h: HabitsOut }
 
-const RepeatTile = ({ r, how, link }: RepeatTileProps) => (
-  <li
-    {...tipOn(shareCard(r.champion, r.rate, { sub: how, league: r.league }))}
-    className="relative flex items-center gap-2.5 overflow-hidden rounded-md bg-raised pr-2"
-  >
-    <ChampionIcon name={r.champion} size={48} />
-    <span className="min-w-0">
-      <GoLink go={link} whole className="block truncate leading-5 font-medium">
-        {r.champion}
-      </GoLink>
-      <span className="text-caption">
-        <ShareText share={r.rate} unit="games" percent compact />
-      </span>
-    </span>
-    <ShareBar share={r.rate} sm className="absolute inset-x-0 bottom-0 rounded-none" />
-  </li>
-)
-
-type RepeatsListProps = { h: HabitsOut }
-
-export function RepeatsList({ h }: RepeatsListProps) {
+export function RepeatedBans({ h }: RepeatedBansProps) {
   const links = useLinks()
-  const tiles = (kind: keyof typeof HOW) =>
-    topRepeats(h, kind).map((r) => (
-      <RepeatTile key={r.champion} r={r} how={HOW[kind]} link={links.champion(r.champion)} />
-    ))
-  const groups = [
-    ['Bans', tiles('ban')],
-    ['First picks', tiles('first_pick')],
-  ] as const
+  const bans = h.repeats.filter((r) => r.kind === 'ban').slice(0, SHOWN)
   return (
     <Block
       mark="ban"
-      title="Bans and first picks"
+      title="Bans that repeat"
+      test={<Holds kind="ban_line" />}
       aside={windowKey(h.window) === ALL_GAMES ? undefined : windowLabel(h.window)}
+      lead="The champions they ban again and again."
       sub={`In at least 2 games, of ${unitCount(h.games)}. Press one to see how they play it.`}
     >
-      <div className="grid gap-4 @3xl:grid-cols-2">
-        {groups.every(([, items]) => items.length === 0) && (
-          <Note>No ban or first pick in at least 2 games.</Note>
-        )}
-        {groups
-          .filter(([, items]) => items.length > 0)
-          .map(([name, items]) => (
-            <div key={name}>
-              <SubHead>
-                {name} {name === 'Bans' && <Holds kind="ban_line" />}
-              </SubHead>
-              <ul aria-label={`${name} that repeat`} className="grid grid-cols-2 gap-2">
-                {items}
-              </ul>
-            </div>
-          ))}
-      </div>
+      {bans.length === 0 && <Note>No ban in at least 2 games.</Note>}
+      <ul aria-label="Bans that repeat" className="grid h-full grid-cols-2 gap-2 @md:grid-cols-5">
+        {bans.map((r) => (
+          <li key={r.champion} className="@max-md:first:col-span-2">
+            <PhotoTile
+              go={links.champion(r.champion)}
+              tip={shareCard(r.champion, r.rate, { sub: 'Banned', league: r.league })}
+              art={
+                <LoadingArt
+                  name={r.champion}
+                  className="absolute inset-0 -z-10 size-full object-cover object-[50%_18%] opacity-70 grayscale-[70%]"
+                />
+              }
+              name={r.champion}
+              share={r.rate}
+              bar
+              className="min-h-61"
+            />
+          </li>
+        ))}
+      </ul>
     </Block>
   )
 }

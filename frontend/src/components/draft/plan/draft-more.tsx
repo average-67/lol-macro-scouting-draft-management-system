@@ -14,6 +14,7 @@ import { AllOptions } from './all-options'
 import { ComfortLeft, LaneAnswers } from './ledger'
 import { NextGame } from './next-game'
 import { ProvenBans } from './proven-bans'
+import { StartsBlock, SwitchBlock } from './openings'
 import { ReadDraft, TopByGame } from './read-draft'
 import { Replies } from './replies'
 import { Lanes, SeriesPlan, SeriesStart } from './series-card'
@@ -58,6 +59,12 @@ export function DraftMore(props: DraftMoreProps) {
           </Tile>
           <Tile id="proven" span={3}>
             {habits?.fearless && <ProvenBans p={habits.fearless.proven_bans} />}
+          </Tile>
+          <Tile id="starts" span={6}>
+            {habits && <StartsBlock h={habits} />}
+          </Tile>
+          <Tile id="switch" span={6}>
+            {habits && <SwitchBlock h={habits} />}
           </Tile>
         </Bento>
       </>
