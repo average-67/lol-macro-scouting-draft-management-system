@@ -103,7 +103,7 @@ export function DraftPreview({ them, us, window }: DraftPreviewProps) {
           </div>
         ))}
         {win && (
-          <div aria-hidden className="-mt-3 flex h-2 gap-1 @3xl:col-span-2">
+          <div aria-hidden className="-mt-3 flex h-bar gap-1 @3xl:col-span-2">
             <span className={cn('bar-fill', LOOKS[0].fill)} style={{ width: `${win.chance}%` }} />
             <span className={cn('bar-fill grow', LOOKS[1].fill)} />
           </div>

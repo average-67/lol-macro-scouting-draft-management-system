@@ -4,7 +4,7 @@ import { percentText } from '@/lib/stats/shapes'
 import { cn } from '@/lib/utils'
 import { PLATE } from './rift-marks'
 
-const MARKED = 6
+export const MARKED = 6
 
 type PlaceMarksProps = {
   places: RiftPlace[]
@@ -31,9 +31,9 @@ export const PlaceMarks = ({
           key={name}
           aria-hidden
           className={cn(
-            'absolute grid size-7 -translate-1/2 place-items-center rounded-sm border-[0.125rem] border-background bg-primary text-primary-foreground shadow-[0_2px_6px_rgb(var(--shadow-ink)/0.5)] motion-safe:transition-[left,top] motion-safe:duration-250 [&>svg]:size-4.5',
-            fights && lostAt(share) && 'bg-chart-2',
-            active === name && 'z-1 outline-2 outline-foreground',
+            'absolute grid -translate-1/2 place-items-center drop-shadow-[0_0_1px_var(--background)] motion-safe:transition-[left,top] motion-safe:duration-250 [&>svg]:size-4',
+            fights ? (lostAt(share) ? 'text-chart-2' : 'text-chart-1') : 'text-foreground',
+            active === name && 'z-1 [&>svg]:size-5',
             active && active !== name && 'opacity-40',
           )}
           style={{ left: `${100 * fx}%`, top: `${100 * fy}%` }}
@@ -42,7 +42,8 @@ export const PlaceMarks = ({
           <span
             className={cn(
               PLATE,
-              'absolute top-full left-1/2 mt-0.5 -translate-x-1/2 font-bold text-foreground',
+              'absolute top-full left-1/2 -translate-x-1/2 font-semibold text-foreground tabular-nums',
+              active === name && 'outline outline-foreground',
             )}
           >
             {percentText(share)}

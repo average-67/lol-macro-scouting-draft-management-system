@@ -3,7 +3,7 @@ import type { RiftPlace } from '@/lib/map/places'
 import type { MapArea } from '@/lib/map/zoom'
 import { Landmarks, RIFT_FLOOR } from './rift-marks'
 import { PixelPicture } from '@/components/shared/pictures/pixel-picture'
-import { PlaceMarks } from './place-marks'
+import { MARKED, PlaceMarks } from './place-marks'
 import { Legend, Mark } from '@/components/shared/charts/legend'
 import { HeatLayer } from '@/components/map/heat/heat-layer'
 import { HeatLegend } from '@/components/map/heat/heat-legend'
@@ -124,6 +124,11 @@ function nearestPoint<T extends { u: number; v: number }>(
   return best
 }
 
+const UNDER_MARK = 0.03
+
+const near = (a: { u: number; v: number }, b: { u: number; v: number }) =>
+  Math.hypot(a.u - b.u, a.v - b.v) < UNDER_MARK
+
 export function MapPanel(p: MapProps) {
   const cell = 100 / p.grid
   const diff = useMemo(
@@ -140,6 +145,7 @@ export function MapPanel(p: MapProps) {
     [p.mode, p.cells, diff],
   )
   const spots: { id: number; u: number; v: number }[] = p.mode !== 'density' ? diff : p.cells
+  const marked = p.mode === 'difference' ? undefined : p.places?.slice(0, MARKED)
   const zoom = useMapZoom()
   const at = (e: React.MouseEvent<HTMLElement>) => {
     const { u, v } = zoom.at(e)
@@ -198,7 +204,7 @@ export function MapPanel(p: MapProps) {
         lit={p.dim && ((spot) => !p.dim!(spot))}
         detail={zoom.detail}
       />
-      <Landmarks />
+      <Landmarks skip={marked ? (m) => marked.some((p) => near(p.top, m)) : undefined} />
     </ZoomFrame>
   )
 }

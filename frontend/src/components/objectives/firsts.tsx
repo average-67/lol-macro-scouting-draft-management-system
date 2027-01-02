@@ -48,7 +48,7 @@ export const firstsOf = (o: ObjectivesOut): First[] =>
   )
 
 const OnMap = ({ mark, size }: { mark: GlyphName; size?: string }) => (
-  <span className="stage absolute inset-0">
+  <span className="floor absolute inset-0">
     <PixelPicture src={MAP_IMAGE} className={cn(RIFT_FLOOR, 'object-cover')} />
     <MarkArt name={mark} size={size} />
   </span>

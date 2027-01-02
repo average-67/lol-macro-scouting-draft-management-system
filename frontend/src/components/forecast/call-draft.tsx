@@ -197,10 +197,7 @@ function Steps({ turns, calls, team, why }: StepsProps) {
                       />
                       <span
                         aria-hidden
-                        className={cn(
-                          'h-1 w-full rounded-full',
-                          inList(t) ? 'bg-positive' : 'bg-foreground/25',
-                        )}
+                        className={cn('h-1 w-full', inList(t) ? 'bg-positive' : 'bg-foreground/25')}
                       />
                     </button>
                   ))}

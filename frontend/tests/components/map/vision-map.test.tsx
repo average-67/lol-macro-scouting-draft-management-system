@@ -64,7 +64,7 @@ it('lists the places of the map with their share, the league and the number a ga
 
 it('marks the same places on the map', () => {
   const { container } = show()
-  const marks = [...container.querySelectorAll('[aria-hidden].bg-primary')]
+  const marks = [...container.querySelectorAll('[aria-hidden].place-items-center')]
   expect(marks.map((m) => m.textContent).filter(Boolean)).toEqual(['25%', '75%'])
 })
 

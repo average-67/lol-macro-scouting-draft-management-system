@@ -84,7 +84,7 @@ export function FirstInhibitor({ first }: { first: Inhibitor }) {
               <span className="grid gap-1.5">
                 {[l.took.count, l.lost.count].map((games, i) => (
                   <span key={BARS[i]!.name} className="flex items-center gap-3">
-                    <span className="h-bar grow overflow-hidden bg-track">
+                    <span className="led h-bar grow">
                       <span
                         aria-hidden
                         className={cn('bar-fill block h-full', BARS[i]!.look)}

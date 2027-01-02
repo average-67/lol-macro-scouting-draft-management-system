@@ -65,7 +65,7 @@ it('says so when the jungler had no early kill', () => {
 
 it('marks the places of the part under the pointer alone', () => {
   const { container } = render(<JunglerKills early={early(kills('bot', 25), kills(null, 25))} />)
-  const marks = () => container.querySelectorAll('span.absolute.size-7')
+  const marks = () => container.querySelectorAll('[aria-hidden].place-items-center')
   expect(marks()).toHaveLength(2)
   fireEvent.mouseEnter(parts()[0])
   expect(marks()).toHaveLength(1)

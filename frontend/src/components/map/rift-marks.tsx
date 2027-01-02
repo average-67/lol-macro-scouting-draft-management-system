@@ -33,7 +33,8 @@ const PIT_NAME: Record<Pit, string> = { dragon: 'Dragon', baron: 'Baron' }
 
 export const PLATE = 'rounded-xs bg-background/80 px-1 text-mark whitespace-nowrap'
 
-export const RIFT_FLOOR = 'size-full [filter:grayscale(0.85)_brightness(0.46)_contrast(1.1)]'
+export const RIFT_FLOOR =
+  'size-full [filter:grayscale(0.85)_brightness(0.46)_contrast(1.1)] in-data-[theme=light]:[filter:grayscale(1)_invert(1)_brightness(1.25)_contrast(0.7)] in-data-[theme=light]:opacity-45'
 
 const BASE = 'absolute bg-background'
 
@@ -76,7 +77,7 @@ type RiftMapProps = {
 }
 
 export const RiftMap = ({ skip, className, children }: RiftMapProps) => (
-  <div className={cn('stage relative aspect-square w-full overflow-hidden rounded-md', className)}>
+  <div className={cn('floor relative aspect-square w-full overflow-hidden rounded-md', className)}>
     <PixelPicture src={MAP_IMAGE} className={RIFT_FLOOR} />
     <Landmarks skip={skip} />
     <span className={cn(PLATE, BASE, 'bottom-0 left-0', SIDES.blue)}>Their base</span>

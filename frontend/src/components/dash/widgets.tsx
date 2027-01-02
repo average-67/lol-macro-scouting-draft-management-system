@@ -1,4 +1,4 @@
-import { PlayerLabel } from '@/components/shared/pictures/player-flag'
+import { PlayerFlag } from '@/components/shared/pictures/player-flag'
 import {
   type FirstThing,
   type HabitsOut,
@@ -162,8 +162,13 @@ export function Five({ team, cut }: TeamProps) {
                     className="absolute inset-0 -z-10 size-full object-cover object-[50%_18%]"
                   />
                 }
-                above={role}
-                name={<PlayerLabel name={p.name} />}
+                above={
+                  <span className="flex items-center gap-1.5">
+                    <PlayerFlag handle={p.name} />
+                    {role}
+                  </span>
+                }
+                name={p.name}
                 note={champion}
                 share={games}
                 bar

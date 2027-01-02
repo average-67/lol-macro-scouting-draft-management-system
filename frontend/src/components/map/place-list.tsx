@@ -38,8 +38,8 @@ export const PlaceList = ({
       icon: (
         <span
           className={cn(
-            'grid size-7 place-items-center rounded-sm bg-primary text-primary-foreground [&>svg]:size-4.5',
-            fights && lostAt(share) && 'bg-chart-2',
+            'grid place-items-center [&>svg]:size-5',
+            fights && lostAt(share) ? 'text-chart-2' : 'text-accent-text',
           )}
         >
           {icon}

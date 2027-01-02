@@ -41,9 +41,9 @@ const COLUMNS: {
   of: (c: PoolChampion) => Share | null | undefined
   look: string
 }[] = [
-  { label: 'Picked', of: (c) => c.games, look: 'bg-(--kind-smoke)' },
-  { label: 'Won', of: (c) => c.won, look: 'bg-(--kind-recon)' },
-  { label: 'Picked when open', of: (c) => c.open_picked, look: 'bg-(--kind-placeable)' },
+  { label: 'Picked', of: (c) => c.games, look: 'bg-bar' },
+  { label: 'Won', of: (c) => c.won, look: 'bg-positive' },
+  { label: 'Picked when open', of: (c) => c.open_picked, look: 'bg-bar' },
 ]
 
 type PoolProps = { player: string; list: PoolChampion[]; elsewhere?: boolean }

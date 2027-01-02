@@ -69,7 +69,7 @@ function AreaHero({ rows, noun, games, leagueGames, points }: AreaHeroProps) {
       sub={`${unitCount(games)}. Areas are rough bands of the map.`}
       name={top ? AREA_LABEL[top.area] : 'Too few to say'}
       art={
-        <span className="stage absolute inset-y-0 right-0 aspect-square h-full fade-r">
+        <span className="floor absolute inset-y-0 right-0 aspect-square h-full fade-r">
           <PixelPicture src={MAP_IMAGE} className={RIFT_FLOOR} />
           <HeatLayer points={points} />
           <Landmarks />

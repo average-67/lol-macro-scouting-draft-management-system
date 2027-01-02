@@ -33,8 +33,7 @@ describe('TraitList', () => {
 })
 
 describe('bars and groups', () => {
-  const barOf = (name: string) =>
-    screen.getByLabelText(name).querySelector<HTMLElement>('.bar-fill')!
+  const barOf = (name: string) => screen.getByLabelText(name).querySelector<HTMLElement>('.dots')!
   it('draws the gap to the league, or to even for a lead, not the rank', () => {
     render(
       <TraitList
@@ -46,11 +45,10 @@ describe('bars and groups', () => {
         ]}
       />,
     )
-    expect(barOf('Vision score a minute').className).toContain('right-1/2')
-    expect(barOf('Share of team damage').className).toContain('left-1/2')
-    expect(barOf('Creeps lead at 10:00').className).toContain('right-1/2')
-    expect(barOf('Creeps lead at 10:00').style.width).toBe('1%')
-    expect(barOf('Gold lead at 10:00').className).toContain('left-1/2')
+    expect(barOf('Vision score a minute').style.clipPath).toMatch(/^inset\(0 50% 0/)
+    expect(barOf('Share of team damage').style.clipPath).toMatch(/0 50%\)$/)
+    expect(barOf('Creeps lead at 10:00').style.clipPath).toBe('inset(0 50% 0 49%)')
+    expect(barOf('Gold lead at 10:00').style.clipPath).toMatch(/0 50%\)$/)
   })
   it('puts a lead in its row and minute, and greys a small sample', () => {
     render(

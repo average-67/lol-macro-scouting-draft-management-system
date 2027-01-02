@@ -1,9 +1,10 @@
 import type { Turret } from '@/api/generated'
 import { at } from '@/components/map/replay'
+import { HeatLayer } from '@/components/map/heat/heat-layer'
 import { PLATE, RiftMap } from '@/components/map/rift-marks'
 import { Glyph } from '@/components/shared/pictures/glyph'
 import { type Landmark, STRUCTURES } from '@/lib/map/rift'
-import { isSmall, percentText } from '@/lib/stats/shapes'
+import { isSmall, pct, percentText } from '@/lib/stats/shapes'
 import { shareCard } from '@/lib/stats/tip-cards'
 import { clockRow } from '@/lib/stats/tip-rows'
 import { tipOn } from '@/lib/app/tips/tips'
@@ -13,6 +14,7 @@ import { TURRET } from './objective-data'
 const LOW = 0.88
 
 const own = (m: Landmark) => m.kind === 'turret' && !!m.id
+const KEPT = new Set<Landmark['kind']>(['nexus', 'dragon', 'baron'])
 
 function turretCard(t: Turret, took: boolean) {
   const seconds = took ? t.clock_s : t.lost_clock_s
@@ -27,8 +29,14 @@ function turretCard(t: Turret, took: boolean) {
 type TurretMapProps = { turrets: Turret[] }
 
 export function TurretMap({ turrets }: TurretMapProps) {
+  const falls = STRUCTURES.filter(own).flatMap((m) => {
+    const t = turrets.find((x) => x.turret === m.id)
+    if (!t) return []
+    return { u: m.u, v: m.v, w: m.side === 'red' ? pct(t.took) : -pct(t.lost) }
+  })
   return (
-    <RiftMap skip={own}>
+    <RiftMap skip={(m) => !KEPT.has(m.kind)}>
+      <HeatLayer points={falls} against />
       <ul aria-label="Turrets on the map">
         {STRUCTURES.filter(own).map((m) => {
           const t = turrets.find((x) => x.turret === m.id)
@@ -45,7 +53,6 @@ export function TurretMap({ turrets }: TurretMapProps) {
                 m.v > LOW
                   ? '-translate-x-2 -translate-y-1/2'
                   : '-translate-x-1/2 -translate-y-2 flex-col',
-                took ? 'text-chart-1' : 'text-chart-2',
               )}
               style={at(m)}
             >
