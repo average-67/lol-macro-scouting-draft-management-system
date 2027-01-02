@@ -16,12 +16,12 @@ One ladder of twelve greys (`--ink-1` to `--ink-12`), teal as the accent, and ch
 
 | Role (token) | Dark | Light | Use |
 | -- | -- | -- | -- |
-| `background` | `#000000` | `#dde1e5` | the page |
-| `card` | `#0b0b0d` | `#e8ebee` | cards, the header |
-| `raised` | `#151518` | `#dce0e5` | chips, popovers, inputs |
-| `secondary` | `#262a31` | `#cdd2d8` | the chosen part of a segment |
-| `border` | `#2e333b` | `#bfc5cc` | 1 px lines |
-| `line-strong` | `#3a3f48` | `#a3abb5` | hovered or strong lines |
+| `background` | `#000000` | `#e7eaed` | the page |
+| `card` | `#0b0b0d` | `#f2f4f6` | cards, the header |
+| `raised` | `#151518` | `#e7eaee` | chips, popovers, inputs |
+| `secondary` | `#262a31` | `#dadee3` | the chosen part of a segment |
+| `border` | `#2e333b` | `#cbd0d7` | 1 px lines |
+| `line-strong` | `#3a3f48` | `#afb6bf` | hovered or strong lines |
 | `foreground` | `#eef0f3` | `#11161c` | text |
 | `muted-foreground` | `#b4bac2` | `#343e4c` | secondary text |
 | `faint` | `#868e99` | `#475160` | labels, hints |
@@ -36,9 +36,9 @@ One ladder of twelve greys (`--ink-1` to `--ink-12`), teal as the accent, and ch
 | `chart-5` | `#868e99` | `#475160` | the rest, the dots of the league |
 | `positive` | `#5bd68a` | `#17583a` | win |
 | `negative` | `#f59896` | `#8f2819` | loss |
-| `track` | `#262a31` | `#c4cad1` | the empty part of a bar |
+| `track` | `#262a31` | `#d0d5db` | the empty part of a bar |
 | `ring` | `#dfc590` | `#7a5c24` | keyboard focus |
-| `hard` | `#000000` | `#bfc5cc` | the pixel shadow |
+| `hard` | `#000000` | `#cbd0d7` | the pixel shadow |
 
 The draft stage and the chooser of a series (`.stage`) keep the darkest floor in both themes. Everything else follows the theme: a picture fades into the colour of its tile.
 
@@ -138,7 +138,7 @@ A coach sees what opens something before pointing at it. Each kind of thing has 
 - Icons, faces and logos come in nine sizes: 16, 20, 24, 32, 40, 48, 64, 72 and 96 px. A test checks them.
 - A picture has at least twice the pixels of the size it is drawn at. One large picture per screen, apart from the `CallCards` on Start.
 - A heatmap is a dot matrix (`HeatLayer`): 64 by 64 squares in six steps, `heat-1` to `heat-6`. A bigger, brighter square is a bigger number, and between two steps the squares mix (ordered dithering). No blur, no smooth gradient, no 3D view. Its legend shows the six squares.
-- A map is a pixel picture in grey (`PixelPicture`) on the floor of its theme (`.floor`): near black in the dark one, pale in the light one. The data is the strongest thing on it. In the light theme the heat goes from pale to dark.
+- A map is a pixel picture in grey (`PixelPicture`) on the floor of its theme (`.floor`): near black in the dark one, pale in the light one. In both, the paths are lighter than the walls. The data is the strongest thing on it. In the light theme the heat goes from pale to dark.
 - A mark on a map is a plain glyph of 1 rem with its number on a plate under it, the same size as the turrets and camps.
 - A chart is clean: a solid bar on a round track (`bar-track`, `styles/pictures.css`), a solid column, a line. No dots, no halftone inside it.
 - A picture fades into its tile (`fade-r`, `fade-d`, `fade-u`), and `shade-d` darkens its foot, so that text on it is easy to read. Only the page head and the cover of the report end in scattered squares (`scatter-r`).

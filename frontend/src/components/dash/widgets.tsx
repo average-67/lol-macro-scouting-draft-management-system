@@ -1,3 +1,4 @@
+import { Glyph } from '@/components/shared/pictures/glyph'
 import { PlayerFlag } from '@/components/shared/pictures/player-flag'
 import {
   type FirstThing,
@@ -66,6 +67,7 @@ export function Firsts({ h, team, side, everyGame }: FirstsProps) {
               league={take.league ? 100 * take.league.share : undefined}
               tip={firstCard(label, take)}
               mark={mark}
+              art={<Glyph name={mark} className="size-14 shrink-0 text-tone" />}
             />
           ))}
       </Stats>

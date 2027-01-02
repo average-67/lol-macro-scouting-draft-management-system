@@ -34,7 +34,7 @@ const PIT_NAME: Record<Pit, string> = { dragon: 'Dragon', baron: 'Baron' }
 export const PLATE = 'rounded-xs bg-background/80 px-1 text-mark whitespace-nowrap'
 
 export const RIFT_FLOOR =
-  'size-full [filter:grayscale(0.85)_brightness(0.46)_contrast(1.1)] in-data-[theme=light]:[filter:grayscale(1)_invert(1)_brightness(1.25)_contrast(0.7)] in-data-[theme=light]:opacity-45 [.paper_&]:opacity-45 [.paper_&]:[filter:grayscale(1)_invert(1)_brightness(1.25)_contrast(0.7)] [[data-sheet=dark]_.paper_&]:opacity-100 [[data-sheet=dark]_.paper_&]:[filter:grayscale(0.85)_brightness(0.46)_contrast(1.1)] [:is(.rp-pic,.stage)_&]:opacity-100! [:is(.rp-pic,.stage)_&]:[filter:grayscale(0.85)_brightness(0.46)_contrast(1.1)]!'
+  'size-full [filter:grayscale(0.85)_brightness(0.46)_contrast(1.1)] in-data-[theme=light]:[filter:grayscale(1)_contrast(0.28)_brightness(1.98)] [.paper_&]:[filter:grayscale(1)_contrast(0.28)_brightness(1.98)] [[data-sheet=dark]_.paper_&]:[filter:grayscale(0.85)_brightness(0.46)_contrast(1.1)] [:is(.rp-pic,.stage)_&]:[filter:grayscale(0.85)_brightness(0.46)_contrast(1.1)]!'
 
 const BASE = 'absolute bg-background'
 
