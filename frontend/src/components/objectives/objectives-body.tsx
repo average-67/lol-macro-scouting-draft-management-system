@@ -1,6 +1,5 @@
 import { unitCount } from '@/lib/text/units'
 import type { ObjectivesOut } from '@/api/generated'
-import { BarList } from '@/components/shared/charts/bars'
 import { Bento, Tile } from '@/components/shared/layout/bento'
 import { GapList, type GapItem } from '@/components/shared/charts/gap-list'
 import { Holds } from '@/components/shared/cards/holds'
@@ -8,9 +7,9 @@ import { Block } from '@/components/shared/layout/block'
 import { Against } from '@/components/shared/layout/row'
 import { Stat, Stats } from '@/components/shared/cards/stat'
 import { TimeDots, type TimeRow } from '@/components/shared/charts/time-dots'
-import { useAccuracyRow } from '@/hooks/data/use-accuracy'
 import { useTeamName } from '@/hooks/data/use-teams'
-import { isSmall, xOfN } from '@/lib/stats/shapes'
+import { isSmall, live, pct, percentText, xOfN } from '@/lib/stats/shapes'
+import { shareCard } from '@/lib/stats/tip-cards'
 import { firstCard } from '@/lib/stats/tip-rows'
 import { clock, sampleText } from '@/lib/text/format'
 import {
@@ -79,22 +78,25 @@ function macroGap(l: MacroLine): GapItem[] {
   ]
 }
 
-function DragonShare({ o }: { o: ObjectivesOut }) {
-  return (
-    <BarList
-      unit="dragons"
-      items={[
-        {
-          key: 'dragons',
-          label: 'Dragon share',
-          test: { row: useAccuracyRow('dragon_share') },
-          note: dragonsAGame(o),
-          share: o.dragon_share.dragons,
-          ref: o.dragon_share.league,
-        },
-      ]}
-    />
-  )
+function dragonGap(o: ObjectivesOut): GapItem[] {
+  const { dragons, league } = o.dragon_share
+  if (!live(dragons)) return []
+  const other = live(league) ? league : undefined
+  return [
+    {
+      key: 'dragons',
+      label: 'Dragon share',
+      badge: <Holds kind="dragon_share" />,
+      note: dragonsAGame(o),
+      value: pct(dragons),
+      league: other ? pct(other) : null,
+      text: percentText(dragons),
+      leagueText: other && percentText(other),
+      games: xOfN(dragons, 'dragons'),
+      small: isSmall(dragons),
+      tip: shareCard('Dragon share', dragons, { unit: 'dragons', league }),
+    },
+  ]
 }
 
 export function Body({ o }: { o: ObjectivesOut }) {
@@ -136,8 +138,7 @@ export function Body({ o }: { o: ObjectivesOut }) {
         <Block
           mark="dragon"
           title="Other firsts"
-          lead="Bar past the line: more often than the league."
-          sub="Out of the games where one fell. The line is the league for their mix of sides."
+          sub="Out of the games where one fell. The league number is for the same mix of sides."
         >
           <Stats stacked label="Other first objectives">
             {rest.map(({ name, mark, side, clock_s, league_clock_s }) => (
@@ -193,11 +194,10 @@ export function Body({ o }: { o: ObjectivesOut }) {
         <Block
           mark="ward"
           title="Dragons and vision"
-          lead="Past the line: more than the league."
+          lead="Right of the line: more than the league."
           sub="Their average a game against the league's."
         >
-          <DragonShare o={o} />
-          <GapList items={macroLines(o).flatMap(macroGap)} />
+          <GapList items={[...dragonGap(o), ...macroLines(o).flatMap(macroGap)]} />
         </Block>
       </Tile>
       <Tile id="wards" span={6}>

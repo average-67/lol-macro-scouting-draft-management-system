@@ -16,7 +16,10 @@ vi.mock('@/hooks/address/use-match-page', () => ({
   useMatchPage: () => ({ team: 'c9', q: {}, show, open, tab: 'match', ...page.now }),
 }))
 vi.mock('@/hooks/address/use-links', () => ({
-  useLinks: () => ({ team: (slug: string) => ({ to: `/teams/${slug}` }) }),
+  useLinks: () => ({
+    team: (slug: string) => ({ to: `/teams/${slug}` }),
+    match: (key: string, on?: string | number) => ({ to: `/match/${key}/${on}` }),
+  }),
 }))
 vi.mock('@/hooks/data/use-teams', () => ({
   useTeamList: () => ({ name: (s: string) => s.toUpperCase(), options: [] }),
@@ -151,4 +154,21 @@ it('waits for the matches, and says when they do not come', () => {
   page.now = { match: 'k', q: { isPending: false, data: { status: 500 } } }
   rerender(<MatchBody />)
   expect(screen.getByText('failed')).toBeTruthy()
+})
+
+it('opens the game that has the replay, not only its match', () => {
+  const matches = [
+    {
+      key: 'n',
+      games: [
+        { detail: false, game_number: 1 },
+        { detail: true, game_number: 2 },
+      ],
+    },
+  ]
+  const q = { isPending: false, data: { status: 200, data: { matches } } }
+  page.now = { match: 'k', q, s, game: { id: '1', detail: false } }
+  render(<MatchBody />)
+  const link = screen.getByRole('link', { name: 'Open the newest match with one' })
+  expect(link.getAttribute('href')).toBe('/match/n/2')
 })

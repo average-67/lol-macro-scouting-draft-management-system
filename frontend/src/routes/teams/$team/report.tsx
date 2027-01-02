@@ -9,6 +9,7 @@ import { useOpponentOff } from '@/hooks/address/page-scope'
 import { useTeamList } from '@/hooks/data/use-teams'
 import { pageSearch, PAGE_KEYS } from '@/lib/nav/page-search'
 import { windowLabel } from '@/lib/nav/window'
+import { ok } from '@/lib/query/api'
 
 export const Route = createFileRoute('/teams/$team/report')({
   validateSearch: pageSearch(...PAGE_KEYS.report),
@@ -21,14 +22,14 @@ function Brief() {
   const { window, vs: opponent } = Route.useSearch()
   const { name } = useTeamList()
   const filters = useFilterValues(team)
-  const fd = filters.data?.status === 200 ? filters.data.data : undefined
+  const fd = ok(filters.data)
   const q = useSheet(
     team,
     { opponent: opponent ?? '', window: window ?? 'all' },
     { query: { enabled: !!opponent } },
   )
-  const s = q.data?.status === 200 ? q.data.data : undefined
-  const named = useReportMeta(team, opponent, window, fd)
+  const s = ok(q.data)
+  const named = useReportMeta({ team, opponent, window, filters: fd })
   const meta = s ? { ...named, window: windowLabel(s.window) } : named
   return (
     <>

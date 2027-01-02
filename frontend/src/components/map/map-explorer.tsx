@@ -2,7 +2,7 @@ import { useMemo, type ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 import { Landmarks } from './rift-marks'
 import { Legend, Mark } from '@/components/shared/charts/legend'
-import { HeatLayer, nearestPoint } from '@/components/map/heat/heat-layer'
+import { HeatLayer } from '@/components/map/heat/heat-layer'
 import { HeatLegend } from '@/components/map/heat/heat-legend'
 import { MapTip } from './map-tip'
 import { type MapArea, useMapZoom, ZoomFrame } from './map-zoom'
@@ -99,6 +99,24 @@ function cellCard(p: MapProps, hot: Cell): TipCard {
   return { title: `${capitalise(p.noun)} a game`, ...team, league }
 }
 
+function nearestPoint<T extends { u: number; v: number }>(
+  pts: T[],
+  u: number,
+  v: number,
+  within: number,
+): T | undefined {
+  let best: T | undefined
+  let bd = within * within
+  for (const p of pts) {
+    const d = (p.u - u) ** 2 + (p.v - v) ** 2
+    if (d <= bd) {
+      bd = d
+      best = p
+    }
+  }
+  return best
+}
+
 export function MapPanel(p: MapProps) {
   const diffMax = Math.max(0.001, p.max / 2)
   const cell = 100 / p.grid
@@ -155,7 +173,7 @@ export function MapPanel(p: MapProps) {
             {hot && where && (
               <span
                 aria-hidden
-                className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-foreground"
+                className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full ring-[0.125rem] ring-foreground"
                 style={{
                   left: `${where.fx * 100}%`,
                   top: `${where.fy * 100}%`,

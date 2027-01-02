@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { callsOf, shown, tabOfKind, tally, verdictOf } from '@/components/accuracy/accuracy-data'
+import {
+  callsOf,
+  shown,
+  tabOfKind,
+  tally,
+  unitOf,
+  verdictOf,
+} from '@/components/accuracy/accuracy-data'
 import type { AccuracyRow } from '@/lib/stats/shapes'
 import { sampleText } from '@/lib/text/verdict'
 
@@ -57,6 +64,12 @@ describe('accuracy data', () => {
       true,
       false,
     ])
+  })
+  it('gives a count the unit of what was counted', () => {
+    const gold = { ...row('holds_up'), sample: 458, sample_unit: 'games' as const }
+    expect(unitOf(gold, 'games of one team')).toBe('games')
+    expect(unitOf({ ...gold, sample_unit: 'pairs' }, 'picks')).toBe("pairs of a player's events")
+    expect(unitOf(row('holds_up', { count: 1, total: 2 }), 'picks')).toBe('picks')
   })
   it('names the sample of a rate test', () => {
     expect(sampleText({ sample: 1664, sample_unit: 'games' })).toBe('1,664 games')

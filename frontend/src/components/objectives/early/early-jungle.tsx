@@ -135,7 +135,6 @@ export function EarlyStats({ early }: EarlyProps) {
     <Block
       mark="camp"
       title="More before 14:00"
-      lead="Past the line: more often than the league."
       sub="Invade: a player in the enemy jungle before the camps come. Lane swap: two or more players top from 1:40 to 3:00. What is rare for them and for the league is left out. History, not a forecast."
     >
       <Stats label="Early game">

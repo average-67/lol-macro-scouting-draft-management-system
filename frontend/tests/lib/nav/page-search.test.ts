@@ -41,7 +41,7 @@ it('keeps the map controls in the URL, and drops defaults and unknown values', (
   expect(searchFor('maps', { kind: 'gold', view: 1, phase: 'toString' })).toEqual({})
 })
 
-it('keeps an opponent that drafts itself and the open view on Draft, and the past series on the forecast page', () => {
+it('keeps Bot pick and the open view on Draft, and the past series on the forecast page', () => {
   const all = { vs: 'b', auto: 'true', show: 'lanes', series: 's1' }
   expect(searchFor('draft', all)).toEqual({ vs: 'b', auto: true, show: 'lanes' })
   expect(searchFor('draft', { auto: 'no' })).toEqual({})

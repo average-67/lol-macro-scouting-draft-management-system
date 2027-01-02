@@ -44,11 +44,10 @@ describe('flags text', () => {
   })
   it('writes a share and its league in percent, and measures the gap', () => {
     const share: Flag = { ...base, kind: 'trait_damage_share', value: 0.27, league_value: 0.18 }
-    expect([flagValue(share), flagLeague(share)?.text]).toEqual(['27%', '18%'])
+    expect([flagValue(share), flagLeague(share)]).toEqual(['27%', '18%'])
     expect(flagGap(share)).toBeCloseTo(0.5)
     const red: Flag = { ...base, kind: 'after_loss_first_pick', league: { count: 50, total: 100 } }
-    expect([flagValue(red), flagLeague(red)?.text]).toEqual(['75%', '50%'])
-    expect(flagLeague(red)?.versus).toEqual({ own: 75, league: 50, percent: true })
+    expect([flagValue(red), flagLeague(red)]).toEqual(['75%', '50%'])
     expect(flagGap(red)).toBeCloseTo(0.25)
   })
   it('measures a rate by the numbers it shows, and sees no gap between two that read the same', () => {
@@ -58,8 +57,7 @@ describe('flags text', () => {
       value: 0.378,
       league_value: 0.235,
     }
-    expect(flagValue(wards)).toBe('0.38')
-    expect(flagLeague(wards)?.versus).toEqual({ own: 0.38, league: 0.23, digits: 2 })
+    expect([flagValue(wards), flagLeague(wards)]).toEqual(['0.38', '0.23'])
     expect(flagGap(wards)).toBeCloseTo(0.61)
     const damage: Flag = { ...base, kind: 'trait_damage_share', value: 0.018, league_value: 0.022 }
     expect(flagGap(damage)).toBe(0)

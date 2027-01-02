@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { useFilterValues, useHabits, useHistory } from '@/api/generated'
+import { type Side, useFilterValues, useHabits, useHistory } from '@/api/generated'
 import { LastMatches } from '@/components/dash/last-matches'
 import { NextMatches, useNextMatches } from '@/components/dash/next-matches'
 import { Champions, Firsts, Five, GoldAt15 } from '@/components/dash/widgets'
@@ -22,9 +22,9 @@ export const Route = createFileRoute('/teams/$team/')({
   component: Start,
 })
 
-function Start() {
-  const team = useRouteTeam() ?? ''
-  const { window = ALL_GAMES, side, game } = Route.useSearch()
+type StartAsk = { team: string; window: string; side?: Side; game?: number }
+
+function useStart({ team, window, side, game }: StartAsk) {
   const habits = useHabits(team, { window, side, game_number: game })
   const hq = useHistory(team, { window, side, game_number: game })
   const matches = ok(hq.data)?.matches ?? []
@@ -36,6 +36,18 @@ function Start() {
   const planned = useNextMatches(team)
   const loading = habits.isPending || (!!h && (!waits || hq.isPending))
   const cut = { window: h?.window.key, side, game_number: game }
+  return { habits, h, matches, news, waits, teams, detail, planned, loading, cut }
+}
+
+function Start() {
+  const team = useRouteTeam() ?? ''
+  const { window = ALL_GAMES, side, game } = Route.useSearch()
+  const { habits, h, matches, news, waits, teams, detail, planned, loading, cut } = useStart({
+    team,
+    window,
+    side,
+    game,
+  })
   const [first, second] = (waits ?? []).map((w, i) => (
     <Tile key={i} id={`waits-${i + 1}`} span={3} tall={waits?.length === 1}>
       <PictureTile {...w} />

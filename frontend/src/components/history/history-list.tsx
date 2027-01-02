@@ -57,18 +57,11 @@ const droppedOf = (asked: Cut, cut: Cut, name: (slug: string) => string) =>
     asked.matchPick && !cut.matchPick && asked.matchPick,
   ].filter(Boolean)
 
-export function HistoryList({
-  team,
-  window,
-  opponent,
-  side,
-  game,
-  title,
-  record = true,
-}: HistoryListProps) {
+type Asked = Pick<HistoryListProps, 'team' | 'window' | 'opponent' | 'side' | 'game'>
+
+function useListed({ team, window, opponent, side, game }: Asked) {
   const search = usePageSearch()
   const { name } = useTeamList()
-  const links = useLinks(team)
   const base = { window, opponent, side, game_number: game }
   const all = useHistory(team, base, KEEP)
   const known = ok(all.data)?.matches
@@ -85,14 +78,54 @@ export function HistoryList({
     },
     KEEP,
   )
-  const h = ok(q.data)
-  const err = errorOf(q.data)
+  const offered = opponent ? { ...options, opponents: [] } : options
+  return { q, h: ok(q.data), cut, dropped, offered }
+}
+
+type HistoryStateProps = {
+  pending: boolean
+  failed: boolean
+  res: ReturnType<typeof useListed>['q']['data']
+  empty?: EmptyLine
+}
+
+function HistoryState({ pending, failed, res, empty }: HistoryStateProps) {
+  const h = ok(res)
+  return (
+    <>
+      {pending && <Skeleton role="status" aria-label="Loading" className="late-in h-40" />}
+      {!h && (errorOf(res) || failed) && <FailedNote res={res} />}
+      {h && empty && <Note>{emptyLine(empty)}</Note>}
+    </>
+  )
+}
+
+export function HistoryList({
+  team,
+  window,
+  opponent,
+  side,
+  game,
+  title,
+  record = true,
+}: HistoryListProps) {
+  const { name } = useTeamList()
+  const links = useLinks(team)
+  const { q, h, cut, dropped, offered } = useListed({ team, window, opponent, side, game })
   const cuts = Object.values(cut).some(Boolean)
   const oneGame = !!(side || game || cut.matchPick)
   const { rows, toggle } = useTop('matches', h?.matches ?? [], LATEST)
-  const offered = opponent ? { ...options, opponents: [] } : options
   const filtered = offered.opponents.length > 1 || offered.champions.length > 1 || cuts
   const Card = opponent ? MeetingCard : MatchRow
+  const empty =
+    h?.matches.length === 0
+      ? {
+          filtered: oneGame || cuts,
+          team: name(team),
+          opponent: opponent && name(opponent),
+          ever: !window || window === ALL_GAMES,
+        }
+      : undefined
   return (
     <Block
       mark="nexus"
@@ -108,18 +141,7 @@ export function HistoryList({
           No series with {dropped.join(' or ')} in this window, so that filter is off.
         </p>
       )}
-      {q.isPending && <Skeleton role="status" aria-label="Loading" className="late-in h-40" />}
-      {!h && (err || q.isError) && <FailedNote res={q.data} />}
-      {h && h.matches.length === 0 && (
-        <Note>
-          {emptyLine({
-            filtered: oneGame || cuts,
-            team: name(team),
-            opponent: opponent && name(opponent),
-            ever: !window || window === ALL_GAMES,
-          })}
-        </Note>
-      )}
+      <HistoryState pending={q.isPending} failed={q.isError} res={q.data} empty={empty} />
       <ul className="grid gap-1.5 @lg:grid-cols-2 @[54rem]:grid-cols-3">
         {rows.map((s) => (
           <li key={s.key}>

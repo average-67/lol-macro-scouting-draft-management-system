@@ -22,7 +22,6 @@ export function BigOnes({ o }: BigOnesProps) {
     <Block
       mark="baron"
       title="After big moments"
-      lead="Past the line: more often than the league."
       sub="A record of past games, not a forecast. Together after 20:00: four or more players away from the base, counted every 15 seconds."
     >
       <Stats label="Big moments">

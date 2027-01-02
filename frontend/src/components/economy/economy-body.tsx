@@ -33,7 +33,7 @@ function aheadLine(ahead?: Share) {
 
 const IN_GOLD = (
   <>
-    <Coins aria-hidden className="mr-1 inline size-3.5 align-[-2px]" />
+    <Coins aria-hidden className="mr-1 inline size-3.5 align-[-0.125rem]" />
     gold
   </>
 )

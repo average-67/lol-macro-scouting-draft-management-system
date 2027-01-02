@@ -1,5 +1,6 @@
 import type { HistoryStep } from '@/api/generated'
 import { ChampionIcon } from '@/components/shared/pictures/champion-icon'
+import { rem } from '@/lib/app/grow'
 import { cn } from '@/lib/utils'
 
 type SlotsProps = { steps: HistoryStep[]; kind: 'ban' | 'pick'; open: boolean }
@@ -24,10 +25,10 @@ function Slots({ steps, kind, open }: SlotsProps) {
           <span
             key={i}
             aria-hidden
-            style={{ width: size, height: size }}
+            style={{ width: rem(size), height: rem(size) }}
             className={cn(
               'grid place-items-center rounded-md border border-white/20 bg-black/30 font-label font-bold',
-              next && 'border-2 border-brand text-brand',
+              next && 'border-[0.125rem] border-brand text-brand',
             )}
           >
             {next && '?'}

@@ -15,14 +15,14 @@ export function usePlanExtras(team: string, opponent: string, window: string): E
   const matchup = useMatchup(team, { opponent, window })
   const accuracy = useAccuracyTable().data?.rows
   const fed = useSeriesFeed((f) => f.kept?.body)
-  const board = useBoard()
+  const { mutate, data: board } = useBoard()
   const mine = fed && fed.teams[0] === team && fed.teams[1] === opponent
   const body = JSON.stringify(mine ? fed : { teams: [team, opponent], games: [] })
   useEffect(() => {
-    board.mutate({ data: JSON.parse(body) })
-  }, [body])
+    mutate({ data: JSON.parse(body) })
+  }, [mutate, body])
   return {
-    state: ok(board.data)?.state,
+    state: ok(board)?.state,
     objectives: ok(objectives.data),
     economy: ok(economy.data),
     flags: ok(flags.data),

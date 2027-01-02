@@ -18,7 +18,7 @@ export function AssistGrid({ players, pairs, open }: AssistGridProps) {
       lead="Each row: a player's kills, and who helped with them."
       sub="Kills of the row's player with an assist of the column's player, in the games of the window. A kill can have several helpers."
     >
-      <Table label="Who helps whom" className="min-w-[24rem] border-spacing-1 text-label">
+      <Table label="Who helps whom" className="min-w-[24rem] text-label">
         <thead>
           <tr>
             <th scope="col" className="text-left text-caption font-normal text-muted-foreground">

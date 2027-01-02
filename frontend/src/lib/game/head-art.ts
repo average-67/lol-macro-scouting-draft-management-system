@@ -13,5 +13,5 @@ export const tileOf = (icon: string) =>
 export const COLLAGE = ['Ahri', 'Jinx', 'Yasuo', 'LeeSin', 'Thresh', 'Orianna', 'Aatrox']
 
 export const picturesOf = (icon: string): Picture[] => [
-  { image: splashOf(icon), size: 'max(48%, 560px) auto', at: 'right 14%' },
+  { image: splashOf(icon), size: 'max(48%, 35rem) auto', at: 'right 14%' },
 ]

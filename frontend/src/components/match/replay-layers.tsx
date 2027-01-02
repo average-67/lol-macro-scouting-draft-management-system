@@ -1,4 +1,3 @@
-import { Skull } from 'lucide-react'
 import { MinorKind, type OneGameOut, StepWho, type Take, TakeKind } from '@/api/generated'
 import { TEXT } from '@/components/draft/room/sides'
 import { KillMarks } from '@/components/map/kill-marks'
@@ -26,14 +25,14 @@ type Spot = Pick<Place, 'u' | 'v'>
 
 type Flash = Spot & { key: string; who: StepWho; mark: GlyphName; name: string }
 
-const DIAMOND = 'size-3 rotate-45 border-2 border-current bg-muted-foreground/60'
+const DIAMOND = 'size-3 rotate-45 border-[0.125rem] border-current bg-muted-foreground/60'
 const RUIN: Partial<Record<Landmark['kind'], string>> = {
   turret: 'size-5 [&_svg]:size-3',
   inhibitor: 'size-4 [&_svg]:size-2.5',
   nexus: 'size-6 [&_svg]:size-4',
 }
 const RING =
-  'relative grid place-items-center rounded-full border-2 border-current bg-background/90'
+  'relative grid place-items-center rounded-full border-[0.125rem] border-current bg-background/90'
 
 const turret = (side: RiftSide, id: string) =>
   STRUCTURES.find((m) => m.kind === 'turret' && m.side === side && m.id === id)
@@ -113,7 +112,7 @@ function stateOf({ one, tracks, t, teams, objectives }: StateProps) {
       >
         <Glyph name="rubble" className="text-muted-foreground" />
         {t - by.t < FLASH && (
-          <span className="absolute -inset-1 rounded-full border-2 border-current motion-safe:animate-ping" />
+          <span className="absolute -inset-1 rounded-full border-[0.125rem] border-current motion-safe:animate-ping" />
         )}
       </span>
     )
@@ -225,38 +224,5 @@ export function Ground({ one, tracks, t, teams, on }: GroundProps) {
           </span>
         ))}
     </>
-  )
-}
-
-export function ReplayLegend({ one, on }: { one: OneGameOut; on: (layer: string) => boolean }) {
-  const has = (kind: TakeKind) => one.takes.some((x) => x.kind === kind)
-  const items = [
-    has(TakeKind.tower) && ['Broken', <Glyph key="m" name="rubble" className="size-4" />],
-    on('objectives') &&
-      has(TakeKind.dragon) && [
-        'Just taken',
-        <Glyph key="m" name="dragon" className="size-4 rounded-full ring-2 ring-current" />,
-      ],
-    on('objectives') &&
-      one.minor.some((x) => x.kind === MinorKind.scuttle) && [
-        'Crab taken',
-        <span key="m" className={DIAMOND} />,
-      ],
-    on('kills') && one.fights.length > 0 && ['Kill', <Skull key="m" className="size-4" />],
-    on('wards') &&
-      one.wards.length > 0 && ['Control ward', <Glyph key="m" name="ward" className="size-4" />],
-  ].filter((item) => !!item)
-  return (
-    <ul
-      aria-label="Legend"
-      className="flex flex-wrap gap-x-4 gap-y-1 text-caption text-muted-foreground"
-    >
-      {items.map(([label, mark]) => (
-        <li key={label as string} className="flex items-center gap-1.5">
-          {mark}
-          {label}
-        </li>
-      ))}
-    </ul>
   )
 }

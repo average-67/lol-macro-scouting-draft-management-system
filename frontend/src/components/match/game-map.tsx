@@ -1,4 +1,4 @@
-import { Castle, Eye, Route, Skull, Swords } from 'lucide-react'
+import { Castle, Route, Skull, Swords } from 'lucide-react'
 import { type OneGameOut, type Seat, StepWho, TakeKind } from '@/api/generated'
 import { TEXT } from '@/components/draft/room/sides'
 import { FailedNote } from '@/components/errors/failed-note'
@@ -28,13 +28,13 @@ import {
   TALLY,
 } from './game-facts'
 import type { MatchPartProps } from './part'
-import { ALL_KILLS, Ground, ReplayLegend } from './replay-layers'
+import { ALL_KILLS, Ground } from './replay-layers'
 
 const EDGE = { blue: 'border-rift-blue', red: 'border-rift-red' }
 
 const LAYERS: ReplayLayer[] = [
   { key: 'kills', label: 'Kills', icon: <Swords className="size-4" /> },
-  { key: 'wards', label: 'Wards', icon: <Eye className="size-4" /> },
+  { key: 'wards', label: 'Wards', icon: <Glyph name="ward" className="size-4" /> },
   { key: 'objectives', label: 'Objectives', icon: <Castle className="size-4" /> },
   { key: PATHS, label: 'Paths', icon: <Route className="size-4" /> },
   { key: ALL_KILLS, label: 'All kills', icon: <Skull className="size-4" /> },
@@ -118,21 +118,26 @@ function sideOf({ one, who, slug, t, tag }: SideProps): TeamSide {
           <span className="w-9 shrink-0 text-caption text-muted-foreground tabular-nums">
             Lv {now.level}
           </span>
-          {now.items.map((x, i) => (
-            <span
-              key={`${x.icon}${x.t}`}
-              className={cn('flex rounded-sm', i === now.items.length - 1 && 'ring-1 ring-gold')}
-            >
-              <ItemIcon item={x.item} icon={x.icon} size={20} />
-            </span>
-          ))}
+          <span className="-mx-px flex h-full min-w-0 flex-1 items-center justify-end gap-0.5 overflow-hidden px-px">
+            {now.items.map((x, i) => (
+              <span
+                key={`${x.icon}${x.t}`}
+                className={cn(
+                  'flex rounded-sm',
+                  i === now.items.length - 1 && 'mr-auto ring-1 ring-gold',
+                )}
+              >
+                <ItemIcon item={x.item} icon={x.icon} size={20} />
+              </span>
+            ))}
+          </span>
         </>
       ),
     }
   }
   return {
     title: (
-      <span className="grid w-full gap-0.5">
+      <span className="grid w-full grid-cols-1 gap-0.5">
         <span className="flex items-baseline justify-between gap-2">
           <span className={cn('flex min-w-0 items-center gap-1.5', TEXT[side])}>
             <TeamBadge slug={slug} tag={tag(slug)} className="size-5" />
@@ -142,7 +147,7 @@ function sideOf({ one, who, slug, t, tag }: SideProps): TeamSide {
           </span>
           {lead > 0 && <span className="text-tone-gold tabular-nums">{goldText(lead)}</span>}
         </span>
-        <span className="flex gap-3 font-normal tabular-nums">
+        <span className="flex flex-wrap gap-x-2 font-normal tabular-nums">
           {[
             ['Kills', 'sword', one.fights.filter((k) => k.t <= t && k.who === who).length] as const,
             ...TALLY.map(([label, mark, kinds]) => {
@@ -214,7 +219,6 @@ export function GameMap({ s, game, team }: MatchPartProps) {
           teams={{ team: tag(team), opponent: tag(one.opponent) }}
         />
       )}
-      legend={(on) => <ReplayLegend one={one} on={on} />}
       teams={(t) => [
         sideOf({ one, who: StepWho.team, slug: team, t, tag }),
         sideOf({ one, who: StepWho.opponent, slug: one.opponent, t, tag }),

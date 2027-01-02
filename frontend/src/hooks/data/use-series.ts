@@ -1,5 +1,5 @@
 import { type QueryKey, useQuery } from '@tanstack/react-query'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { ActionIn, BoardIn, Role } from '@/api/generated'
 import { board as askBoard, fearless as askLedger } from '@/api/generated'
 import { errorOf, ok } from '@/lib/query/api'
@@ -65,15 +65,13 @@ export function useSeries(us: string, them: string) {
     setPair(`${us}|${them}`)
     reset()
   }
-  const body: BoardIn = {
-    teams: [us, them],
-    best_of: bestOf,
-    game1_holder: games[0].first_pick,
-    games,
-  }
+  const body = useMemo<BoardIn>(
+    () => ({ teams: [us, them], best_of: bestOf, game1_holder: games[0].first_pick, games }),
+    [us, them, bestOf, games],
+  )
   const { board, ledger, stale, ledgerStale, err, retry } = useBoardFor(body)
   const keep = useSeriesFeed((f) => f.set)
-  useEffect(() => keep({ body, games, bestOf, roles }), [keep, us, them, games, bestOf, roles])
+  useEffect(() => keep({ body, games, bestOf, roles }), [keep, body, games, bestOf, roles])
   const current = games[games.length - 1]
   const shown = Math.min(view ?? games.length - 1, games.length - 1)
   return {

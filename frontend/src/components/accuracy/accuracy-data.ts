@@ -1,9 +1,11 @@
 import type { AccuracyKind } from '@/api/generated'
 import type { AccuracyRow } from '@/lib/stats/shapes'
+import { SAMPLE_WORD } from '@/lib/text/verdict'
 
 export type CallRow = AccuracyRow
 
-export const unitOf = (r: CallRow, on?: string) => on ?? r.sample_unit ?? 'tries'
+export const unitOf = (r: CallRow, on?: string) =>
+  r.ours ? (on ?? 'tries') : r.sample_unit ? SAMPLE_WORD[r.sample_unit] : ''
 
 export const shown = (r: AccuracyRow) => r.result !== 'too_few_games'
 

@@ -48,9 +48,8 @@ const teamCall = (f: Flag, icons: string[], page: CallPage): Call => {
     note: NOTE[f.kind],
     value: flagValue(f),
     few: f.value === null && isSmall(f),
-    league: league && `league ${league.text}`,
+    league: league && `league ${league}`,
     leagueCount: sampleOf(f.league, 'games'),
-    versus: league?.versus,
     sample: xOfN(f),
     test: <Holds kind={f.kind} />,
   }
@@ -81,9 +80,8 @@ const playerCall = (
       label
     ),
     value: flagValue(flag),
-    league: role && `league ${role.text}`,
+    league: role && `league ${role}`,
     leagueCount: sampleOf(flag.league, 'games'),
-    versus: role?.versus,
     sample: xOfN(flag),
     test: <Holds kind={flag.kind} />,
   }
@@ -145,7 +143,7 @@ export function HeldCalls({ team, window, cut }: HeldCallsProps) {
       title="Key habits"
       lead="Only what kept coming back in later games."
       aside={cut && 'Both sides, every game of a series'}
-      sub="Only calls that beat a plain guess on later games. A line on the bar is the league."
+      sub="Only calls that beat a plain guess on later games."
     >
       {none ? (
         <Note>Nothing they do differs from the league and kept coming back.</Note>

@@ -60,12 +60,9 @@ export function flagValue(f: Flag) {
 
 export function flagLeague(f: Flag) {
   const m = flagMeasure(f)
-  const own = m ? m.value : percentOf(f)
   const league = m ? m.league : f.league && String(percentOf(f.league))
   if (!league || isLead(f.kind)) return undefined
-  return !m || m.unit === '%'
-    ? { text: `${league}%`, versus: { own, league: Number(league), percent: true } }
-    : { text: league, versus: { own, league: Number(league), digits: m.digits } }
+  return !m || m.unit === '%' ? `${league}%` : league
 }
 
 export function flagGap(f: Flag) {

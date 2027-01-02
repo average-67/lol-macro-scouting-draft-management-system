@@ -100,6 +100,13 @@ describe('useTeamList', () => {
   })
 })
 
+describe('the options of one list', () => {
+  it('are built once, for every component that asks', () => {
+    const first = renderHook(() => useTeamList()).result.current.options
+    expect(renderHook(() => useTeamList()).result.current.options).toBe(first)
+  })
+})
+
 describe('useScouting', () => {
   const window = () => renderHook(() => useScouting()).result.current.window
 

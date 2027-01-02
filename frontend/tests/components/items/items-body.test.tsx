@@ -105,3 +105,18 @@ it('puts the players of today before a wider gap of one who left', () => {
     ['Left', -100],
   ])
 })
+
+it('dims the other items for a picked boot or second item that somebody builds', () => {
+  const boots = [{ item: 'Berserkers', icon: 3, rate: rate(30) }]
+  const booted = { players: [{ ...player('A', 20, 10), boots }] } as unknown as ItemsOut
+  const dimmed = (item: string) => {
+    state.search = { item }
+    const { unmount } = render(<ItemsBody i={booted} />)
+    const other = screen.getAllByRole('button', { name: 'Eclipse' })[0].className
+    unmount()
+    return other.includes('opacity-35')
+  }
+  expect(dimmed('Berserkers')).toBe(true)
+  expect(dimmed('Trinity Force')).toBe(true)
+  expect(dimmed('Warmog')).toBe(false)
+})

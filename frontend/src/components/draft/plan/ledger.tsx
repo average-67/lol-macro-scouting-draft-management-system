@@ -15,7 +15,7 @@ import { ChampionPicture } from '@/components/shared/pictures/champion-picture'
 import { ChampionName, PlayerName, TeamName } from '@/components/shared/layout/names'
 import { Holds } from '@/components/shared/cards/holds'
 import { answerTip } from '@/lib/draft/answer-tip'
-import { openComfort } from '@/lib/draft/series'
+import { openComfort, ROLES } from '@/lib/draft/series'
 import { percentText } from '@/lib/stats/shapes'
 import { tipOn } from '@/lib/app/tips/tips'
 import type { TipCard } from '@/lib/stats/tip'
@@ -122,7 +122,7 @@ export function LaneAnswers({ l, us, them }: SidesProps) {
                       <ChampionName name={a.champion} of={a.team} />
                       <span className="block text-label text-faint">
                         <TeamName slug={a.team} />
-                        {a.role && `, ${a.role}`}
+                        {a.role && `, ${ROLES[a.role]}`}
                       </span>
                     </span>
                   </span>

@@ -66,7 +66,9 @@ export function DraftMore(props: DraftMoreProps) {
       l && (
         <Bento page="draft-comfort">
           <Tile id="next" span={12}>
-            {Object.keys(l.next_game.teams).length > 0 && <NextGame l={l} name={name} />}
+            {Object.keys(l.next_game.teams).length > 0 && (
+              <NextGame key={l.state.game_number} l={l} name={name} />
+            )}
           </Tile>
           <Tile id="left" span={12}>
             <ComfortLeft l={l} />
@@ -86,7 +88,7 @@ export function DraftMore(props: DraftMoreProps) {
         </Bento>
       ),
     lanes: () => <LaneView {...props} />,
-    options: () => <StepView {...props} />,
+    options: () => s.board && <StepView {...props} />,
     series: () =>
       l && (
         <Bento page="draft-series">

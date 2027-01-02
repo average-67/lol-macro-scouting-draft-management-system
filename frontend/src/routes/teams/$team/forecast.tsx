@@ -74,7 +74,7 @@ function Forecast() {
               {one.data && !replay && <FailedNote res={one.data} />}
               {series && replay && replay.key === series.key && (
                 <CallDraft
-                  key={replay.key}
+                  key={`${team} ${replay.key}`}
                   replay={replay}
                   series={series}
                   matches={matches}

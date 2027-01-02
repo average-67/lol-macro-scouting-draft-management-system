@@ -13,7 +13,7 @@ export function StartsBlock({ h }: { h: HabitsOut }) {
     <Block
       mark="nexus"
       title="Side and pick order"
-      lead="Bar past the line: more often than the league. Dark part: games they lost."
+      lead="Dark part: games they lost."
       sub="Side and pick order at the start of each game, out of all their games."
     >
       <BarList

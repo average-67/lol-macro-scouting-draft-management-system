@@ -22,13 +22,13 @@ const Lanes = ({ lane, onLane }: LanesProps) => (
         {...tipOn(lane === role ? 'Show every role' : ROLES[role])}
         onClick={() => onLane(lane === role ? '' : role)}
         className={cn(
-          'tap grid size-9 place-items-center rounded-md border-b-2 pointer-coarse:size-10 @lg:size-10 focus-visible:outline-2 focus-visible:outline-ring',
+          'tap grid size-9 place-items-center rounded-md border-b-[0.125rem] pointer-coarse:size-10 @lg:size-10 focus-visible:outline-2 focus-visible:outline-ring',
           lane === role
             ? 'border-brand bg-white/10 text-foreground'
             : 'border-transparent text-faint hover:text-foreground',
         )}
       >
-        <Glyph name={role} className="size-[18px]" />
+        <Glyph name={role} className="size-4.5" />
       </button>
     ))}
   </div>
@@ -37,7 +37,6 @@ const Lanes = ({ lane, onLane }: LanesProps) => (
 type ChampionGridProps = {
   champions: ChampionEntry[]
   missing?: ReactNode
-  children?: ReactNode
   gone: Map<string, string>
   chosen?: string
   onChoose: (champion: string) => void
@@ -45,7 +44,7 @@ type ChampionGridProps = {
 }
 
 export function ChampionGrid(props: ChampionGridProps) {
-  const { champions, missing, children, gone, chosen, onChoose, onLock } = props
+  const { champions, missing, gone, chosen, onChoose, onLock } = props
   const [q, setQ] = useState('')
   const [lane, setLane] = useState<Role | ''>('')
   const grid = useRef<HTMLUListElement>(null)
@@ -75,7 +74,7 @@ export function ChampionGrid(props: ChampionGridProps) {
     all[i]?.focus()
   }
   return (
-    <div className="@container flex min-h-0 flex-1 flex-col gap-3">
+    <div className="@container flex min-h-0 flex-1 flex-col gap-3 short:gap-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Lanes lane={lane} onLane={setLane} />
         <label className="relative min-w-36 flex-1 @lg:max-w-60">
@@ -95,12 +94,11 @@ export function ChampionGrid(props: ChampionGridProps) {
           />
         </label>
       </div>
-      {!q && children}
       <ul
         ref={grid}
         aria-label="Champions"
         onKeyDown={move}
-        className="grid h-80 grid-cols-[repeat(auto-fill,minmax(76px,1fr))] content-start gap-x-2 gap-y-2 overflow-y-auto overscroll-contain pb-6 [mask-image:linear-gradient(black_calc(100%-32px),transparent)] lg:h-auto lg:min-h-0 lg:flex-1"
+        className="grid h-80 grid-cols-[repeat(auto-fill,minmax(4.75rem,1fr))] content-start gap-x-2 gap-y-2 overflow-y-auto overscroll-contain pb-6 [mask-image:linear-gradient(black_calc(100%-2rem),transparent)] short:[mask-image:linear-gradient(black_calc(100%-0.5rem),transparent)] xl:h-auto xl:min-h-0 xl:flex-1"
       >
         {shown.map(({ name, icon }) => (
           <li key={name}>

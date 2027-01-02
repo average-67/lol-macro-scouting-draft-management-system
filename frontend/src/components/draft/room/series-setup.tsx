@@ -3,6 +3,7 @@ import { Popover } from 'radix-ui'
 import { Seg } from '@/components/shared/layout/block'
 import { Select } from '@/components/filters/select'
 import type { Series } from '@/hooks/data/use-series'
+import { grown } from '@/lib/app/grow'
 import type { BestOf } from '@/lib/draft/series'
 import type { TeamOption } from '@/lib/teams/team-option'
 
@@ -72,10 +73,10 @@ export function SeriesSetup({ s, sides }: { s: Series; sides: Sides }) {
       <Popover.Portal>
         <Popover.Content
           align="end"
-          sideOffset={6}
-          collisionPadding={12}
+          sideOffset={6 * grown()}
+          collisionPadding={12 * grown()}
           aria-label="Series"
-          className="z-50 grid w-[min(24rem,calc(100vw-24px))] gap-3 rounded-lg border border-border bg-popover p-4 text-label text-muted-foreground shadow-3"
+          className="z-50 grid w-[min(24rem,calc(100vw-1.5rem))] gap-3 rounded-lg border border-border bg-popover p-4 text-label text-muted-foreground shadow-3"
         >
           <TeamFields sides={sides} locked={s.started} />
           <fieldset disabled={s.games.length > 1} aria-describedby="draft-lock">

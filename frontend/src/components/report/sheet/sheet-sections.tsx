@@ -124,13 +124,16 @@ function BansAndPicks({ rows }: BansAndPicksProps) {
   )
 }
 
-const facts = (
-  id: string,
-  title: string,
-  pick: (d: PlanData) => Entry[],
-  none: string,
-  { size, tall }: { size?: number; tall?: boolean } = {},
-): SheetBlock => ({
+type Facts = {
+  id: string
+  title: string
+  pick: (d: PlanData) => Entry[]
+  none: string
+  size?: number
+  tall?: boolean
+}
+
+const facts = ({ id, title, pick, none, size, tall }: Facts): SheetBlock => ({
   id,
   title,
   size,
@@ -149,7 +152,13 @@ export const BLOCKS: SheetBlock[] = [
     render: (d) => <Calls calls={d.calls} />,
     rows: (d) => entryRows(d.calls),
   },
-  facts('lineup', 'The lineup', (d) => d.lineup, 'No lineup in this window.', { tall: true }),
+  facts({
+    id: 'lineup',
+    title: 'The lineup',
+    pick: (d) => d.lineup,
+    none: 'No lineup in this window.',
+    tall: true,
+  }),
   {
     id: 'plan',
     title: 'Bans and picks',
@@ -171,20 +180,30 @@ export const BLOCKS: SheetBlock[] = [
         })),
       ),
   },
-  facts('series', 'Series state', (d) => d.series, 'No game of this series is on the draft board.'),
-  facts(
-    'objectives',
-    'Objectives and gold',
-    (d) => [...d.objectives, ...d.economy],
-    'No objective numbers in this window.',
-  ),
-  facts(
-    'head-to-head',
-    'Head to head',
-    (d) => d.headToHead,
-    'Fewer than 2 games against each other in this window.',
-  ),
-  facts('held', 'Tested calls', (d) => d.held, 'No tested call for them in this window.'),
+  facts({
+    id: 'series',
+    title: 'Series state',
+    pick: (d) => d.series,
+    none: 'No game of this series is on the draft board.',
+  }),
+  facts({
+    id: 'objectives',
+    title: 'Objectives and gold',
+    pick: (d) => [...d.objectives, ...d.economy],
+    none: 'No objective numbers in this window.',
+  }),
+  facts({
+    id: 'head-to-head',
+    title: 'Head to head',
+    pick: (d) => d.headToHead,
+    none: 'Fewer than 2 games against each other in this window.',
+  }),
+  facts({
+    id: 'held',
+    title: 'Tested calls',
+    pick: (d) => d.held,
+    none: 'No tested call for them in this window.',
+  }),
 ]
 
 export const LAYOUTS: ReadyLayout[] = [

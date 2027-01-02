@@ -100,6 +100,29 @@ function AreaHero({ rows, noun, games, leagueGames, points, grid }: AreaHeroProp
   )
 }
 
+const gamesOf = (m: MapOut, side: Side) => ({
+  games: side === 'all' ? m.team_games : m.team_side_games[side],
+  leagueGames: side === 'all' ? m.league_games : m.league_side_games[side],
+})
+
+function useCells(m: MapOut, side: Side) {
+  const { games, leagueGames } = gamesOf(m, side)
+  const mineCells = useMemo(() => cellsOf(m.team, games, side), [m, games, side])
+  const leagueCells = useMemo(() => cellsOf(m.league, leagueGames, side), [m, leagueGames, side])
+  const mineById = useMemo(() => new Map(mineCells.map((c) => [c.id, c])), [mineCells])
+  const leagueById = useMemo(() => new Map(leagueCells.map((c) => [c.id, c])), [leagueCells])
+  const max = Math.max(
+    0.001,
+    ...mineCells.map((c) => c.perGame),
+    ...leagueCells.map((c) => c.perGame),
+  )
+  const points = useMemo(
+    () => mineCells.map((c) => ({ u: c.u, v: c.v, w: heatWeight(c.perGame, max) })),
+    [mineCells, max],
+  )
+  return { mineCells, leagueCells, mineById, leagueById, max, points }
+}
+
 export function Body({
   m,
   kind,
@@ -119,8 +142,7 @@ export function Body({
 }) {
   const mine = shares(m.team, side)
   const lg = shares(m.league, side)
-  const games = side === 'all' ? m.team_games : m.team_side_games[side]
-  const leagueGames = side === 'all' ? m.league_games : m.league_side_games[side]
+  const { games, leagueGames } = gamesOf(m, side)
   const rows: AreaRow[] = AREAS.map((a) => ({
     area: a,
     rate: mine.rate(a),
@@ -132,20 +154,8 @@ export function Body({
   const { toggle: pickCell } = usePick('cell')
   const [hover, setHover] = useState<number | null>(null)
   const [zoomArea, setZoomArea] = useState<string>()
-  const mineCells = useMemo(() => cellsOf(m.team, games, side), [m, games, side])
-  const leagueCells = useMemo(() => cellsOf(m.league, leagueGames, side), [m, leagueGames, side])
-  const mineById = useMemo(() => new Map(mineCells.map((c) => [c.id, c])), [mineCells])
-  const leagueById = useMemo(() => new Map(leagueCells.map((c) => [c.id, c])), [leagueCells])
-  const max = Math.max(
-    0.001,
-    ...mineCells.map((c) => c.perGame),
-    ...leagueCells.map((c) => c.perGame),
-  )
+  const { mineCells, leagueCells, mineById, leagueById, max, points } = useCells(m, side)
   const grid = m.team.grid
-  const points = useMemo(
-    () => mineCells.map((c) => ({ u: c.u, v: c.v, w: heatWeight(c.perGame, max) })),
-    [mineCells, max],
-  )
   const out = (c: Cell) => area !== null && areaOf(c.u, c.v, grid) !== area
   const pin = (id: number) => void pickCell(String(id))
   const rank = new Map(
@@ -243,7 +253,7 @@ export function Body({
             league={leagueById}
             games={games}
             grid={grid}
-            noun={kind.noun}
+            kind={kind}
             area={area}
             pinned={pinned}
             hover={hover}

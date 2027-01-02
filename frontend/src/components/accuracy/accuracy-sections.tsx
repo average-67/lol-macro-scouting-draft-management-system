@@ -27,10 +27,14 @@ const Mark = ({ good }: { good: boolean }) =>
   )
 
 function tested(rows: CallRow[], t: Test) {
-  const sizes = rows.map((r) => r.ours?.total ?? r.sample ?? 0).filter((n) => n > 0)
+  const unit = unitOf(rows[0], t.on)
+  const sizes = rows
+    .filter((r) => unitOf(r, t.on) === unit)
+    .map((r) => r.ours?.total ?? r.sample ?? 0)
+    .filter((n) => n > 0)
   const [low, high] = [Math.min(...sizes), Math.max(...sizes)]
   const size = low === high ? countText(high) : `${countText(low)} to ${countText(high)}`
-  return [sizes.length > 0 && `${size} ${unitOf(rows[0], t.on)}.`, t.guess && `Guess: ${t.guess}.`]
+  return [sizes.length > 0 && `${size} ${unit}.`, t.guess && `Guess: ${t.guess}.`]
     .filter(Boolean)
     .join(' ')
 }
@@ -85,7 +89,9 @@ function Call({ rows, test }: CallProps) {
           ))}
         </ul>
       )}
-      {r.ours && r.guess && <CallBars ours={r.ours} guess={r.guess} unit={unitOf(r, test.on)} />}
+      {!many && r.ours && r.guess && (
+        <CallBars ours={r.ours} guess={r.guess} unit={unitOf(r, test.on)} />
+      )}
       <p className="text-label text-muted-foreground">{tested(rows, test)}</p>
       {strong.length > 0 && (
         <p className="text-label text-muted-foreground">
@@ -111,14 +117,13 @@ type TabGroupProps = {
   rows: CallRow[]
 }
 
-const paired = (rows: CallRow[]) =>
-  rows.flatMap((r) => (r.ours && r.guess ? [r.ours, r.guess] : []))
+const drawsBars = (rows: CallRow[]) => rows.length === 1 && !!rows[0].ours && !!rows[0].guess
 
 function Calls({ rows }: { rows: CallRow[] }) {
-  const pairs = paired(rows)
+  const groups = grouped(rows)
   return (
     <>
-      {pairs.length > 0 && (
+      {groups.some(drawsBars) && (
         <Legend
           items={[
             { name: 'We', look: 'bg-chart-1' },
@@ -127,7 +132,7 @@ function Calls({ rows }: { rows: CallRow[] }) {
         />
       )}
       <ul className="grid grid-cols-[minmax(0,1fr)] gap-x-(--g) lg:grid-cols-2">
-        {grouped(rows).map((found) => {
+        {groups.map((found) => {
           const test = testOf(found[0].kind)
           return (
             <Call

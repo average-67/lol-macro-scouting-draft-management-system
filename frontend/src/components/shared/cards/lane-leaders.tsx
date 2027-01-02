@@ -6,6 +6,7 @@ import { useLaneCounters } from '@/api/generated'
 import { FailedNote } from '@/components/errors/failed-note'
 import { ChampionIcon } from '@/components/shared/pictures/champion-icon'
 import { Holds } from './holds'
+import { grown } from '@/lib/app/grow'
 import { tipOn } from '@/lib/app/tips/tips'
 import { answerTip } from '@/lib/draft/answer-tip'
 import { signedText } from '@/lib/text/units'
@@ -14,15 +15,9 @@ import { useCarriedSearch } from '@/hooks/address/use-carried-search'
 import { useLinks } from '@/hooks/address/use-links'
 import { useRouteTeam } from '@/hooks/data/use-teams'
 
-export function LaneLeaders({
-  champion,
-  role,
-  label = 'Lane answers',
-}: {
-  champion: string
-  role?: Role | null
-  label?: string
-}) {
+type LaneLeadersProps = { champion: string; role?: Role | null; label?: string }
+
+export function LaneLeaders({ champion, role, label = 'Lane answers' }: LaneLeadersProps) {
   const known = useLaneCounters(champion, role ? { role } : undefined, once).data
   if (known?.status === 200 && known.data.stronger.length === 0) return null
   return (
@@ -33,8 +28,8 @@ export function LaneLeaders({
       <Popover.Portal>
         <Popover.Content
           align="end"
-          sideOffset={4}
-          collisionPadding={12}
+          sideOffset={4 * grown()}
+          collisionPadding={12 * grown()}
           className="z-20 w-72 max-w-[calc(100vw-1.5rem)] rounded-lg border border-border bg-popover p-3 shadow-3"
         >
           <Leaders champion={champion} role={role} />
@@ -44,7 +39,9 @@ export function LaneLeaders({
   )
 }
 
-function Leaders({ champion, role }: { champion: string; role?: Role | null }) {
+type LeadersProps = Pick<LaneLeadersProps, 'champion' | 'role'>
+
+function Leaders({ champion, role }: LeadersProps) {
   const q = useLaneCounters(champion, role ? { role } : undefined, once)
   const team = useRouteTeam() ?? ''
   const links = useLinks(useCarriedSearch(team).vs)

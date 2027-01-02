@@ -5,7 +5,7 @@ import { tipOn } from '@/lib/app/tips/tips'
 import { type PoolEffect, ROLES } from '@/lib/draft/series'
 import type { TipCard } from '@/lib/stats/tip'
 import { unitCount } from '@/lib/text/units'
-import { cn } from '@/lib/utils'
+import { ACTION, ActionBar } from './action-bar'
 
 type LockBarProps = {
   kind: 'ban' | 'pick'
@@ -30,49 +30,39 @@ const later = (e: NonNullable<PoolEffect>): TipCard => ({
 export function LockBar({ kind, chosen, option, effect, busy, onLock, onSkip }: LockBarProps) {
   const word = kind === 'ban' ? 'Ban' : 'Lock in'
   return (
-    <div className="grid justify-items-center gap-1 text-center">
-      <p
-        aria-live="polite"
-        className={cn(
-          'text-kpi font-bold',
-          !chosen && 'text-section font-medium text-muted-foreground',
-        )}
-      >
-        {chosen?.name ?? `Choose a champion to ${kind}`}
-      </p>
-      <p
-        className="min-h-[18px] max-w-full truncate text-caption text-muted-foreground"
-        {...tipOn(option && moreWhy(option, option.why.slice(0, 1)))}
-      >
-        {option?.why[0] ? (
+    <ActionBar
+      title={chosen?.name ?? `Choose a champion to ${kind}`}
+      strong={!!chosen}
+      tip={option && moreWhy(option, option.why.slice(0, 1))}
+      note={
+        option?.why[0] ? (
           <WhyText w={option.why[0]} />
         ) : (
           chosen && [...chosen.roles.map((r) => `${ROLES[r]}. `), 'Not in our list for this step']
-        )}
-      </p>
-      <div className="mt-1 flex w-full gap-2 sm:w-64">
+        )
+      }
+    >
+      <Button
+        size="touch"
+        disabled={!chosen || busy}
+        aria-label={chosen ? `${word} ${chosen.name}` : word}
+        {...tipOn(kind === 'pick' && effect ? later(effect) : undefined)}
+        onClick={onLock}
+        className={ACTION}
+      >
+        {word}
+      </Button>
+      {kind === 'ban' && (
         <Button
+          variant="outline"
           size="touch"
-          disabled={!chosen || busy}
-          aria-label={chosen ? `${word} ${chosen.name}` : word}
-          {...tipOn(kind === 'pick' && effect ? later(effect) : undefined)}
-          onClick={onLock}
-          className="h-12 flex-1 justify-center text-lg font-bold"
+          onClick={onSkip}
+          disabled={busy}
+          className="h-12 text-muted-foreground"
         >
-          {word}
+          No ban
         </Button>
-        {kind === 'ban' && (
-          <Button
-            variant="outline"
-            size="touch"
-            onClick={onSkip}
-            disabled={busy}
-            className="h-12 text-muted-foreground"
-          >
-            No ban
-          </Button>
-        )}
-      </div>
-    </div>
+      )}
+    </ActionBar>
   )
 }

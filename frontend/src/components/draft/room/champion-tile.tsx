@@ -1,15 +1,21 @@
-import type { ComponentProps, ReactNode } from 'react'
+import type { ComponentProps } from 'react'
 import { DDRAGON } from '@/components/shared/pictures/champion-icon'
+import { Skeleton } from '@/components/ui/skeleton'
 import { tipOn } from '@/lib/app/tips/tips'
 import type { TipData } from '@/lib/stats/tip'
 import { cn } from '@/lib/utils'
+
+const TILE = 'grid w-full justify-items-center gap-1 rounded-md py-1 text-center'
+const FACE =
+  'relative block aspect-square w-full max-w-16 overflow-hidden rounded-md bg-black ring-1 ring-white/15 short:max-w-12'
+const NOTE = 'text-label leading-4 font-semibold tabular-nums'
 
 type ChampionTileProps = ComponentProps<'button'> & {
   name: string
   icon?: string
   chosen: boolean
   gone?: string
-  note?: ReactNode
+  note?: string
   tip?: TipData
 }
 
@@ -26,13 +32,14 @@ export function ChampionTile(props: ChampionTileProps) {
       disabled={!!gone}
       {...tipOn(tip ?? tileTip(name, gone))}
       {...button}
-      className="group grid w-full justify-items-center gap-1 rounded-md py-1 text-center focus-visible:outline-2 focus-visible:outline-ring"
+      className={cn('group focus-visible:outline-2 focus-visible:outline-ring', TILE)}
     >
       <span
         className={cn(
-          'relative block aspect-square w-full max-w-16 overflow-hidden rounded-md bg-black ring-1 ring-white/15 transition-shadow',
-          !gone && 'group-hover:ring-2 group-hover:ring-foreground/70',
-          chosen && '!ring-3 !ring-brand',
+          FACE,
+          'transition-shadow',
+          !gone && 'group-hover:ring-[0.125rem] group-hover:ring-foreground/70',
+          chosen && '!ring-[0.1875rem] !ring-brand',
         )}
       >
         {icon && (
@@ -48,13 +55,24 @@ export function ChampionTile(props: ChampionTileProps) {
       <span
         className={cn(
           'w-full text-mark',
-          chosen ? 'font-semibold text-foreground' : 'text-muted-foreground',
+          note && 'truncate',
+          chosen ? 'text-foreground' : 'text-muted-foreground',
           gone && 'line-through',
         )}
       >
         {name}
       </span>
-      {note}
+      {note && <span className={NOTE}>{note}</span>}
     </button>
   )
 }
+
+export const EmptyTile = ({ loading }: { loading: boolean }) => (
+  <div className={cn(TILE, !loading && 'invisible')}>
+    <span className={FACE}>
+      {loading && <Skeleton className="late-in size-full rounded-none" />}
+    </span>
+    <span className="text-mark">&nbsp;</span>
+    <span className={NOTE}>&nbsp;</span>
+  </div>
+)

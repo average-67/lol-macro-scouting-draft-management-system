@@ -3,6 +3,8 @@ import type { ReactNode } from 'react'
 import { afterEach, expect, it, vi } from 'vitest'
 import type { MatchPartProps } from '@/components/match/part'
 
+const failed = vi.hoisted(() => ({ now: false }))
+
 vi.mock('@/api/generated', async (load) => ({
   ...(await load<object>()),
   useHistory: () => ({ data: { status: 200, data: { matches: [] } } }),
@@ -28,6 +30,7 @@ vi.mock('@/api/generated', async (load) => ({
       },
     ]
     const games = [{ game_number: 1, steps }]
+    if (failed.now) return { isPending: false, data: undefined }
     return {
       isPending: false,
       data: { status: 200, data: { hit: { count: 1, total: 2 }, games } },
@@ -88,4 +91,11 @@ it('says who picked first, not who had First Selection', () => {
     'c9 · Red side · First pick',
     'lyon · Blue side',
   ])
+})
+
+it('says when the calls do not load', () => {
+  failed.now = true
+  render(<OurCalls {...props} />)
+  expect(screen.getByText('Could not load this. Try again.')).toBeTruthy()
+  failed.now = false
 })

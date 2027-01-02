@@ -113,7 +113,7 @@ export const PARTS: MatchParts = {
     mark: 'camp',
     span: 12,
     lead: 'The whole game on the map. Press a mark on the time bar or a player.',
-    sub: 'A place every 15 seconds, rounded to a coarse grid; between two places the dot moves in a straight line. A control ward fades after 90 seconds: the data does not say when it was destroyed. Jungle camps other than the scuttle crab are not in the data.',
+    sub: 'A skull is a kill, rubble is a broken building. An objective in a ring was just taken. A scuttle crab just taken is a larger diamond in the colour of the team that took it. A place every 15 seconds, rounded to a coarse grid; between two places the dot moves in a straight line. A control ward fades after 90 seconds: the data does not say when it was destroyed. Jungle camps other than the scuttle crab are not in the data.',
     ofGame: true,
     Body: GameMap,
   },

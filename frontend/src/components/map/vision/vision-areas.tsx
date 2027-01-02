@@ -1,6 +1,9 @@
+import { Skull } from 'lucide-react'
+import type { ReactNode } from 'react'
+import { MapKind } from '@/api/generated'
 import { Block, Note } from '@/components/shared/layout/block'
 import { BarList } from '@/components/shared/charts/bars'
-import { LeagueLine } from '@/components/shared/pictures/marks'
+import { Glyph } from '@/components/shared/pictures/glyph'
 import { useTop } from '@/components/shared/layout/use-top'
 import { type Area, areaOf } from '@/lib/map/areas'
 import { landmarkAt } from '@/lib/map/rift'
@@ -12,7 +15,7 @@ import { MAP_IMAGE } from '@/components/shared/pictures/champion-icon'
 import { Against } from '@/components/shared/layout/row'
 import { cn } from '@/lib/utils'
 import type { Cell } from '@/components/map/map-explorer'
-import { AREA_LABEL, type AreaRow } from './vision-data'
+import { AREA_LABEL, type AreaRow, type Kind } from './vision-data'
 
 export function AreaShares({
   rows,
@@ -31,7 +34,7 @@ export function AreaShares({
     <Block
       mark="ward"
       title="Share by area"
-      lead="Bar past the line: more than the league. Press one to filter the map."
+      lead="Press one to filter the map."
       sub={`Share of their ${noun} by area of the map, ${unitCount(games)}.`}
     >
       <BarList
@@ -52,6 +55,12 @@ export function AreaShares({
   )
 }
 
+const MARK: Partial<Record<MapKind, ReactNode>> = {
+  [MapKind.wards]: <Glyph name="ward" className="size-4.5" />,
+  [MapKind.kills]: <Glyph name="sword" className="size-4.5" />,
+  [MapKind.deaths]: <Skull strokeWidth={2.5} className="size-5" />,
+}
+
 const ZOOM = 3
 const WIDE = 2
 
@@ -63,6 +72,7 @@ const cropOf = (at: number, zoom: number) => {
 type CellTileProps = {
   c: Cell
   name: string
+  mark: ReactNode
   league?: Cell
   most: number
   tip: TipData
@@ -72,7 +82,8 @@ type CellTileProps = {
   onPin: (id: number) => void
 }
 
-function CellTile({ c, name, league, most, tip, pinned, lit, onHover, onPin }: CellTileProps) {
+function CellTile(props: CellTileProps) {
+  const { c, name, mark, league, most, tip, pinned, lit, onHover, onPin } = props
   const x = cropOf(c.u, 100 * ZOOM)
   const y = cropOf(c.v, 100 * ZOOM * WIDE)
   return (
@@ -98,9 +109,11 @@ function CellTile({ c, name, league, most, tip, pinned, lit, onHover, onPin }: C
           style={{ width: `${100 * ZOOM}%`, left: x.start, top: y.start }}
         />
         <span
-          className="absolute size-7 -translate-1/2 rounded-full border-2 border-bar bg-bar/30"
+          className="absolute grid size-8 -translate-1/2 place-items-center rounded-full border-[0.125rem] border-bar bg-background/85"
           style={{ left: x.mark, top: y.mark }}
-        />
+        >
+          {mark}
+        </span>
       </span>
       <span className="grid gap-2 p-3">
         <span className="grid gap-0.5 @5xl:grid-cols-[minmax(0,1fr)_auto] @5xl:items-baseline @5xl:gap-2">
@@ -112,7 +125,6 @@ function CellTile({ c, name, league, most, tip, pinned, lit, onHover, onPin }: C
             className="bar-fill block h-full rounded-full bg-bar"
             style={{ width: `${(100 * c.perGame) / most}%` }}
           />
-          {league && <LeagueLine at={(100 * league.perGame) / most} />}
         </span>
       </span>
     </button>
@@ -124,7 +136,7 @@ export function BusiestCells({
   league,
   games,
   grid,
-  noun,
+  kind,
   area,
   pinned,
   hover,
@@ -135,16 +147,17 @@ export function BusiestCells({
   league: Map<number, Cell>
   games: number
   grid: number
-  noun: string
+  kind: Kind
   area: Area | null
   pinned: number | null
   hover: number | null
   onHover: (id: number | null) => void
   onPin: (id: number) => void
 }) {
+  const { noun } = kind
   const name = (c: Cell) => landmarkAt(c.u, c.v)
   const { rows, toggle } = useTop('cells', cells, 8)
-  const most = Math.max(0.01, ...rows.flatMap((c) => [c.perGame, league.get(c.id)?.perGame ?? 0]))
+  const most = Math.max(0.01, ...rows.map((c) => c.perGame))
   const emptyPin = pinned !== null && !cells.some((c) => c.id === pinned)
   return (
     <Block
@@ -168,6 +181,7 @@ export function BusiestCells({
             <CellTile
               c={c}
               name={name(c)}
+              mark={MARK[kind.value]}
               league={league.get(c.id)}
               most={most}
               tip={{

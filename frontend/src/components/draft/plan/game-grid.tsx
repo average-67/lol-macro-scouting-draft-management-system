@@ -78,7 +78,9 @@ export function GameCards({ label, of, columns, rows }: GameCardsProps) {
   )
   return (
     <>
-      {fresh && <Legend items={[{ name: 'Not seen before', look: 'border-2 border-gold' }]} />}
+      {fresh && (
+        <Legend items={[{ name: 'Not seen before', look: 'border-[0.125rem] border-gold' }]} />
+      )}
       <ul
         aria-label={label}
         className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,11.5rem),1fr))] gap-3"

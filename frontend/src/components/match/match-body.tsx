@@ -83,7 +83,12 @@ export function MatchBody() {
             if (!game.detail && id === 'map')
               return (
                 <Tile key={id} id={id} span={span}>
-                  <NoReplay to={newest ? links.match(newest.key) : undefined} />
+                  <NoReplay
+                    to={
+                      newest &&
+                      links.match(newest.key, newest.games.find((g) => g.detail)?.game_number)
+                    }
+                  />
                 </Tile>
               )
             if (!game.detail && id === 'timeline') return null

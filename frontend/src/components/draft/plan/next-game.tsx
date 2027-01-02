@@ -66,7 +66,7 @@ export function NextGame({ l, name }: NextGameProps) {
                             onClick={() => flip(c)}
                             className={cn(
                               'press rounded-md p-0.5 hover:bg-foreground/15 focus-visible:outline-2 focus-visible:outline-ring',
-                              left.includes(c) && 'ring-2 ring-brand',
+                              left.includes(c) && 'ring-[0.125rem] ring-brand',
                             )}
                           >
                             <ChampionIcon

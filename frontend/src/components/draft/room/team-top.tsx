@@ -6,7 +6,7 @@ import type { TipData } from '@/lib/stats/tip'
 import { type Game, KIND, type Side, teamAt } from '@/lib/draft/series'
 import { cn } from '@/lib/utils'
 import type { Turn } from './seats'
-import { TEXT } from './sides'
+import { PANEL, TEXT } from './sides'
 
 function banTip(seq: number, done?: { champion?: string | null }): TipData {
   if (!done) return `Ban, step ${seq}`
@@ -71,27 +71,42 @@ export function TeamTop({ game, side, team, win, tested, turn }: TeamTopProps) {
   const slug = game[side]
   const red = side === 'red'
   return (
-    <div className={cn('flex min-w-0 flex-col justify-between gap-3', red && 'text-right')}>
+    <div
+      data-turn={!!turn || undefined}
+      className={cn('relative flex min-w-0 flex-col justify-between gap-3', red && 'text-right')}
+    >
+      <span
+        aria-hidden
+        className={cn(
+          'absolute -inset-1.5 -z-1 rounded-lg border transition-opacity duration-300 xl:-inset-3',
+          PANEL[side],
+          !turn && 'opacity-0',
+        )}
+      />
       <div className={cn('flex items-center gap-3', red && 'flex-row-reverse')}>
-        <TeamBadge slug={slug} tag={team.tag} className="size-9 lg:size-12" />
+        <TeamBadge slug={slug} tag={team.tag} className="size-9 xl:size-12" />
         <div className="min-w-0 flex-1">
-          <p className={cn('text-section font-semibold text-balance lg:text-lg', TEXT[side])}>
+          <p className={cn('text-section font-semibold text-balance xl:text-lg', TEXT[side])}>
             {team.name}
           </p>
           <p className="truncate text-caption text-muted-foreground">
-            {win !== undefined && <span className="lg:hidden">{win}% to win</span>}
-            <span className={cn(win !== undefined && 'max-lg:hidden')}>
+            {win !== undefined && <span className="xl:hidden">{win}% to win</span>}
+            <span className={cn(win !== undefined && 'max-xl:hidden')}>
               {red ? 'Red' : 'Blue'}
               {slug === game.first_pick ? ', picks first' : ' side'}
             </span>
           </p>
         </div>
-        {win !== undefined && (
-          <div className="text-caption text-muted-foreground max-lg:hidden">
-            <strong className="block text-kpi-sm text-foreground tabular-nums">{win}%</strong>
-            <span className="whitespace-nowrap">to win {tested && <Holds kind="win_draft" />}</span>
-          </div>
-        )}
+        <div className="w-17 text-caption text-muted-foreground max-xl:hidden">
+          {win !== undefined && (
+            <>
+              <strong className="block text-kpi-sm text-foreground tabular-nums">{win}%</strong>
+              <span className="whitespace-nowrap">
+                to win {tested && <Holds kind="win_draft" />}
+              </span>
+            </>
+          )}
+        </div>
       </div>
       <Bans game={game} slug={slug} side={side} turn={turn?.kind === 'ban' ? turn : undefined} />
     </div>

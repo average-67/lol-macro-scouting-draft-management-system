@@ -1,4 +1,5 @@
 import type { ItemCount } from '@/api/generated'
+import { rem } from '@/lib/app/grow'
 import { tipOn } from '@/lib/app/tips/tips'
 import { shareCard } from '@/lib/stats/tip-cards'
 import { isRare } from '@/lib/stats/shapes'
@@ -16,9 +17,8 @@ export function ItemIcon({ item, icon, size = 32, quiet }: ItemIconProps) {
       {...tipOn(quiet ? undefined : { title: item, quiet: true })}
       src={itemImage(icon)}
       alt={item}
-      width={size}
-      height={size}
       className="shrink-0 rounded-sm bg-secondary"
+      style={{ width: rem(size), height: rem(size) }}
     />
   )
 }
@@ -34,10 +34,7 @@ export function PickItem({ item, icon, size, unbuilt }: PickItemProps) {
       aria-pressed={on}
       aria-label={item}
       onClick={() => toggle(item)}
-      className={cn(
-        'press go-picture tap aria-pressed:shadow-[0_0_0_1px_var(--card),0_0_0_2px_var(--brand)]',
-        pick && !on && !unbuilt && 'opacity-35',
-      )}
+      className={cn('press go-picture tap', pick && !on && !unbuilt && 'opacity-35')}
     >
       <ItemIcon item={item} icon={icon} size={size} quiet />
     </button>

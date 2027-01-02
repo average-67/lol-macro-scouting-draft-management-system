@@ -116,7 +116,7 @@ export function OurCalls({ s, game, team }: MatchPartProps) {
   if (mine.isPending || (known && theirs.isPending))
     return <Skeleton role="status" aria-label="Loading" className="late-in h-160" />
   const r = ok(mine.data)
-  if (!r) return mine.data ? <FailedNote res={mine.data} /> : null
+  if (!r) return <FailedNote res={mine.data} />
   const other = ok(theirs.data)
   const sides: Side[] = [{ team, r }, ...(other ? [{ team: s.opponent, r: other }] : [])]
   return (
