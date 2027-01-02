@@ -1,5 +1,5 @@
 import type { Role } from '@/api/generated'
-import { PixelMap } from '@/components/map/pixel-map'
+import { PixelPicture } from '@/components/shared/pictures/pixel-picture'
 import { Landmarks, RIFT_FLOOR } from '@/components/map/rift-marks'
 import { ChampionIcon, MAP_IMAGE } from '@/components/shared/pictures/champion-icon'
 import { tipOn } from '@/lib/app/tips/tips'
@@ -29,7 +29,7 @@ export function LaneMap({ game, gameNo, roles }: LaneMapProps) {
       aria-label="Who meets whom"
       className="relative aspect-square h-65 min-h-0 overflow-hidden rounded-lg ring-1 ring-white/20"
     >
-      <PixelMap src={MAP_IMAGE} className={RIFT_FLOOR} />
+      <PixelPicture src={MAP_IMAGE} className={RIFT_FLOOR} />
       <Landmarks />
       {pins.map(({ side, role, champion, at }) => (
         <span

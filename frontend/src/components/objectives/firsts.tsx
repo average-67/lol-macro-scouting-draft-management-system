@@ -1,5 +1,5 @@
 import type { FirstSide, ObjectivesOut } from '@/api/generated'
-import { PixelMap } from '@/components/map/pixel-map'
+import { PixelPicture } from '@/components/shared/pictures/pixel-picture'
 import { RIFT_FLOOR } from '@/components/map/rift-marks'
 import { cn } from '@/lib/utils'
 import { MAP_IMAGE } from '@/components/shared/pictures/champion-icon'
@@ -49,7 +49,7 @@ export const firstsOf = (o: ObjectivesOut): First[] =>
 
 const OnMap = ({ mark, size }: { mark: GlyphName; size?: string }) => (
   <span className="stage absolute inset-0">
-    <PixelMap src={MAP_IMAGE} className={cn(RIFT_FLOOR, 'object-cover')} />
+    <PixelPicture src={MAP_IMAGE} className={cn(RIFT_FLOOR, 'object-cover')} />
     <MarkArt name={mark} size={size} />
   </span>
 )

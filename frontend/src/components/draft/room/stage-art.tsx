@@ -26,7 +26,7 @@ export function StageArt({ icon, banned, turn }: StageArtProps) {
           src={layer}
           alt=""
           className={cn(
-            'absolute inset-0 size-full object-cover object-[50%_22%] opacity-80 [mask-image:linear-gradient(black_20%,transparent)]',
+            'absolute inset-0 size-full object-cover object-[50%_22%] opacity-80 fade-u [--dot:1rem]',
             banned && 'grayscale',
             i > 0 && 'stage-in',
           )}
@@ -37,9 +37,9 @@ export function StageArt({ icon, banned, turn }: StageArtProps) {
         <span
           key={side}
           className={cn(
-            'absolute inset-y-0 w-[38%] transition-opacity duration-700',
+            'absolute inset-y-0 w-[38%] halftone transition-opacity duration-700',
             LIGHT[side],
-            turn === side ? 'opacity-35' : 'opacity-10',
+            turn === side ? 'opacity-60' : 'opacity-20',
           )}
         />
       ))}

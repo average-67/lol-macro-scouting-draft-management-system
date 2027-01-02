@@ -2,7 +2,7 @@ import { isSmall, numberOf, pct, wholePercent } from '@/lib/stats/shapes'
 import { ChartKind } from '@/lib/stats/tip'
 import { shareCard } from '@/lib/stats/tip-cards'
 import { MapKind, type MapOut } from '@/api/generated'
-import { PixelMap } from '@/components/map/pixel-map'
+import { PixelPicture } from '@/components/shared/pictures/pixel-picture'
 import { Landmarks, RIFT_FLOOR } from '@/components/map/rift-marks'
 import { MAP_IMAGE } from '@/components/shared/pictures/champion-icon'
 import { Holds } from '@/components/shared/cards/holds'
@@ -69,8 +69,8 @@ function AreaHero({ rows, noun, games, leagueGames, points }: AreaHeroProps) {
       sub={`${unitCount(games)}. Areas are rough bands of the map.`}
       name={top ? AREA_LABEL[top.area] : 'Too few to say'}
       art={
-        <span className="stage absolute inset-y-0 right-0 aspect-square h-full [mask-image:linear-gradient(to_right,transparent,black_40%)]">
-          <PixelMap src={MAP_IMAGE} className={RIFT_FLOOR} />
+        <span className="stage absolute inset-y-0 right-0 aspect-square h-full fade-r">
+          <PixelPicture src={MAP_IMAGE} className={RIFT_FLOOR} />
           <HeatLayer points={points} />
           <Landmarks />
         </span>

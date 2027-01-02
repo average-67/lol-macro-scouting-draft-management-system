@@ -51,7 +51,7 @@ function Heat() {
     <Spec
       mark="ward"
       title="Where are they, everywhere?"
-      part="HeatLayer, HeatLegend, PixelMap"
+      part="HeatLayer, HeatLegend, PixelPicture"
       use="Many small counts. Bigger and brighter is more."
       needs
     >

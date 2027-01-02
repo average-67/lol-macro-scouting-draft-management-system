@@ -46,7 +46,7 @@ export function Options({ options, pending, res, teams }: OptionsProps) {
         >
           <span
             aria-hidden
-            className="absolute inset-y-0 right-0 -z-10 w-3/5 [mask-image:linear-gradient(to_right,transparent,black)] opacity-60"
+            className="absolute inset-y-0 right-0 -z-10 w-3/5 fade-r [--dot:0.375rem] opacity-60"
           >
             <WideArt name={o.champion} />
           </span>

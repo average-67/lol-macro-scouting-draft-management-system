@@ -4,7 +4,7 @@ import { Glyph } from '@/components/shared/pictures/glyph'
 import { CAMPS, type Landmark, PITS, type RiftSide, STRUCTURES } from '@/lib/map/rift'
 import { tipOn } from '@/lib/app/tips/tips'
 import { cn } from '@/lib/utils'
-import { PixelMap } from './pixel-map'
+import { PixelPicture } from '@/components/shared/pictures/pixel-picture'
 import { at } from './replay'
 
 const SIDES: Record<RiftSide, string> = { blue: 'text-rift-blue', red: 'text-rift-red' }
@@ -77,7 +77,7 @@ type RiftMapProps = {
 
 export const RiftMap = ({ skip, className, children }: RiftMapProps) => (
   <div className={cn('stage relative aspect-square w-full overflow-hidden rounded-md', className)}>
-    <PixelMap src={MAP_IMAGE} className={RIFT_FLOOR} />
+    <PixelPicture src={MAP_IMAGE} className={RIFT_FLOOR} />
     <Landmarks skip={skip} />
     <span className={cn(PLATE, BASE, 'bottom-0 left-0', SIDES.blue)}>Their base</span>
     <span className={cn(PLATE, BASE, 'top-0 right-0', SIDES.red)}>Enemy base</span>

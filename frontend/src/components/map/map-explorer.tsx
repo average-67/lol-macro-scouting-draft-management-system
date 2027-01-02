@@ -2,7 +2,7 @@ import { useMemo, type ReactNode } from 'react'
 import type { RiftPlace } from '@/lib/map/places'
 import type { MapArea } from '@/lib/map/zoom'
 import { Landmarks, RIFT_FLOOR } from './rift-marks'
-import { PixelMap } from './pixel-map'
+import { PixelPicture } from '@/components/shared/pictures/pixel-picture'
 import { PlaceMarks } from './place-marks'
 import { Legend, Mark } from '@/components/shared/charts/legend'
 import { HeatLayer } from '@/components/map/heat/heat-layer'
@@ -191,7 +191,7 @@ export function MapPanel(p: MapProps) {
         if (c) p.onPin(c.id)
       }}
     >
-      <PixelMap src={p.image} alt={p.alt} className={RIFT_FLOOR} />
+      <PixelPicture src={p.image} alt={p.alt} className={RIFT_FLOOR} />
       <HeatLayer
         points={heat}
         against={p.mode !== 'density'}

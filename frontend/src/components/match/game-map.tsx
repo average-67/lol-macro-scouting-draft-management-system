@@ -7,7 +7,7 @@ import { MapPlayer } from '@/components/map/map-player'
 import { PATHS, type ReplayEvent, type ReplayLayer, type TeamSide } from '@/components/map/replay'
 import { Note } from '@/components/shared/layout/block'
 import { TeamName } from '@/components/shared/layout/names'
-import { PixelMap } from '@/components/map/pixel-map'
+import { PixelPicture } from '@/components/shared/pictures/pixel-picture'
 import { RIFT_FLOOR } from '@/components/map/rift-marks'
 import { ChampionIcon, MAP_IMAGE } from '@/components/shared/pictures/champion-icon'
 import { Glyph } from '@/components/shared/pictures/glyph'
@@ -197,7 +197,7 @@ export function GameMap({ s, game, team }: MatchPartProps) {
     <MapPlayer
       key={`${one.key}${one.game_number}`}
       label="The map"
-      floor={<PixelMap src={MAP_IMAGE} className={RIFT_FLOOR} />}
+      floor={<PixelPicture src={MAP_IMAGE} className={RIFT_FLOOR} />}
       speed={30}
       step={5}
       length={one.length_s}

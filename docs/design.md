@@ -2,7 +2,7 @@
 
 Every colour, font, size, space, corner, shadow and motion comes from a token in `frontend/src/styles/index.css` (motion in `motion.css`). The page `/design` of the running app shows them, and under them every part the pages are built from.
 
-Direction: calm and analytical, cool and neutral. The retro side comes from pixel ornaments, never from fonts. Dark and light are one app: the same parts, sizes and accent, only other colours. Vantage, the sister app, shares the whole system; the colours, the sign and the art are each app's own.
+Direction: calm and analytical, cool and neutral. The retro side comes from pixel ornaments, never from fonts. Dark and grey are one app: the same parts, sizes and accent, only other colours. Vantage, the sister app, shares the whole system; the colours, the sign and the art are each app's own.
 
 ## The kit
 
@@ -12,35 +12,35 @@ Direction: calm and analytical, cool and neutral. The retro side comes from pixe
 
 ## Colour
 
-One ladder of twelve greys (`--ink-1` to `--ink-12`), teal as the accent, and champagne gold as the second colour. The accent marks what matters: bars, buttons and the chosen thing. The light theme is a middle grey, never white, with near-black text. Components use the names below, never a hex value.
+One ladder of twelve greys (`--ink-1` to `--ink-12`), teal as the accent, and champagne gold as the second colour. The accent marks what matters: bars, buttons and the chosen thing. The grey theme is the dark one on slate: the same colours and the same contrast, only the twelve greys differ. There is no white theme. Components use the names below, never a hex value.
 
-| Role (token) | Dark | Light | Use |
+| Role (token) | Dark | Grey | Use |
 | -- | -- | -- | -- |
-| `background` | `#000000` | `#a6adb6` | the page |
-| `card` | `#0b0b0d` | `#c3c8cf` | cards, the header |
-| `raised` | `#151518` | `#b6bcc4` | chips, popovers, inputs |
-| `secondary` | `#262a31` | `#a9b0b9` | the chosen part of a segment |
-| `border` | `#2e333b` | `#9ea6b0` | 1 px lines |
-| `line-strong` | `#3a3f48` | `#818a96` | hovered or strong lines |
-| `foreground` | `#eef0f3` | `#0b0f14` | text |
-| `muted-foreground` | `#b4bac2` | `#29313b` | secondary text |
-| `faint` | `#868e99` | `#3b444f` | labels, hints |
-| `brand` | `#0be0cf` | `#00525c` | accent, selected |
-| `accent-text` | `#0be0cf` | `#00525c` | text in the accent colour |
-| `gold` | `#dfc590` | `#604617` | the second colour: contacts in the sign |
-| `side-1` | `#0397ab` | `#004f75` | blue side |
-| `side-2` | `#0be0cf` | `#00525c` | red side |
-| `chart-1` | `#0be0cf` | `#00525d` | first series |
-| `chart-2` | `#dfc590` | `#604515` | second series |
-| `chart-3` | `#2ee6c5` | `#086456` | third series |
-| `chart-5` | `#868e99` | `#3b444f` | the rest, the dots of the league |
-| `positive` | `#5bd68a` | `#135537` | win |
-| `negative` | `#f59896` | `#8b2416` | loss |
-| `track` | `#262a31` | `#a1a8b2` | the empty part of a bar |
-| `ring` | `#dfc590` | `#5f4616` | keyboard focus |
-| `hard` | `#000000` | `#a6adb6` | the pixel shadow |
+| `background` | `#000000` | `#1b1d22` | the page |
+| `card` | `#0b0b0d` | `#262930` | cards, the header |
+| `raised` | `#151518` | `#30343c` | chips, popovers, inputs |
+| `secondary` | `#262a31` | `#3f444e` | the chosen part of a segment |
+| `border` | `#2e333b` | `#3d424b` | 1 px lines |
+| `line-strong` | `#3a3f48` | `#4f5560` | hovered or strong lines |
+| `foreground` | `#eef0f3` | `#f3f5f7` | text |
+| `muted-foreground` | `#b4bac2` | `#c4c9d0` | secondary text |
+| `faint` | `#868e99` | `#a0a7b1` | labels, hints |
+| `brand` | `#0be0cf` | `#0be0cf` | accent, selected |
+| `accent-text` | `#0be0cf` | `#0be0cf` | text in the accent colour |
+| `gold` | `#dfc590` | `#dfc590` | the second colour: contacts in the sign |
+| `side-1` | `#0397ab` | `#0397ab` | blue side |
+| `side-2` | `#0be0cf` | `#0be0cf` | red side |
+| `chart-1` | `#0be0cf` | `#0be0cf` | first series |
+| `chart-2` | `#dfc590` | `#dfc590` | second series |
+| `chart-3` | `#2ee6c5` | `#2ee6c5` | third series |
+| `chart-5` | `#868e99` | `#a0a7b1` | the rest, the dots of the league |
+| `positive` | `#5bd68a` | `#5bd68a` | win |
+| `negative` | `#f59896` | `#f59896` | loss |
+| `track` | `#262a31` | `#3f444e` | the empty part of a bar |
+| `ring` | `#dfc590` | `#dfc590` | keyboard focus |
+| `hard` | `#000000` | `#101114` | the pixel shadow |
 
-The maps, the draft stage and the chooser of a series (`.stage`) keep the dark values in both themes. Everything else follows the theme: a picture fades into the colour of its tile.
+The maps, the draft stage and the chooser of a series (`.stage`) keep the darkest floor in both themes. Everything else follows the theme: a picture fades into the colour of its tile.
 
 - A side colour never stands alone: the word "Blue" or "Red", or the tag of the team, is always beside it.
 - Chart series go in order `chart-1` to `chart-5`, each with its name.
@@ -52,15 +52,15 @@ The maps, the draft stage and the chooser of a series (`.stage`) keep the dark v
 
 One subject has one colour on every page (`lib/game/tones.ts`). A tone colours the mark of a tile and a faint wash in its corner. It never says good or bad, and it never replaces a word. Every tone passes 4.5:1 on a tile.
 
-| Tone | Dark | Light | Marks |
+| Tone | Dark | Grey | Marks |
 | -- | -- | -- | -- |
-| gold | `#f0c95c` | `#644400` | gold, nexus |
-| orange | `#ff9f4d` | `#813100` | sword, dragon |
-| pink | `#ff7ab8` | `#8e1254` | ban, support |
-| violet | `#b195ff` | `#572fa5` | crown, herald, grubs, baron, top, mid, bot |
-| blue | `#74aaff` | `#114797` | turret, inhibitor, potion |
-| cyan | `#4fd8e8` | `#005262` | ward |
-| green | `#62db90` | `#0c562d` | level, camp, jungle |
+| gold | `#f0c95c` | `#f0c95c` | gold, nexus |
+| orange | `#ff9f4d` | `#ff9f4d` | sword, dragon |
+| pink | `#ff7ab8` | `#ff7ab8` | ban, support |
+| violet | `#b195ff` | `#b195ff` | crown, herald, grubs, baron, top, mid, bot |
+| blue | `#74aaff` | `#74aaff` | turret, inhibitor, potion |
+| cyan | `#4fd8e8` | `#4fd8e8` | ward |
+| green | `#62db90` | `#62db90` | level, camp, jungle |
 
 ## Type
 
@@ -138,8 +138,9 @@ A coach sees what opens something before pointing at it. Each kind of thing has 
 - Icons, faces and logos come in nine sizes: 16, 20, 24, 32, 40, 48, 64, 72 and 96 px. A test checks them.
 - A picture has at least twice the pixels of the size it is drawn at. One large picture per screen, apart from the `CallCards` on Start.
 - A heatmap is a dot matrix (`HeatLayer`): 64 by 64 squares in six steps, `heat-1` to `heat-6`. A bigger, brighter square is a bigger number, and between two steps the squares mix (ordered dithering). No blur, no smooth gradient, no 3D view. Its legend shows the six squares.
-- A map is a pixel picture in grey (`PixelMap`) and stays dark in both themes (`.stage`), so the data is the only bright thing on it.
-- A bar is a row of pixels, and the wash in the corner of a tile is a halftone.
+- A map is a pixel picture in grey (`PixelPicture`) and stays near black in both themes (`.stage`), so the data is the only bright thing on it.
+- A bar is a row of pixels with square ends, a column is a checkerboard under a solid square, and the wash in the corner of a tile is a halftone.
+- A picture ends in squares that shrink, never in a smooth fade: `fade-r`, `fade-d` and `fade-u` (`styles/pixels.css`). `shade-d` darkens the foot of a picture the same way, so that text on it is easy to read. `--dot` sets the size of a square: smaller on a small tile. Text stands beside the squares, not on them.
 
 ## Pages
 
@@ -154,7 +155,7 @@ A coach sees what opens something before pointing at it. Each kind of thing has 
 - No bare totals: a page says how often, or how many a game, never how many in a whole season.
 - The pages with something to do (Draft and Beat the forecast) show the choice first and the numbers around it. They are practice for a coach: no points, streaks or sounds.
 - A click in the draft room changes words, pictures and colours, never places. Its list keeps five places while it loads, and the bar at the bottom has one height from the first ban to the end of the series. The team on turn and its list stand on the colour of its side.
-- The report is built from the same cards and tiles as the pages. Its sheet follows the theme of the app and prints on light paper, until a coach picks a paper. The printed report has a dark and a light paper, and one page fits one A4 page.
+- The report is built from the same cards and tiles as the pages. Its sheet is dark like the app and prints on light paper, until a coach picks a paper. The printed report has a dark and a light paper, and one page fits one A4 page.
 
 ## Numbers
 

@@ -221,7 +221,7 @@ function Steps({ turns, calls, team, why }: StepsProps) {
             className="stage-in absolute inset-0 -z-20 size-full object-cover object-[50%_20%]"
           />
         )}
-        <span className="absolute inset-0 -z-10 bg-linear-to-t from-black/95 from-15% to-transparent to-75%" />
+        <span className="absolute inset-x-0 top-1/4 bottom-0 -z-10 bg-black/80 fade-d" />
         <div className="min-w-60 flex-1">
           <p className="text-label">
             Game {turn.game}: {took(turn, team)}

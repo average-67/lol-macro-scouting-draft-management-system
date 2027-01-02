@@ -104,11 +104,8 @@ export function DraftPreview({ them, us, window }: DraftPreviewProps) {
         ))}
         {win && (
           <div aria-hidden className="-mt-3 flex h-2 gap-1 @3xl:col-span-2">
-            <span
-              className={cn('bar-fill rounded-full', LOOKS[0].fill)}
-              style={{ width: `${win.chance}%` }}
-            />
-            <span className={cn('grow rounded-full', LOOKS[1].fill)} />
+            <span className={cn('bar-fill', LOOKS[0].fill)} style={{ width: `${win.chance}%` }} />
+            <span className={cn('bar-fill grow', LOOKS[1].fill)} />
           </div>
         )}
         {sides.map(({ slug, plan }) => (

@@ -37,10 +37,10 @@ export function Roster({ stays }: RosterProps) {
               sub: `${shortDate(s.first)} to ${shortDate(s.last)}`,
             })}
           >
-            <span aria-hidden className="relative block h-bar rounded-full bg-track">
+            <span aria-hidden className="relative block h-bar bg-track">
               <span
                 className={cn(
-                  'bar-fill absolute inset-y-0 rounded-full bg-bar',
+                  'bar-fill absolute inset-y-0 bg-bar',
                   isSmall(s.games) && 'opacity-few',
                 )}
                 style={{
