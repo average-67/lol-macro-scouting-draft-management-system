@@ -11,12 +11,13 @@ import { GREY_UNDER, numberOf, percentOf, percentText, solid, xOfN } from '@/lib
 import { shareCard } from '@/lib/stats/tip-cards'
 import { capitalise, clock } from '@/lib/text/format'
 import { unitCount } from '@/lib/text/units'
-import { EarlyStats, LaneKillsBlock, playsOf } from '@/components/objectives/early/early-jungle'
+import { EarlyStats, playsOf } from '@/components/objectives/early/early-jungle'
+import { JunglerKills } from '@/components/objectives/early/jungler-kills'
 import { JunglerMap } from './jungler-map'
 import { StartArt } from './start-art'
 
 const EVEN = 10
-const SHOWN = 9
+const SHOWN = 8
 
 type Timed = FirstClear & { median_s: number }
 
@@ -45,10 +46,10 @@ export function JungleBody({ o }: { o: ObjectivesOut }) {
       <Tile id="places" span={12}>
         <JunglerMap />
       </Tile>
-      <Tile id="lane-kills" span={6}>
-        <LaneKillsBlock early={o.early_jungle} />
+      <Tile id="lane-kills" span={8}>
+        <JunglerKills early={o.early_jungle} />
       </Tile>
-      <Tile id="clears" span={6}>
+      <Tile id="clears" span={4}>
         <FirstClears list={timed.filter((c) => c !== most && c !== quickest)} others={beside > 0} />
       </Tile>
       {playsOf(o.early_jungle).length > 0 && (
@@ -165,7 +166,7 @@ function FirstClears({ list, others }: FirstClearsProps) {
       {shown.length === 0 ? (
         <Note>No {others ? 'other ' : ''}jungle clears recorded in this window.</Note>
       ) : (
-        <ul className="grid grid-cols-2 gap-2 @md:grid-cols-3">
+        <ul className="grid grid-cols-2 gap-2 @md:grid-cols-4">
           {shown.map((c) => (
             <ClearTile key={c.champion} c={c} />
           ))}

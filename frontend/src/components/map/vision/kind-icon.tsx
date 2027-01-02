@@ -7,6 +7,7 @@ const GLYPH: Partial<Record<MapKind, GlyphName>> = {
   [MapKind.wards]: 'ward',
   [MapKind.kills]: 'sword',
   [MapKind.jungler]: 'jungle',
+  [MapKind.jungler_kills]: 'sword',
 }
 
 export const KindIcon = ({ kind }: { kind: MapKind }) => {

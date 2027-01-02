@@ -979,13 +979,13 @@ export const Lane = {
 } as const;
 
 /**
- * The jungler's kills in one lane.
+ * The jungler's kills in one part of the map.
  */
 export interface LaneKills {
-  /** count = kills in the lane; total = kills in the three lanes. A kill in the river or the jungle is in neither. */
+  /** count = kills there; total = all of them, on the whole map. */
   kills: Compared;
-  /** top, mid or bot. */
-  lane: Lane;
+  /** top, mid or bot. null: outside the lanes, in the river or the jungle. */
+  lane: Lane | null;
 }
 
 /**
@@ -996,7 +996,7 @@ export interface EarlyJungle {
   games: number;
   /** count = games in which a player stood in the enemy jungle before its camps came (1:30, from 2026 on 0:55); total = games. */
   invaded: Compared;
-  /** Kills before 14:00 the jungler made or helped with, top to bot. A record, never a forecast. */
+  /** Kills before 14:00 the jungler made or helped with, top to bot, then outside the lanes. `maps/jungler_kills` with `phase=laning` has their places. A record, never a forecast. */
   jungler_kills: LaneKills[];
   /** count = games with two or more players top and at most one bot from 1:40 to 3:00; total = games with a known setup. */
   lane_swapped: Compared;
@@ -2136,6 +2136,7 @@ export const MapKind = {
   kills: 'kills',
   deaths: 'deaths',
   jungler: 'jungler',
+  jungler_kills: 'jungler_kills',
 } as const;
 
 /**
@@ -6308,7 +6309,7 @@ export const getMapsUrl = (team: string,
 /**
  * Decision: where to ward, contest and pressure on the map against this team.
  *
- * Spots per map cell of the map image, every cell with a spot, beside every team-game of its own leagues in the window. With `phase` the cells count only the spots of that part of the game; `phases` and `minutes` are the same in every phase. A ward map counts only the games outside 2026-01 to 2026-06 (undercounted placements): `team_games` counts them, `no_data_games` the rest. `jungler`: where the jungler stands, one place every 15 s outside the base.
+ * Spots per map cell of the map image, every cell with a spot, beside every team-game of its own leagues in the window. With `phase` the cells count only the spots of that part of the game; `phases` and `minutes` are the same in every phase. A ward map counts only the games outside 2026-01 to 2026-06 (undercounted placements): `team_games` counts them, `no_data_games` the rest. `jungler`: where the jungler stands, one place every 15 s outside the base. `jungler_kills`: where the kills happen that the jungler makes or helps with.
  * @summary Show where one team's wards, kills, deaths or jungler are
  */
 export const maps = async (team: string,
@@ -6371,7 +6372,7 @@ export type MapsQueryError = ErrorOut
 /**
  * Decision: where to ward, contest and pressure on the map against this team.
  *
- * Spots per map cell of the map image, every cell with a spot, beside every team-game of its own leagues in the window. With `phase` the cells count only the spots of that part of the game; `phases` and `minutes` are the same in every phase. A ward map counts only the games outside 2026-01 to 2026-06 (undercounted placements): `team_games` counts them, `no_data_games` the rest. `jungler`: where the jungler stands, one place every 15 s outside the base.
+ * Spots per map cell of the map image, every cell with a spot, beside every team-game of its own leagues in the window. With `phase` the cells count only the spots of that part of the game; `phases` and `minutes` are the same in every phase. A ward map counts only the games outside 2026-01 to 2026-06 (undercounted placements): `team_games` counts them, `no_data_games` the rest. `jungler`: where the jungler stands, one place every 15 s outside the base. `jungler_kills`: where the kills happen that the jungler makes or helps with.
  * @summary Show where one team's wards, kills, deaths or jungler are
  */
 export function useMaps<TData = Awaited<ReturnType<typeof maps>>, TError = ErrorOut>(
@@ -6389,7 +6390,7 @@ export function useMaps<TData = Awaited<ReturnType<typeof maps>>, TError = Error
 /**
  * Decision: where to ward, contest and pressure on the map against this team.
  *
- * Spots per map cell of the map image, every cell with a spot, beside every team-game of its own leagues in the window. With `phase` the cells count only the spots of that part of the game; `phases` and `minutes` are the same in every phase. A ward map counts only the games outside 2026-01 to 2026-06 (undercounted placements): `team_games` counts them, `no_data_games` the rest. `jungler`: where the jungler stands, one place every 15 s outside the base.
+ * Spots per map cell of the map image, every cell with a spot, beside every team-game of its own leagues in the window. With `phase` the cells count only the spots of that part of the game; `phases` and `minutes` are the same in every phase. A ward map counts only the games outside 2026-01 to 2026-06 (undercounted placements): `team_games` counts them, `no_data_games` the rest. `jungler`: where the jungler stands, one place every 15 s outside the base. `jungler_kills`: where the kills happen that the jungler makes or helps with.
  * @summary Show where one team's wards, kills, deaths or jungler are
  */
 export function useMaps<TData = Awaited<ReturnType<typeof maps>>, TError = ErrorOut>(
@@ -6407,7 +6408,7 @@ export function useMaps<TData = Awaited<ReturnType<typeof maps>>, TError = Error
 /**
  * Decision: where to ward, contest and pressure on the map against this team.
  *
- * Spots per map cell of the map image, every cell with a spot, beside every team-game of its own leagues in the window. With `phase` the cells count only the spots of that part of the game; `phases` and `minutes` are the same in every phase. A ward map counts only the games outside 2026-01 to 2026-06 (undercounted placements): `team_games` counts them, `no_data_games` the rest. `jungler`: where the jungler stands, one place every 15 s outside the base.
+ * Spots per map cell of the map image, every cell with a spot, beside every team-game of its own leagues in the window. With `phase` the cells count only the spots of that part of the game; `phases` and `minutes` are the same in every phase. A ward map counts only the games outside 2026-01 to 2026-06 (undercounted placements): `team_games` counts them, `no_data_games` the rest. `jungler`: where the jungler stands, one place every 15 s outside the base. `jungler_kills`: where the kills happen that the jungler makes or helps with.
  * @summary Show where one team's wards, kills, deaths or jungler are
  */
 export function useMaps<TData = Awaited<ReturnType<typeof maps>>, TError = ErrorOut>(
@@ -6419,7 +6420,7 @@ export function useMaps<TData = Awaited<ReturnType<typeof maps>>, TError = Error
 /**
  * Decision: where to ward, contest and pressure on the map against this team.
  *
- * Spots per map cell of the map image, every cell with a spot, beside every team-game of its own leagues in the window. With `phase` the cells count only the spots of that part of the game; `phases` and `minutes` are the same in every phase. A ward map counts only the games outside 2026-01 to 2026-06 (undercounted placements): `team_games` counts them, `no_data_games` the rest. `jungler`: where the jungler stands, one place every 15 s outside the base.
+ * Spots per map cell of the map image, every cell with a spot, beside every team-game of its own leagues in the window. With `phase` the cells count only the spots of that part of the game; `phases` and `minutes` are the same in every phase. A ward map counts only the games outside 2026-01 to 2026-06 (undercounted placements): `team_games` counts them, `no_data_games` the rest. `jungler`: where the jungler stands, one place every 15 s outside the base. `jungler_kills`: where the kills happen that the jungler makes or helps with.
  * @summary Show where one team's wards, kills, deaths or jungler are
  */
 export function useMaps<TData = Awaited<ReturnType<typeof maps>>, TError = ErrorOut>(

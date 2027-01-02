@@ -48,6 +48,7 @@ The name in brackets is the row of the test in [evaluation.md](evaluation.md) or
 | What do dragons, soul and Baron bring? | Objectives | `objectives` | record |
 | Where does the jungler start, and what follows? | Jungle, Start | `objectives` | record |
 | Where is the jungler, in each part of the game? | Jungle, Start | `maps/jungler` | record |
+| Where does the jungler help with early kills? | Jungle | `maps/jungler_kills`, `objectives` | record |
 | Where do they ward? | Vision and fights, Start | `maps/wards` | estimate (`maps_wards`): read from the inventory, as the data has no ward events |
 | Where do they kill and die? | Vision and fights | `maps/kills`, `maps/deaths` | record |
 

@@ -1236,7 +1236,7 @@
             "description": "count = games in which a player stood in the enemy jungle before its camps came (1:30, from 2026 on 0:55); total = games."
           },
           "jungler_kills": {
-            "description": "Kills before 14:00 the jungler made or helped with, top to bot. A record, never a forecast.",
+            "description": "Kills before 14:00 the jungler made or helped with, top to bot, then outside the lanes. `maps/jungler_kills` with `phase=laning` has their places. A record, never a forecast.",
             "items": {
               "$ref": "#/components/schemas/LaneKills"
             },
@@ -3130,15 +3130,22 @@
         "type": "object"
       },
       "LaneKills": {
-        "description": "The jungler's kills in one lane.",
+        "description": "The jungler's kills in one part of the map.",
         "properties": {
           "kills": {
             "$ref": "#/components/schemas/Compared",
-            "description": "count = kills in the lane; total = kills in the three lanes. A kill in the river or the jungle is in neither."
+            "description": "count = kills there; total = all of them, on the whole map."
           },
           "lane": {
-            "$ref": "#/components/schemas/Lane",
-            "description": "top, mid or bot."
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Lane"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "top, mid or bot. null: outside the lanes, in the river or the jungle."
           }
         },
         "required": [
@@ -3587,7 +3594,8 @@
           "wards",
           "kills",
           "deaths",
-          "jungler"
+          "jungler",
+          "jungler_kills"
         ],
         "title": "MapKind",
         "type": "string"
@@ -9985,17 +9993,17 @@
     },
     "/api/teams/{team}/maps/{kind}": {
       "get": {
-        "description": "Decision: where to ward, contest and pressure on the map against this team.\n\nSpots per map cell of the map image, every cell with a spot, beside every team-game of its own leagues in the window. With `phase` the cells count only the spots of that part of the game; `phases` and `minutes` are the same in every phase. A ward map counts only the games outside 2026-01 to 2026-06 (undercounted placements): `team_games` counts them, `no_data_games` the rest. `jungler`: where the jungler stands, one place every 15 s outside the base.",
+        "description": "Decision: where to ward, contest and pressure on the map against this team.\n\nSpots per map cell of the map image, every cell with a spot, beside every team-game of its own leagues in the window. With `phase` the cells count only the spots of that part of the game; `phases` and `minutes` are the same in every phase. A ward map counts only the games outside 2026-01 to 2026-06 (undercounted placements): `team_games` counts them, `no_data_games` the rest. `jungler`: where the jungler stands, one place every 15 s outside the base. `jungler_kills`: where the kills happen that the jungler makes or helps with.",
         "operationId": "maps",
         "parameters": [
           {
-            "description": "wards, kills, deaths or jungler.",
+            "description": "wards, kills, deaths, jungler or jungler_kills.",
             "in": "path",
             "name": "kind",
             "required": true,
             "schema": {
               "$ref": "#/components/schemas/MapKind",
-              "description": "wards, kills, deaths or jungler."
+              "description": "wards, kills, deaths, jungler or jungler_kills."
             }
           },
           {

@@ -21,6 +21,7 @@ LAYERS = {
     MapKind.kills: "kill",
     MapKind.deaths: "death",
     MapKind.jungler: "jungler",
+    MapKind.jungler_kills: "jungler_kill",
 }
 AWAY = (MapKind.wards, MapKind.jungler)
 BY_CELL, BY_MINUTE, BY_PHASE = 0b0001, 0b1110, 0b0111

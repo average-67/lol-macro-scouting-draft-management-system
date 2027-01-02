@@ -516,7 +516,32 @@ from
   cross join lateral unnest(m.xs, m.ys) with ordinality u (x, y, i)
 where
   u.x is not null
-  and u.i % 3 = 1;
+  and u.i % 3 = 1
+union all
+select
+  'jungler_kill',
+  k.game_id,
+  t.slug,
+  tg.side::text,
+  k.happened_at::int,
+  k.victim_x,
+  k.victim_y,
+  (k.victim_x - 619 / 14990.0) * 14990 / 13946,
+  (1 - k.victim_y - 506 / 15100.0) * 15100 / 13930
+from
+  events.kills k
+  join player_games pg on pg.game_id = k.game_id
+  and pg.team_id = k.killer_team_id
+  and pg.role = 'jungle'
+  and (
+    pg.player_id = k.killer_id
+    or pg.player_id = any (k.assister_ids)
+  )
+  join team_games tg on tg.game_id = k.game_id
+  and tg.team_id = k.killer_team_id
+  join teams t on t.id = k.killer_team_id
+where
+  k.victim_x is not null;
 
 create view api.purchases as
 select

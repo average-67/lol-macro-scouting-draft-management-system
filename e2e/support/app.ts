@@ -118,7 +118,7 @@ export const APP = {
     { path: `${team}/champions`, heading: 'Champions', shows: [/ stats$/] },
     { path: `${team}/items`, heading: 'Items', shows: ['First item timing'] },
     { path: `${team}/objectives`, heading: 'Objectives', shows: ['After big moments'] },
-    { path: `${team}/jungle`, heading: 'Jungle', shows: ['Lane the jungler helps', 'Map of jungler stops'] },
+    { path: `${team}/jungle`, heading: 'Jungle', shows: ['Early kills with the jungler', 'Map of jungler stops'] },
     { path: `${team}/economy`, heading: 'Economy', shows: ['When they win'] },
     { path: `${team}/maps`, heading: 'Vision and fights', shows: ['Control wards'] },
     { path: `${team}/maps?kind=kills`, heading: 'Vision and fights', shows: ['Map of kills'] },

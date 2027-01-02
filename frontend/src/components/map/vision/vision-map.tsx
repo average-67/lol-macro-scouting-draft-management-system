@@ -8,7 +8,7 @@ import {
   MapLegend,
   MapPanel,
 } from '@/components/map/map-explorer'
-import { BarList } from '@/components/shared/charts/bars'
+import { PlaceList } from '@/components/map/place-list'
 import { Block, Note, Seg } from '@/components/shared/layout/block'
 import { useTop } from '@/components/shared/layout/use-top'
 import { withLeague } from '@/components/shared/pictures/league'
@@ -19,7 +19,6 @@ import type { GlyphName } from '@/lib/game/glyphs'
 import { areaOf } from '@/lib/map/areas'
 import { riftPlaces } from '@/lib/map/places'
 import { countText } from '@/lib/stats/shapes'
-import { unitCount } from '@/lib/text/units'
 import { KindIcon } from './kind-icon'
 import { type Kind, MODES, type Side } from './vision-data'
 import { When } from './vision-time'
@@ -43,7 +42,7 @@ export function useCells(m: MapOut, side: Side) {
   return { mine, league, max, points, radius: heatRadius(m.team.grid) }
 }
 
-const aGame = (cells: Cell[], games: number) =>
+export const aGame = (cells: Cell[], games: number) =>
   (cells.reduce((sum, c) => sum + c.count, 0) / Math.max(games, 1)).toFixed(1)
 
 type VisionMapProps = {
@@ -126,27 +125,15 @@ export function VisionMap({ m, kind, side, mark, controls, note, test }: VisionM
         </div>
         <div className="min-w-0">
           {places.length === 0 && <Note>None of their {noun} in the chosen part of the map.</Note>}
-          <BarList
-            stacked
-            label="Places"
-            unit={noun}
-            hl={active}
+          <PlaceList
+            places={rows}
+            noun={noun}
+            games={games}
+            icon={icon}
+            active={active}
             pinned={riftPlaces(mine.filter((c) => c.id === pinned))[0]?.name ?? ''}
             onHover={(name) => setHover(topOf(name))}
             onPick={(name) => void toggle(String(topOf(name)))}
-            items={rows.map(({ name, share, league: theirs }) => ({
-              key: name,
-              name,
-              label: name,
-              icon: (
-                <span className="grid size-7 place-items-center rounded-sm bg-primary text-primary-foreground [&>svg]:size-4.5">
-                  {icon}
-                </span>
-              ),
-              share,
-              ref: theirs,
-              note: `${(share.count / Math.max(games, 1)).toFixed(2)} a game, ${unitCount(games)}`,
-            }))}
           />
           {more}
         </div>

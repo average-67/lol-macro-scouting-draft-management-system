@@ -7,9 +7,9 @@ vi.mock('@/hooks/address/use-links', async () => (await import('../../helpers/li
 vi.mock('@tanstack/react-router', async () => (await import('../../helpers/links-mock')).router)
 vi.mock('@/components/objectives/early/early-jungle', () => ({
   EarlyStats: () => null,
-  LaneKillsBlock: () => null,
   playsOf: () => [],
 }))
+vi.mock('@/components/objectives/early/jungler-kills', () => ({ JunglerKills: () => null }))
 vi.mock('@/components/objectives/jungler-map', () => ({ JunglerMap: () => null }))
 vi.mock('@/components/shared/pictures/champion-icon', () => ({
   MAP_IMAGE: '',
