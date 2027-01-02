@@ -16,7 +16,7 @@ import { live } from '@/lib/stats/shapes'
 import { unitCount } from '@/lib/text/units'
 
 const NOUN = 'early kills'
-const SPOTS = 4
+const SPOTS = 6
 const GAP = 0.14
 const NAME = { top: 'Top lane', mid: 'Mid lane', bot: 'Bot lane', jungle: 'River and jungle' }
 
@@ -79,7 +79,7 @@ function KillMap({ m, kills }: KillMapProps) {
           )}
         </span>
       </p>
-      <div className="grid items-start gap-x-6 gap-y-4 @2xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      <div className="map-pair">
         <div className="min-w-0">
           <MapLegend mode="density" max={max} noun={NOUN} />
           <MapPanel

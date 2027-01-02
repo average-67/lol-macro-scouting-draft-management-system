@@ -46,10 +46,10 @@ export function JungleBody({ o }: { o: ObjectivesOut }) {
       <Tile id="places" span={12}>
         <JunglerMap />
       </Tile>
-      <Tile id="lane-kills" span={8}>
+      <Tile id="lane-kills" span={12}>
         <JunglerKills early={o.early_jungle} />
       </Tile>
-      <Tile id="clears" span={4}>
+      <Tile id="clears" span={12}>
         <FirstClears list={timed.filter((c) => c !== most && c !== quickest)} others={beside > 0} />
       </Tile>
       {playsOf(o.early_jungle).length > 0 && (
@@ -167,7 +167,7 @@ function FirstClears({ list, others }: FirstClearsProps) {
       {shown.length === 0 ? (
         <Note>No {others ? 'other ' : ''}jungle clears recorded in this window.</Note>
       ) : (
-        <ul className="grid grid-cols-2 gap-2 @md:grid-cols-4">
+        <ul className="grid grid-cols-2 gap-2 @md:grid-cols-4 @4xl:grid-cols-8">
           {shown.map((c) => (
             <ClearTile key={c.champion} c={c} />
           ))}

@@ -30,7 +30,7 @@ type RolePoolProps = {
   onPick: (champion: string) => void
 }
 
-const SHOWN = 6
+const SHOWN = 5
 
 const ROLE_LOOKS = ['bg-chart-1', 'bg-chart-2', 'bg-chart-5']
 
@@ -82,7 +82,7 @@ function RolePool({ role, list, flex, open, onPick }: RolePoolProps) {
           return {
             key: champion,
             name: champion,
-            image: <ChampionIcon name={champion} size={64} />,
+            image: <ChampionIcon name={champion} size={48} />,
             mark: roles && (
               <span className="whitespace-nowrap text-foreground">
                 also{' '}

@@ -25,9 +25,9 @@ export type Layer = {
 export type MapMode = 'density' | 'difference' | 'balance'
 
 const RIFT_AREAS: MapArea[] = [
-  { name: 'Top lane', u: 0.2, v: 0.2 },
-  { name: 'Mid lane', u: 0.5, v: 0.5 },
-  { name: 'Bot lane', u: 0.8, v: 0.8 },
+  { name: 'Top', u: 0.2, v: 0.2 },
+  { name: 'Mid', u: 0.5, v: 0.5 },
+  { name: 'Bot', u: 0.8, v: 0.8 },
   { name: 'Their base', u: 0.15, v: 0.85 },
   { name: 'Enemy base', u: 0.85, v: 0.15 },
 ]

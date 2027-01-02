@@ -17,7 +17,7 @@ import { aGame, gamesOf, useFights } from './vision-cells'
 import { FIGHT_MODES, type Kind, MODES, type Side } from './vision-data'
 import { When } from './vision-time'
 
-const LISTED = 8
+const LISTED = 10
 
 type VisionMapProps = {
   m: MapOut
@@ -87,7 +87,7 @@ export function VisionMap({ m, kind, side, mark, controls, note, test }: VisionM
             : withLeague(`${aGame(mine, games)} a game, league ${aGame(league, leagueGames)}`)}
         </span>
       </p>
-      <div className="grid items-start gap-x-6 gap-y-4 @3xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      <div className="map-pair">
         <div className="min-w-0">
           <MapLegend mode={mode} max={max} noun={noun} />
           <MapPanel
