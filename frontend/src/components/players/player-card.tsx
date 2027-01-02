@@ -133,7 +133,7 @@ export function PlayerHero({ p, main }: PlayerProps & { main?: PoolChampion }) {
         {
           label: 'Picked',
           ...numberOf(main.games),
-          trend: <TrendLine points={picked} />,
+          trend: <TrendLine values={picked.map((e) => pct(e.share))} />,
           ...(picked.length > 0 && { tip: trendCard('Picked', main.games, 'games', picked) }),
         },
         {

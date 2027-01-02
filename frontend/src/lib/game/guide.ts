@@ -5,5 +5,3 @@ export const PLAN = {
   title: 'Get the plan',
   text: 'What to ban, what to expect and what to have ready.',
 }
-
-export const ASK_MARK = 'sword'

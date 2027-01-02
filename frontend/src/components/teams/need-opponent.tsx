@@ -5,6 +5,7 @@ import { rememberMyTeam, useMyTeam } from '@/lib/nav/carry'
 import type { OffReason } from '@/hooks/address/page-scope'
 import { type Go, staysInTab } from '@/lib/nav/go'
 import type { TeamOption } from '@/lib/teams/team-option'
+import { GuideSteps } from '@/components/start/guide'
 import { TeamList } from './team-list'
 import { usePageSearch, useRouteTeam, useTeamList } from '@/hooks/data/use-teams'
 
@@ -52,8 +53,11 @@ export function NeedOpponent({ off, verified = true }: NeedOpponentProps) {
     .map((t) => ({ ...t, off: off?.(t.slug) }))
     .sort((a, b) => rank(b) - rank(a))
   return (
-    <section aria-label="Choose the other team" className="mt-4">
-      <TeamList teams={shown} linkOf={linkOf} />
-    </section>
+    <>
+      <GuideSteps team={team} />
+      <section aria-label="Choose the other team" className="mt-(--g)">
+        <TeamList teams={shown} linkOf={linkOf} />
+      </section>
+    </>
   )
 }

@@ -10,7 +10,6 @@ import type { Call } from '@/components/shared/cards/call-cards'
 import { Hero } from '@/components/shared/cards/hero'
 import { Holds } from '@/components/shared/cards/holds'
 import { ChampionName, PlayerName } from '@/components/shared/layout/names'
-import { useSplash } from '@/components/shared/pictures/champion-icon'
 import { ShareIcon } from '@/components/shared/charts/share'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useTeamList } from '@/hooks/data/use-teams'
@@ -22,7 +21,6 @@ import { once } from '@/lib/query/query'
 import { ok } from '@/lib/query/api'
 import { isSmall, numberOf, shareText } from '@/lib/stats/shapes'
 import { unitCount } from '@/lib/text/units'
-import { AskOpponent } from './guide'
 import { stripes } from './stripes'
 import { useUs } from './use-us'
 
@@ -44,16 +42,13 @@ export function banWords({ why }: Pick<Option, 'why'>, against: string, by: stri
   return words[counted.code]
 }
 
-type AnswerProps = { team: string; window: string; games: number; most?: string }
+type AnswerProps = { team: string; window: string; games: number }
 
-export function Answer({ team, window, games, most }: AnswerProps) {
+export function Answer({ team, window, games }: AnswerProps) {
   const us = useUs(team)
-  const ground = useSplash(most)
   return us ? (
     <Plan key={`${team}|${us}`} them={team} us={us} window={window} games={games} />
-  ) : (
-    <AskOpponent team={team} window={window} ground={ground} />
-  )
+  ) : null
 }
 
 export function usePlan(them: string, us: string, window: string, gone?: string[]) {

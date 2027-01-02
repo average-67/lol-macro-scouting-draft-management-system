@@ -2,6 +2,7 @@ import { createFileRoute, Link } from '@tanstack/react-router'
 import { useFilterValues } from '@/api/generated'
 import { PageHead } from '@/components/page-head/page-head'
 import { Planned } from '@/components/teams/planned'
+import { GuideSteps } from '@/components/start/guide'
 import { TeamList } from '@/components/teams/team-list'
 import { buttonVariants } from '@/components/ui/button'
 import { useTeamList } from '@/hooks/data/use-teams'
@@ -31,22 +32,22 @@ function ChooseOpponent() {
     .filter((t) => t.slug !== team)
     .map((t) => ({
       ...t,
-      met: met.get(t.slug) ? `${unitCount(met.get(t.slug)!)} against ${name(team)}` : undefined,
-      off: answer && !met.has(t.slug) ? 'No games in this window' : undefined,
+      met: met.get(t.slug)
+        ? `${unitCount(met.get(t.slug)!)} against ${name(team)}`
+        : answer && `Not met ${(filters.window ?? 'all') === 'all' ? 'yet' : 'in this window'}`,
     }))
-    .sort((a, b) => (met.get(b.slug) ?? -1) - (met.get(a.slug) ?? -1))
+    .sort((a, b) => (met.get(b.slug) ?? 0) - (met.get(a.slug) ?? 0))
   return (
     <div className="mx-auto max-w-325">
       <PageHead
         title="Choose the next opponent"
         sub={`The team ${name(team)} plays next. The draft, head to head and the match report then set both teams side by side.`}
       >
-        {filters.vs && (
-          <Link {...linkOf()} className={buttonVariants({ variant: 'outline', size: 'touch' })}>
-            No opponent
-          </Link>
-        )}
+        <Link {...linkOf()} className={buttonVariants({ variant: 'outline', size: 'touch' })}>
+          {filters.vs ? 'No opponent' : `Skip, only scout ${name(team)}`}
+        </Link>
       </PageHead>
+      <GuideSteps team={team} />
       <Planned of={team} linkOf={linkOf} />
       <section aria-label="Choose the next opponent" className="mt-(--g)">
         <TeamList teams={teams} linkOf={linkOf} />

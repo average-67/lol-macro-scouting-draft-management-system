@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import type { MouseEvent, ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { NeedOpponent } from '@/components/teams/need-opponent'
@@ -53,6 +53,7 @@ vi.mock('@/hooks/data/use-teams', () => ({
   useRouteTeam: () => state.team,
   usePageSearch: () => ({ window: 'all' }),
   useTeamList: () => ({
+    name: (slug: string) => slug,
     list: [],
     options: [
       { slug: 'c9', name: 'C9', tag: 'C9', sub: '', group: 'x' },
@@ -112,7 +113,8 @@ describe('NeedOpponent', () => {
     state.mine = 'none'
     render(<NeedOpponent />)
     expect(state.navigate).not.toHaveBeenCalled()
-    expect(screen.getAllByRole('link')).toHaveLength(2)
+    const teams = within(screen.getByRole('region', { name: 'Choose the other team' }))
+    expect(teams.getAllByRole('link')).toHaveLength(2)
   })
 
   it('keeps to its own page when another link was clicked just before', () => {
