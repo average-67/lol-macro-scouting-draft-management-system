@@ -12,7 +12,7 @@ export type PageSearch = {
   item?: string
   player?: string
   kind?: MapKind
-  view?: 'difference'
+  view?: 'difference' | 'balance'
   phase?: MapPhase
   area?: Area
   cell?: string
@@ -43,8 +43,8 @@ const READ: { [K in keyof PageSearch]-?: (v: unknown) => PageSearch[K] } = {
   pick: text,
   item: text,
   player: text,
-  kind: (v) => (v === MapKind.wards || !isKind(v) ? undefined : v),
-  view: (v) => (v === 'difference' ? v : undefined),
+  kind: (v) => (v === MapKind.wards || v === MapKind.jungler || !isKind(v) ? undefined : v),
+  view: (v) => (v === 'difference' || v === 'balance' ? v : undefined),
   phase: (v) => (typeof v === 'string' && Object.hasOwn(MapPhase, v) ? (v as MapPhase) : undefined),
   area: (v) => AREAS.find((a) => a === v),
   cell: (v) => (/^\d+$/.test(String(v)) ? String(v) : undefined),
@@ -66,7 +66,7 @@ export const PAGE_KEYS = {
   players: ['window', 'side', 'game', 'player'],
   champions: ['window', 'pick', 'league', 'patch'],
   items: ['window', 'item', 'player'],
-  jungle: ['window'],
+  jungle: ['window', 'side', 'view', 'phase', 'cell'],
   objectives: ['window', 'side', 'show'],
   maps: ['window', 'kind', 'side', 'view', 'phase', 'area', 'cell'],
   economy: ['window', 'side'],

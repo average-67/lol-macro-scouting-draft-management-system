@@ -6,7 +6,12 @@ import { Body } from '@/components/players/players-body'
 vi.mock('@/components/players/player-card', () => ({
   PlayerHero: ({ p }: { p: Player }) => <p>Open: {p.name}</p>,
 }))
-vi.mock('@/hooks/data/use-teams', () => ({ useTeamName: () => 'Fnatic' }))
+vi.mock('@/components/players/held-calls', () => ({ HeldCalls: () => null }))
+vi.mock('@/hooks/data/use-teams', () => ({
+  useTeamName: () => 'Fnatic',
+  useRouteTeam: () => 'fnatic',
+  usePageSearch: () => ({}),
+}))
 const address = vi.hoisted(() => ({ player: undefined as string | undefined }))
 vi.mock('@/hooks/address/use-pick', () => ({ usePick: () => ({ pick: address.player }) }))
 

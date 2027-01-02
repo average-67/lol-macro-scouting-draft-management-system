@@ -5,19 +5,20 @@ import { cn } from '@/lib/utils'
 
 type StageArtProps = {
   icon?: string
-  banned?: boolean
   turn?: Side
 }
+
+const FIRST = 'Ahri'
 
 const LIGHT = {
   blue: 'left-0 bg-[radial-gradient(ellipse_at_left,var(--rift-blue),transparent_70%)]',
   red: 'right-0 bg-[radial-gradient(ellipse_at_right,var(--rift-red),transparent_70%)]',
 }
 
-export function StageArt({ icon, banned, turn }: StageArtProps) {
-  const src = icon && splashOf(icon)
-  const [layers, setLayers] = useState(src ? [src] : [])
-  if (src && layers.at(-1) !== src) setLayers([...layers.slice(-1), src])
+export function StageArt({ icon = FIRST, turn }: StageArtProps) {
+  const src = splashOf(icon)
+  const [layers, setLayers] = useState([src])
+  if (layers.at(-1) !== src) setLayers([...layers.slice(-1), src])
   return (
     <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
       {layers.map((layer, i) => (
@@ -26,13 +27,13 @@ export function StageArt({ icon, banned, turn }: StageArtProps) {
           src={layer}
           alt=""
           className={cn(
-            'absolute inset-0 size-full object-cover object-[50%_22%] opacity-80 [mask-image:linear-gradient(black_20%,transparent)]',
-            banned && 'grayscale',
+            'absolute inset-0 size-full object-cover object-[50%_22%]',
             i > 0 && 'stage-in',
           )}
         />
       ))}
-      <span className="absolute inset-0 bg-[linear-gradient(color-mix(in_oklab,var(--background)_66%,transparent),color-mix(in_oklab,var(--background)_78%,transparent)_30%)]" />
+      <span className="absolute inset-0 bg-[linear-gradient(to_right,rgb(5_6_9/0.82),rgb(5_6_9/0.5)_28%,rgb(5_6_9/0.5)_72%,rgb(5_6_9/0.82))]" />
+      <span className="absolute inset-0 bg-[linear-gradient(rgb(5_6_9/0.45),transparent_35%,rgb(5_6_9/0.55)_78%,rgb(5_6_9/0.85))]" />
       {(['blue', 'red'] as const).map((side) => (
         <span
           key={side}

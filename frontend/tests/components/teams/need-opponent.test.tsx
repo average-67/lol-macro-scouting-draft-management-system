@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import type { MouseEvent, ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { NeedOpponent } from '@/components/teams/need-opponent'
@@ -49,10 +49,13 @@ vi.mock('@tanstack/react-router', () => ({
 vi.mock('@/hooks/screen/use-media', () => ({ useMedia: () => false }))
 vi.mock('@/api/generated', () => ({ useTeams: () => ({ data: undefined }) }))
 vi.mock('@/hooks/screen/use-stuck', () => ({ useStuck: () => false }))
+vi.mock('@/hooks/data/use-likely', () => ({ useLikely: () => [] }))
 vi.mock('@/hooks/data/use-teams', () => ({
+  useTeamOption: () => undefined,
   useRouteTeam: () => state.team,
   usePageSearch: () => ({ window: 'all' }),
   useTeamList: () => ({
+    name: (slug: string) => slug,
     list: [],
     options: [
       { slug: 'c9', name: 'C9', tag: 'C9', sub: '', group: 'x' },
@@ -112,7 +115,8 @@ describe('NeedOpponent', () => {
     state.mine = 'none'
     render(<NeedOpponent />)
     expect(state.navigate).not.toHaveBeenCalled()
-    expect(screen.getAllByRole('link')).toHaveLength(2)
+    const teams = within(screen.getByRole('region', { name: 'Choose the other team' }))
+    expect(teams.getAllByRole('link')).toHaveLength(2)
   })
 
   it('keeps to its own page when another link was clicked just before', () => {
@@ -120,14 +124,10 @@ describe('NeedOpponent', () => {
     expect(state.from).toBe('/teams/$team/report')
   })
 
-  it('preselects Cloud9 as your team when none is remembered', () => {
+  it('preselects nobody when no team is remembered', () => {
     state.mine = undefined
     render(<NeedOpponent />)
-    expect(state.navigate).toHaveBeenCalledWith({
-      to: '.',
-      search: { window: 'all', vs: 'cloud9' },
-      replace: true,
-    })
+    expect(state.navigate).not.toHaveBeenCalled()
   })
 
   it('preselects nothing when scouting Cloud9', () => {

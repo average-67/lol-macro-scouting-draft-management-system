@@ -1,7 +1,7 @@
 from typing import TYPE_CHECKING, Any
 
 from lol_draft.core.draft.pools import ROLES
-from lol_draft.core.maps import EDGE, GAME_GRID
+from lol_draft.core.maps import EDGE, SHOWN_GRID
 from lol_draft.core.numbers.evidence import Share
 from lol_draft.dao.reads import one_game as reads
 from lol_draft.dao.reads.games import games
@@ -31,7 +31,7 @@ type Row = dict[str, Any]
 
 def _spot(r: Row, x: str = "x", y: str = "y") -> dict[str, float]:
     def middle(at: float) -> float:
-        return round((int(min(max(at, 0.0), EDGE) * GAME_GRID) + 0.5) / GAME_GRID, 3)
+        return round((int(min(max(at, 0.0), EDGE) * SHOWN_GRID) + 0.5) / SHOWN_GRID, 3)
 
     return {"u": middle(r[x]), "v": middle(r[y])}
 
@@ -157,7 +157,7 @@ def build(store: Store, team: str, key: str, number: int) -> OneGameOut | None:
             for r in reads.kills_of(store, game)
         ],
         paths=_paths(store, game, team, names),
-        grid=GAME_GRID,
+        grid=SHOWN_GRID,
         minor=[_minor(r, team, names) for r in takes if r["kind"] in small],
         wards=[
             Ward(t=r["t"], who=_who(r, team), **_spot(r, "map_x", "map_y"))

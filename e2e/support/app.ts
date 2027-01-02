@@ -18,7 +18,7 @@ const sideFilter = (name: string, path: string) => ({
   shows: (page: Page) => page.getByRole('button', { name: 'Edit side: Blue' }),
 })
 
-const step = (page: Page, n: number) => page.getByText(`Step ${n}/20, phase 1`)
+const step = (page: Page, n: number) => page.getByText(`Step ${n}/20`, { exact: true })
 const noBan = (page: Page) => page.getByRole('button', { name: 'No ban' })
 const tab = (page: Page, name: string) =>
   page.getByRole('group', { name: 'Show' }).getByText(name, { exact: true }).click()
@@ -31,6 +31,7 @@ const draft: Journey[] = [
       await page
         .getByRole('main')
         .getByRole('link', { name: /Team Liquid/ })
+        .first()
         .click()
       await expect(page).toHaveURL(/vs=team-liquid/)
       await expect(page.getByRole('heading', { name: 'Cloud9 bans' })).toBeVisible()
@@ -110,17 +111,17 @@ export const APP = {
   opponentName: 'Team Liquid',
   percentAllowlist: ['0%', '25%', '50%', '75%', '100%'],
   pages: [
-    { path: '/teams', heading: 'Choose the team to scout' },
+    { path: '/teams', heading: 'Who do you want to scout?' },
     { path: team, heading: 'Scouting Cloud9', shows: ['Games won'] },
     { path: draftPath, heading: 'Draft' },
     { path: `${team}/players`, heading: 'Players', shows: ['Assists between players', 'Line-ups'] },
     { path: `${team}/champions`, heading: 'Champions', shows: [/ stats$/] },
     { path: `${team}/items`, heading: 'Items', shows: ['First item timing'] },
     { path: `${team}/objectives`, heading: 'Objectives', shows: ['After big moments'] },
-    { path: `${team}/jungle`, heading: 'Jungle', shows: ['Lane the jungler helps'] },
+    { path: `${team}/jungle`, heading: 'Jungle', shows: ['Early kills with the jungler', 'Map of jungler stops'] },
     { path: `${team}/economy`, heading: 'Economy', shows: ['When they win'] },
     { path: `${team}/maps`, heading: 'Vision and fights', shows: ['Control wards'] },
-    { path: `${team}/maps?kind=jungler`, heading: 'Vision and fights', shows: ['Jungler'] },
+    { path: `${team}/maps?kind=kills`, heading: 'Vision and fights', shows: ['Map of kills'] },
     { path: `${team}/matchup`, heading: 'Head to head' },
     { path: `${team}/matchup?vs=${opponent}`, heading: 'Cloud9 vs Team Liquid' },
     { path: `${team}/report?vs=${opponent}`, heading: 'Cloud9 vs Team Liquid' },

@@ -30,7 +30,7 @@ const sideField = (c: Ctx): Field => ({
   choices: (['blue', 'red'] as const).map((side) => ({
     value: side,
     label: side === 'blue' ? 'Blue' : 'Red',
-    icon: <span className={cn('size-2 shrink-0 rounded-full', FILL[side])} />,
+    icon: <span className={cn('size-2 shrink-0', FILL[side])} />,
   })),
   onChange: (v) => c.set({ side: v[0] as PageSearch['side'] }),
 })

@@ -59,9 +59,7 @@ function Title({ game, no, seq, name }: TitleProps) {
         ))}
       </h2>
       <p className="mb-3 text-label text-muted-foreground">
-        {seq
-          ? `Step ${seq}/20, phase ${seq <= 12 ? 1 : 2}`
-          : isFinished(game) && 'All 20 steps are done'}
+        {seq ? `Step ${seq}/20` : isFinished(game) && 'All 20 steps are done'}
       </p>
     </>
   )
@@ -197,7 +195,7 @@ export function DraftRoom({ s, sides }: DraftRoomProps) {
   const list = useChampions(once)
   const champions = ok(list.data) ?? NONE
   const turn = useTurn(s, sides, champions)
-  const { seq, team, kind, chosen, choose, o, known, seatFor } = turn
+  const { seq, team, kind, chosen, choose, known, seatFor } = turn
   const { current } = s
   const game = s.games[s.shown]
   const last = game.actions.findLast((a) => a.champion)
@@ -237,8 +235,7 @@ export function DraftRoom({ s, sides }: DraftRoomProps) {
       data-settling={s.stale || undefined}
     >
       <StageArt
-        icon={known(shown?.champion ?? o?.options[0]?.champion)?.icon}
-        banned={shown?.kind === 'ban'}
+        icon={known(shown?.champion)?.icon}
         turn={team ? sideOf(current, team) : undefined}
       />
       <WinLine win={win} />

@@ -40,11 +40,14 @@ export const GLYPHS = {
 export type GlyphName = keyof typeof GLYPHS
 
 export const SHEET_MARKS: Record<string, GlyphName | undefined> = {
-  tendencies: 'sword',
+  keys: 'star',
   lineup: 'crown',
   plan: 'ban',
+  games: 'sword',
+  places: 'jungle',
   series: 'potion',
   objectives: 'dragon',
   'head-to-head': 'turret',
   held: 'level',
+  notes: 'nexus',
 }

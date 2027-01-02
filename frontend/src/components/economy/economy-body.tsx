@@ -96,9 +96,8 @@ function GoldHero({ e }: { e: EconomyOut }) {
             ]
           : []),
       ]}
-    >
-      {aheadLine(gd15?.ahead_in)}
-    </Hero>
+      said={aheadLine(gd15?.ahead_in)}
+    />
   )
 }
 

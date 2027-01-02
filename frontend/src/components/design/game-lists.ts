@@ -1,6 +1,6 @@
 import { Side } from '@/api/generated'
 
-export const NOT_DRAWN: readonly string[] = ['Columns', 'Mirror', 'SplitRing']
+export const NOT_DRAWN: readonly string[] = ['Columns', 'Mirror', 'PartsBar']
 export const KIND_USES: readonly string[] = []
 
 const played = (game_number: number, won: boolean, side: Side, picks: string[]) => ({

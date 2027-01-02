@@ -1,6 +1,7 @@
 import { once } from '@/lib/query/query'
 import type { SheetOut } from '@/api/generated'
 import { useChampions } from '@/api/generated'
+import { useForm } from '@/hooks/data/use-form'
 import { usePlanExtras } from '@/hooks/data/use-plan-extras'
 import { useLinks } from '@/hooks/address/use-links'
 import { useTeamOption } from '@/hooks/data/use-teams'
@@ -34,9 +35,13 @@ export function Sheet({ s, meta, team, opponent, window }: SheetProps) {
   const forTag = useTeamOption(opponent)?.tag
   const extra = usePlanExtras(team, opponent, s.window.key)
   const data = planData(s, meta.opponent ?? '', extra, { team, opponent, tag: tag || meta.team })
+  const form = [
+    { name: tag || meta.team, won: useForm(team, window) },
+    { name: forTag || (meta.opponent ?? ''), won: useForm(opponent, window) },
+  ]
   const games = Math.max(0, ...s.players.map((p) => p.played.total))
   const meetings = s.team_bans[0]?.rate.total ?? 0
-  const featured = [...data.calls, ...data.lineup].find((x) => x.champion)?.champion
+  const featured = [...data.keys, ...data.lineup].find((x) => x.champion)?.champion
   const hero = champions.find((c) => c.name === featured)?.icon
   const known = Object.fromEntries(
     BLOCKS.map((b) => [b.id, { title: b.title, rows: b.rows(data) }]),
@@ -51,7 +56,7 @@ export function Sheet({ s, meta, team, opponent, window }: SheetProps) {
         id,
         title,
         size,
-        render: () => render(data),
+        render: () => render(data, { team, window }),
       }))}
       pool={championPool(s, links)}
       poolLabel="champions"
@@ -68,6 +73,7 @@ export function Sheet({ s, meta, team, opponent, window }: SheetProps) {
             forTag={forTag}
             slug={team}
             forSlug={opponent}
+            form={form}
             hero={hero && <img src={splashOf(hero)} alt="" />}
             facts={[
               { label: 'Window', value: meta.window },

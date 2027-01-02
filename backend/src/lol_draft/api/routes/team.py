@@ -215,11 +215,14 @@ def router() -> APIRouter:
         "With `phase` the cells count only the spots of that part of the game; `phases` and "
         "`minutes` are the same in every phase. A ward map counts only the games outside 2026-01 "
         "to 2026-06 (undercounted placements): `team_games` counts them, `no_data_games` the rest. "
-        "`jungler`: where the jungler stands, one place every 15 s outside the base.",
+        "`jungler`: where the jungler stands, one place every 15 s outside the base. "
+        "`jungler_kills`: where the kills happen that the jungler makes or helps with.",
         response_description="The map layer.",
     )
     def maps(
-        kind: Annotated[MapKind, Path(description="wards, kills, deaths or jungler.")],
+        kind: Annotated[
+            MapKind, Path(description="wards, kills, deaths, jungler or jungler_kills.")
+        ],
         f: TeamFilters,
         data: Data,
         phase: Annotated[

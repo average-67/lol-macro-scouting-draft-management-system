@@ -1,4 +1,4 @@
-import type { Player, Trait, TraitKey } from '@/api/generated'
+import type { Player, Share, Trait, TraitKey } from '@/api/generated'
 import { isSmall, percentOf, percentText, solid, xOfN } from '@/lib/stats/shapes'
 import { fieldOf } from '@/lib/text/flags'
 
@@ -16,10 +16,23 @@ const EDGES: Partial<Record<TraitKey, { top: string; bottom?: string; what: stri
   wards_cleared_per_min: { top: 'Clears wards', what: 'Wards cleared' },
 }
 const RANKS = 8
+const LEAD_DIGITS: Partial<Record<TraitKey, number>> = {
+  gold_diff_15: 0,
+  cs_diff_15: 1,
+  xp_diff_15: 0,
+}
+
+const leadText = ({ trait, value }: Trait) =>
+  `${value.toLocaleString('en-US', {
+    maximumFractionDigits: LEAD_DIGITS[trait],
+    signDisplay: 'exceptZero',
+  })} at 15:00`
+
+type Known = { label: string; why: string; value?: string; ahead?: Share }
 
 export const atEdge = (t: Trait) => t.ranked >= RANKS && (t.rank <= 3 || t.rank > t.ranked - 3)
 
-export function knownFor(p: Player) {
+export function knownFor(p: Player): Known[] {
   const edges = (p.traits ?? []).flatMap((t) => {
     const words = EDGES[t.trait]
     const label = words && (t.rank <= 3 ? words.top : words.bottom)
@@ -27,6 +40,10 @@ export function knownFor(p: Player) {
       ? [
           {
             label,
+            ...(t.trait in LEAD_DIGITS && {
+              value: leadText(t),
+              ahead: { count: fieldOf(t) - t.rank, total: fieldOf(t) - 1 },
+            }),
             why: `${words.what}, rank ${t.rank}/${fieldOf(t)} in the role, ${xOfN(t.played)}`,
           },
         ]

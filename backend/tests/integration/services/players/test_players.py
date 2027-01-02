@@ -114,6 +114,7 @@ def test_before_leaves_out_games_after_the_player_joined(store: Open) -> None:
     out = players.build(store(db), "c9", "lcs-2026-summer")
     mover = next(p for p in out.players if p.name == "mover")
     assert [(c.champion, c.games.count) for c in mover.before] == [("Syndra", 3)]
+    assert mover.before_teams == ["tl"]
 
 
 def test_open_picked_counts_picks_when_the_champion_was_open(store: Open) -> None:
@@ -128,6 +129,8 @@ def test_open_picked_counts_picks_when_the_champion_was_open(store: Open) -> Non
     aatrox = next(c for c in top.champions if c.champion == "Aatrox")
     assert aatrox.open_picked is not None
     assert (aatrox.open_picked.count, aatrox.open_picked.total) == (1, 2)
+    assert sum(e.share.count for e in aatrox.open_by_event) == 1
+    assert sum(e.share.total for e in aatrox.open_by_event) == 2
 
 
 C9 = ["Aatrox", "Vi", "Ahri", "Jinx", "Nami"]

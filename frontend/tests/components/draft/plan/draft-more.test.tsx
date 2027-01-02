@@ -34,6 +34,9 @@ const drafting = (game_number: number) => ({
   games: [],
   ledger: {
     state: { game_number },
+    answers_left: [],
+    side_by_game: [],
+    plan: {},
     next_game: { teams: { us: [{ role: 'mid', player: 'A', champions: ['Zed'] }] } },
     pool_by_game: [],
   },

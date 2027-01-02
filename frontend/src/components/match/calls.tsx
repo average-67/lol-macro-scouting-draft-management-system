@@ -8,7 +8,7 @@ import { GoPicture } from '@/components/shared/layout/go'
 import { Holds } from '@/components/shared/cards/holds'
 import { Block, Note, SubHead } from '@/components/shared/layout/block'
 import { ChampionName, TeamName } from '@/components/shared/layout/names'
-import { Ring } from '@/components/shared/charts/ring'
+import { Squares } from '@/components/shared/charts/squares'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useLinks } from '@/hooks/address/use-links'
 import { useTeamList } from '@/hooks/data/use-teams'
@@ -134,7 +134,7 @@ export function OurCalls({ s, game, team }: MatchPartProps) {
               <div className="grid gap-5">
                 <div className="grid grid-cols-2 justify-items-center gap-3">
                   {sides.map((x) => (
-                    <Ring key={x.team} share={x.r.hit} label={name(x.team)} unit={UNIT} />
+                    <Squares key={x.team} share={x.r.hit} label={name(x.team)} unit={UNIT} />
                   ))}
                 </div>
                 <WhyMissed sides={sides} />

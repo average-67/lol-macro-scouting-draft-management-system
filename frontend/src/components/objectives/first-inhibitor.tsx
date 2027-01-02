@@ -45,7 +45,7 @@ export function FirstInhibitor({ first }: { first: Inhibitor }) {
   const [take, lose] = BARS
   const most = Math.max(1, ...lanes.flatMap((l) => [l.took.count, l.lost.count]))
   return (
-    <div className="grid grid-rows-[auto_1fr] gap-5 only:h-full">
+    <div className="grid items-stretch gap-5 @3xl:grid-cols-2">
       <Stats label="First inhibitor">
         <Fact
           name={take!.name}
@@ -84,10 +84,10 @@ export function FirstInhibitor({ first }: { first: Inhibitor }) {
               <span className="grid gap-1.5">
                 {[l.took.count, l.lost.count].map((games, i) => (
                   <span key={BARS[i]!.name} className="flex items-center gap-3">
-                    <span className="h-bar grow overflow-hidden rounded-full bg-track">
+                    <span className="bar-track h-bar grow">
                       <span
                         aria-hidden
-                        className={cn('bar-fill block h-full rounded-full', BARS[i]!.look)}
+                        className={cn('bar-fill block h-full', BARS[i]!.look)}
                         style={{ width: `${(100 * games) / most}%` }}
                       />
                     </span>

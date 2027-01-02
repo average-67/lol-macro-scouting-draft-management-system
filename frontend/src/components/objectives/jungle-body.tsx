@@ -11,16 +11,13 @@ import { GREY_UNDER, numberOf, percentOf, percentText, solid, xOfN } from '@/lib
 import { shareCard } from '@/lib/stats/tip-cards'
 import { capitalise, clock } from '@/lib/text/format'
 import { unitCount } from '@/lib/text/units'
-import {
-  EarlyStats,
-  JunglerPlaces,
-  LaneKillsBlock,
-  playsOf,
-} from '@/components/objectives/early/early-jungle'
+import { EarlyStats, playsOf } from '@/components/objectives/early/early-jungle'
+import { JunglerKills } from '@/components/objectives/early/jungler-kills'
+import { JunglerMap } from './jungler-map'
 import { StartArt } from './start-art'
 
 const EVEN = 10
-const SHOWN = 10
+const SHOWN = 8
 
 type Timed = FirstClear & { median_s: number }
 
@@ -46,20 +43,20 @@ export function JungleBody({ o }: { o: ObjectivesOut }) {
           <ClearPicture name="Quickest first camp" c={quickest} />
         </Tile>
       )}
-      <Tile id="places" span={6}>
-        <JunglerPlaces />
+      <Tile id="places" span={12}>
+        <JunglerMap />
       </Tile>
-      <Tile id="lane-kills" span={6}>
-        <LaneKillsBlock early={o.early_jungle} />
+      <Tile id="lane-kills" span={12}>
+        <JunglerKills early={o.early_jungle} />
+      </Tile>
+      <Tile id="clears" span={12}>
+        <FirstClears list={timed.filter((c) => c !== most && c !== quickest)} others={beside > 0} />
       </Tile>
       {playsOf(o.early_jungle).length > 0 && (
         <Tile id="early" span={12}>
           <EarlyStats early={o.early_jungle} />
         </Tile>
       )}
-      <Tile id="clears" span={12}>
-        <FirstClears list={timed.filter((c) => c !== most && c !== quickest)} others={beside > 0} />
-      </Tile>
     </Bento>
   )
 }
@@ -123,13 +120,14 @@ function StartHero({ j, scuttles }: StartHeroProps) {
           },
         ]
       }
-    >
-      {known
-        ? Math.abs(top - 50) < EVEN
-          ? 'Their jungler starts on either half of the map.'
-          : `Their jungler usually starts on the ${half.toLowerCase()} of the map.`
-        : unknownLine(j)}
-    </Hero>
+      said={
+        known
+          ? Math.abs(top - 50) < EVEN
+            ? 'Their jungler starts on either half of the map.'
+            : `Their jungler usually starts on the ${half.toLowerCase()} of the map.`
+          : unknownLine(j)
+      }
+    />
   )
 }
 
@@ -169,7 +167,7 @@ function FirstClears({ list, others }: FirstClearsProps) {
       {shown.length === 0 ? (
         <Note>No {others ? 'other ' : ''}jungle clears recorded in this window.</Note>
       ) : (
-        <ul className="grid grid-cols-2 gap-2 @md:grid-cols-3 @3xl:grid-cols-5">
+        <ul className="grid grid-cols-2 gap-2 @md:grid-cols-4 @4xl:grid-cols-8">
           {shown.map((c) => (
             <ClearTile key={c.champion} c={c} />
           ))}

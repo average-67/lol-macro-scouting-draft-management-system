@@ -11,11 +11,10 @@ vi.mock('@/components/shared/pictures/champion-icon', () => ({ ChampionIcon: () 
 vi.mock('@/components/champions/champion-card', () => ({
   ChampionCard: () => null,
   ChampionHero: () => null,
-  useBeside: () => ({ tiles: [], mates: 0 }),
+  useBeside: () => [],
 }))
 vi.mock('@/components/champions/patch-moves', () => ({ PatchMoves: () => null }))
 vi.mock('@/components/champions/league-presence', () => ({ LeaguePresence: () => null }))
-vi.mock('@/components/shared/cards/lane-leaders', () => ({ LaneLeaders: () => null }))
 Element.prototype.scrollIntoView = vi.fn()
 
 beforeEach(() => {

@@ -1,11 +1,13 @@
 import type { Compared, ObjectivesOut, Share } from '@/api/generated'
 import { withLeague } from '@/components/shared/pictures/league'
 import { Block } from '@/components/shared/layout/block'
+import { Holds } from '@/components/shared/cards/holds'
 import { Stat, Stats } from '@/components/shared/cards/stat'
 import { tipOn } from '@/lib/app/tips/tips'
 import { live, percentText } from '@/lib/stats/shapes'
 import { shareCard, shareRow } from '@/lib/stats/tip-cards'
 import { clock } from '@/lib/text/format'
+import { dragonsAGame } from './objective-data'
 import { inThousands, unitCount } from '@/lib/text/units'
 
 const bigCard = (title: string, { team, league }: Compared, won: Share) =>
@@ -46,6 +48,21 @@ export function BigOnes({ o }: BigOnesProps) {
           note={live(soul.won) && `Then won ${percentText(soul.won)}`}
           tip={bigCard('Dragon soul', soul.reached, soul.won)}
         />
+        {live(o.dragon_share.dragons) && (
+          <Stat
+            mark="dragon"
+            title="Dragon share"
+            label={
+              <span className="inline-flex items-center gap-2">
+                Dragon share <Holds kind="dragon_share" />
+              </span>
+            }
+            share={o.dragon_share.dragons}
+            league={o.dragon_share.league}
+            unit="dragons"
+            note={dragonsAGame(o)}
+          />
+        )}
         <Stat
           mark="baron"
           label="Took a Baron"

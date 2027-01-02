@@ -1,7 +1,18 @@
 import { useNavigate } from '@tanstack/react-router'
 import { usePageSearch } from '@/hooks/data/use-teams'
 
-type PickKey = 'pick' | 'item' | 'player' | 'area' | 'cell' | 'show' | 'league' | 'patch'
+type PickKey =
+  | 'pick'
+  | 'item'
+  | 'player'
+  | 'area'
+  | 'cell'
+  | 'show'
+  | 'league'
+  | 'patch'
+  | 'phase'
+  | 'view'
+  | 'side'
 
 export function usePick(key: PickKey = 'pick') {
   const search = usePageSearch()

@@ -108,16 +108,16 @@ def _scuttles(store: Store, mine: list[Row], league: list[Row]) -> Compared:
 def _jungler_kills(store: Store, mine: list[Row], league: list[Row]) -> list[LaneKills]:
     found = reads.jungler_kills(store)
 
-    def share(rows: list[Row], lane: Lane) -> Share:
+    def share(rows: list[Row], lane: Lane | None) -> Share:
         kills = [found.get(_key(r), {}) for r in rows]
         return Share(
             count=sum(k.get(lane, 0) for k in kills),
-            total=sum(k.get(each, 0) for k in kills for each in Lane),
+            total=sum(sum(k.values()) for k in kills),
         )
 
     return [
         LaneKills(lane=lane, kills=compared(mine, league, lambda rows, at=lane: share(rows, at)))
-        for lane in Lane
+        for lane in (*Lane, None)
     ]
 
 

@@ -88,8 +88,9 @@ export function PickedItem({ players, item }: PickedProps) {
       ground={useSplash(mainOf(five, first?.name))}
       stats={builders.slice(0, 3).map((b) => ({ label: b.name, ...numberOf(b.rate) }))}
       actions={[{ label: 'All items', to: teamTarget(team, 'items', { window }) }]}
+      said={first && <BuildLine builders={builders} />}
     >
-      {first ? <BuildLine builders={builders} /> : `Nobody builds ${item} early in this window.`}
+      {!first && `Nobody builds ${item} early in this window.`}
     </Hero>
   )
 }
@@ -127,11 +128,12 @@ export function FirstItemHero({ top, games }: { top?: Gap; games: number }) {
         },
         { label: 'By 12:00', ...numberOf(p.first_item_by_12) },
       ]}
-    >
-      {Math.abs(gap) < CLEAR_GAP
-        ? `No first item of theirs comes ${clock(CLEAR_GAP)} faster or slower than the league’s.`
-        : `Finishes a first item ${clockGap(own, league)} than the league.`}
-    </Hero>
+      said={
+        Math.abs(gap) < CLEAR_GAP
+          ? `No first item of theirs comes ${clock(CLEAR_GAP)} faster or slower than the league’s.`
+          : `Finishes a first item ${clockGap(own, league)} than the league.`
+      }
+    />
   )
 }
 

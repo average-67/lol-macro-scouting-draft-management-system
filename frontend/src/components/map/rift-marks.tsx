@@ -4,6 +4,7 @@ import { Glyph } from '@/components/shared/pictures/glyph'
 import { CAMPS, type Landmark, PITS, type RiftSide, STRUCTURES } from '@/lib/map/rift'
 import { tipOn } from '@/lib/app/tips/tips'
 import { cn } from '@/lib/utils'
+import { PixelPicture } from '@/components/shared/pictures/pixel-picture'
 import { at } from './replay'
 
 const SIDES: Record<RiftSide, string> = { blue: 'text-rift-blue', red: 'text-rift-red' }
@@ -31,6 +32,9 @@ type Pit = 'dragon' | 'baron'
 const PIT_NAME: Record<Pit, string> = { dragon: 'Dragon', baron: 'Baron' }
 
 export const PLATE = 'rounded-xs bg-background/80 px-1 text-mark whitespace-nowrap'
+
+export const RIFT_FLOOR =
+  'size-full [filter:grayscale(0.85)_brightness(0.46)_contrast(1.1)] in-data-[theme=light]:[filter:grayscale(1)_contrast(0.28)_brightness(1.98)] [.paper_&]:[filter:grayscale(1)_contrast(0.28)_brightness(1.98)] [[data-sheet=dark]_.paper_&]:[filter:grayscale(0.85)_brightness(0.46)_contrast(1.1)] [:is(.rp-pic,.stage)_&]:[filter:grayscale(0.85)_brightness(0.46)_contrast(1.1)]!'
 
 const BASE = 'absolute bg-background'
 
@@ -73,12 +77,8 @@ type RiftMapProps = {
 }
 
 export const RiftMap = ({ skip, className, children }: RiftMapProps) => (
-  <div className={cn('relative aspect-square w-full overflow-hidden rounded-md', className)}>
-    <img
-      src={MAP_IMAGE}
-      alt=""
-      className="size-full opacity-60 saturate-50 [[data-theme=light]_&]:opacity-40"
-    />
+  <div className={cn('floor relative aspect-square w-full overflow-hidden rounded-md', className)}>
+    <PixelPicture src={MAP_IMAGE} className={RIFT_FLOOR} />
     <Landmarks skip={skip} />
     <span className={cn(PLATE, BASE, 'bottom-0 left-0', SIDES.blue)}>Their base</span>
     <span className={cn(PLATE, BASE, 'top-0 right-0', SIDES.red)}>Enemy base</span>

@@ -92,6 +92,7 @@ class MapKind(StrEnum):
     kills = "kills"
     deaths = "deaths"
     jungler = "jungler"
+    jungler_kills = "jungler_kills"
 
 
 class Lane(StrEnum):

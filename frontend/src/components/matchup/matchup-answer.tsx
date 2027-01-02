@@ -6,7 +6,6 @@ import { TeamName } from '@/components/shared/layout/names'
 import { banLine, type usePlan, banWords } from '@/components/start/answer'
 import { useLinks } from '@/hooks/address/use-links'
 import { usePageSearch, useTeamList } from '@/hooks/data/use-teams'
-import { Tip } from '@/components/shared/tips/hint'
 import { teamTarget } from '@/lib/nav/nav'
 import { numberOf } from '@/lib/stats/shapes'
 import { pairCard } from '@/lib/stats/tip-cards'
@@ -68,6 +67,35 @@ export function MatchupHero({ theirs, ...both }: MatchupHeroProps) {
       test={s.word === 'edge' && <Holds kind="win_gate" />}
       ground={useSplash(most?.champion)}
       stats={[
+        ...(m.win
+          ? [
+              {
+                label: `${team} to win`,
+                value: `${m.win.chance}%`,
+                test: <Holds kind={m.win.kind ?? 'win_estimate'} />,
+                tip: pairCard(
+                  `Chance ${team} wins a game`,
+                  [
+                    {
+                      name: 'On blue',
+                      value: `${m.win.blue}%`,
+                      part: m.win.blue,
+                      look: 'bg-rift-blue',
+                    },
+                    {
+                      name: 'On red',
+                      value: `${m.win.red}%`,
+                      part: m.win.red,
+                      look: 'bg-rift-red',
+                    },
+                  ],
+                  {
+                    hint: `${m.win.chance}%, ${unitCount(played(slugs.team) + played(slugs.opponent))}: ${played(slugs.team)} of ${team} and ${played(slugs.opponent)} of ${opponent}.`,
+                  },
+                ),
+              },
+            ]
+          : []),
         ...records.flatMap(({ label, record }) =>
           record ? [{ label: `${label} won`, ...numberOf(record, 'games won') }] : [],
         ),
@@ -83,39 +111,8 @@ export function MatchupHero({ theirs, ...both }: MatchupHeroProps) {
         },
         { label: 'Match report', to: teamTarget(slugs.team, 'report', pair) },
       ]}
-    >
-      {line}
-      {m.win && (
-        <>
-          {' '}
-          <Tip
-            tip={pairCard(
-              `Chance ${team} wins a game`,
-              [
-                {
-                  name: 'On blue',
-                  value: `${m.win.blue}%`,
-                  part: m.win.blue,
-                  look: 'bg-rift-blue',
-                },
-                { name: 'On red', value: `${m.win.red}%`, part: m.win.red, look: 'bg-rift-red' },
-              ],
-              {
-                hint: `From ${unitCount(played(slugs.team))} of ${team} and ${unitCount(played(slugs.opponent))} of ${opponent}`,
-              },
-            )}
-          >
-            <span
-              tabIndex={0}
-              className="rounded-xs focus-visible:outline-2 focus-visible:outline-ring"
-            >
-              Between them, our guess is about {m.win.chance}% a game for {team}.
-            </span>
-          </Tip>{' '}
-          <Holds kind={m.win.kind ?? 'win_estimate'} />
-        </>
-      )}
-    </Hero>
+      said={line}
+    />
   )
 }
 

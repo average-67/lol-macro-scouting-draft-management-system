@@ -37,15 +37,14 @@ export function Roster({ stays }: RosterProps) {
               sub: `${shortDate(s.first)} to ${shortDate(s.last)}`,
             })}
           >
-            <span aria-hidden className="relative block h-bar rounded-full bg-track">
+            <span aria-hidden className="bar-track block h-bar">
               <span
                 className={cn(
-                  'bar-fill absolute inset-y-0 rounded-full bg-bar',
+                  'absolute inset-0 rounded-[inherit] bg-bar',
                   isSmall(s.games) && 'opacity-few',
                 )}
                 style={{
-                  left: `${Math.min(100 - LEAST, at(s.first))}%`,
-                  width: `${Math.max(LEAST, at(s.last) - at(s.first))}%`,
+                  clipPath: `inset(0 ${Math.min(100 - LEAST, 100 - at(s.last))}% 0 ${Math.min(100 - LEAST, at(s.first))}%)`,
                 }}
               />
             </span>

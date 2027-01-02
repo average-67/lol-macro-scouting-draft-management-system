@@ -6,7 +6,6 @@ import { PickTiles } from '@/components/shared/cards/pick-tiles'
 import { Block, SubHead } from '@/components/shared/layout/block'
 import { EmptyState } from '@/components/shared/layout/section'
 import { useTop } from '@/components/shared/layout/use-top'
-import { Skeleton } from '@/components/ui/skeleton'
 import { useArrival } from '@/hooks/screen/use-arrival'
 import { usePick } from '@/hooks/address/use-pick'
 import { tipOn } from '@/lib/app/tips/tips'
@@ -31,7 +30,7 @@ type RolePoolProps = {
   onPick: (champion: string) => void
 }
 
-const SHOWN = 6
+const SHOWN = 5
 
 const ROLE_LOOKS = ['bg-chart-1', 'bg-chart-2', 'bg-chart-5']
 
@@ -83,7 +82,7 @@ function RolePool({ role, list, flex, open, onPick }: RolePoolProps) {
           return {
             key: champion,
             name: champion,
-            image: <ChampionIcon name={champion} size={64} />,
+            image: <ChampionIcon name={champion} size={48} />,
             mark: roles && (
               <span className="whitespace-nowrap text-foreground">
                 also{' '}
@@ -111,7 +110,7 @@ export function ChampionsBody({ c, team }: ChampionsBodyProps) {
   const missing = !!pick && !c.champions.some((x) => x.champion === pick)
   const open = c.champions.find((x) => x.champion === pick) ?? c.champions[0]
   const others = c.champions.filter((x) => x.champion === open.champion && x !== open)
-  const { tiles, mates } = useBeside(open)
+  const tiles = useBeside(open)
   const flex = new Map(flexPicks(c.champions).map((roles) => [roles[0].champion, roles]))
   const groups = [...ROLES, null]
     .map((role) => ({
@@ -135,7 +134,7 @@ export function ChampionsBody({ c, team }: ChampionsBodyProps) {
       </Tile>
       {(missing ? [] : tiles).map((tile, i) => (
         <Tile key={i} id={`beside-${i + 1}`} span={4} tall={tiles.length === 1}>
-          {tile ? <PictureTile {...tile} /> : <Skeleton className="min-h-40" />}
+          <PictureTile {...tile} />
         </Tile>
       ))}
       <Tile id="pool" span={12}>
@@ -161,7 +160,7 @@ export function ChampionsBody({ c, team }: ChampionsBodyProps) {
       </Tile>
       {(missing ? [] : [open, ...others]).map((x) => (
         <Tile key={x.role} id={`card-${x.role}`} span={12}>
-          <ChampionCard c={x} other={x !== open} shown={x === open ? mates : 0} />
+          <ChampionCard c={x} other={x !== open} shown={x === open ? tiles.length : 0} />
         </Tile>
       ))}
       <Tile id="patch" span={6}>

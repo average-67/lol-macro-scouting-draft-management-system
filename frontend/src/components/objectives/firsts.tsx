@@ -1,4 +1,7 @@
 import type { FirstSide, ObjectivesOut } from '@/api/generated'
+import { PixelPicture } from '@/components/shared/pictures/pixel-picture'
+import { RIFT_FLOOR } from '@/components/map/rift-marks'
+import { cn } from '@/lib/utils'
 import { MAP_IMAGE } from '@/components/shared/pictures/champion-icon'
 import { MarkArt } from '@/components/shared/pictures/glyph'
 import { Hero, PictureTile } from '@/components/shared/cards/hero'
@@ -44,11 +47,11 @@ export const firstsOf = (o: ObjectivesOut): First[] =>
     (a, b) => Number(compared(b)) - Number(compared(a)) || Math.abs(gapOf(b)) - Math.abs(gapOf(a)),
   )
 
-const OnMap = ({ mark, size }: { mark: GlyphName; size?: string }) => (
-  <>
-    <img src={MAP_IMAGE} alt="" className="absolute inset-0 size-full object-cover opacity-35" />
+export const OnMap = ({ mark, size }: { mark: GlyphName; size?: string }) => (
+  <span className="floor absolute inset-0">
+    <PixelPicture src={MAP_IMAGE} className={cn(RIFT_FLOOR, 'object-cover')} />
     <MarkArt name={mark} size={size} />
-  </>
+  </span>
 )
 
 function lineOf(f: First) {
@@ -86,9 +89,8 @@ export const FirstHero = ({ f }: FirstProps) => (
           ]
         : []),
     ]}
-  >
-    {lineOf(f)}
-  </Hero>
+    said={lineOf(f)}
+  />
 )
 
 export const FirstTile = ({ f }: FirstProps) => (

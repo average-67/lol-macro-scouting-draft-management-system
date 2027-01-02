@@ -11,7 +11,7 @@ import { type Call, CallCards, type CallPage, pictured } from '@/components/shar
 import { Holds } from '@/components/shared/cards/holds'
 import { Block, Note } from '@/components/shared/layout/block'
 import { Skeleton } from '@/components/ui/skeleton'
-import { stripes } from './stripes'
+import { stripes } from '@/components/start/stripes'
 import { useAccuracyTable } from '@/hooks/data/use-accuracy'
 import { splashOf } from '@/lib/game/head-art'
 import { teamTarget } from '@/lib/nav/nav'

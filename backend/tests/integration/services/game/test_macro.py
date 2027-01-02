@@ -86,9 +86,10 @@ def test_the_early_jungle_counts_before_14_minutes(macro: Store) -> None:
     assert _team(early.lane_swapped) == (0, 0)
     assert _team(early.scuttles) == (2, 4)
     assert {k.lane: _team(k.kills) for k in early.jungler_kills} == {
-        Lane.top: (2, 3),
-        Lane.mid: (0, 3),
-        Lane.bot: (1, 3),
+        Lane.top: (2, 4),
+        Lane.mid: (0, 4),
+        Lane.bot: (1, 4),
+        None: (1, 4),
     }
 
 

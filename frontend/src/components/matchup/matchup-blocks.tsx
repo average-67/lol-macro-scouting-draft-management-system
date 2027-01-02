@@ -44,10 +44,7 @@ export function Options({ options, pending, res, teams }: OptionsProps) {
           tabIndex={0}
           className="relative isolate flex items-center gap-3 overflow-hidden rounded-md bg-raised p-3 focus-visible:outline-2 focus-visible:outline-ring"
         >
-          <span
-            aria-hidden
-            className="absolute inset-y-0 right-0 -z-10 w-3/5 [mask-image:linear-gradient(to_right,transparent,black)] opacity-60"
-          >
+          <span aria-hidden className="absolute inset-y-0 right-0 -z-10 w-3/5 fade-r opacity-60">
             <WideArt name={o.champion} />
           </span>
           <div className="min-w-0 grow">
@@ -139,9 +136,9 @@ export const Meetings = ({ h, team, opponent, slugs }: MeetingsProps) => (
     test={<Holds kind={h.kind ?? 'head_to_head'} />}
   >
     <Stats label="Head to head">
-      <Stat label="Games won" share={h.games} unit="games" fill="bg-(--kind-recon)" />
-      <Stat label="Series won" share={h.series_won} unit="series" fill="bg-(--kind-placeable)" />
-      <Stat label="Picked first" share={h.first_pick} unit="games" fill="bg-(--kind-flash)" />
+      <Stat label="Games won" share={h.games} unit="games" />
+      <Stat label="Series won" share={h.series_won} unit="series" />
+      <Stat label="Picked first" share={h.first_pick} unit="games" />
       <Stat label="Won on blue" share={h.blue} unit="games" fill="bg-rift-blue" />
       <Stat label="Won on red" share={h.red} unit="games" fill="bg-rift-red" />
     </Stats>

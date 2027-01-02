@@ -4,7 +4,14 @@ import { knownFor } from '@/components/players/known-for'
 
 const games = (count: number, total: number) => ({ count, total })
 const trait = (over: Partial<Trait>) =>
-  ({ trait: 'gold_diff_15', rank: 2, ranked: 20, played: games(20, 20), ...over }) as Trait
+  ({
+    trait: 'gold_diff_15',
+    rank: 2,
+    ranked: 20,
+    value: 0,
+    played: games(20, 20),
+    ...over,
+  }) as Trait
 const player = (over: Partial<Player>) =>
   ({ played: games(20, 20), champions: [], traits: [], ...over }) as unknown as Player
 const labels = (over: Partial<Player>) => knownFor(player(over)).map((k) => k.label)

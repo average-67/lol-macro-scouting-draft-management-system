@@ -28,12 +28,13 @@ class Jungle(Out):
 
 
 class LaneKills(Out):
-    """The jungler's kills in one lane."""
+    """The jungler's kills in one part of the map."""
 
-    lane: Lane = Field(description="top, mid or bot.")
+    lane: Lane | None = Field(
+        description="top, mid or bot. null: outside the lanes, in the river or the jungle."
+    )
     kills: Compared = Field(
-        description="count = kills in the lane; total = kills in the three lanes. A kill in the "
-        "river or the jungle is in neither."
+        description="count = kills there; total = all of them, on the whole map."
     )
 
 
@@ -53,6 +54,7 @@ class EarlyJungle(Out):
         description="count = scuttle crabs they took before 14:00; total = those of both teams."
     )
     jungler_kills: list[LaneKills] = Field(
-        description="Kills before 14:00 the jungler made or helped with, top to bot. A record, "
+        description="Kills before 14:00 the jungler made or helped with, top to bot, then "
+        "outside the lanes. `maps/jungler_kills` with `phase=laning` has their places. A record, "
         "never a forecast."
     )

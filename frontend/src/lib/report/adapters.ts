@@ -1,7 +1,10 @@
 import type {
   AccuracyRow,
+  ChampionCount,
   EconomyOut,
   FlagsOut,
+  GameNumberRow,
+  HabitsOut,
   MatchupOut,
   ObjectivesOut,
   SeriesState,
@@ -9,10 +12,13 @@ import type {
   SheetOut,
 } from '@/api/generated'
 import type { BlockRow } from '@/lib/report/csv'
-import { live, solid, rankOf } from '@/lib/stats/shapes'
+import { type PlanKey, planKeys } from '@/lib/report/keys'
+import { live } from '@/lib/stats/shapes'
 import { flagLabel, flagMeasure, flagValue, heldFlags } from '@/lib/text/flags'
-import { capitalise } from '@/lib/text/format'
+import { capitalise, clock } from '@/lib/text/format'
 import { signedText } from '@/lib/text/units'
+
+export type More = { note?: string; banned?: boolean; champions: ChampionCount[] }
 
 export type Entry = {
   key: string
@@ -24,15 +30,16 @@ export type Entry = {
   banned?: boolean
   share?: Share
   unit?: string
+  more?: More[]
 }
 export type PlanData = {
   opponent: string
-  calls: Entry[]
+  keys: PlanKey[]
   lineup: Entry[]
   rows: { key: string; title: string; entries: Entry[] }[]
+  games: Entry[]
   series: Entry[]
-  objectives: Entry[]
-  economy: Entry[]
+  moments: Entry[]
   headToHead: Entry[]
   held: Entry[]
 }
@@ -41,11 +48,13 @@ export type Extra = {
   objectives?: ObjectivesOut
   economy?: EconomyOut
   matchup?: MatchupOut
+  habits?: HabitsOut
   flags?: FlagsOut
   accuracy?: AccuracyRow[]
 }
 
-const habit = (r: Share) => solid(r) && (100 * r.count) / r.total >= 20
+const BESIDE = 3
+const FIFTEEN = 900
 
 type Counted = { champion: string; rate: Share }[]
 const cells = (rows: Counted, kind: string): Entry[] =>
@@ -59,40 +68,6 @@ const cells = (rows: Counted, kind: string): Entry[] =>
       banned: kind !== 'pick',
       share: c.rate,
     }))
-
-function calls(s: SheetOut, aimed: Counted, opponent: string, who: string): Entry[] {
-  const pool = s.players
-    .flatMap((p) => p.champions.map((c) => ({ player: p.name, ...c })))
-    .filter((c) => solid(c.games))
-    .sort((a, b) => rankOf(b.games) - rankOf(a.games))[0]
-  const labels: Record<string, string> = {
-    'Their first ban': `${who} first ban`,
-    'Their first pick': `${who} first pick`,
-    [`Banned vs ${opponent}`]: `${who} banned against ${opponent}`,
-  }
-  const one = (key: string, champion: string, r: Share, banned?: boolean): Entry[] =>
-    habit(r)
-      ? [
-          {
-            key: key + champion,
-            label: labels[key] ?? key,
-            name: champion,
-            champion,
-            banned,
-            share: r,
-          },
-        ]
-      : []
-  const ban = s.first_bans.find((c) => solid(c.rate))
-  const pick = s.first_picks.find((c) => solid(c.rate))
-  const hit = aimed.find((c) => solid(c.rate))
-  return [
-    ...(ban ? one('Their first ban', ban.champion, ban.rate, true) : []),
-    ...(pick ? one('Their first pick', pick.champion, pick.rate) : []),
-    ...(pool ? one(`${pool.player} plays`, pool.champion, pool.games) : []),
-    ...(hit ? one(`Banned vs ${opponent}`, hit.champion, hit.rate, true) : []),
-  ]
-}
 
 function seriesEntries(st: SeriesState | undefined, team: string, opponent: string): Entry[] {
   if (!st || (st.locked.length === 0 && !Object.values(st.wins).some(Boolean))) return []
@@ -117,41 +92,69 @@ function seriesEntries(st: SeriesState | undefined, team: string, opponent: stri
   ]
 }
 
-function objectiveEntries(o?: ObjectivesOut): Entry[] {
-  if (!o) return []
-  const takes = [
-    ...o.first_takes.map((f) => ({ key: f.first, name: `First ${f.first}`, rate: f.took })),
-    { key: 'turret', name: 'First turret', rate: o.first_turret.took },
-  ]
-  return [
-    ...takes
-      .filter((t) => live(t.rate))
-      .map((t) => ({ key: `obj:${t.key}`, name: t.name, share: t.rate })),
-    ...(live(o.dragon_share.dragons)
+const gameEntries = (games: GameNumberRow[] = []): Entry[] =>
+  games.flatMap(({ game_number, top_picks: [top, ...picks], top_bans }) =>
+    top
       ? [
           {
-            key: 'obj:dragons',
-            name: 'Dragon share',
-            unit: 'dragons',
-            share: o.dragon_share.dragons,
+            key: `game:${game_number}`,
+            label: `Game ${game_number}`,
+            name: top.champion,
+            champion: top.champion,
+            share: top.rate,
+            more: [
+              { note: 'Also pick', champions: picks.slice(0, BESIDE) },
+              { note: 'Ban', banned: true, champions: top_bans.slice(0, BESIDE) },
+            ],
+          },
+        ]
+      : [],
+  )
+
+function momentEntries(o?: ObjectivesOut, e?: EconomyOut): Entry[] {
+  const gd15 = e?.gd15
+  const timed = [
+    ...(o
+      ? [
+          ...o.first_takes.map((f) => ({ ...f, key: f.first as string, name: `First ${f.first}` })),
+          { ...o.first_turret, key: 'turret', name: 'First turret' },
+        ]
+          .filter((t) => live(t.took))
+          .map(({ key, name, took, clock_s }) => ({
+            at: clock_s ?? Infinity,
+            entry: {
+              key: `obj:${key}`,
+              name,
+              ...(clock_s && { label: clock(clock_s) }),
+              share: took,
+            },
+          }))
+      : []),
+    ...(gd15 && live(gd15.ahead_in)
+      ? [
+          {
+            at: FIFTEEN,
+            entry: {
+              key: 'eco:gd15',
+              label: clock(FIFTEEN),
+              name: 'Ahead in gold',
+              ...(gd15.gold_at_15 !== null && { detail: `${signedText(gd15.gold_at_15)} gold` }),
+              share: gd15.ahead_in,
+            },
           },
         ]
       : []),
   ]
-}
-
-function economyEntries(e?: EconomyOut): Entry[] {
-  if (!e) return []
   return [
-    ...(e.gd15 && live(e.gd15.ahead_in)
+    ...timed.toSorted((a, b) => a.at - b.at).map((x) => x.entry),
+    ...(o && live(o.dragon_share.dragons)
       ? [
           {
-            key: 'eco:gd15',
-            name: 'Ahead in gold at 15:00',
-            ...(e.gd15.gold_at_15 !== null && {
-              detail: `Gold lead at 15:00: ${signedText(e.gd15.gold_at_15)}`,
-            }),
-            share: e.gd15.ahead_in,
+            key: 'obj:dragons',
+            label: 'All game',
+            name: 'Dragons',
+            unit: 'dragons',
+            share: o.dragon_share.dragons,
           },
         ]
       : []),
@@ -213,11 +216,11 @@ export function planData(
   ].filter((r) => r.entries.length > 0)
   return {
     opponent,
-    calls: calls(s, aimed, opponent, who),
+    keys: planKeys(s, extra),
     rows,
+    games: gameEntries(extra.habits?.by_game_number ?? undefined),
     series: slugs.opponent ? seriesEntries(extra.state, slugs.team, slugs.opponent) : [],
-    objectives: objectiveEntries(extra.objectives),
-    economy: economyEntries(extra.economy),
+    moments: momentEntries(extra.objectives, extra.economy),
     headToHead: headToHeadEntries(extra.matchup),
     held: heldEntries(
       extra.flags,
@@ -227,7 +230,7 @@ export function planData(
           ?.champion,
     ),
     lineup: s.players.map((p) => {
-      const main = p.champions.find((c) => c.games.count > 0)
+      const [main, ...others] = p.champions.filter((c) => c.games.count > 0)
       return {
         key: p.name,
         name: p.name,
@@ -235,20 +238,39 @@ export function planData(
         detail: main?.champion,
         champion: main?.champion,
         ...(main && { share: main.games }),
+        more: [
+          {
+            champions: others
+              .slice(0, BESIDE)
+              .map((c) => ({ champion: c.champion, rate: c.games })),
+          },
+        ],
       }
     }),
   }
 }
 
 export const entryRows = (entries: Entry[]): BlockRow[] =>
-  entries.map((e) => ({
-    keys: [e.key],
-    item: e.name,
-    detail: [
-      { k: `${e.key}:label`, text: e.label },
-      { k: `${e.key}:sub`, text: e.detail },
-      { text: e.value },
-    ],
-    share: e.share,
-    unit: e.unit,
-  }))
+  entries.flatMap((e) => [
+    {
+      keys: [e.key],
+      item: e.name,
+      detail: [
+        { k: `${e.key}:label`, text: e.label },
+        { k: `${e.key}:sub`, text: e.detail },
+        { text: e.value },
+      ],
+      share: e.share,
+      unit: e.unit,
+    },
+    ...(e.more ?? []).flatMap(({ note, champions }) =>
+      champions.map((c) => ({
+        keys: [e.key],
+        item: c.champion,
+        itemKey: `${e.key}:more:${c.champion}`,
+        detail: [note ?? 'Also play', e.label].filter(Boolean).join(' - '),
+        share: c.rate,
+        unit: e.unit,
+      })),
+    ),
+  ])

@@ -1,17 +1,16 @@
-import { PlayerLabel } from '@/components/shared/pictures/player-flag'
+import { Glyph } from '@/components/shared/pictures/glyph'
+import { PlayerFlag } from '@/components/shared/pictures/player-flag'
 import {
   type FirstThing,
   type HabitsOut,
   type Player,
   type PlayersParams,
-  type Trait,
   useObjectives,
   usePlayers,
 } from '@/api/generated'
 import { ChampionIcon, LoadingArt } from '@/components/shared/pictures/champion-icon'
 import { Block, Note } from '@/components/shared/layout/block'
 import { WonRate } from '@/components/shared/charts/won-rate'
-import { GapList } from '@/components/shared/charts/gap-list'
 import { GoLink } from '@/components/shared/layout/go'
 import { PhotoTile } from '@/components/shared/cards/photo-tile'
 import { Plot } from '@/components/shared/charts/plot'
@@ -21,11 +20,11 @@ import type { GlyphName } from '@/lib/game/glyphs'
 import { teamTarget } from '@/lib/nav/nav'
 import { ok } from '@/lib/query/api'
 import type { TipCard } from '@/lib/stats/tip'
-import { seriesCard, shareCard, shareRow } from '@/lib/stats/tip-cards'
+import { shareCard, shareRow } from '@/lib/stats/tip-cards'
 import { firstCard } from '@/lib/stats/tip-rows'
-import { capitalise, sampleText } from '@/lib/text/format'
-import { signedText, unitCount } from '@/lib/text/units'
-import { isSmall, live } from '@/lib/stats/shapes'
+import { capitalise } from '@/lib/text/format'
+import { unitCount } from '@/lib/text/units'
+import { live } from '@/lib/stats/shapes'
 
 type Cut = PlayersParams
 type OverviewProps = { h: HabitsOut; team: string }
@@ -68,6 +67,7 @@ export function Firsts({ h, team, side, everyGame }: FirstsProps) {
               league={take.league ? 100 * take.league.share : undefined}
               tip={firstCard(label, take)}
               mark={mark}
+              art={<Glyph name={mark} className="size-14 shrink-0 text-tone" />}
             />
           ))}
       </Stats>
@@ -148,7 +148,7 @@ export function Five({ team, cut }: TeamProps) {
   if (!data) return null
   const each = data.players.flatMap((p) => p.champions.slice(0, 1).map((top) => ({ p, top })))
   return (
-    <Block mark="crown" title="Champions by player" lead="Press a player to see how they play.">
+    <Block mark="crown" title="Top pick of each player" lead="Press a player to see how they play.">
       {each.length === 0 && <Note>No champion of a player in these games.</Note>}
       <ul className="grid h-full grid-cols-2 gap-2 @md:grid-cols-5">
         {each.map(({ p, top: { champion, games, won } }) => {
@@ -164,71 +164,22 @@ export function Five({ team, cut }: TeamProps) {
                     className="absolute inset-0 -z-10 size-full object-cover object-[50%_18%]"
                   />
                 }
-                above={role}
-                name={<PlayerLabel name={p.name} />}
+                above={
+                  <span className="flex items-center gap-1.5">
+                    <PlayerFlag handle={p.name} />
+                    {role}
+                  </span>
+                }
+                name={p.name}
                 note={champion}
                 share={games}
+                bar
                 className="min-h-61"
               />
             </li>
           )
         })}
       </ul>
-    </Block>
-  )
-}
-
-const MINUTES = [10, 15, 20]
-
-function goldCard({ name, traits = [] }: Player, at: Trait) {
-  const points = MINUTES.map((minute) => {
-    const t = traits.find((x) => x.trait === `gold_diff_${minute}`)
-    return {
-      name: `${minute}:00`,
-      value: t ? Math.round(t.value) : null,
-      text: t ? signedText(t.value) : '',
-      few: t && isSmall(t.played),
-    }
-  })
-  return seriesCard(name, points, MINUTES.indexOf(15), {
-    sub: 'Gold lead at 15:00',
-    text: signedText,
-    count: sampleText(at.played),
-  })
-}
-
-export function GoldAt15({ team, cut }: TeamProps) {
-  const links = useLinks(team)
-  const data = ok(usePlayers(team, cut).data)
-  if (!data) return null
-  const items = data.players.flatMap((p) => {
-    const t = p.traits?.find((x) => x.trait === 'gold_diff_15')
-    if (!t) return []
-    const text = signedText(t.value)
-    return [
-      {
-        key: p.name,
-        label: p.name,
-        icon: p.champions[0] && (
-          <ChampionIcon name={p.champions[0].champion} player={p.name} size={40} />
-        ),
-        value: t.value,
-        league: 0,
-        text,
-        games: sampleText(t.played),
-        small: isSmall(t.played),
-        link: links.player(p.name),
-        tip: goldCard(p, t),
-      },
-    ]
-  })
-  return (
-    <Block mark="gold" title="Gold lead at 15:00" lead="Right of the line: ahead of their lane.">
-      {items.length === 0 ? (
-        <Note>No game with a gold lead at 15:00.</Note>
-      ) : (
-        <GapList least={200} items={items} />
-      )}
     </Block>
   )
 }

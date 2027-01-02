@@ -28,6 +28,7 @@ const state = vi.hoisted(() => ({
   filters: vi.fn(),
 }))
 
+vi.mock('@/hooks/data/use-form', () => ({ useForm: () => [] }))
 vi.mock('@/components/page-head/head-art', () => ({ HeadArt: () => null }))
 type LinkProps = { to: string; params: { team: string }; children: ReactNode }
 

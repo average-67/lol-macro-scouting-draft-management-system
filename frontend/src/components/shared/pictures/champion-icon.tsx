@@ -93,18 +93,13 @@ export function WideArt({ name }: { name: string }) {
         src={src}
         alt=""
         loading="lazy"
-        className="turn absolute inset-0 -z-10 size-full object-cover object-[50%_20%] [--by:0deg]"
+        className="turn absolute inset-0 -z-10 size-full object-cover object-[40%_20%] [--by:0deg]"
       />
     )
   )
 }
 
-export const TileArt = ({ name }: { name: string }) => (
-  <LoadingArt
-    name={name}
-    className="turn absolute inset-0 size-full object-cover object-[50%_18%] [--by:0deg]"
-  />
-)
+export const TileArt = ({ name }: { name: string }) => <WideArt name={name} />
 
 type Spell = { name: string; image: { full: string } }
 

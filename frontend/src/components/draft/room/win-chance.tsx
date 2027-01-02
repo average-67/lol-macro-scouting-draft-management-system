@@ -1,5 +1,5 @@
 import type { Board } from '@/api/generated'
-import { Ring } from '@/components/shared/charts/ring'
+import { Squares } from '@/components/shared/charts/squares'
 import { GapChart, type GapStep } from '@/components/shared/charts/gap-chart'
 import { Note } from '@/components/shared/layout/block'
 import type { Side } from '@/lib/draft/series'
@@ -63,9 +63,9 @@ export function WinSteps({ win, side, name }: WinStepsProps) {
           axis="Draft step"
         />
       )}
-      <div className="mt-4 grid grid-cols-2 place-items-center gap-4 only:mt-0 only:h-full">
+      <div className="mt-4 grid grid-cols-2 content-start gap-4 only:mt-0">
         {Object.entries(win.records).map(([team, record]) => (
-          <Ring key={team} label={`${name(team)} won`} share={record} unit="games" />
+          <Squares key={team} label={`${name(team)} won`} share={record} unit="games" />
         ))}
       </div>
     </>

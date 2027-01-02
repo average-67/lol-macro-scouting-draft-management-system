@@ -83,10 +83,7 @@ export function CallDraft({ replay, series, matches, team, teams, vs }: CallDraf
       <StepMarks calls={calls} />
       {turn ? (
         <div className="stage relative isolate flex min-h-150 grow flex-col gap-4 overflow-clip rounded-lg border border-border p-4 xl:h-[clamp(31.25rem,calc(100dvh-15.625rem),41.25rem)] xl:min-h-0 @3xl:p-6">
-          <StageArt
-            icon={champions.find((c) => c.name === (chosen ?? last?.champion))?.icon}
-            banned={!chosen && last?.kind === 'ban'}
-          />
+          <StageArt icon={champions.find((c) => c.name === (chosen ?? last?.champion))?.icon} />
           <div className="flex flex-wrap items-baseline justify-between gap-x-4">
             <h3 aria-live="polite" className="text-kpi font-bold">
               {asks(turn, teams[0])}
@@ -197,10 +194,7 @@ function Steps({ turns, calls, team, why }: StepsProps) {
                       />
                       <span
                         aria-hidden
-                        className={cn(
-                          'h-1 w-full rounded-full',
-                          inList(t) ? 'bg-positive' : 'bg-foreground/25',
-                        )}
+                        className={cn('h-1 w-full', inList(t) ? 'bg-positive' : 'bg-foreground/25')}
                       />
                     </button>
                   ))}
@@ -221,7 +215,7 @@ function Steps({ turns, calls, team, why }: StepsProps) {
             className="stage-in absolute inset-0 -z-20 size-full object-cover object-[50%_20%]"
           />
         )}
-        <span className="absolute inset-0 -z-10 bg-linear-to-t from-black/95 from-15% to-transparent to-75%" />
+        <span className="absolute inset-x-0 top-1/4 bottom-0 -z-10 bg-black/80 fade-d" />
         <div className="min-w-60 flex-1">
           <p className="text-label">
             Game {turn.game}: {took(turn, team)}

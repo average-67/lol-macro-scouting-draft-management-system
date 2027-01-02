@@ -30,6 +30,7 @@ export function useLinks(of?: string) {
     champion: (pick: string) => to('champions', { pick }),
     player: (player: string) => to('players', { player }),
     map: (kind: MapKind) => to('maps', { kind }),
+    jungle: () => to('jungle', {}),
     item: (item: string) => to('items', { item }),
     match: (match: string, game?: number) => to('match', { match, game }),
   }

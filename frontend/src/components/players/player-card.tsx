@@ -1,14 +1,15 @@
-import type { Player, PoolChampion, Share } from '@/api/generated'
+import { PastLine } from './past-line'
+import { type Player, type PoolChampion, type Share, useHistory } from '@/api/generated'
+import { AheadBar, Signature } from '@/components/shared/cards/signature'
+import { TrendLine, trendStat } from '@/components/shared/charts/trend'
 import { Dashes } from '@/components/shared/charts/bars'
 import { ChampionIcon, TileArt, useSplash } from '@/components/shared/pictures/champion-icon'
-import { GoPicture } from '@/components/shared/layout/go'
-import { Hero, type HeroStat, PictureTile } from '@/components/shared/cards/hero'
+import { Accent, Hero, type HeroStat, PictureTile } from '@/components/shared/cards/hero'
 import { Hint } from '@/components/shared/tips/hint'
 import { LaneLeaders } from '@/components/shared/cards/lane-leaders'
 import { Block } from '@/components/shared/layout/block'
 import { ChampionName } from '@/components/shared/layout/names'
 import { SortHead, useSort } from '@/components/shared/layout/sort-head'
-import { withCounts } from '@/components/shared/charts/share'
 import {
   Table,
   TableBody,
@@ -22,6 +23,11 @@ import { isSmall, live, numberOf, pct, percentText, shareText } from '@/lib/stat
 import { cn } from '@/lib/utils'
 import { tipOn } from '@/lib/app/tips/tips'
 import { shareCard, shareRow } from '@/lib/stats/tip-cards'
+import { playerTrend } from '@/lib/stats/player-trend'
+import { joinSmall, trendCard } from '@/lib/stats/trend'
+import { usePageSearch, useRouteTeam } from '@/hooks/data/use-teams'
+import { ALL_GAMES } from '@/lib/nav/window'
+import { ok } from '@/lib/query/api'
 import { capitalise } from '@/lib/text/format'
 import { knownFor } from './known-for'
 import { PlayerName } from './player-name'
@@ -29,15 +35,16 @@ import { TraitList } from './trait-list'
 
 const ROWS = 6
 const MOST = 3
+const MIDDLE = 0.5
 const NOTHING: Share = { count: 0, total: 0 }
 const COLUMNS: {
   label: string
   of: (c: PoolChampion) => Share | null | undefined
   look: string
 }[] = [
-  { label: 'Picked', of: (c) => c.games, look: 'bg-(--kind-smoke)' },
-  { label: 'Won', of: (c) => c.won, look: 'bg-(--kind-recon)' },
-  { label: 'Picked when open', of: (c) => c.open_picked, look: 'bg-(--kind-placeable)' },
+  { label: 'Picked', of: (c) => c.games, look: 'bg-bar' },
+  { label: 'Won', of: (c) => c.won, look: 'bg-positive' },
+  { label: 'Picked when open', of: (c) => c.open_picked, look: 'bg-bar' },
 ]
 
 type PoolProps = { player: string; list: PoolChampion[]; elsewhere?: boolean }
@@ -117,17 +124,29 @@ type PlayerProps = { p: Player }
 export function PlayerHero({ p, main }: PlayerProps & { main?: PoolChampion }) {
   const links = useLinks()
   const known = knownFor(p)
+  const team = useRouteTeam() ?? ''
+  const { window = ALL_GAMES, side, game } = usePageSearch()
+  const history = ok(useHistory(team, { window, side, game_number: game }).data)
+  const { picked, won } = playerTrend(history?.matches ?? [], p.name, main?.champion ?? '')
+  const open = joinSmall(
+    (main?.open_by_event ?? []).map((e) => ({ name: e.event, share: e.share })),
+    () => ({}),
+  )
+  const ahead = known.find((k) => k.ahead)
   const stats: HeroStat[] = main
     ? [
-        { label: 'Picked', ...numberOf(main.games) },
-        { label: 'Won', ...numberOf(main.won) },
+        trendStat('Picked', main.games, 'games', picked),
+        trendStat('Won', main.won, 'games', won),
         ...(live(main.open_picked)
           ? [
               {
                 label: 'Picked when open',
                 ...numberOf(main.open_picked),
+                trend: <TrendLine values={open.map((e) => pct(e.share))} />,
                 tip: {
-                  title: 'Picked when open',
+                  ...(open.length > 0
+                    ? trendCard('Picked when open', main.open_picked, 'games', open)
+                    : { title: 'Picked when open' }),
                   foot: ['Open: neither team had banned or picked it.'],
                 },
               },
@@ -143,42 +162,43 @@ export function PlayerHero({ p, main }: PlayerProps & { main?: PoolChampion }) {
       name={<PlayerName name={p.name} />}
       note={
         main && (
-          <span className="mt-1 inline-flex gap-2 align-middle">
-            {p.champions
+          <Signature
+            label="Signature champions"
+            picks={p.champions
               .filter((c) => c.games.count > 0)
               .slice(0, MOST)
-              .map((c) => (
-                <span
-                  key={c.champion}
-                  className="flex"
-                  {...tipOn(
-                    shareCard(c.champion, c.games, {
-                      sub: 'Picked',
-                      rows: [shareRow('Won', c.won)],
-                    }),
-                  )}
-                >
-                  <GoPicture
-                    go={links.champion(c.champion)}
-                    label={c.champion}
-                    className="lift shadow-none! hover:shadow-(--shadow-2)!"
-                  >
-                    <ChampionIcon name={c.champion} size={32} />
-                  </GoPicture>
-                </span>
-              ))}
-          </span>
+              .map((c) => ({
+                name: c.champion,
+                icon: <ChampionIcon name={c.champion} size={32} />,
+                go: links.champion(c.champion),
+                tip: shareCard(c.champion, c.games, {
+                  sub: 'Picked',
+                  rows: [shareRow('Won', c.won)],
+                }),
+              }))}
+          />
         )
       }
       ground={useSplash(main?.champion)}
       stats={stats}
     >
+      {ahead?.ahead && (
+        <AheadBar
+          label={<Hint tip={ahead.why}>{ahead.label}</Hint>}
+          part={pct(ahead.ahead) / 100}
+          line={MIDDLE}
+          note={`Ahead of ${ahead.ahead.count} of ${ahead.ahead.total} in the role`}
+          value={ahead.value}
+        />
+      )}
       <ul className="flex flex-wrap gap-x-4 gap-y-1.5">
-        {known.map((k) => (
-          <li key={k.label} className="self-center text-label font-medium">
-            <Hint tip={k.why}>{k.label}</Hint>
-          </li>
-        ))}
+        {known
+          .filter((k) => k !== ahead)
+          .map((k) => (
+            <li key={k.label} className="self-center text-label font-medium">
+              <Hint tip={k.why}>{k.label}</Hint>
+            </li>
+          ))}
         {main && (
           <li>
             <LaneLeaders champion={main.champion} role={p.role} label="Lane counters" />
@@ -189,20 +209,29 @@ export function PlayerHero({ p, main }: PlayerProps & { main?: PoolChampion }) {
   )
 }
 
-export function AlsoPlays({ c }: { c: PoolChampion }) {
+type AlsoPlaysProps = { c: PoolChampion; tag?: string }
+
+export function AlsoPlays({ c, tag }: AlsoPlaysProps) {
   const links = useLinks()
   const won = numberOf(c.won, 'games won')
   return (
     <PictureTile
       name="Also plays"
+      tag={tag}
       call={{
         page: links.champion(c.champion),
         title: c.champion,
         ...won,
         word: 'won',
-        league: withCounts(
-          `Picked ${shareText(c.games)}` +
-            (live(c.open_picked) ? `, ${shareText(c.open_picked)} when open` : ''),
+        league: (
+          <>
+            Picked <Accent>{shareText(c.games)}</Accent>
+            {live(c.open_picked) && (
+              <>
+                , <Accent>{shareText(c.open_picked)}</Accent> when open
+              </>
+            )}
+          </>
         ),
         art: <TileArt name={c.champion} />,
       }}
@@ -228,6 +257,7 @@ export const BeforeBlock = ({ p }: PlayerProps) => (
     lead={`${p.name}'s champions with other teams.`}
     sub="History only: it does not count for the forecasts."
   >
+    <PastLine p={p} unit="games" />
     <Pool player={p.name} list={p.before ?? []} elsewhere />
   </Block>
 )

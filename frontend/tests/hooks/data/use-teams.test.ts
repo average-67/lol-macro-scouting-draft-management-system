@@ -91,7 +91,7 @@ describe('useTeamList', () => {
   it('names a team by its slug when the list does not have it', () => {
     const { result } = renderHook(() => useTeamList())
     expect(result.current.name('lyon')).toBe('LYON')
-    expect(result.current.name('t1')).toBe('t1')
+    expect(result.current.name('t1')).toBe('T1')
   })
 
   it('finds one option by slug', () => {

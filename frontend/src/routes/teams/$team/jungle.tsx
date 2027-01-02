@@ -21,7 +21,7 @@ function Jungle() {
         answer={o}
         filters={['window']}
         detail={o?.turrets[0]?.took.total}
-        sub="Where the jungler starts, and which lanes get help."
+        sub="Where the jungler starts and goes, and which lanes get help."
       />
       <Status pending={q.isPending} res={q.data} />
       {o && <JungleBody o={o} />}

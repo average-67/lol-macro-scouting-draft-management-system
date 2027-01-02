@@ -9,7 +9,6 @@ export const APP = {
   cases: 'games',
   resultsOnly: 'Results and drafts only',
   noDetail: 'gold, items or wards',
-  rival: 'lyon',
   tagline: 'League of Legends scouting for esports coaches.',
   darkPage: { paper: '#0b0b0d', text: '#a3aab4', line: '#3a3f48' },
   sibling: {

@@ -1,7 +1,7 @@
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
-from lol_draft.core.maps import GRIDS
+from lol_draft.core.maps import SHOWN_GRID
 from lol_draft.core.numbers.part import Part
 from lol_draft.schemas.enums import FirstThing, MapKind, MapPhase, Trend
 from lol_draft.schemas.enums import Side as SideCode
@@ -74,13 +74,13 @@ def test_a_cell_with_one_spot_is_kept(store: Open) -> None:
         db.game(Side("c9", list("ABCDE"), kills=spots), Side("tl", list("FGHIJ")))
     out = maps.build(store(db), "c9", "2026", MapKind.kills)
     assert out is not None
-    assert out.team.grid == GRIDS[MapKind.kills] == 5
+    assert out.team.grid == SHOWN_GRID
     assert out.team.columns == ["cell", "side", "count"]
     assert sorted(r[2] for r in out.team.rows) == [1, 9]
     assert len(out.team.u) == len(out.team.v) == len(out.team.rows)
     wards = maps.build(store(db), "c9", "2026", MapKind.wards)
     assert wards is not None
-    assert wards.team.grid == GRIDS[MapKind.wards] == 10
+    assert wards.team.grid == SHOWN_GRID
 
 
 def test_a_mean_over_one_game_waits_for_a_second_game(store: Open) -> None:

@@ -1,7 +1,8 @@
 import type { HabitsOut, Share as ShareValue } from '@/api/generated'
 import { Block } from '@/components/shared/layout/block'
-import { ShareBar } from '@/components/shared/charts/bars'
+import { BarList, ShareBar } from '@/components/shared/charts/bars'
 import { Share } from '@/components/shared/charts/share'
+import { useAccuracyRow } from '@/hooks/data/use-accuracy'
 import { unitCount } from '@/lib/text/units'
 import { fearlessSentence, FearlessStrip } from './draft-calls'
 import { entries, GameCards, markFresh } from './game-grid'
@@ -54,7 +55,9 @@ export function ReadDraft({ h, team, name }: ReadDraftProps) {
 }
 
 export function TopByGame({ h, team, name }: ReadDraftProps) {
+  const tested = useAccuracyRow('proven_bans')
   const rows = (h.fearless?.champions ?? []).slice(0, 5)
+  const aimed = h.fearless?.proven_bans
   if (rows.length === 0) return null
   return (
     <Block
@@ -64,6 +67,23 @@ export function TopByGame({ h, team, name }: ReadDraftProps) {
       sub="Games where the champion was still open. Left: they picked or banned it. Right: they did not. The bigger one is filled. A record, not a forecast."
     >
       <FearlessStrip rows={rows} of={team} />
+      {aimed && aimed.team.total > 0 && (
+        <div className="mt-4">
+          <BarList
+            unit="bans"
+            items={[
+              {
+                key: 'aimed',
+                label: 'Bans aimed at comfort picks',
+                hint: 'Bans on the champions the other lineup plays most, from the latest games of each player before that day.',
+                share: aimed.team,
+                ref: aimed.league,
+                test: { row: tested },
+              },
+            ]}
+          />
+        </div>
+      )}
     </Block>
   )
 }

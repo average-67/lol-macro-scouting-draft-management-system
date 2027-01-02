@@ -1,10 +1,8 @@
-import { useId } from 'react'
 import { type OneGameOut, StepWho, TakeKind } from '@/api/generated'
 import { Glyph } from '@/components/shared/pictures/glyph'
 import { Legend } from '@/components/shared/charts/legend'
 import { TONE } from '@/lib/game/tones'
 import type { GlyphName } from '@/lib/game/glyphs'
-import { rem } from '@/lib/app/grow'
 import { tipOn } from '@/lib/app/tips/tips'
 import { tipText } from '@/lib/stats/tip'
 import { clock } from '@/lib/text/format'
@@ -27,8 +25,6 @@ const VIEWS = [
   ['@2xl:hidden', 150, 7],
   ['hidden @2xl:block', 90, 2.5],
 ] as const
-const AREA = { blue: 'fill-rift-blue/25', red: 'fill-rift-red/25' }
-const LINE = { blue: 'stroke-rift-blue', red: 'stroke-rift-red' }
 const DOT = { blue: 'bg-rift-blue', red: 'bg-rift-red' }
 const PLATE = {
   blue: 'border-rift-blue bg-rift-blue/15',
@@ -48,19 +44,13 @@ type Names = Record<StepWho, string>
 type GoldLineProps = { one: OneGameOut; names: Names }
 
 function Gold({ one, names }: GoldLineProps) {
-  const id = useId()
   const sides = sidesOf(one)
   const leads = one.gold.map((g) => g.gold_lead)
   const top = Math.max(LEAST, ...leads)
   const low = Math.min(-LEAST, ...leads)
   const y = (lead: number) => (100 * (top - lead)) / (top - low)
   const x = (minute: number) => (100 * minute * 60) / one.length_s
-  const line = one.gold.map((g) => `${x(g.minute)} ${y(g.gold_lead)}`).join('L')
   const zero = y(0)
-  const halves = [
-    [StepWho.team, 0, zero],
-    [StepWho.opponent, zero, 100 - zero],
-  ] as const
   return (
     <div className={cn(GRID, 'h-44')}>
       <span className="relative text-caption text-muted-foreground tabular-nums">
@@ -77,31 +67,6 @@ function Gold({ one, names }: GoldLineProps) {
           ))}
       </span>
       <div className="relative">
-        <svg
-          aria-hidden
-          viewBox="0 0 100 100"
-          preserveAspectRatio="none"
-          className="absolute inset-0 size-full"
-        >
-          {halves.map(([who, from, size]) => (
-            <g key={who} clipPath={`url(#${id}${who})`}>
-              <clipPath id={`${id}${who}`}>
-                <rect x="0" y={from} width="100" height={size} />
-              </clipPath>
-              <path
-                d={`M${x(one.gold[0].minute)} ${zero}L${line}L${x(one.gold.at(-1)!.minute)} ${zero}Z`}
-                className={AREA[sides[who]]}
-              />
-              <path
-                d={`M${line}`}
-                fill="none"
-                strokeWidth={rem(2)}
-                vectorEffect="non-scaling-stroke"
-                className={LINE[sides[who]]}
-              />
-            </g>
-          ))}
-        </svg>
         <span className="absolute inset-x-0 h-px bg-chart-5" style={{ top: `${zero}%` }} />
         {one.gold.map(({ minute, gold_lead }) => {
           const whose = gold_lead < 0 ? names.opponent : names.team
@@ -122,8 +87,16 @@ function Gold({ one, names }: GoldLineProps) {
               style={{ left: `${x(minute)}%`, width: `${x(1)}%` }}
             >
               <span
-                className="absolute left-1/2 size-2.5 -translate-1/2 rounded-full bg-foreground opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100"
-                style={{ top: `${y(gold_lead)}%` }}
+                className={cn(
+                  'absolute inset-x-px min-h-1 group-hover:brightness-125',
+                  gold_lead < 0 ? 'rounded-b-xs' : 'rounded-t-xs',
+                  DOT[sides[gold_lead < 0 ? StepWho.opponent : StepWho.team]],
+                )}
+                style={
+                  gold_lead < 0
+                    ? { top: `${zero}%`, height: `${y(gold_lead) - zero}%` }
+                    : { bottom: `${100 - zero}%`, height: `${zero - y(gold_lead)}%` }
+                }
               />
             </span>
           )
